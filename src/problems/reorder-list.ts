@@ -1,0 +1,123 @@
+import { ListNode, ProblemDef, ValidationContext, ValidationResult } from '@/types';
+import { linkedListToArray } from '@/lib/linked-list';
+
+export const reorderList: ProblemDef = {
+  id: 'reorder-list',
+  title: 'Reorder List',
+  category: 'Mutation/Reordering',
+  difficulty: 'Medium',
+  visualizerType: 'mutation',
+  description:
+    'You are given the head of a singly linked-list. The list can be represented as:\n\n' +
+    '`L0 → L1 → … → Ln - 1 → Ln`\n\n' +
+    'Reorder the list to be on the following form:\n\n' +
+    '`L0 → Ln → L1 → Ln - 1 → L2 → Ln - 2 → …`\n\n' +
+    "You may not modify the values in the list's nodes. Only nodes themselves may be changed (in-place mutation).",
+  examples: [
+    {
+      input: 'head = [1,2,3,4]',
+      output: '[1,4,2,3]',
+      explanation:
+        'The list is reordered such that the first and last, second and second-last nodes alternate.',
+    },
+    {
+      input: 'head = [1,2,3,4,5]',
+      output: '[1,5,2,4,3]',
+      explanation: 'For 5 nodes, the nodes alternate from the front and back.',
+    },
+  ],
+  constraints: [
+    'The number of nodes in the list is in the range [1, 5 * 10^4].',
+    '1 <= Node.val <= 1000',
+  ],
+  starterCode: `/**
+ * Definition for singly-linked list.
+ * class ListNode {
+ *     val: number;
+ *     next: ListNode | null;
+ *     constructor(val?: number, next?: ListNode | null) {
+ *         this.val = (val===undefined ? 0 : val);
+ *         this.next = (next===undefined ? null : next);
+ *     }
+ * }
+ */
+
+/**
+ * Do not return anything, modify head in-place instead.
+ */
+function reorderList(head: ListNode | null): void {
+    if (!head || !head.next) return;
+
+    // 1. Find middle of list
+    let slow: ListNode | null = head;
+    let fast: ListNode | null = head;
+    while (fast && fast.next) {
+        slow = slow!.next;
+        fast = fast.next.next;
+    }
+
+    // 2. Reverse second half
+    let prev: ListNode | null = null;
+    let curr: ListNode | null = slow;
+    while (curr) {
+        let nextTemp: ListNode | null = curr.next;
+        curr.next = prev;
+        prev = curr;
+        curr = nextTemp;
+    }
+
+    // 3. Merge two halves
+    let first: ListNode | null = head;
+    let second: ListNode | null = prev;
+    while (second && second.next) {
+        let tmp1: ListNode | null = first!.next;
+        let tmp2: ListNode | null = second.next;
+        first!.next = second;
+        second.next = tmp1;
+        first = tmp1;
+        second = tmp2;
+    }
+}`,
+  testCases: [
+    {
+      id: 'reorder-1',
+      name: 'Example 1: Even length list [1,2,3,4]',
+      input: { list: [1, 2, 3, 4] },
+      expected: [1, 4, 2, 3],
+      explanation: 'Reordered to alternate front and back elements.',
+    },
+    {
+      id: 'reorder-2',
+      name: 'Example 2: Odd length list [1,2,3,4,5]',
+      input: { list: [1, 2, 3, 4, 5] },
+      expected: [1, 5, 2, 4, 3],
+      explanation: 'Reordered to alternate front and back elements.',
+    },
+    {
+      id: 'reorder-3',
+      name: 'Edge Case: Single node [1]',
+      input: { list: [1] },
+      expected: [1],
+      explanation: 'A single node list remains unchanged.',
+    },
+  ],
+  validate: (_result: unknown, context: ValidationContext): ValidationResult => {
+    // For in-place mutation, context.originalInput holds the modified head
+    const head = context.originalInput as ListNode | null;
+    const serialized = linkedListToArray(head);
+    const expected = context.testCase.expected as number[];
+
+    const passed =
+      !serialized.hasCycle &&
+      serialized.values.length === expected.length &&
+      serialized.values.every((val, i) => val === expected[i]);
+
+    return {
+      passed,
+      actual: serialized.values,
+      message: passed
+        ? 'Test passed successfully'
+        : `Expected [${expected.join(', ')}], but got [${serialized.values.join(', ')}]`,
+    };
+  },
+};

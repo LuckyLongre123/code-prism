@@ -1,0 +1,104 @@
+import { ProblemDef, ValidationContext, ValidationResult } from '@/types';
+
+export const linkedListCycle: ProblemDef = {
+  id: 'linked-list-cycle',
+  title: 'Linked List Cycle',
+  category: 'Pointer Tracking',
+  difficulty: 'Easy',
+  visualizerType: 'linked-list',
+  description:
+    "Given `head`, the head of a linked list, determine if the linked list has a cycle in it.\n\n" +
+    "There is a cycle in a linked list if there is some node in the list that can be reached again by continuously following the `next` pointer. Internally, `pos` is used to denote the index of the node that tail's `next` pointer is connected to (0-indexed). It is `-1` if there is no cycle. Note that `pos` is not passed as a parameter.\n\n" +
+    "Return `true` if there is a cycle in the linked list. Otherwise, return `false`.",
+  examples: [
+    {
+      input: 'head = [3,2,0,-4], pos = 1',
+      output: 'true',
+      explanation:
+        'There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed).',
+    },
+    {
+      input: 'head = [1,2], pos = 0',
+      output: 'true',
+      explanation:
+        'There is a cycle in the linked list, where the tail connects to the 0th node.',
+    },
+    {
+      input: 'head = [1], pos = -1',
+      output: 'false',
+      explanation: 'There is no cycle in the linked list.',
+    },
+  ],
+  constraints: [
+    'The number of the nodes in the list is in the range [0, 10^4].',
+    '-10^5 <= Node.val <= 10^5',
+    'pos is -1 or a valid index in the linked-list.',
+  ],
+  starterCode: `/**
+ * Definition for singly-linked list.
+ * class ListNode {
+ *     val: number;
+ *     next: ListNode | null;
+ *     constructor(val?: number, next?: ListNode | null) {
+ *         this.val = (val===undefined ? 0 : val);
+ *         this.next = (next===undefined ? null : next);
+ *     }
+ * }
+ */
+
+function hasCycle(head: ListNode | null): boolean {
+    // Write your solution here
+    let slow = head;
+    let fast = head;
+    
+    while (fast !== null && fast.next !== null) {
+        slow = slow!.next;
+        fast = fast.next.next;
+        if (slow === fast) {
+            return true;
+        }
+    }
+    
+    return false;
+}`,
+  testCases: [
+    {
+      id: 'cycle-1',
+      name: 'Example 1: Multi-node cycle',
+      input: { list: [3, 2, 0, -4], pos: 1 },
+      expected: true,
+      explanation: 'Cycle connects tail back to node at index 1 (value 2).',
+    },
+    {
+      id: 'cycle-2',
+      name: 'Example 2: Two-node cycle',
+      input: { list: [1, 2], pos: 0 },
+      expected: true,
+      explanation: 'Cycle connects tail back to head node at index 0.',
+    },
+    {
+      id: 'cycle-3',
+      name: 'Example 3: Single node without cycle',
+      input: { list: [1], pos: -1 },
+      expected: false,
+      explanation: 'Single node pointing to null has no cycle.',
+    },
+    {
+      id: 'cycle-4',
+      name: 'Edge Case: Empty list',
+      input: { list: [], pos: -1 },
+      expected: false,
+      explanation: 'An empty list has no nodes and no cycle.',
+    },
+  ],
+  validate: (result: unknown, context: ValidationContext): ValidationResult => {
+    const passed = Boolean(result) === Boolean(context.testCase.expected);
+    return {
+      passed,
+      actual: Boolean(result),
+      message: passed
+        ? 'Test passed successfully'
+        : `Expected ${context.testCase.expected}, but got ${result}`,
+    };
+  },
+};
