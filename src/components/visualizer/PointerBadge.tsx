@@ -14,6 +14,8 @@ export function PointerBadge({ name }: PointerBadgeProps) {
     colorClasses = 'bg-medium/20 text-medium border-medium/40';
   } else if (normalized === 'prev') {
     colorClasses = 'bg-lc-blue/20 text-lc-blue border-lc-blue/40';
+  } else if (normalized.includes('trunc') || normalized.includes('limit')) {
+    colorClasses = 'bg-medium/20 text-medium border-medium/50';
   }
 
   return (

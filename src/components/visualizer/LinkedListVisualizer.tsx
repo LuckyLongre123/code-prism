@@ -37,9 +37,12 @@ function VisualizerFlowCanvas({
   const theme = useThemeStore((state) => state.theme);
   const { fitView } = useReactFlow();
 
-  const activeTestCase = problem.testCases[activeCaseIndex] ?? problem.testCases[0];
+  const activeTestCase = problem.testCases?.[activeCaseIndex] ?? problem.testCases?.[0];
 
   const { nodes, edges } = useMemo(() => {
+    if (!activeTestCase) {
+      return { nodes: [], edges: [] };
+    }
     return computeInitialGraph(problem, activeTestCase);
   }, [problem, activeTestCase]);
 
@@ -84,6 +87,30 @@ function VisualizerFlowCanvas({
 export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('visualizer');
   const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
+
+  const hasTestCases = Boolean(problem?.testCases && problem.testCases.length > 0);
+
+  if (!hasTestCases) {
+    return (
+      <div className="flex h-full flex-col bg-panel">
+        <div className="flex h-10 items-center border-b border-border bg-panel px-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <Eye className="h-3.5 w-3.5 text-muted" />
+            <span>Visualizer</span>
+          </div>
+        </div>
+        <div className="flex h-full flex-1 flex-col items-center justify-center p-6 text-center">
+          <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted">
+            <Terminal className="h-6 w-6" />
+          </div>
+          <h3 className="text-sm font-semibold text-foreground">No Test Cases Available</h3>
+          <p className="mt-1 max-w-sm text-xs text-muted">
+            This problem does not currently define any test cases to visualize.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   const activeTestCase = problem.testCases[activeCaseIndex] ?? problem.testCases[0];
 
@@ -162,7 +189,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
           </ReactFlowProvider>
         )}
 
-        {activeTab === 'testcases' && (
+        {activeTab === 'testcases' && activeTestCase && (
           <div className="h-full overflow-y-auto p-4 text-xs font-mono text-foreground space-y-4">
             <div className="text-sm font-semibold text-foreground font-sans">
               {activeTestCase.name}

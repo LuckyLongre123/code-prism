@@ -114,7 +114,11 @@ export function computeInitialGraph(
     let currentVal = problemInput.initialValue;
     const visitedVals = new Map<number, number>();
 
-    for (let i = 0; i < 8; i++) {
+    const MAX_IMPLICIT_NODES = 100;
+    let i = 0;
+    let hitCutoff = false;
+
+    while (i < MAX_IMPLICIT_NODES) {
       if (visitedVals.has(currentVal)) {
         const targetIdx = visitedVals.get(currentVal)!;
         edges.push({
@@ -158,11 +162,49 @@ export function computeInitialGraph(
         });
       }
 
+      // Reached natural terminal value (e.g., Happy Number reaches 1)
       if (currentVal === 1) {
-        break; // Reached happy terminal
+        break;
       }
 
-      currentVal = problemInput.getNext(currentVal);
+      const nextVal = problemInput.getNext(currentVal);
+      if (nextVal === null || nextVal === undefined) {
+        break;
+      }
+
+      currentVal = nextVal;
+      i++;
+
+      if (i === MAX_IMPLICIT_NODES) {
+        hitCutoff = true;
+      }
+    }
+
+    // Visually indicate truncation on the canvas if safety cutoff was reached
+    if (hitCutoff && nodes.length > 0) {
+      const truncNodeId = 'node-truncated';
+      nodes.push({
+        id: truncNodeId,
+        type: 'linkedListNode',
+        position: { x: i * 120 + 40, y: 80 },
+        data: {
+          val: '…',
+          pointers: ['truncated'],
+        },
+      });
+
+      edges.push({
+        id: `e-${i - 1}-truncated`,
+        source: `node-${i - 1}`,
+        target: truncNodeId,
+        type: 'smoothstep',
+        animated: true,
+        style: { stroke: '#FFA116', strokeDasharray: '4 4' },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#FFA116',
+        },
+      });
     }
 
     return { nodes, edges };
