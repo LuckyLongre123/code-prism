@@ -63,7 +63,7 @@ Next action: /gsd-discuss-phase 3 (or /gsd-plan-phase 3)
 | 4 | Critical Architecture & UI Refactor addressing CodeRabbit review feedback for theme synchronization and execution engine logic | 2026-10-13 | a0e47b2 | Complete | .planning/quick/261013-crr-coderabbit-architecture-ui-refactor |
 | 5 | Fix planning inconsistencies, state files, requirement metrics, frame contract, and problem validators | 2026-10-13 | ef2d7bc | Complete | .planning/quick/261013-fps-fix-planning-state-and-validators |
 | 6 | Fix React Flow cycle back-edge rendering bug and implement base support for Custom Testcases | 2026-10-13 | 0909078 | Complete | .planning/quick/261013-fce-fix-cycle-edge-and-custom-testcases |
-| 7 | Upgrade Problem Description panel to rich Markdown with code chips and style ultra-thin LeetCode scrollbars globally | 2026-10-13 | pending commit | Complete | .planning/quick/261013-rms-rich-markdown-and-leetcode-scrollbars |
+| 7 | Upgrade Problem Description panel to rich Markdown with code chips and style ultra-thin LeetCode scrollbars globally | 2026-10-13 | 0b40252 | Complete | .planning/quick/261013-rms-rich-markdown-and-leetcode-scrollbars |
 
 ---
 *Initialized: 2026-10-09*
