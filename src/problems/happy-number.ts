@@ -1,0 +1,120 @@
+import {
+  ProblemDef,
+  ProblemInput,
+  ValidationContext,
+  ValidationResult,
+} from '@/types';
+
+export interface HappyNumberTestCaseInput {
+  n: number;
+}
+
+function getSumOfSquares(n: number): number {
+  let sum = 0;
+  let val = n;
+  while (val > 0) {
+    const digit = val % 10;
+    sum += digit * digit;
+    val = Math.floor(val / 10);
+  }
+  return sum;
+}
+
+export const happyNumber: ProblemDef<HappyNumberTestCaseInput, boolean> = {
+  id: 'happy-number',
+  title: 'Happy Number',
+  dataStructureCategory: 'LinkedList',
+  category: 'Implicit Linked Lists',
+  difficulty: 'Easy',
+  visualizerType: 'implicit-array',
+  description:
+    'Write an algorithm to determine if a number `n` is happy.\n\n' +
+    'A happy number is a number defined by the following process:\n' +
+    '- Starting with any positive integer, replace the number by the sum of the squares of its digits.\n' +
+    '- Repeat the process until the number equals 1 (where it will stay), or it loops endlessly in a cycle which does not include 1.\n' +
+    '- Those numbers for which this process ends in 1 are happy.\n\n' +
+    'Return `true` if `n` is a happy number, and `false` if not.',
+  examples: [
+    {
+      input: 'n = 19',
+      output: 'true',
+      explanation:
+        '19 -> 1^2 + 9^2 = 82 -> 8^2 + 2^2 = 68 -> 6^2 + 8^2 = 100 -> 1^2 + 0^2 + 0^2 = 1',
+    },
+    {
+      input: 'n = 2',
+      output: 'false',
+      explanation: '2 enters an endless cycle [4, 16, 37, 58, 89, 145, 42, 20, 4] and never reaches 1.',
+    },
+  ],
+  constraints: ['1 <= n <= 2^31 - 1'],
+  starterCode: `function isHappy(n: number): boolean {
+    function getNext(val: number): number {
+        let sum = 0;
+        while (val > 0) {
+            let d = val % 10;
+            sum += d * d;
+            val = Math.floor(val / 10);
+        }
+        return sum;
+    }
+
+    let slow = n;
+    let fast = getNext(n);
+
+    while (fast !== 1 && slow !== fast) {
+        slow = getNext(slow);
+        fast = getNext(getNext(fast));
+    }
+
+    return fast === 1;
+}`,
+  testCases: [
+    {
+      id: 'happy-1',
+      name: 'Example 1: Happy number 19',
+      input: { n: 19 },
+      expected: true,
+      explanation: '19 converges to 1 in 4 transitions.',
+    },
+    {
+      id: 'happy-2',
+      name: 'Example 2: Unhappy number 2',
+      input: { n: 2 },
+      expected: false,
+      explanation: '2 enters the 4-16-37-58-89-145-42-20 cycle.',
+    },
+    {
+      id: 'happy-3',
+      name: 'Edge Case: 1 (trivial happy)',
+      input: { n: 1 },
+      expected: true,
+      explanation: '1 is already 1.',
+    },
+    {
+      id: 'happy-4',
+      name: 'Test Case: 7 (converges to 1)',
+      input: { n: 7 },
+      expected: true,
+      explanation: '7 converges to 1.',
+    },
+  ],
+  buildInput: (input: HappyNumberTestCaseInput): ProblemInput => ({
+    type: 'implicit',
+    getNext: getSumOfSquares,
+    initialValue: input.n,
+  }),
+  validate: (
+    result: unknown,
+    context: ValidationContext<HappyNumberTestCaseInput, boolean>
+  ): ValidationResult => {
+    const passed = Boolean(result) === Boolean(context.testCase.expected);
+    return {
+      passed,
+      actual: Boolean(result),
+      message: passed
+        ? 'Test passed successfully'
+        : `Expected ${context.testCase.expected}, but got ${result}`,
+    };
+  },
+};

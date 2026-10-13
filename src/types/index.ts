@@ -1,5 +1,6 @@
 /**
- * Core AlgoTrace Data Models & Types
+ * Core AlgoTrace Data Models & Generic Type System
+ * Designed for multi-data structure scalability (Linked Lists, Trees, Graphs, Arrays, DP, Strings)
  */
 
 export class ListNode {
@@ -12,28 +13,129 @@ export class ListNode {
   }
 }
 
+/**
+ * Standardized Node shape for rendering and tracking.
+ */
+export interface NodeData {
+  id: string;
+  value: number;
+  nextId: string | null;
+}
+
+/**
+ * Event triggers that produce visual trace frames.
+ */
+export type FrameEventType =
+  | 'init'
+  | 'line'
+  | 'mutation'
+  | 'pointer'
+  | 'return'
+  | 'error';
+
+/**
+ * Standardized Execution Trace Frame.
+ *
+ * ARCHITECTURAL CONTRACTS:
+ * 1. Nodes map is a Record<string, NodeData> for O(1) lookups during graph render & pointer alignment.
+ * 2. For v1 stability, full snapshots are stored per frame (no delta reconstruction)
+ *    to eliminate synchronization bugs in time-travel scrubbers.
+ */
+export interface Frame {
+  step: number;
+  line: number;
+  event: FrameEventType;
+  /** Full snapshot of all active nodes keyed by node ID for O(1) canvas lookup */
+  nodes: Record<string, NodeData>;
+  /** Pointer locations mapped by pointer variable name, e.g. { slow: 'node_1', fast: 'node_3' } */
+  pointers: Record<string, string | null>;
+  /** Tracked local variables map for the variables inspection panel */
+  variables: Record<string, unknown>;
+  /** Explanatory narrative of this step's operation */
+  message?: string;
+  /** Error details if a runtime failure occurred */
+  error?: {
+    message: string;
+    line?: number;
+    stack?: string;
+  };
+}
+
+/**
+ * Discriminated union for problem inputs.
+ * Supports both explicit linked-list graph nodes and implicit virtual linked lists
+ * (e.g. Happy Number, Find Duplicate, Circular Array Loop) for v2 scalability.
+ */
+export type ProblemInput =
+  | {
+      type: 'explicit';
+      head: ListNode | null;
+    }
+  | {
+      type: 'implicit';
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      getNext: (value: any) => any;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      initialValue: any;
+    };
+
+/**
+ * Top-level Data Structure Category classification.
+ * Scalable for v2 expansion into Trees, Graphs, Arrays, DP, etc.
+ */
+export type DataStructureCategory =
+  | 'LinkedList'
+  | 'Tree'
+  | 'Graph'
+  | 'Array'
+  | 'DynamicProgramming'
+  | 'String';
+
+/**
+ * Algorithmic pattern categories.
+ */
 export type Category =
   | 'Pointer Tracking'
   | 'Mutation/Reordering'
-  | 'Implicit Linked Lists';
+  | 'Implicit Linked Lists'
+  | 'Two Pointers'
+  | 'Tree Traversal'
+  | 'Graph Search'
+  | 'Dynamic Programming';
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
-export type VisualizerType = 'linked-list' | 'mutation' | 'implicit-array';
+/**
+ * Visualizer canvas engine target.
+ */
+export type VisualizerType =
+  | 'linked-list'
+  | 'mutation'
+  | 'implicit-array'
+  | 'tree'
+  | 'graph'
+  | 'array'
+  | 'dp-table';
 
-export interface TestCase {
+/**
+ * Generic Test Case structure.
+ * Generic over input and expected types with open defaults for heterogeneous collections.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface TestCase<TInput = any, TExpected = any> {
   id: string;
   name: string;
-  input: {
-    list: number[];
-    pos?: number;
-  };
-  expected: unknown;
+  input: TInput;
+  expected: TExpected;
   explanation?: string;
 }
 
-export interface ValidationContext {
-  testCase: TestCase;
+/**
+ * Context passed to problem verification runner.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface ValidationContext<TInput = any, TExpected = any> {
+  testCase: TestCase<TInput, TExpected>;
   originalInput: unknown;
 }
 
@@ -43,20 +145,47 @@ export interface ValidationResult {
   actual?: unknown;
 }
 
-export interface ProblemDef {
+/**
+ * Problem Example model for UI problem description.
+ */
+export interface ProblemExample {
+  input: string;
+  output: string;
+  explanation?: string;
+}
+
+/**
+ * Generic Problem Definition contract.
+ * Fully decoupled from data-structure specifics.
+ * Allows concrete problems to strongly type their test cases, input builders, and validators.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export interface ProblemDef<TInput = any, TExpected = any> {
   id: string;
   title: string;
+  dataStructureCategory: DataStructureCategory;
   category: Category;
   difficulty: Difficulty;
   visualizerType: VisualizerType;
   description: string;
-  examples: Array<{
-    input: string;
-    output: string;
-    explanation?: string;
-  }>;
+  examples: ProblemExample[];
   constraints: string[];
   starterCode: string;
-  testCases: TestCase[];
-  validate: (result: unknown, context: ValidationContext) => ValidationResult;
+  testCases: TestCase<TInput, TExpected>[];
+  /** Constructs the standardized ProblemInput (explicit or implicit) from test case input */
+  buildInput: (testCaseInput: TInput) => ProblemInput;
+  validate: (result: unknown, context: ValidationContext<TInput, TExpected>) => ValidationResult;
+}
+
+/**
+ * Open type alias for heterogeneous problem collections.
+ */
+export type AnyProblemDef = ProblemDef;
+
+/**
+ * Specific Input type for Linked List problems.
+ */
+export interface LinkedListTestCaseInput {
+  list: number[];
+  pos?: number;
 }

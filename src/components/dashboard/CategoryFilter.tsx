@@ -32,10 +32,10 @@ export function CategoryFilter({
               key={cat}
               type="button"
               onClick={() => onSelectCategory(cat)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
                 isActive
-                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                  : 'border border-[var(--card-border)] bg-[var(--card)] text-[var(--muted)] hover:bg-slate-800/40 hover:text-[var(--foreground)]'
+                  ? 'bg-panel-border text-foreground font-semibold'
+                  : 'bg-transparent text-muted hover:bg-panel hover:text-foreground'
               }`}
             >
               {cat}
@@ -46,21 +46,21 @@ export function CategoryFilter({
 
       {/* Search Input */}
       <div className="relative w-full sm:w-72">
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-[var(--muted)]">
+        <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
           <Search className="h-4 w-4" />
         </div>
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search linked list problems..."
-          className="w-full rounded-lg border border-[var(--card-border)] bg-[var(--card)] py-1.5 pl-9 pr-8 text-xs text-[var(--foreground)] placeholder-[var(--muted)] transition-all focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+          placeholder="Search questions"
+          className="w-full rounded-md border border-border bg-panel py-1.5 pl-9 pr-8 text-xs text-foreground placeholder:text-muted transition-all focus:border-panel-hover focus:outline-none"
         />
         {searchQuery && (
           <button
             type="button"
             onClick={() => onSearchChange('')}
-            className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-[var(--muted)] hover:text-[var(--foreground)]"
+            className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted hover:text-foreground"
             aria-label="Clear search"
           >
             <X className="h-3.5 w-3.5" />

@@ -18,7 +18,7 @@ export default async function WorkspacePage({ params }: PageProps) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[var(--background)] text-xs text-[var(--muted)]">
+        <div className="flex min-h-screen items-center justify-center bg-background text-xs text-muted">
           Loading problem workspace...
         </div>
       }

@@ -1,8 +1,17 @@
-import { ListNode, ProblemDef, ValidationContext, ValidationResult } from '@/types';
+import {
+  ListNode,
+  ProblemDef,
+  ProblemInput,
+  LinkedListTestCaseInput,
+  ValidationContext,
+  ValidationResult,
+} from '@/types';
+import { createLinkedList } from '@/lib/data-structures/linked-list';
 
-export const middleOfLinkedList: ProblemDef = {
+export const middleOfLinkedList: ProblemDef<LinkedListTestCaseInput, number> = {
   id: 'middle-of-the-linked-list',
   title: 'Middle of the Linked List',
+  dataStructureCategory: 'LinkedList',
   category: 'Pointer Tracking',
   difficulty: 'Easy',
   visualizerType: 'linked-list',
@@ -73,7 +82,11 @@ function middleNode(head: ListNode | null): ListNode | null {
       explanation: 'Only 1 node in the list; middle is the head node itself.',
     },
   ],
-  validate: (result: unknown, context: ValidationContext): ValidationResult => {
+  buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
+    type: 'explicit',
+    head: createLinkedList(input.list),
+  }),
+  validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, number>): ValidationResult => {
     let actualVal: unknown = null;
     if (result instanceof ListNode) {
       actualVal = result.val;

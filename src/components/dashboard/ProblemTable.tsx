@@ -11,23 +11,23 @@ interface ProblemTableProps {
   onResetFilters?: () => void;
 }
 
-function getDifficultyBadge(difficulty: Difficulty) {
+export function getDifficultyBadge(difficulty: Difficulty) {
   switch (difficulty) {
     case 'Easy':
       return (
-        <span className="inline-flex items-center rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-semibold text-emerald-500 ring-1 ring-inset ring-emerald-500/20">
+        <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-xs font-medium text-easy">
           Easy
         </span>
       );
     case 'Medium':
       return (
-        <span className="inline-flex items-center rounded-md bg-amber-500/10 px-2 py-0.5 text-xs font-semibold text-amber-500 ring-1 ring-inset ring-amber-500/20">
+        <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-xs font-medium text-medium">
           Medium
         </span>
       );
     case 'Hard':
       return (
-        <span className="inline-flex items-center rounded-md bg-rose-500/10 px-2 py-0.5 text-xs font-semibold text-rose-500 ring-1 ring-inset ring-rose-500/20">
+        <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-xs font-medium text-hard">
           Hard
         </span>
       );
@@ -40,21 +40,21 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
   if (problems.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--card-border)] bg-[var(--card)] px-6 py-16 text-center">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-800/40 text-[var(--muted)]">
+      <div className="flex flex-col items-center justify-center rounded-lg bg-panel border border-border px-6 py-16 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-panel-border text-muted">
           <FolderKanban className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 text-base font-semibold text-[var(--foreground)]">
+        <h3 className="mt-4 text-base font-semibold text-foreground">
           No matching problems found
         </h3>
-        <p className="mt-1.5 max-w-sm text-xs text-[var(--muted)]">
+        <p className="mt-1.5 max-w-sm text-xs text-muted">
           Try selecting a different category or clearing your search filter.
         </p>
         {onResetFilters && (
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-5 rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-medium text-white transition-all hover:bg-blue-500"
+            className="mt-5 rounded-md bg-panel-border hover:bg-panel-hover px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors"
           >
             Reset Filters
           </button>
@@ -64,12 +64,12 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
   }
 
   return (
-    <div className="overflow-hidden rounded-xl border border-[var(--card-border)] bg-[var(--card)] shadow-sm">
+    <div className="overflow-hidden rounded-lg bg-panel border border-border">
       {/* Desktop Table View (>= 768px) */}
       <div className="hidden md:block">
         <table className="w-full text-left text-xs">
           <thead>
-            <tr className="border-b border-[var(--card-border)] bg-slate-800/10 text-[var(--muted)]">
+            <tr className="border-b border-border bg-panel text-muted">
               <th scope="col" className="w-12 py-3 pl-4 pr-2 text-center font-medium">
                 Status
               </th>
@@ -87,13 +87,13 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-[var(--card-border)]">
+          <tbody className="divide-y divide-border">
             {problems.map((problem) => {
               const solved = isSolved(problem.id);
               return (
                 <tr
                   key={problem.id}
-                  className="group transition-colors hover:bg-slate-800/25 dark:hover:bg-slate-800/40"
+                  className="group bg-panel transition-colors hover:bg-panel-hover"
                 >
                   {/* Status Toggle / Icon */}
                   <td className="py-3 pl-4 pr-2 text-center">
@@ -105,9 +105,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       className="inline-flex cursor-pointer items-center justify-center transition-transform hover:scale-110"
                     >
                       {solved ? (
-                        <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                        <CheckCircle2 className="h-4 w-4 text-easy" />
                       ) : (
-                        <Circle className="h-4 w-4 text-[var(--muted)] opacity-60 group-hover:opacity-100" />
+                        <Circle className="h-4 w-4 text-muted opacity-40 group-hover:opacity-80" />
                       )}
                     </button>
                   </td>
@@ -116,15 +116,15 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                   <td className="py-3 px-4">
                     <Link
                       href={`/workspace/${problem.id}`}
-                      className="font-medium text-[var(--foreground)] transition-colors hover:text-blue-500 hover:underline"
+                      className="font-medium text-foreground transition-colors hover:text-[#0A84FF]"
                     >
                       {problem.title}
                     </Link>
                   </td>
 
                   {/* Category */}
-                  <td className="py-3 px-4 text-[var(--muted)]">
-                    <span className="rounded bg-slate-800/30 px-2 py-0.5 text-[11px] font-medium text-[var(--muted)] ring-1 ring-inset ring-[var(--card-border)]">
+                  <td className="py-3 px-4 text-muted">
+                    <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-[11px] text-muted">
                       {problem.category}
                     </span>
                   </td>
@@ -136,10 +136,10 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                   <td className="py-3 px-4 text-right">
                     <Link
                       href={`/workspace/${problem.id}`}
-                      className="inline-flex items-center gap-1 rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-500 active:scale-95"
+                      className="inline-flex items-center gap-1 rounded-md bg-panel-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover active:scale-95"
                     >
-                      <span>Solve Problem</span>
-                      <ArrowRight className="h-3 w-3" />
+                      <span>Solve</span>
+                      <ArrowRight className="h-3 w-3 text-muted" />
                     </Link>
                   </td>
                 </tr>
@@ -150,13 +150,13 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
       </div>
 
       {/* Mobile Card View (< 768px) */}
-      <div className="divide-y divide-[var(--card-border)] md:hidden">
+      <div className="divide-y divide-border md:hidden">
         {problems.map((problem) => {
           const solved = isSolved(problem.id);
           return (
             <div
               key={problem.id}
-              className="flex flex-col gap-3 p-4 transition-colors hover:bg-slate-800/25"
+              className="flex flex-col gap-3 p-4 bg-panel transition-colors hover:bg-panel-hover"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2">
@@ -167,14 +167,14 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                     className="cursor-pointer"
                   >
                     {solved ? (
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <CheckCircle2 className="h-4 w-4 text-easy" />
                     ) : (
-                      <Circle className="h-4 w-4 text-[var(--muted)]" />
+                      <Circle className="h-4 w-4 text-muted opacity-40" />
                     )}
                   </button>
                   <Link
                     href={`/workspace/${problem.id}`}
-                    className="text-sm font-semibold text-[var(--foreground)] hover:text-blue-500 hover:underline"
+                    className="text-sm font-semibold text-foreground hover:text-[#0A84FF]"
                   >
                     {problem.title}
                   </Link>
@@ -182,18 +182,18 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 {getDifficultyBadge(problem.difficulty)}
               </div>
 
-              <div className="flex items-center justify-between text-xs text-[var(--muted)]">
-                <span className="rounded bg-slate-800/30 px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ring-[var(--card-border)]">
+              <div className="flex items-center justify-between text-xs text-muted">
+                <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-[11px] text-muted">
                   {problem.category}
                 </span>
               </div>
 
               <Link
                 href={`/workspace/${problem.id}`}
-                className="mt-1 flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white shadow-sm transition-all hover:bg-blue-500"
+                className="mt-1 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-panel-border px-4 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover"
               >
-                <span>Solve Problem</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <span>Solve</span>
+                <ArrowRight className="h-3.5 w-3.5 text-muted" />
               </Link>
             </div>
           );

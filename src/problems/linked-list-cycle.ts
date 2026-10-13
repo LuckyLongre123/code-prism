@@ -1,8 +1,16 @@
-import { ProblemDef, ValidationContext, ValidationResult } from '@/types';
+import {
+  ProblemDef,
+  ProblemInput,
+  LinkedListTestCaseInput,
+  ValidationContext,
+  ValidationResult,
+} from '@/types';
+import { createLinkedList } from '@/lib/data-structures/linked-list';
 
-export const linkedListCycle: ProblemDef = {
+export const linkedListCycle: ProblemDef<LinkedListTestCaseInput, boolean> = {
   id: 'linked-list-cycle',
   title: 'Linked List Cycle',
+  dataStructureCategory: 'LinkedList',
   category: 'Pointer Tracking',
   difficulty: 'Easy',
   visualizerType: 'linked-list',
@@ -91,7 +99,11 @@ function hasCycle(head: ListNode | null): boolean {
       explanation: 'An empty list has no nodes and no cycle.',
     },
   ],
-  validate: (result: unknown, context: ValidationContext): ValidationResult => {
+  buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
+    type: 'explicit',
+    head: createLinkedList(input.list, input.pos),
+  }),
+  validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, boolean>): ValidationResult => {
     const passed = Boolean(result) === Boolean(context.testCase.expected);
     return {
       passed,

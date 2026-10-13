@@ -1,9 +1,17 @@
-import { ListNode, ProblemDef, ValidationContext, ValidationResult } from '@/types';
-import { linkedListToArray } from '@/lib/linked-list';
+import {
+  ListNode,
+  ProblemDef,
+  ProblemInput,
+  LinkedListTestCaseInput,
+  ValidationContext,
+  ValidationResult,
+} from '@/types';
+import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
 
-export const reorderList: ProblemDef = {
+export const reorderList: ProblemDef<LinkedListTestCaseInput, number[]> = {
   id: 'reorder-list',
   title: 'Reorder List',
+  dataStructureCategory: 'LinkedList',
   category: 'Mutation/Reordering',
   difficulty: 'Medium',
   visualizerType: 'mutation',
@@ -101,11 +109,15 @@ function reorderList(head: ListNode | null): void {
       explanation: 'A single node list remains unchanged.',
     },
   ],
-  validate: (_result: unknown, context: ValidationContext): ValidationResult => {
+  buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
+    type: 'explicit',
+    head: createLinkedList(input.list),
+  }),
+  validate: (_result: unknown, context: ValidationContext<LinkedListTestCaseInput, number[]>): ValidationResult => {
     // For in-place mutation, context.originalInput holds the modified head
     const head = context.originalInput as ListNode | null;
     const serialized = linkedListToArray(head);
-    const expected = context.testCase.expected as number[];
+    const expected = context.testCase.expected;
 
     const passed =
       !serialized.hasCycle &&

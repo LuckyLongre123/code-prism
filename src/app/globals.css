@@ -2,34 +2,77 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Semantic Theme Variables mapped to CSS custom properties */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-panel: var(--panel);
+  --color-panel-border: var(--panel-border);
+  --color-panel-hover: var(--panel-hover);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-card-hover: var(--card-hover);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+  --color-muted-fg: var(--muted-fg);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+
+  /* LeetCode Difficulties */
+  --color-easy: #00B8A3;
+  --color-easy-alt: #2CBB5D;
+  --color-medium: #FFA116;
+  --color-hard: #F8615C;
+
+  /* LeetCode Accents & Links */
+  --color-lc-blue: #0A84FF;
+  --color-lc-blue-hover: #1A90FF;
+}
+
+/* Light Mode Baseline (under :root) */
 :root {
-  --background: #0b0f17;
-  --foreground: #f8fafc;
-  --card: #131b2a;
-  --card-border: #1e293b;
-  --muted: #94a3b8;
+  --background: #FFFFFF;
+  --foreground: #262626;
+  --panel: #F7F7F8;
+  --panel-border: #E5E5E5;
+  --panel-hover: #EFEFEF;
+  --card: #FFFFFF;
+  --card-border: #E5E5E5;
+  --card-hover: #F2F2F2;
+  --border: #E5E5E5;
+  --primary: #1A1A1A;
+  --muted: #8A8A8A;
+  --muted-fg: #595959;
+  --accent: #FFA116;
+  --accent-hover: #FFB340;
 }
 
-html.light {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-border: #e2e8f0;
-  --muted: #64748b;
-}
-
+/* LeetCode Dark Mode Specification (under .dark & html.dark) */
+.dark,
 html.dark {
-  --background: #0b0f17;
-  --foreground: #f8fafc;
-  --card: #131b2a;
-  --card-border: #1e293b;
-  --muted: #94a3b8;
+  --background: #1A1A1A;
+  --foreground: #EFF1F6;
+  --panel: #262626;
+  --panel-border: #303030;
+  --panel-hover: #323232;
+  --card: #262626;
+  --card-border: #303030;
+  --card-hover: #323232;
+  --border: #303030;
+  --primary: #EFF1F6;
+  --muted: #8A8A8A;
+  --muted-fg: #B3B3B3;
+  --accent: #FFA116;
+  --accent-hover: #FFB340;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
 }

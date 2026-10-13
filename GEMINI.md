@@ -26,10 +26,13 @@ This project uses the **Get Shit Done (GSD)** workflow. Follow these rules on ev
 
 ### Key Technical Constraints (Never Violate)
 - `MAX_FRAMES = 1000` — hard step limit enforced in the worker
-- `MAX_EXECUTION_TIME = 2000ms` — main thread kills worker via setTimeout
+- `MAX_EXECUTION_TIME = 2000ms` — main thread manages setTimeout, terminates worker, clears loading state, and dispatches Timeout Error
+- `@babel/standalone` with `typescript` preset strips TS annotations before passing code to Worker's `Function` constructor
+- Dynamic wrapper inside the worker explicitly invokes the user's function: `const solve = ...; return solve(...inputs);`
 - `@babel/standalone` and Monaco must be **dynamically imported** (never in the main bundle)
 - Babel + Proxy are both required for complete tracking — do not use either alone
-- Delta frames: store full snapshot every 10 frames, delta changes otherwise
+- Full frames: for v1, store FULL snapshots per frame (Record<string, NodeData> for O(1) lookups; no delta reconstruction)
+- Discriminated union `ProblemInput` (`type: 'explicit' | 'implicit'`) in `ProblemDef.buildInput` to support both explicit lists and virtual getNext graphs
 
 ### Phase Completion Gate
 A phase is done when:
