@@ -6,7 +6,7 @@ import {
   ValidationContext,
   ValidationResult,
 } from '@/types';
-import { createLinkedList } from '@/lib/data-structures/linked-list';
+import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
 
 export const middleOfLinkedList: ProblemDef<LinkedListTestCaseInput, number> = {
   id: 'middle-of-the-linked-list',
@@ -86,23 +86,41 @@ function middleNode(head: ListNode | null): ListNode | null {
     type: 'explicit',
     head: createLinkedList(input.list),
   }),
-  validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, number>): ValidationResult => {
-    let actualVal: unknown = null;
-    if (result instanceof ListNode) {
-      actualVal = result.val;
-    } else if (result && typeof result === 'object' && 'val' in result) {
-      actualVal = (result as { val: unknown }).val;
-    } else {
-      actualVal = result;
+  validate: (
+    result: unknown,
+    context: ValidationContext<LinkedListTestCaseInput, number>
+  ): ValidationResult => {
+    const originalHead = context.originalInput as ListNode | null;
+    const inputList = context.testCase.input.list;
+    const middleIndex = Math.floor(inputList.length / 2);
+
+    // Compute expected middle node from the original input list
+    let expectedNode: ListNode | null = originalHead;
+    for (let i = 0; i < middleIndex && expectedNode !== null; i++) {
+      expectedNode = expectedNode.next;
     }
 
-    const passed = actualVal === context.testCase.expected;
+    const resultNode = result instanceof ListNode ? result : (result as ListNode | null);
+
+    // Check exact node reference if result is a ListNode instance
+    const isExactReference = resultNode !== null && resultNode === expectedNode;
+
+    // Check serialized suffix from resultNode to avoid false positives on duplicates
+    const actualSuffix = resultNode ? linkedListToArray(resultNode).values : [];
+    const expectedSuffix = inputList.slice(middleIndex);
+
+    const suffixMatches =
+      actualSuffix.length === expectedSuffix.length &&
+      actualSuffix.every((val, idx) => val === expectedSuffix[idx]);
+
+    const passed = isExactReference || suffixMatches;
+
     return {
       passed,
-      actual: actualVal,
+      actual: actualSuffix,
       message: passed
         ? 'Test passed successfully'
-        : `Expected middle node with value ${context.testCase.expected}, but got ${actualVal}`,
+        : `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got [${actualSuffix.join(', ')}]`,
     };
   },
 };

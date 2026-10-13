@@ -119,15 +119,28 @@ function reorderList(head: ListNode | null): void {
     const serialized = linkedListToArray(head);
     const expected = context.testCase.expected;
 
-    const passed =
-      !serialized.hasCycle &&
-      serialized.values.length === expected.length &&
-      serialized.values.every((val, i) => val === expected[i]);
+    if (serialized.hasCycle) {
+      return {
+        passed: false,
+        actual: serialized.values,
+        message: 'Cycle detected in reordered linked list; expected an acyclic list',
+      };
+    }
+
+    if (serialized.values.length !== expected.length) {
+      return {
+        passed: false,
+        actual: serialized.values,
+        message: `Expected list of length ${expected.length}, but got length ${serialized.values.length}`,
+      };
+    }
+
+    const valuesMatch = serialized.values.every((val, i) => val === expected[i]);
 
     return {
-      passed,
+      passed: valuesMatch,
       actual: serialized.values,
-      message: passed
+      message: valuesMatch
         ? 'Test passed successfully'
         : `Expected [${expected.join(', ')}], but got [${serialized.values.join(', ')}]`,
     };
