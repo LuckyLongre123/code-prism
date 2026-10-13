@@ -17,11 +17,28 @@ export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
         </div>
       )}
 
-      {/* Target Handle (Left Edge) */}
+      {/* Target Handle (Left Edge - Linear input) */}
       <Handle
         type="target"
         position={Position.Left}
+        id="target-left"
         className="!h-2 !w-2 !border-none !bg-border hover:!bg-easy transition-colors"
+      />
+
+      {/* Target Handle (Top Edge - Self-loop input) */}
+      <Handle
+        type="target"
+        position={Position.Top}
+        id="target-top"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+      />
+
+      {/* Target Handle (Bottom Edge - Cycle back-edge input) */}
+      <Handle
+        type="target"
+        position={Position.Bottom}
+        id="target-bottom"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
       />
 
       {/* Centered Node Monospace Value */}
@@ -29,11 +46,28 @@ export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
         {val}
       </span>
 
-      {/* Source Handle (Right Edge) */}
+      {/* Source Handle (Right Edge - Linear output) */}
       <Handle
         type="source"
         position={Position.Right}
+        id="source-right"
         className="!h-2 !w-2 !border-none !bg-border hover:!bg-easy transition-colors"
+      />
+
+      {/* Source Handle (Top Edge - Self-loop output) */}
+      <Handle
+        type="source"
+        position={Position.Top}
+        id="source-top"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+      />
+
+      {/* Source Handle (Bottom Edge - Cycle back-edge output) */}
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        id="source-bottom"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
       />
     </div>
   );

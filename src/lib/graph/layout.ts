@@ -52,13 +52,16 @@ export function computeInitialGraph(
         const sourceIdx = idx - 1;
 
         // Add cycle back-edge with distinct curve and color
+        const isSelfLoop = targetIdx === sourceIdx;
         edges.push({
           id: `e-cycle-${sourceIdx}-${targetIdx}`,
           source: `node-${sourceIdx}`,
           target: `node-${targetIdx}`,
-          type: 'smoothstep',
-          animated: false,
-          style: { stroke: '#FFA116', strokeWidth: 2 },
+          sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
+          targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
+          type: 'cycleEdge',
+          animated: true,
+          style: { stroke: '#FFA116', strokeWidth: 2.5 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: '#FFA116',
@@ -88,6 +91,8 @@ export function computeInitialGraph(
           id: `e-${idx - 1}-${idx}`,
           source: `node-${idx - 1}`,
           target: nodeId,
+          sourceHandle: 'source-right',
+          targetHandle: 'target-left',
           type: 'smoothstep',
           animated: false,
           style: { stroke: '#8A8A8A', strokeWidth: 2 },
@@ -121,15 +126,22 @@ export function computeInitialGraph(
     while (i < MAX_IMPLICIT_NODES) {
       if (visitedVals.has(currentVal)) {
         const targetIdx = visitedVals.get(currentVal)!;
+        const sourceIdx = i - 1;
+        const isSelfLoop = targetIdx === sourceIdx;
         edges.push({
-          id: `e-cycle-${i - 1}-${targetIdx}`,
-          source: `node-${i - 1}`,
+          id: `e-cycle-${sourceIdx}-${targetIdx}`,
+          source: `node-${sourceIdx}`,
           target: `node-${targetIdx}`,
-          type: 'smoothstep',
-          style: { stroke: '#FFA116', strokeWidth: 2 },
+          sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
+          targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
+          type: 'cycleEdge',
+          animated: true,
+          style: { stroke: '#FFA116', strokeWidth: 2.5 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: '#FFA116',
+            width: 16,
+            height: 16,
           },
         });
         break;
@@ -153,6 +165,8 @@ export function computeInitialGraph(
           id: `e-${i - 1}-${i}`,
           source: `node-${i - 1}`,
           target: nodeId,
+          sourceHandle: 'source-right',
+          targetHandle: 'target-left',
           type: 'smoothstep',
           style: { stroke: '#8A8A8A', strokeWidth: 2 },
           markerEnd: {
