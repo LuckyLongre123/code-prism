@@ -54,25 +54,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
           <ProblemDescriptionPanel problem={problem} isSolved={solved} />
         }
         topRightPanel={<CodeEditor key={problem.id} problem={problem} />}
-        bottomRightPanel={
-          <div className="flex h-full flex-col bg-panel">
-            {/* Header Tabs for Visualizer */}
-            <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3">
-              <div className="flex items-center gap-4">
-                <span className="border-b-2 border-easy px-1 py-2 text-xs font-semibold text-foreground">
-                  Visualizer
-                </span>
-                <span className="px-1 py-2 text-xs text-muted">Testcases</span>
-                <span className="px-1 py-2 text-xs text-muted/50">Test Result</span>
-              </div>
-            </div>
-
-            {/* Visualizer Canvas Slot */}
-            <div className="flex-1 overflow-auto p-4">
-              <VisualizerMount problem={problem} />
-            </div>
-          </div>
-        }
+        bottomRightPanel={<VisualizerMount problem={problem} />}
       />
     </div>
   );

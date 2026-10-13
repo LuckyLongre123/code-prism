@@ -2,7 +2,9 @@
 
 import React from 'react';
 import { ProblemDef } from '@/types';
-import { Code2, GitFork, Network, Layers, Table2 } from 'lucide-react';
+import { GitFork, Network, Layers, Table2 } from 'lucide-react';
+
+import { LinkedListVisualizer } from './LinkedListVisualizer';
 
 interface VisualizerMountProps {
   problem: ProblemDef;
@@ -20,7 +22,7 @@ export function VisualizerMount({ problem }: VisualizerMountProps) {
     case 'linked-list':
     case 'mutation':
     case 'implicit-array':
-      return <LinkedListVisualizerStub problem={problem} />;
+      return <LinkedListVisualizer problem={problem} />;
 
     case 'tree':
       return <TreeVisualizerStub problem={problem} />;
@@ -35,38 +37,6 @@ export function VisualizerMount({ problem }: VisualizerMountProps) {
     default:
       return <GenericVisualizerStub problem={problem} />;
   }
-}
-
-function LinkedListVisualizerStub({ problem }: { problem: ProblemDef }) {
-  return (
-    <div className="overflow-hidden rounded-lg bg-panel border border-border">
-      {/* Header */}
-      <div className="flex items-center justify-between border-b border-border bg-panel px-4 py-2.5">
-        <div className="flex items-center gap-2 text-xs font-medium text-muted">
-          <Code2 className="h-4 w-4 text-easy" />
-          <span>Code Template Preview</span>
-        </div>
-        <span className="rounded bg-panel-border px-2 py-0.5 text-[10px] font-medium text-muted">
-          TypeScript
-        </span>
-      </div>
-
-      {/* Code display */}
-      <pre className="overflow-x-auto bg-background p-4 font-mono text-xs leading-relaxed text-foreground">
-        <code>{problem.starterCode}</code>
-      </pre>
-
-      {/* Phase 2 mounting banner */}
-      <div className="border-t border-border bg-panel p-4 text-center">
-        <p className="text-xs font-medium text-easy">
-          ⚡ Phase 2 Foundation Ready ({problem.dataStructureCategory})
-        </p>
-        <p className="mt-1 text-[11px] text-muted">
-          The Monaco Editor and React Flow Canvas visualizer will mount here in Phase 2.
-        </p>
-      </div>
-    </div>
-  );
 }
 
 function TreeVisualizerStub({ problem }: { problem: ProblemDef }) {
