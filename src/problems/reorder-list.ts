@@ -54,37 +54,7 @@ export const reorderList: ProblemDef<LinkedListTestCaseInput, number[]> = {
  * Do not return anything, modify head in-place instead.
  */
 function reorderList(head: ListNode | null): void {
-    if (!head || !head.next) return;
-
-    // 1. Find middle of list
-    let slow: ListNode | null = head;
-    let fast: ListNode | null = head;
-    while (fast && fast.next) {
-        slow = slow!.next;
-        fast = fast.next.next;
-    }
-
-    // 2. Reverse second half
-    let prev: ListNode | null = null;
-    let curr: ListNode | null = slow;
-    while (curr) {
-        let nextTemp: ListNode | null = curr.next;
-        curr.next = prev;
-        prev = curr;
-        curr = nextTemp;
-    }
-
-    // 3. Merge two halves
-    let first: ListNode | null = head;
-    let second: ListNode | null = prev;
-    while (second && second.next) {
-        let tmp1: ListNode | null = first!.next;
-        let tmp2: ListNode | null = second.next;
-        first!.next = second;
-        second.next = tmp1;
-        first = tmp1;
-        second = tmp2;
-    }
+    
 }`,
   testCases: [
     {

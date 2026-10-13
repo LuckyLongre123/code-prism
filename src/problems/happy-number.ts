@@ -49,25 +49,7 @@ export const happyNumber: ProblemDef<HappyNumberTestCaseInput, boolean> = {
   ],
   constraints: ['1 <= n <= 2^31 - 1'],
   starterCode: `function isHappy(n: number): boolean {
-    function getNext(val: number): number {
-        let sum = 0;
-        while (val > 0) {
-            let d = val % 10;
-            sum += d * d;
-            val = Math.floor(val / 10);
-        }
-        return sum;
-    }
-
-    let slow = n;
-    let fast = getNext(n);
-
-    while (fast !== 1 && slow !== fast) {
-        slow = getNext(slow);
-        fast = getNext(getNext(fast));
-    }
-
-    return fast === 1;
+    
 }`,
   testCases: [
     {

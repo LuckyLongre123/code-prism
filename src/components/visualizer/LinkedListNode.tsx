@@ -4,7 +4,34 @@ import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
 
 export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
-  const { val, pointers = [] } = data;
+  const { val, pointers = [], isNull } = data;
+
+  if (isNull) {
+    return (
+      <div className="relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-background/40 text-muted select-none shadow-2xs">
+        {/* Floating Pointer Badges above null node */}
+        {pointers.length > 0 && (
+          <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">
+            {pointers.map((pointerName) => (
+              <PointerBadge key={pointerName} name={pointerName} />
+            ))}
+          </div>
+        )}
+
+        {/* Target Handle (Left Edge - Linear input from predecessor) */}
+        <Handle
+          type="target"
+          position={Position.Left}
+          id="target-left"
+          className="!h-2 !w-2 !border-none !bg-border"
+        />
+
+        <span className="font-mono text-xs italic text-muted/70">
+          null
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex h-12 w-16 items-center justify-center rounded-lg border border-border bg-panel text-foreground shadow-sm transition-all hover:border-easy/60">

@@ -2,14 +2,17 @@
 
 import React, { useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { Sun, Moon, GitFork } from 'lucide-react';
+import { Sun, Moon, GitFork, Play, Bug, Sparkles } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 const emptySubscribe = () => () => {};
 
 export function Navbar() {
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
+  const triggerRun = useExecutionStore((state) => state.triggerRun);
+  const runMessage = useExecutionStore((state) => state.runMessage);
 
   // Safe client hydration detection without setState in effect
   const mounted = useSyncExternalStore(
@@ -65,6 +68,41 @@ export function Navbar() {
               Algo<span className="text-accent">Trace</span>
             </span>
           </Link>
+        </div>
+
+        {/* Center: Action Buttons (Run & Debug) matching LeetCode Navbar */}
+        <div className="flex items-center gap-2">
+          {runMessage && (
+            <span className="hidden lg:flex items-center gap-1.5 text-xs text-easy animate-in fade-in mr-2">
+              <Sparkles className="h-3 w-3" />
+              <span>{runMessage}</span>
+            </span>
+          )}
+
+          <button
+            type="button"
+            onClick={triggerRun}
+            title="Run Code (Ctrl+Enter / ⌘+Enter)"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
+          >
+            <Play className="h-3.5 w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
+            <span>Run</span>
+            <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
+              Ctrl+↵
+            </kbd>
+          </button>
+
+          <button
+            type="button"
+            title="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
+          >
+            <Bug className="h-3.5 w-3.5 text-medium" />
+            <span>Debug</span>
+            <span className="rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
+              v2
+            </span>
+          </button>
         </div>
 
         {/* Right Actions */}

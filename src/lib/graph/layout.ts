@@ -4,6 +4,7 @@ import { ProblemDef, TestCase, ListNode } from '@/types';
 export interface LinkedListNodeData extends Record<string, unknown> {
   val: number | string;
   pointers: string[];
+  isNull?: boolean;
 }
 
 export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;
@@ -18,6 +19,7 @@ export interface GraphLayoutResult {
  * - Spacing: 120px horizontal offset per node
  * - Pointers: In the initial state, 'head' points to the first node
  * - Cycles: Detects back-edges to cycle entry node and colors them distinctly (#FFA116)
+ * - Tail: Connects tail node to an explicit 'null' node if there is no cycle
  */
 export function computeInitialGraph(
   problem: ProblemDef,
@@ -34,7 +36,21 @@ export function computeInitialGraph(
   if (problemInput.type === 'explicit') {
     const head = problemInput.head;
     if (!head) {
-      return { nodes: [], edges: [] };
+      return {
+        nodes: [
+          {
+            id: 'node-null',
+            type: 'linkedListNode',
+            position: { x: 40, y: 80 },
+            data: {
+              val: 'null',
+              pointers: ['head'],
+              isNull: true,
+            },
+          },
+        ],
+        edges: [],
+      };
     }
 
     const nodes: CustomFlowNode[] = [];
@@ -44,10 +60,12 @@ export function computeInitialGraph(
     let curr: ListNode | null = head;
     let idx = 0;
     const MAX_NODES = 50;
+    let hasCycle = false;
 
     while (curr && idx < MAX_NODES) {
       // Check if we've encountered a cycle link
       if (visited.has(curr)) {
+        hasCycle = true;
         const targetIdx = visited.get(curr)!;
         const sourceIdx = idx - 1;
 
@@ -107,6 +125,38 @@ export function computeInitialGraph(
 
       curr = curr.next;
       idx++;
+    }
+
+    // If list does not cycle, connect the tail node to an explicit 'null' node
+    if (!hasCycle && nodes.length > 0) {
+      const nullNodeId = 'node-null';
+      nodes.push({
+        id: nullNodeId,
+        type: 'linkedListNode',
+        position: { x: idx * 120 + 40, y: 80 },
+        data: {
+          val: 'null',
+          pointers: [],
+          isNull: true,
+        },
+      });
+
+      edges.push({
+        id: `e-${idx - 1}-null`,
+        source: `node-${idx - 1}`,
+        target: nullNodeId,
+        sourceHandle: 'source-right',
+        targetHandle: 'target-left',
+        type: 'smoothstep',
+        animated: false,
+        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#8A8A8A',
+          width: 14,
+          height: 14,
+        },
+      });
     }
 
     return { nodes, edges };

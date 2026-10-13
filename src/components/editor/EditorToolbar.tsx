@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Code2, RotateCcw } from 'lucide-react';
+import { ChevronDown, Code2, RotateCcw, Maximize2, Minimize2 } from 'lucide-react';
 import { ResetConfirmModal } from './ResetConfirmModal';
 
 export type EditorLanguage = 'typescript' | 'javascript';
@@ -21,6 +21,8 @@ interface EditorToolbarProps {
   onLanguageChange: (lang: EditorLanguage) => void;
   onFormat: () => void;
   onReset: () => void;
+  isFullscreen?: boolean;
+  onToggleFullscreen?: () => void;
 }
 
 export function EditorToolbar({
@@ -28,6 +30,8 @@ export function EditorToolbar({
   onLanguageChange,
   onFormat,
   onReset,
+  isFullscreen,
+  onToggleFullscreen,
 }: EditorToolbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -114,6 +118,23 @@ export function EditorToolbar({
             <RotateCcw className="h-3.5 w-3.5 text-muted-fg" />
             <span className="hidden sm:inline">Reset</span>
           </button>
+
+          {onToggleFullscreen && (
+            <button
+              type="button"
+              onClick={onToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+              aria-label="Full Screen"
+              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-3.5 w-3.5 text-muted-fg" />
+              ) : (
+                <Maximize2 className="h-3.5 w-3.5 text-muted-fg" />
+              )}
+              <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Full Screen'}</span>
+            </button>
+          )}
         </div>
       </div>
 

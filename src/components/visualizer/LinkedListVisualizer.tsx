@@ -87,6 +87,44 @@ function getTestCaseVariables(input: unknown): VariableEntry[] {
   return entries;
 }
 
+function getRawSourceLines(cases: TestCase[]): string[] {
+  const lines: string[] = [];
+  for (const tc of cases) {
+    const input = tc.input;
+    if (input === null || input === undefined) {
+      lines.push('[]');
+      continue;
+    }
+    if (Array.isArray(input)) {
+      lines.push(`[${input.join(',')}]`);
+      continue;
+    }
+    if (typeof input !== 'object') {
+      lines.push(String(input));
+      continue;
+    }
+    const obj = input as Record<string, unknown>;
+    if ('list' in obj) {
+      const listVal = Array.isArray(obj.list) ? `[${obj.list.join(',')}]` : String(obj.list ?? '[]');
+      lines.push(listVal);
+    }
+    if ('pos' in obj && obj.pos !== undefined) {
+      lines.push(String(obj.pos));
+    }
+    for (const [key, val] of Object.entries(obj)) {
+      if (key === 'list' || key === 'pos') continue;
+      if (Array.isArray(val)) {
+        lines.push(`[${val.join(',')}]`);
+      } else if (typeof val === 'object' && val !== null) {
+        lines.push(JSON.stringify(val));
+      } else {
+        lines.push(String(val));
+      }
+    }
+  }
+  return lines;
+}
+
 const NODE_TYPES: NodeTypes = {
   linkedListNode: LinkedListNode,
 };
@@ -156,6 +194,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>([]);
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
+  const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
 
   // Overrides for editing inputs
@@ -198,6 +237,10 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const variables = useMemo(() => {
     return getTestCaseVariables(activeTestCase?.input);
   }, [activeTestCase?.input]);
+
+  const rawSourceLines = useMemo(() => {
+    return getRawSourceLines(allTestCases);
+  }, [allTestCases]);
 
   const getVariableValue = (caseId: string, key: string, fallback: string) => {
     return variableTextOverrides[caseId]?.[key] ?? fallback;
@@ -404,196 +447,253 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
         {activeTab === 'testcases' && (
           <div className="flex h-full flex-col overflow-y-auto p-4 text-xs font-mono text-foreground">
-            {/* Case Selector Pills (Case 1, Case 2, Case 3, +) */}
-            <div className="flex items-center gap-2 mb-4 font-sans select-none">
-              {allTestCases.map((tc, idx) => {
-                const isCustom = tc.id.startsWith('custom-');
-                const isActive = activeCaseIndex === idx && !isCustomMode;
-                return (
-                  <div key={tc.id ?? idx} className="relative group">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setActiveCaseIndex(idx);
-                        setIsCustomMode(false);
-                      }}
-                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
-                        isActive
-                          ? 'bg-[#323232] text-foreground shadow-xs'
-                          : 'text-muted hover:text-foreground hover:bg-panel-hover'
-                      }`}
-                    >
-                      {isCustom ? tc.name : `Case ${idx + 1}`}
-                    </button>
-                    {isCustom && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteCustomCase(tc.id);
-                        }}
-                        className="absolute -top-1 -right-1 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-hard text-background hover:bg-hard/80 text-[10px]"
-                        title="Delete custom testcase"
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCustomMode(true);
-                }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all flex items-center justify-center ${
-                  isCustomMode
-                    ? 'bg-[#323232] text-foreground shadow-xs'
-                    : 'text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
-                title="Add Custom Testcase"
-              >
-                <Plus className="h-3.5 w-3.5" />
-              </button>
-            </div>
-
-            {isCustomMode ? (
-              /* Custom Testcase Form */
-              <form onSubmit={handleAddCustomCase} className="space-y-4 font-sans max-w-xl">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Code2 className="h-4 w-4 text-lc-blue" />
-                    <h3 className="text-sm font-semibold text-foreground">Add Custom Testcase</h3>
-                  </div>
-                  {allTestCases.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setIsCustomMode(false)}
-                      className="text-xs text-muted hover:text-foreground"
-                    >
-                      Cancel
-                    </button>
-                  )}
-                </div>
-
-                <div className="rounded-lg border border-border/80 bg-black/25 dark:bg-[#1A1A1A] p-3.5 space-y-3 font-mono text-xs">
-                  <div>
-                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
-                      Input (Array or JSON):
-                    </label>
-                    <textarea
-                      value={customInputJson}
-                      onChange={(e) => {
-                        setCustomInputJson(e.target.value);
-                        setParseError(null);
-                      }}
-                      rows={4}
-                      className="w-full rounded-md border border-border/60 bg-panel p-2.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
-                      placeholder='[3, 2, 0, -4] or {"list": [3, 2, 0, -4], "pos": 1}'
-                    />
-                    <p className="mt-1 text-[11px] text-muted font-sans">
-                      Tip: Enter a raw array like <code className="text-foreground">[1, 2, 3]</code> or an object like <code className="text-foreground">{`{"list": [3, 2, 0, -4], "pos": 1}`}</code>.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
-                      Expected Output (optional):
-                    </label>
-                    <input
-                      type="text"
-                      value={customExpected}
-                      onChange={(e) => setCustomExpected(e.target.value)}
-                      placeholder='true or [1, 2, 3]'
-                      className="w-full rounded-md border border-border/60 bg-panel px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
-                    />
-                  </div>
-
-                  {parseError && (
-                    <div className="rounded border border-hard/30 bg-hard/10 p-2 text-xs text-hard font-sans">
-                      {parseError}
+            {isSourceMode ? (
+              /* Raw Source Text View with Line Numbers */
+              <div className="flex flex-1 flex-col justify-between">
+                <div className="flex-1 flex flex-col rounded-lg border border-border/80 bg-black/25 dark:bg-[#1A1A1A] p-3 font-mono text-xs overflow-hidden max-w-2xl min-h-[160px]">
+                  <div className="flex-1 flex overflow-y-auto">
+                    {/* Line Numbers Gutter */}
+                    <div className="pr-3 pl-1 select-none text-right font-mono text-xs text-muted/50 border-r border-border/40">
+                      {rawSourceLines.map((_, i) => (
+                        <div key={i} className="leading-6">
+                          {i + 1}
+                        </div>
+                      ))}
                     </div>
-                  )}
+
+                    {/* Raw Content Lines */}
+                    <div className="flex-1 pl-3 font-mono text-xs text-foreground select-text">
+                      {rawSourceLines.map((line, i) => (
+                        <div key={i} className="leading-6 whitespace-pre font-mono">
+                          {line}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-lc-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-lc-blue-hover transition-colors shadow-sm"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add &amp; Visualize</span>
-                  </button>
-                  {allTestCases.length > 0 && (
+                {/* Footer with Source button in Active State */}
+                <div className="mt-8 flex items-center justify-between text-xs text-muted font-sans select-none">
+                  <div className="flex items-center gap-1.5">
                     <button
                       type="button"
-                      onClick={() => setIsCustomMode(false)}
-                      className="rounded-lg border border-border bg-panel px-3.5 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
+                      onClick={() => setIsSourceMode(false)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-panel-border border border-border px-2.5 py-1 text-xs text-foreground font-semibold hover:bg-panel-hover transition-colors shadow-2xs"
+                      title="Return to GUI Case view"
                     >
-                      Cancel
+                      <Code className="h-3.5 w-3.5 text-easy" />
+                      <span>Source</span>
+                      <span className="rounded bg-easy/20 text-easy px-1 py-0.2 text-[9px] font-mono">ON</span>
                     </button>
-                  )}
+                    <span
+                      className="inline-flex cursor-help items-center text-muted/70 hover:text-foreground"
+                      title="Raw plain-text format of current test cases stacked vertically."
+                    >
+                      <HelpCircle className="h-3 w-3" />
+                    </span>
+                  </div>
                 </div>
-              </form>
+              </div>
             ) : (
-              /* LeetCode Strict Layout: Variable Rows */
-              activeTestCase && (
-                <div className="flex flex-1 flex-col justify-between">
-                  <div className="space-y-4 max-w-2xl">
-                    {variables.map((variable, idx) => (
-                      <div key={variable.key} className="space-y-1.5">
-                        <label className="block text-xs font-mono text-muted dark:text-[#8a8a8a] select-none">
-                          {variable.name}
-                        </label>
-                        <div
-                          className={`w-full rounded-lg bg-black/25 dark:bg-[#1A1A1A] border transition-all ${
-                            focusedIndex === idx
-                              ? 'border-lc-blue ring-1 ring-lc-blue/30'
-                              : 'border-border/60 hover:border-border'
+              /* GUI Mode (Case Pills + Inputs) */
+              <>
+                {/* Case Selector Pills (Case 1, Case 2, Case 3, +) */}
+                <div className="flex items-center gap-2 mb-4 font-sans select-none">
+                  {allTestCases.map((tc, idx) => {
+                    const isCustom = tc.id.startsWith('custom-');
+                    const isActive = activeCaseIndex === idx && !isCustomMode;
+                    return (
+                      <div key={tc.id ?? idx} className="relative group">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveCaseIndex(idx);
+                            setIsCustomMode(false);
+                          }}
+                          className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
+                            isActive
+                              ? 'bg-[#323232] text-foreground shadow-xs'
+                              : 'text-muted hover:text-foreground hover:bg-panel-hover'
                           }`}
                         >
-                          <input
-                            type="text"
-                            value={getVariableValue(activeTestCase.id, variable.key, variable.value)}
-                            onFocus={() => setFocusedIndex(idx)}
-                            onChange={(e) => handleVariableChange(activeTestCase.id, variable.key, e.target.value)}
-                            className="w-full bg-transparent px-3.5 py-2.5 font-mono text-xs text-foreground focus:outline-none"
-                            spellCheck={false}
-                          />
-                        </div>
+                          {isCustom ? tc.name : `Case ${idx + 1}`}
+                        </button>
+                        {isCustom && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteCustomCase(tc.id);
+                            }}
+                            className="absolute -top-1 -right-1 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-hard text-background hover:bg-hard/80 text-[10px]"
+                            title="Delete custom testcase"
+                          >
+                            ×
+                          </button>
+                        )}
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
 
-                  {/* LeetCode Footer: </> Source (?) */}
-                  <div className="mt-8 flex items-center justify-between text-xs text-muted font-sans select-none">
-                    <div className="flex items-center gap-1.5">
-                      <Code className="h-3.5 w-3.5 text-muted" />
-                      <span className="font-sans text-xs text-muted hover:text-foreground transition-colors cursor-default">
-                        Source
-                      </span>
-                      <span
-                        className="inline-flex cursor-help items-center text-muted/70 hover:text-foreground"
-                        title="Standard problem testcase inputs and visualizer configurations."
-                      >
-                        <HelpCircle className="h-3 w-3" />
-                      </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsCustomMode(true);
+                    }}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all flex items-center justify-center ${
+                      isCustomMode
+                        ? 'bg-[#323232] text-foreground shadow-xs'
+                        : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                    }`}
+                    title="Add Custom Testcase"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {isCustomMode ? (
+                  /* Custom Testcase Form */
+                  <form onSubmit={handleAddCustomCase} className="space-y-4 font-sans max-w-xl">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Code2 className="h-4 w-4 text-lc-blue" />
+                        <h3 className="text-sm font-semibold text-foreground">Add Custom Testcase</h3>
+                      </div>
+                      {allTestCases.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setIsCustomMode(false)}
+                          className="text-xs text-muted hover:text-foreground"
+                        >
+                          Cancel
+                        </button>
+                      )}
                     </div>
 
-                    {activeTestCase.id.startsWith('custom-') && (
+                    <div className="rounded-lg border border-border/80 bg-black/25 dark:bg-[#1A1A1A] p-3.5 space-y-3 font-mono text-xs">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
+                          Input (Array or JSON):
+                        </label>
+                        <textarea
+                          value={customInputJson}
+                          onChange={(e) => {
+                            setCustomInputJson(e.target.value);
+                            setParseError(null);
+                          }}
+                          rows={4}
+                          className="w-full rounded-md border border-border/60 bg-panel p-2.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
+                          placeholder='[3, 2, 0, -4] or {"list": [3, 2, 0, -4], "pos": 1}'
+                        />
+                        <p className="mt-1 text-[11px] text-muted font-sans">
+                          Tip: Enter a raw array like <code className="text-foreground">[1, 2, 3]</code> or an object like <code className="text-foreground">{`{"list": [3, 2, 0, -4], "pos": 1}`}</code>.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
+                          Expected Output (optional):
+                        </label>
+                        <input
+                          type="text"
+                          value={customExpected}
+                          onChange={(e) => setCustomExpected(e.target.value)}
+                          placeholder='true or [1, 2, 3]'
+                          className="w-full rounded-md border border-border/60 bg-panel px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
+                        />
+                      </div>
+
+                      {parseError && (
+                        <div className="rounded border border-hard/30 bg-hard/10 p-2 text-xs text-hard font-sans">
+                          {parseError}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex items-center gap-2">
                       <button
-                        type="button"
-                        onClick={() => handleDeleteCustomCase(activeTestCase.id)}
-                        className="flex items-center gap-1 text-[11px] text-hard/80 hover:text-hard transition-colors"
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-lc-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-lc-blue-hover transition-colors shadow-sm"
                       >
-                        <Trash2 className="h-3 w-3" />
-                        <span>Delete Custom Case</span>
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>Add &amp; Visualize</span>
                       </button>
-                    )}
-                  </div>
-                </div>
-              )
+                      {allTestCases.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setIsCustomMode(false)}
+                          className="rounded-lg border border-border bg-panel px-3.5 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  /* LeetCode Strict Layout: Variable Rows */
+                  activeTestCase && (
+                    <div className="flex flex-1 flex-col justify-between">
+                      <div className="space-y-4 max-w-2xl">
+                        {variables.map((variable, idx) => (
+                          <div key={variable.key} className="space-y-1.5">
+                            <label className="block text-xs font-mono text-muted dark:text-[#8a8a8a] select-none">
+                              {variable.name}
+                            </label>
+                            <div
+                              className={`w-full rounded-lg bg-black/25 dark:bg-[#1A1A1A] border transition-all ${
+                                focusedIndex === idx
+                                  ? 'border-lc-blue ring-1 ring-lc-blue/30'
+                                  : 'border-border/60 hover:border-border'
+                              }`}
+                            >
+                              <input
+                                type="text"
+                                value={getVariableValue(activeTestCase.id, variable.key, variable.value)}
+                                onFocus={() => setFocusedIndex(idx)}
+                                onChange={(e) => handleVariableChange(activeTestCase.id, variable.key, e.target.value)}
+                                className="w-full bg-transparent px-3.5 py-2.5 font-mono text-xs text-foreground focus:outline-none"
+                                spellCheck={false}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* LeetCode Footer: </> Source (?) */}
+                      <div className="mt-8 flex items-center justify-between text-xs text-muted font-sans select-none">
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setIsSourceMode(true)}
+                            className="inline-flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted hover:text-foreground hover:bg-panel-hover transition-colors"
+                            title="Toggle raw source test cases"
+                          >
+                            <Code className="h-3.5 w-3.5" />
+                            <span>Source</span>
+                          </button>
+                          <span
+                            className="inline-flex cursor-help items-center text-muted/70 hover:text-foreground"
+                            title="Standard problem testcase inputs and visualizer configurations."
+                          >
+                            <HelpCircle className="h-3 w-3" />
+                          </span>
+                        </div>
+
+                        {activeTestCase.id.startsWith('custom-') && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomCase(activeTestCase.id)}
+                            className="flex items-center gap-1 text-[11px] text-hard/80 hover:text-hard transition-colors"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Delete Custom Case</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  )
+                )}
+              </>
             )}
           </div>
         )}
