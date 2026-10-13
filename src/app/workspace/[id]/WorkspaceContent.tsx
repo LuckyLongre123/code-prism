@@ -8,6 +8,7 @@ import { getProblemById } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
+import { CodeEditor } from '@/components/editor/CodeEditor';
 import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
 
 interface WorkspaceContentProps {
@@ -52,39 +53,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
         leftPanel={
           <ProblemDescriptionPanel problem={problem} isSolved={solved} />
         }
-        topRightPanel={
-          <div className="flex h-full flex-col bg-panel">
-            {/* Top Editor Toolbar Header Placeholder */}
-            <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3">
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-background border border-border px-2 py-0.5 text-xs font-medium text-foreground">
-                  TypeScript
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-muted">Monaco Editor Slot (Plan 02-02)</span>
-              </div>
-            </div>
-
-            {/* Starter Code Preview */}
-            <div className="flex-1 overflow-auto bg-background p-4 font-mono text-xs text-foreground">
-              <pre>
-                <code>{problem.starterCode}</code>
-              </pre>
-            </div>
-
-            {/* Bottom Action Bar Placeholder */}
-            <div className="flex h-11 items-center justify-between border-t border-border bg-panel px-4">
-              <span className="text-xs text-muted">Ready to code</span>
-              <button
-                type="button"
-                className="rounded-md bg-easy px-3.5 py-1 text-xs font-semibold text-black hover:bg-easy-alt transition-colors"
-              >
-                Run Code
-              </button>
-            </div>
-          </div>
-        }
+        topRightPanel={<CodeEditor key={problem.id} problem={problem} />}
         bottomRightPanel={
           <div className="flex h-full flex-col bg-panel">
             {/* Header Tabs for Visualizer */}
