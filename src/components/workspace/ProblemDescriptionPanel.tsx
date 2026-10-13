@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { ProblemDef } from '@/types';
 import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
 import { FileText, BookOpen, History, CheckCircle2, Tag, Layers } from 'lucide-react';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface ProblemDescriptionPanelProps {
   problem: ProblemDef;
@@ -89,40 +90,57 @@ export function ProblemDescriptionPanel({
               </div>
             </div>
 
-            {/* Problem Description */}
-            <div className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line space-y-3">
-              {problem.description}
-            </div>
+            {/* Problem Description with Rich Markdown */}
+            <MarkdownRenderer content={problem.description} />
 
             {/* Examples Section */}
             {problem.examples && problem.examples.length > 0 && (
-              <div className="space-y-4">
-                <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider text-muted">
+              <div className="space-y-4 pt-1">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
                   Examples
                 </h2>
-                <div className="space-y-3">
+                <div className="space-y-3.5">
                   {problem.examples.map((example, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg border border-border bg-background p-3.5 text-xs font-mono space-y-1.5"
+                      className="rounded-lg border border-border bg-background p-4 text-xs font-mono space-y-2 shadow-2xs transition-colors hover:border-border/90"
                     >
-                      <div className="text-xs font-semibold text-muted">
-                        Example {idx + 1}:
+                      <div className="flex items-center justify-between font-sans">
+                        <span className="font-semibold text-foreground text-xs">
+                          Example {idx + 1}:
+                        </span>
                       </div>
-                      <div>
-                        <span className="font-semibold text-foreground/80">Input: </span>
-                        <span className="text-foreground">{example.input}</span>
-                      </div>
-                      <div>
-                        <span className="font-semibold text-foreground/80">Output: </span>
-                        <span className="text-foreground">{example.output}</span>
-                      </div>
-                      {example.explanation && (
-                        <div className="text-muted leading-normal pt-1">
-                          <span className="font-semibold text-muted-fg">Explanation: </span>
-                          <span>{example.explanation}</span>
+
+                      <div className="space-y-1.5 pt-0.5">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-semibold text-muted font-sans select-none w-16 shrink-0">
+                            Input:
+                          </span>
+                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs text-foreground">
+                            {example.input}
+                          </code>
                         </div>
-                      )}
+
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-semibold text-muted font-sans select-none w-16 shrink-0">
+                            Output:
+                          </span>
+                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs text-foreground font-semibold">
+                            {example.output}
+                          </code>
+                        </div>
+
+                        {example.explanation && (
+                          <div className="flex items-baseline gap-2 pt-1 font-sans text-xs text-muted-fg leading-relaxed">
+                            <span className="font-semibold text-muted select-none w-16 shrink-0">
+                              Explanation:
+                            </span>
+                            <div className="flex-1 font-sans text-foreground/85">
+                              <MarkdownRenderer content={example.explanation} className="text-xs" />
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -131,17 +149,22 @@ export function ProblemDescriptionPanel({
 
             {/* Constraints Section */}
             {problem.constraints && problem.constraints.length > 0 && (
-              <div className="space-y-2.5">
-                <h2 className="text-sm font-semibold text-foreground uppercase tracking-wider text-muted">
+              <div className="space-y-3 pt-1">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
                   Constraints
                 </h2>
-                <ul className="list-inside list-disc space-y-1.5 text-xs font-mono text-foreground/85">
-                  {problem.constraints.map((constraint, idx) => (
-                    <li key={idx} className="leading-relaxed">
-                      <code>{constraint}</code>
-                    </li>
-                  ))}
-                </ul>
+                <div className="rounded-lg border border-border bg-background/70 p-3.5 shadow-2xs">
+                  <ul className="space-y-2 text-xs">
+                    {problem.constraints.map((constraint, idx) => (
+                      <li key={idx} className="flex items-start gap-2 text-foreground/90">
+                        <span className="text-muted select-none mt-0.5 font-mono">•</span>
+                        <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-[12px] font-medium text-foreground">
+                          {constraint}
+                        </code>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             )}
           </div>
