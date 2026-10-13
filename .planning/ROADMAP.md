@@ -26,6 +26,7 @@
 
 **Goal:** User sees the full split-pane workspace with Monaco editor loaded and can view a static (non-interactive) linked list visualization for the selected problem's initial state.
 **Mode:** mvp
+**Plans:** 3 plans (02-01, 02-02, 02-03)
 **Requirements:** WORK-01, WORK-02, WORK-03, WORK-04, EDIT-01, EDIT-02, EDIT-04, EDIT-05, VIZ-01, VIZ-02, VIZ-05, VIZ-09
 
 **Success Criteria:**
