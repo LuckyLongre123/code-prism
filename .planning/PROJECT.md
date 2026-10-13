@@ -16,6 +16,9 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 - [x] **Categories**: Pointer Tracking, Mutation/Reordering, Implicit Linked Lists (Validated in Phase 1: Problem Library & Project Foundation)
 - [x] **Problem Configuration System**: ProblemDef interface (id, title, difficulty, description, examples, constraints, template, visualizer type, buildInput, validate, testCases) with registry (Validated in Phase 1: Problem Library & Project Foundation)
 - [x] **Modular Extensibility**: Each problem is a standalone config file; adding a new problem requires no engine changes (Validated in Phase 1: Problem Library & Project Foundation)
+- [x] **Workspace Shell**: 3-panel split-pane layout with react-resizable-panels, customizable drag handles, tabs (Description, Editorial, Submissions), and LeetCode dark/light theme (Validated in Phase 2: Workspace Shell & Static Visualizer)
+- [x] **Monaco Code Editor**: Problem-specific template loading, JS/TS language switcher, ListNode ambient type declarations, Reset confirmation, and native Document Formatting (Validated in Phase 2: Workspace Shell & Static Visualizer)
+- [x] **Static Visualizer Canvas**: React Flow graph with 120px node spacing, custom ListNode component, floating color-coded pointer badges, cycle back-edge detection, test case pills, and natural implicit graph traversal with 100-node safety cutoff (Validated in Phase 2: Workspace Shell & Static Visualizer)
 
 ### Active
 
@@ -23,18 +26,12 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 - [ ] At least 7 problems at launch: Cycle, Cycle II, Middle, Palindrome, Reorder, Happy Number, Find Duplicate
 - [ ] Solved status tracking integrated with execution runner and test results (unverified/active)
 
-#### Workspace UI
-- [ ] Split-pane layout: left = description + Monaco editor; right = React Flow visualizer
-- [ ] Resizable panes
-- [ ] Tabs in left panel: Description, Solution, Test Cases, Variables
-- [ ] Dark mode as default
+#### Workspace UI & Controls
+- [ ] Keyboard shortcuts: Space to play/pause, Left/Right arrows to step frames while focused on canvas
+- [ ] Test Result tab active execution reporting (Phase 3 & 4)
 
 #### Code Editor
-- [ ] Monaco Editor with JavaScript/TypeScript support
-- [ ] Problem-specific code template loaded on problem selection
-- [ ] TypeScript type definitions injected for ListNode and helpers
-- [ ] Run, Reset, Format buttons
-- [ ] Keyboard shortcuts: Ctrl+Enter to run, Space to play/pause, arrows to step
+- [ ] Run button / Ctrl+Enter execution dispatch to Web Worker (Phase 3)
 
 #### Sandbox Execution Engine
 - [ ] User code executed inside a Web Worker (never on main thread)
@@ -120,14 +117,14 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 
 | Decision | Rationale | Outcome |
 |---|---|---|
-| React Flow as visualization engine | Provides nodes, edges, custom components, pan/zoom, handles cycles — better fit than D3 or Canvas | Pending |
+| React Flow as visualization engine | Provides nodes, edges, custom components, pan/zoom, handles cycles — better fit than D3 or Canvas | Validated |
 | Zustand for time-travel state | Minimal boilerplate, excellent for high-frequency frame updates, avoids Context re-render issues | Pending |
 | Web Worker for execution | Prevents UI freeze during user code execution | Pending |
 | Hybrid Babel + Proxy instrumentation | Proxy catches .next mutations; Babel catches local variable reassignments — complete tracking | Pending |
 | getNext abstraction for implicit lists | Unifies all problem types under one rendering pipeline; users write natural code | Pending |
 | Full snapshots per frame for v1 | Storing full snapshots eliminates synchronization bugs in time-travel scrubbers | Validated |
 | @babel/standalone + dynamic import | Avoids adding Babel to server bundle; loaded lazily only when user clicks Run | Pending |
-| Vertical MVP phasing | Deliver working end-to-end slices before polishing | Pending |
+| Vertical MVP phasing | Deliver working end-to-end slices before polishing | Validated |
 
 ## Evolution
 
@@ -147,4 +144,4 @@ After each milestone (via /gsd-complete-milestone):
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-10 after Phase 1 completion*
+*Last updated: 2026-10-13 after Phase 2 completion*

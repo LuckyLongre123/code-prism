@@ -14,18 +14,18 @@
 
 ### Workspace Layout (WORK)
 
-- [ ] **WORK-01**: User sees a split-pane workspace: left = problem description + code editor; right = visualization canvas
-- [ ] **WORK-02**: User can resize the left and right panes by dragging the divider
-- [ ] **WORK-03**: Left panel has tabs: Description, Solution, Test Cases, Variables
-- [ ] **WORK-04**: Workspace defaults to dark mode
+- [x] **WORK-01**: User sees a split-pane workspace: left = problem description + code editor; right = visualization canvas
+- [x] **WORK-02**: User can resize the left and right panes by dragging the divider
+- [x] **WORK-03**: Left panel has tabs: Description, Solution, Test Cases, Variables
+- [x] **WORK-04**: Workspace defaults to dark mode
 
 ### Code Editor (EDIT)
 
-- [ ] **EDIT-01**: User sees a Monaco editor pre-loaded with a problem-specific function template
-- [ ] **EDIT-02**: Monaco provides JavaScript/TypeScript syntax highlighting, autocomplete, and inline type hints for ListNode
+- [x] **EDIT-01**: User sees a Monaco editor pre-loaded with a problem-specific function template
+- [x] **EDIT-02**: Monaco provides JavaScript/TypeScript syntax highlighting, autocomplete, and inline type hints for ListNode
 - [ ] **EDIT-03**: User can click "Run" or press Ctrl+Enter to execute their code
-- [ ] **EDIT-04**: User can click "Reset" to restore the default template
-- [ ] **EDIT-05**: User can click "Format" to auto-format their code
+- [x] **EDIT-04**: User can click "Reset" to restore the default template
+- [x] **EDIT-05**: User can click "Format" to auto-format their code
 - [ ] **EDIT-06**: User can press Space to play/pause and Left/Right arrows to step through frames while focused on the visualizer
 
 ### Sandbox Execution Engine (EXEC)
@@ -56,15 +56,15 @@
 
 ### Visualization Engine (VIZ)
 
-- [ ] **VIZ-01**: Each linked list node is rendered as a custom React Flow node: rounded rectangle, numeric value centered, pointer badges floating above
-- [ ] **VIZ-02**: Linear (non-cyclic) nodes are laid out in a horizontal row, spaced 120px apart
+- [x] **VIZ-01**: Each linked list node is rendered as a custom React Flow node: rounded rectangle, numeric value centered, pointer badges floating above
+- [x] **VIZ-02**: Linear (non-cyclic) nodes are laid out in a horizontal row, spaced 120px apart
 - [ ] **VIZ-03**: Cyclic graphs are detected per frame; cycle nodes are arranged in a circle below the linear segment; a curved back-edge connects the last cycle node to the cycle entry
 - [ ] **VIZ-04**: Self-loop nodes (node.next === node) use a custom looping edge rendered above the node
-- [ ] **VIZ-05**: Pointer badges (e.g., slow, fast, prev, curr) are color-coded by pointer name and displayed above the node they reference
+- [x] **VIZ-05**: Pointer badges (e.g., slow, fast, prev, curr) are color-coded by pointer name and displayed above the node they reference
 - [ ] **VIZ-06**: The active/current node (last pointer moved) is highlighted with a glow or thicker border
 - [ ] **VIZ-07**: An edge that was just mutated flashes a different color for 300ms
 - [ ] **VIZ-08**: An edge traversed by a pointer during this step is animated
-- [ ] **VIZ-09**: User can pan and zoom the React Flow canvas freely
+- [x] **VIZ-09**: User can pan and zoom the React Flow canvas freely
 
 ### Variables Panel (VARS)
 
@@ -123,15 +123,15 @@
 | PROB-02 | Phase 1 | Complete |
 | PROB-03 | Phase 1 | Complete |
 | PROB-04 | Phase 5 | Pending |
-| WORK-01 | Phase 2 | Pending |
-| WORK-02 | Phase 2 | Pending |
-| WORK-03 | Phase 2 | Pending |
-| WORK-04 | Phase 2 | Pending |
-| EDIT-01 | Phase 2 | Pending |
-| EDIT-02 | Phase 2 | Pending |
+| WORK-01 | Phase 2 | Complete |
+| WORK-02 | Phase 2 | Complete |
+| WORK-03 | Phase 2 | Complete |
+| WORK-04 | Phase 2 | Complete |
+| EDIT-01 | Phase 2 | Complete |
+| EDIT-02 | Phase 2 | Complete |
 | EDIT-03 | Phase 2 | Pending |
-| EDIT-04 | Phase 2 | Pending |
-| EDIT-05 | Phase 2 | Pending |
+| EDIT-04 | Phase 2 | Complete |
+| EDIT-05 | Phase 2 | Complete |
 | EDIT-06 | Phase 4 | Pending |
 | EXEC-01 | Phase 3 | Pending |
 | EXEC-02 | Phase 3 | Pending |
@@ -150,15 +150,15 @@
 | PLAY-05 | Phase 4 | Pending |
 | PLAY-06 | Phase 4 | Pending |
 | PLAY-07 | Phase 4 | Pending |
-| VIZ-01 | Phase 2 | Pending |
-| VIZ-02 | Phase 2 | Pending |
+| VIZ-01 | Phase 2 | Complete |
+| VIZ-02 | Phase 2 | Complete |
 | VIZ-03 | Phase 5 | Pending |
 | VIZ-04 | Phase 5 | Pending |
-| VIZ-05 | Phase 2 | Pending |
+| VIZ-05 | Phase 2 | Complete |
 | VIZ-06 | Phase 6 | Pending |
 | VIZ-07 | Phase 6 | Pending |
 | VIZ-08 | Phase 6 | Pending |
-| VIZ-09 | Phase 2 | Pending |
+| VIZ-09 | Phase 2 | Complete |
 | VARS-01 | Phase 6 | Pending |
 | VARS-02 | Phase 6 | Pending |
 | ERR-01 | Phase 3 | Pending |

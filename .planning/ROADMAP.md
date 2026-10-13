@@ -22,7 +22,7 @@
 
 ---
 
-### Phase 2: Workspace Shell & Static Visualizer
+### [x] Phase 2: Workspace Shell & Static Visualizer (Completed 2026-10-13)
 
 **Goal:** User sees the full split-pane workspace with Monaco editor loaded and can view a static (non-interactive) linked list visualization for the selected problem's initial state.
 **Mode:** mvp
@@ -30,14 +30,14 @@
 **Requirements:** WORK-01, WORK-02, WORK-03, WORK-04, EDIT-01, EDIT-02, EDIT-04, EDIT-05, VIZ-01, VIZ-02, VIZ-05, VIZ-09
 
 **Success Criteria:**
-1. Workspace renders a resizable split pane — left = tabs (Description, Solution, Test Cases, Variables) + Monaco editor; right = React Flow canvas
-2. Monaco loads the problem-specific code template on page load
-3. ListNode type definitions are available as Monaco extras (autocomplete for .val, .next)
-4. Reset button restores the original template
-5. Format button auto-formats code in the editor
-6. React Flow canvas renders a static horizontal row of LinkedList nodes from the initial test case
-7. Pointer badges (e.g., "head") appear above the correct node
-8. Canvas supports free pan and zoom
+1. [x] Workspace renders a resizable split pane — left = tabs (Description, Editorial, Submissions) + Monaco editor; right = React Flow canvas
+2. [x] Monaco loads the problem-specific code template on page load
+3. [x] ListNode type definitions are available as Monaco extras (autocomplete for .val, .next)
+4. [x] Reset button restores the original template
+5. [x] Format button auto-formats code in the editor
+6. [x] React Flow canvas renders a static horizontal row of LinkedList nodes from the initial test case
+7. [x] Pointer badges (e.g., "head") appear above the correct node
+8. [x] Canvas supports free pan and zoom
 
 ---
 
