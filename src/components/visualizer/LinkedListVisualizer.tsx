@@ -17,13 +17,75 @@ import { useThemeStore } from '@/lib/store/theme-store';
 import { computeInitialGraph } from '@/lib/graph/layout';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
-import { Eye, Terminal, CheckCircle2, Plus, Trash2, Code2 } from 'lucide-react';
+import {
+  Eye,
+  Terminal,
+  CheckSquare,
+  Plus,
+  Trash2,
+  Code2,
+  Code,
+  HelpCircle,
+  Maximize2,
+  ChevronUp,
+} from 'lucide-react';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
 }
 
 type TabKey = 'visualizer' | 'testcases' | 'testresult';
+
+interface VariableEntry {
+  name: string;
+  key: string;
+  value: string;
+}
+
+function getTestCaseVariables(input: unknown): VariableEntry[] {
+  if (input === null || input === undefined) {
+    return [{ name: 'head =', key: 'list', value: '[]' }];
+  }
+  if (Array.isArray(input)) {
+    return [{ name: 'head =', key: 'list', value: `[${input.join(', ')}]` }];
+  }
+  if (typeof input !== 'object') {
+    return [{ name: 'input =', key: 'input', value: String(input) }];
+  }
+
+  const obj = input as Record<string, unknown>;
+  const entries: VariableEntry[] = [];
+
+  if ('list' in obj) {
+    const listVal = Array.isArray(obj.list)
+      ? `[${obj.list.join(', ')}]`
+      : String(obj.list ?? '[]');
+    entries.push({ name: 'head =', key: 'list', value: listVal });
+  }
+
+  if ('pos' in obj && obj.pos !== undefined) {
+    entries.push({ name: 'pos =', key: 'pos', value: String(obj.pos) });
+  }
+
+  for (const [key, val] of Object.entries(obj)) {
+    if (key === 'list' || key === 'pos') continue;
+    let formattedVal = '';
+    if (Array.isArray(val)) {
+      formattedVal = `[${val.join(', ')}]`;
+    } else if (typeof val === 'object' && val !== null) {
+      formattedVal = JSON.stringify(val);
+    } else {
+      formattedVal = String(val);
+    }
+    entries.push({ name: `${key} =`, key, value: formattedVal });
+  }
+
+  if (entries.length === 0) {
+    entries.push({ name: 'input =', key: 'input', value: JSON.stringify(obj) });
+  }
+
+  return entries;
+}
 
 const NODE_TYPES: NodeTypes = {
   linkedListNode: LinkedListNode,
@@ -94,6 +156,11 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>([]);
   const [isCustomMode, setIsCustomMode] = useState<boolean>(false);
+  const [focusedIndex, setFocusedIndex] = useState<number>(0);
+
+  // Overrides for editing inputs
+  const [testCaseInputOverrides, setTestCaseInputOverrides] = useState<Record<string, unknown>>({});
+  const [variableTextOverrides, setVariableTextOverrides] = useState<Record<string, Record<string, string>>>({});
 
   // Custom Test Case Form Inputs
   const [customInputJson, setCustomInputJson] = useState<string>('');
@@ -115,6 +182,62 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       setCustomInputJson('{\n  "list": [1, 2, 3, 4],\n  "pos": -1\n}');
     }
   }, [problem]);
+
+  const activeTestCase = useMemo(() => {
+    const baseCase = allTestCases[activeCaseIndex] ?? allTestCases[0];
+    if (!baseCase) return undefined;
+    if (testCaseInputOverrides[baseCase.id]) {
+      return {
+        ...baseCase,
+        input: testCaseInputOverrides[baseCase.id],
+      };
+    }
+    return baseCase;
+  }, [allTestCases, activeCaseIndex, testCaseInputOverrides]);
+
+  const variables = useMemo(() => {
+    return getTestCaseVariables(activeTestCase?.input);
+  }, [activeTestCase?.input]);
+
+  const getVariableValue = (caseId: string, key: string, fallback: string) => {
+    return variableTextOverrides[caseId]?.[key] ?? fallback;
+  };
+
+  const handleVariableChange = (caseId: string, key: string, val: string) => {
+    setVariableTextOverrides((prev) => ({
+      ...prev,
+      [caseId]: {
+        ...(prev[caseId] ?? {}),
+        [key]: val,
+      },
+    }));
+
+    try {
+      let parsedVal: unknown;
+      const trimmed = val.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        parsedVal = JSON.parse(trimmed);
+      } else if (!isNaN(Number(trimmed)) && trimmed !== '') {
+        parsedVal = Number(trimmed);
+      } else {
+        parsedVal = val;
+      }
+
+      const currentBaseInput = activeTestCase?.input;
+      const currentObj =
+        typeof currentBaseInput === 'object' && currentBaseInput !== null
+          ? { ...(currentBaseInput as Record<string, unknown>) }
+          : {};
+      currentObj[key] = parsedVal;
+
+      setTestCaseInputOverrides((prev) => ({
+        ...prev,
+        [caseId]: currentObj,
+      }));
+    } catch {
+      // In-progress typing, wait for valid format
+    }
+  };
 
   if (!hasTestCases && !isCustomMode) {
     return (
@@ -149,8 +272,6 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     );
   }
 
-  const activeTestCase = allTestCases[activeCaseIndex] ?? allTestCases[0];
-
   const handleAddCustomCase = (e: React.FormEvent) => {
     e.preventDefault();
     setParseError(null);
@@ -166,7 +287,6 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let normalizedInput: any = parsed;
 
-      // Convenience: if user entered a raw array e.g. [1, 2, 3] for a linked list problem expecting { list, pos }
       if (Array.isArray(parsed)) {
         if (problem.id === 'linked-list-cycle') {
           normalizedInput = { list: parsed, pos: -1 };
@@ -186,9 +306,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
       const updated = [...customTestCases, newCase];
       setCustomTestCases(updated);
-      setActiveCaseIndex(allTestCases.length); // point to new case
+      setActiveCaseIndex(allTestCases.length);
       setIsCustomMode(false);
-      setActiveTab('visualizer'); // immediately show on canvas
+      setActiveTab('visualizer');
     } catch (err: unknown) {
       if (err instanceof Error) {
         setParseError(err.message);
@@ -206,8 +326,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
   return (
     <div className="flex h-full flex-col bg-panel">
-      {/* Top Header Tabs */}
-      <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3">
+      {/* Top Header Tabs matching LeetCode Panel Tabs */}
+      <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3 select-none">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -231,8 +351,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                 : 'border-transparent text-muted hover:text-foreground'
             }`}
           >
-            <Terminal className="h-3.5 w-3.5" />
-            <span>Testcases</span>
+            <CheckSquare className="h-3.5 w-3.5 text-[#2cbb5d]" />
+            <span>Testcase</span>
           </button>
 
           <button
@@ -241,50 +361,32 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-xs font-medium text-muted/50"
             title="Execution results active in Phase 3"
           >
-            <CheckCircle2 className="h-3.5 w-3.5" />
+            <Terminal className="h-3.5 w-3.5" />
             <span>Test Result</span>
             <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] font-normal text-muted">v2</span>
           </button>
         </div>
 
-        {/* Test Case Pill Selector & Custom Button */}
-        <div className="flex items-center gap-1.5">
-          {allTestCases.map((tc, idx) => {
-            const isCustom = tc.id.startsWith('custom-');
-            return (
-              <button
-                key={tc.id ?? idx}
-                type="button"
-                onClick={() => {
-                  setActiveCaseIndex(idx);
-                  setIsCustomMode(false);
-                }}
-                className={`rounded px-2.5 py-1 text-[11px] font-medium transition-all ${
-                  activeCaseIndex === idx && !isCustomMode
-                    ? 'bg-easy/20 text-easy border border-easy/40 font-semibold shadow-xs'
-                    : 'bg-background border border-border text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
-              >
-                {isCustom ? tc.name : `Case ${idx + 1}`}
-              </button>
-            );
-          })}
-
+        {/* Right Action Icons matching LeetCode Header */}
+        <div className="flex items-center gap-2 text-muted">
+          {activeTab === 'visualizer' && (
+            <span className="text-[11px] text-muted hidden sm:inline-block mr-1 font-mono">
+              {activeTestCase ? (activeTestCase.id.startsWith('custom-') ? activeTestCase.name : `Case ${activeCaseIndex + 1}`) : ''}
+            </span>
+          )}
           <button
             type="button"
-            onClick={() => {
-              setIsCustomMode(true);
-              setActiveTab('testcases');
-            }}
-            className={`flex items-center gap-1 rounded px-2.5 py-1 text-[11px] font-medium transition-all ${
-              isCustomMode
-                ? 'bg-easy/20 text-easy border border-easy/40 font-semibold shadow-xs'
-                : 'bg-background border border-dashed border-border text-muted hover:text-foreground hover:bg-panel-hover'
-            }`}
-            title="Create Custom Testcase"
+            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-colors"
+            title="Maximize panel"
           >
-            <Plus className="h-3 w-3" />
-            <span>Custom</span>
+            <Maximize2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-colors"
+            title="Collapse panel"
+          >
+            <ChevronUp className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -301,13 +403,67 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         )}
 
         {activeTab === 'testcases' && (
-          <div className="h-full overflow-y-auto p-4 text-xs font-mono text-foreground space-y-4">
+          <div className="flex h-full flex-col overflow-y-auto p-4 text-xs font-mono text-foreground">
+            {/* Case Selector Pills (Case 1, Case 2, Case 3, +) */}
+            <div className="flex items-center gap-2 mb-4 font-sans select-none">
+              {allTestCases.map((tc, idx) => {
+                const isCustom = tc.id.startsWith('custom-');
+                const isActive = activeCaseIndex === idx && !isCustomMode;
+                return (
+                  <div key={tc.id ?? idx} className="relative group">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveCaseIndex(idx);
+                        setIsCustomMode(false);
+                      }}
+                      className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition-all ${
+                        isActive
+                          ? 'bg-[#323232] text-foreground shadow-xs'
+                          : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                      }`}
+                    >
+                      {isCustom ? tc.name : `Case ${idx + 1}`}
+                    </button>
+                    {isCustom && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDeleteCustomCase(tc.id);
+                        }}
+                        className="absolute -top-1 -right-1 hidden group-hover:flex h-4 w-4 items-center justify-center rounded-full bg-hard text-background hover:bg-hard/80 text-[10px]"
+                        title="Delete custom testcase"
+                      >
+                        ×
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomMode(true);
+                }}
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all flex items-center justify-center ${
+                  isCustomMode
+                    ? 'bg-[#323232] text-foreground shadow-xs'
+                    : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
+                title="Add Custom Testcase"
+              >
+                <Plus className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
             {isCustomMode ? (
               /* Custom Testcase Form */
-              <form onSubmit={handleAddCustomCase} className="space-y-4 font-sans">
+              <form onSubmit={handleAddCustomCase} className="space-y-4 font-sans max-w-xl">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Code2 className="h-4 w-4 text-easy" />
+                    <Code2 className="h-4 w-4 text-lc-blue" />
                     <h3 className="text-sm font-semibold text-foreground">Add Custom Testcase</h3>
                   </div>
                   {allTestCases.length > 0 && (
@@ -316,15 +472,15 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                       onClick={() => setIsCustomMode(false)}
                       className="text-xs text-muted hover:text-foreground"
                     >
-                      Back to Cases
+                      Cancel
                     </button>
                   )}
                 </div>
 
-                <div className="rounded-md border border-border bg-background p-3 space-y-3 font-mono text-xs">
+                <div className="rounded-lg border border-border/80 bg-black/25 dark:bg-[#1A1A1A] p-3.5 space-y-3 font-mono text-xs">
                   <div>
-                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1">
-                      Input JSON:
+                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
+                      Input (Array or JSON):
                     </label>
                     <textarea
                       value={customInputJson}
@@ -332,18 +488,17 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                         setCustomInputJson(e.target.value);
                         setParseError(null);
                       }}
-                      rows={6}
-                      className="w-full rounded border border-border bg-panel p-2.5 font-mono text-xs text-foreground focus:border-easy focus:outline-none"
-                      placeholder='{\n  "list": [1, 2, 3, 4],\n  "pos": 1\n}'
+                      rows={4}
+                      className="w-full rounded-md border border-border/60 bg-panel p-2.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
+                      placeholder='[3, 2, 0, -4] or {"list": [3, 2, 0, -4], "pos": 1}'
                     />
                     <p className="mt-1 text-[11px] text-muted font-sans">
-                      Tip: For linked lists, you can enter an object like{' '}
-                      <code className="text-foreground">{`{"list": [3, 2, 0, -4], "pos": 1}`}</code> or a raw array like <code className="text-foreground">[1, 2, 3]</code>.
+                      Tip: Enter a raw array like <code className="text-foreground">[1, 2, 3]</code> or an object like <code className="text-foreground">{`{"list": [3, 2, 0, -4], "pos": 1}`}</code>.
                     </p>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1">
+                    <label className="block text-[11px] font-semibold text-muted font-sans mb-1.5">
                       Expected Output (optional):
                     </label>
                     <input
@@ -351,7 +506,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                       value={customExpected}
                       onChange={(e) => setCustomExpected(e.target.value)}
                       placeholder='true or [1, 2, 3]'
-                      className="w-full rounded border border-border bg-panel px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-easy focus:outline-none"
+                      className="w-full rounded-md border border-border/60 bg-panel px-2.5 py-1.5 font-mono text-xs text-foreground focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
                     />
                   </div>
 
@@ -365,7 +520,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                 <div className="flex items-center gap-2">
                   <button
                     type="submit"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-easy px-3 py-1.5 text-xs font-semibold text-background hover:bg-easy/90 transition-colors shadow-sm"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-lc-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-lc-blue-hover transition-colors shadow-sm"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add &amp; Visualize</span>
@@ -374,7 +529,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                     <button
                       type="button"
                       onClick={() => setIsCustomMode(false)}
-                      className="rounded-md border border-border bg-panel px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
+                      className="rounded-lg border border-border bg-panel px-3.5 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-colors"
                     >
                       Cancel
                     </button>
@@ -382,67 +537,60 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                 </div>
               </form>
             ) : (
-              /* Viewing Active Testcase */
+              /* LeetCode Strict Layout: Variable Rows */
               activeTestCase && (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between font-sans">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">
-                        {activeTestCase.name}
+                <div className="flex flex-1 flex-col justify-between">
+                  <div className="space-y-4 max-w-2xl">
+                    {variables.map((variable, idx) => (
+                      <div key={variable.key} className="space-y-1.5">
+                        <label className="block text-xs font-mono text-muted dark:text-[#8a8a8a] select-none">
+                          {variable.name}
+                        </label>
+                        <div
+                          className={`w-full rounded-lg bg-black/25 dark:bg-[#1A1A1A] border transition-all ${
+                            focusedIndex === idx
+                              ? 'border-lc-blue ring-1 ring-lc-blue/30'
+                              : 'border-border/60 hover:border-border'
+                          }`}
+                        >
+                          <input
+                            type="text"
+                            value={getVariableValue(activeTestCase.id, variable.key, variable.value)}
+                            onFocus={() => setFocusedIndex(idx)}
+                            onChange={(e) => handleVariableChange(activeTestCase.id, variable.key, e.target.value)}
+                            className="w-full bg-transparent px-3.5 py-2.5 font-mono text-xs text-foreground focus:outline-none"
+                            spellCheck={false}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* LeetCode Footer: </> Source (?) */}
+                  <div className="mt-8 flex items-center justify-between text-xs text-muted font-sans select-none">
+                    <div className="flex items-center gap-1.5">
+                      <Code className="h-3.5 w-3.5 text-muted" />
+                      <span className="font-sans text-xs text-muted hover:text-foreground transition-colors cursor-default">
+                        Source
                       </span>
-                      {activeTestCase.id.startsWith('custom-') && (
-                        <span className="rounded bg-easy/20 px-1.5 py-0.5 text-[10px] font-semibold text-easy">
-                          Custom
-                        </span>
-                      )}
+                      <span
+                        className="inline-flex cursor-help items-center text-muted/70 hover:text-foreground"
+                        title="Standard problem testcase inputs and visualizer configurations."
+                      >
+                        <HelpCircle className="h-3 w-3" />
+                      </span>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                      {activeTestCase.id.startsWith('custom-') && (
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteCustomCase(activeTestCase.id)}
-                          className="flex items-center gap-1 rounded border border-hard/30 bg-hard/10 px-2 py-1 text-[11px] font-medium text-hard hover:bg-hard/20 transition-colors"
-                          title="Delete this custom testcase"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                          <span>Delete</span>
-                        </button>
-                      )}
+                    {activeTestCase.id.startsWith('custom-') && (
                       <button
                         type="button"
-                        onClick={() => setIsCustomMode(true)}
-                        className="flex items-center gap-1 rounded border border-border bg-panel-border px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-panel-hover transition-colors"
+                        onClick={() => handleDeleteCustomCase(activeTestCase.id)}
+                        className="flex items-center gap-1 text-[11px] text-hard/80 hover:text-hard transition-colors"
                       >
-                        <Plus className="h-3 w-3" />
-                        <span>New Custom Case</span>
+                        <Trash2 className="h-3 w-3" />
+                        <span>Delete Custom Case</span>
                       </button>
-                    </div>
-                  </div>
-
-                  <div className="rounded-md border border-border bg-background p-3.5 space-y-2">
-                    <div>
-                      <span className="text-muted">Input: </span>
-                      <span className="text-foreground">
-                        {JSON.stringify(activeTestCase.input)}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-muted">Expected: </span>
-                      <span className="text-foreground">
-                        {JSON.stringify(activeTestCase.expected)}
-                      </span>
-                    </div>
-                    {activeTestCase.explanation && (
-                      <div className="text-muted pt-1">
-                        <span className="text-muted-fg font-sans font-semibold">Explanation: </span>
-                        <span className="font-sans">{activeTestCase.explanation}</span>
-                      </div>
                     )}
-                  </div>
-
-                  <div className="text-muted text-[11px] font-sans">
-                    Switch cases using the pills in the toolbar above to immediately inspect that case&apos;s linked list on the canvas.
                   </div>
                 </div>
               )

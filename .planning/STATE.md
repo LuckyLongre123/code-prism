@@ -64,6 +64,7 @@ Next action: /gsd-discuss-phase 3 (or /gsd-plan-phase 3)
 | 5 | Fix planning inconsistencies, state files, requirement metrics, frame contract, and problem validators | 2026-10-13 | ef2d7bc | Complete | .planning/quick/261013-fps-fix-planning-state-and-validators |
 | 6 | Fix React Flow cycle back-edge rendering bug and implement base support for Custom Testcases | 2026-10-13 | 0909078 | Complete | .planning/quick/261013-fce-fix-cycle-edge-and-custom-testcases |
 | 7 | Upgrade Problem Description panel to rich Markdown with code chips and style ultra-thin LeetCode scrollbars globally | 2026-10-13 | 0b40252 | Complete | .planning/quick/261013-rms-rich-markdown-and-leetcode-scrollbars |
+| 8 | Refactor Navbar to sleek h-12 and rebuild Testcases UI strictly matching LeetCode variable mapping and case pills | 2026-10-13 | pending commit | Complete | .planning/quick/261013-ntu-leetcode-navbar-and-testcase-ui |
 
 ---
 *Initialized: 2026-10-09*
