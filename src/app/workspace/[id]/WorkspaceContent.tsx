@@ -2,11 +2,12 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, Circle, AlertCircle, Tag, Building2 } from 'lucide-react';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
 import { getProblemById } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
+import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
+import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
 import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
 
 interface WorkspaceContentProps {
@@ -16,7 +17,6 @@ interface WorkspaceContentProps {
 export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   const problem = getProblemById(problemId);
   const isSolved = useProblemStore((state) => state.isSolved);
-  const toggleSolved = useProblemStore((state) => state.toggleSolved);
 
   if (!problem) {
     return (
@@ -45,131 +45,66 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   const solved = isSolved(problem.id);
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="h-screen w-screen overflow-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
-        {/* Navigation Breadcrumb */}
-        <div className="mb-4 flex items-center justify-between">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition-colors hover:text-foreground"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Problem List</span>
-          </Link>
-
-          {/* Mark as Solved action button */}
-          <button
-            type="button"
-            onClick={() => toggleSolved(problem.id)}
-            className={`inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium transition-colors ${
-              solved
-                ? 'bg-panel text-easy'
-                : 'bg-panel text-muted hover:text-foreground'
-            }`}
-          >
-            {solved ? (
-              <>
-                <CheckCircle2 className="h-3.5 w-3.5 text-easy" />
-                <span>Solved</span>
-              </>
-            ) : (
-              <>
-                <Circle className="h-3.5 w-3.5" />
-                <span>Mark as Solved</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Workspace Grid (Foundation for Phase 2 Split Pane) */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Column: Problem Details */}
-          <div className="space-y-4 lg:col-span-6">
-            <div className="rounded-lg bg-panel border border-border p-5">
-              {/* Problem Title & Status */}
-              <div className="mb-3 flex items-center justify-between">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
-                  {problem.title}
-                </h1>
-                {solved && (
-                  <span className="flex items-center gap-1 text-xs font-medium text-easy">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    <span>Solved</span>
-                  </span>
-                )}
-              </div>
-
-              {/* Badges bar */}
-              <div className="mb-6 flex flex-wrap items-center gap-2">
-                {getDifficultyBadge(problem.difficulty)}
-                <span className="inline-flex items-center gap-1 rounded-full bg-panel-border px-2.5 py-0.5 text-xs text-muted">
-                  <Tag className="h-3 w-3" />
-                  <span>{problem.category}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-panel-border px-2.5 py-0.5 text-xs text-muted">
-                  <Building2 className="h-3 w-3" />
-                  <span>{problem.dataStructureCategory}</span>
+      <WorkspaceLayout
+        leftPanel={
+          <ProblemDescriptionPanel problem={problem} isSolved={solved} />
+        }
+        topRightPanel={
+          <div className="flex h-full flex-col bg-panel">
+            {/* Top Editor Toolbar Header Placeholder */}
+            <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3">
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-background border border-border px-2 py-0.5 text-xs font-medium text-foreground">
+                  TypeScript
                 </span>
               </div>
-
-              {/* Description */}
-              <div className="mb-6 space-y-3 text-xs leading-relaxed text-foreground">
-                {problem.description.split('\n\n').map((paragraph, idx) => (
-                  <p key={idx}>{paragraph}</p>
-                ))}
-              </div>
-
-              {/* Examples */}
-              <div className="mb-6 space-y-4">
-                {problem.examples.map((example, idx) => (
-                  <div key={idx} className="space-y-1.5">
-                    <div className="font-semibold text-xs text-foreground">
-                      Example {idx + 1}:
-                    </div>
-                    <div className="rounded-md bg-background border border-border p-3 text-xs font-mono text-foreground">
-                      <div>
-                        <span className="text-muted">Input: </span>
-                        {example.input}
-                      </div>
-                      <div>
-                        <span className="text-muted">Output: </span>
-                        {example.output}
-                      </div>
-                      {example.explanation && (
-                        <div className="mt-1 text-muted">
-                          <span className="text-muted">Explanation: </span>
-                          {example.explanation}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Constraints */}
-              <div>
-                <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
-                  Constraints:
-                </div>
-                <ul className="list-inside list-disc space-y-1 text-xs text-muted">
-                  {problem.constraints.map((constraint, idx) => (
-                    <li key={idx} className="font-mono text-[11px]">
-                      {constraint}
-                    </li>
-                  ))}
-                </ul>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted">Monaco Editor Slot (Plan 02-02)</span>
               </div>
             </div>
-          </div>
 
-          {/* Right Column: Decoupled Dynamic Visualizer Mount */}
-          <div className="space-y-4 lg:col-span-6">
-            <VisualizerMount problem={problem} />
+            {/* Starter Code Preview */}
+            <div className="flex-1 overflow-auto bg-background p-4 font-mono text-xs text-foreground">
+              <pre>
+                <code>{problem.starterCode}</code>
+              </pre>
+            </div>
+
+            {/* Bottom Action Bar Placeholder */}
+            <div className="flex h-11 items-center justify-between border-t border-border bg-panel px-4">
+              <span className="text-xs text-muted">Ready to code</span>
+              <button
+                type="button"
+                className="rounded-md bg-easy px-3.5 py-1 text-xs font-semibold text-black hover:bg-easy-alt transition-colors"
+              >
+                Run Code
+              </button>
+            </div>
           </div>
-        </div>
-      </main>
+        }
+        bottomRightPanel={
+          <div className="flex h-full flex-col bg-panel">
+            {/* Header Tabs for Visualizer */}
+            <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-3">
+              <div className="flex items-center gap-4">
+                <span className="border-b-2 border-easy px-1 py-2 text-xs font-semibold text-foreground">
+                  Visualizer
+                </span>
+                <span className="px-1 py-2 text-xs text-muted">Testcases</span>
+                <span className="px-1 py-2 text-xs text-muted/50">Test Result</span>
+              </div>
+            </div>
+
+            {/* Visualizer Canvas Slot */}
+            <div className="flex-1 overflow-auto p-4">
+              <VisualizerMount problem={problem} />
+            </div>
+          </div>
+        }
+      />
     </div>
   );
 }
