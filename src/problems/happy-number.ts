@@ -51,6 +51,18 @@ export const happyNumber: ProblemDef<HappyNumberTestCaseInput, boolean> = {
   starterCode: `function isHappy(n: number): boolean {
     
 }`,
+  starterCodes: {
+    typescript: `function isHappy(n: number): boolean {
+    
+}`,
+    javascript: `/**
+ * @param {number} n
+ * @return {boolean}
+ */
+var isHappy = function(n) {
+    
+};`,
+  },
   testCases: [
     {
       id: 'happy-1',

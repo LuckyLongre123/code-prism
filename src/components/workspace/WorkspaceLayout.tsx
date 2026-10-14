@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
+import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
 
 interface WorkspaceLayoutProps {
   leftPanel: React.ReactNode;
@@ -9,16 +10,14 @@ interface WorkspaceLayoutProps {
   bottomRightPanel: React.ReactNode;
 }
 
-/**
- * Nested 3-Panel LeetCode-style Workspace Layout
- * - Outer Horizontal Split: Left (Problem Details) vs. Right (Editor & Visualizer)
- * - Inner Vertical Split: Top-Right (Monaco Editor) vs. Bottom-Right (Visualizer Canvas)
- */
-export function WorkspaceLayout({
+function WorkspaceLayoutInner({
   leftPanel,
   topRightPanel,
   bottomRightPanel,
 }: WorkspaceLayoutProps) {
+  const { visualizerPanelRef, setIsVisualizerCollapsed, setIsVisualizerMaximized } =
+    useWorkspacePanels();
+
   return (
     <div className="h-[calc(100vh-3rem)] w-full overflow-hidden bg-background">
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
@@ -54,7 +53,7 @@ export function WorkspaceLayout({
             <Panel
               id="panel-top-right-editor"
               defaultSize="60%"
-              minSize="30%"
+              minSize="10%"
               className="flex flex-col h-full bg-panel border-b border-border overflow-hidden"
             >
               {topRightPanel}
@@ -71,8 +70,19 @@ export function WorkspaceLayout({
             {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
             <Panel
               id="panel-bottom-right-visualizer"
+              panelRef={visualizerPanelRef}
+              collapsible={true}
+              collapsedSize="40px"
               defaultSize="40%"
-              minSize="20%"
+              minSize="15%"
+              maxSize="90%"
+              onResize={(size) => {
+                const isCol = visualizerPanelRef.current?.isCollapsed() ?? false;
+                setIsVisualizerCollapsed(isCol);
+                if (typeof size === 'number' && size < 70) {
+                  setIsVisualizerMaximized(false);
+                }
+              }}
               className="flex flex-col h-full bg-panel overflow-hidden"
             >
               {bottomRightPanel}
@@ -81,5 +91,18 @@ export function WorkspaceLayout({
         </Panel>
       </Group>
     </div>
+  );
+}
+
+/**
+ * Nested 3-Panel LeetCode-style Workspace Layout
+ * - Outer Horizontal Split: Left (Problem Details) vs. Right (Editor & Visualizer)
+ * - Inner Vertical Split: Top-Right (Monaco Editor) vs. Bottom-Right (Visualizer Canvas)
+ */
+export function WorkspaceLayout(props: WorkspaceLayoutProps) {
+  return (
+    <WorkspacePanelProvider>
+      <WorkspaceLayoutInner {...props} />
+    </WorkspacePanelProvider>
   );
 }

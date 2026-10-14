@@ -56,6 +56,40 @@ export const reorderList: ProblemDef<LinkedListTestCaseInput, number[]> = {
 function reorderList(head: ListNode | null): void {
     
 }`,
+  starterCodes: {
+    typescript: `/**
+ * Definition for singly-linked list.
+ * class ListNode {
+ *     val: number;
+ *     next: ListNode | null;
+ *     constructor(val?: number, next?: ListNode | null) {
+ *         this.val = (val===undefined ? 0 : val);
+ *         this.next = (next===undefined ? null : next);
+ *     }
+ * }
+ */
+
+/**
+ * Do not return anything, modify head in-place instead.
+ */
+function reorderList(head: ListNode | null): void {
+    
+}`,
+    javascript: `/**
+ * Definition for singly-linked list.
+ * function ListNode(val, next) {
+ *     this.val = (val===undefined ? 0 : val);
+ *     this.next = (next===undefined ? null : next);
+ * }
+ */
+/**
+ * @param {ListNode} head
+ * @return {void} Do not return anything, modify head in-place instead.
+ */
+var reorderList = function(head) {
+    
+};`,
+  },
   testCases: [
     {
       id: 'reorder-1',

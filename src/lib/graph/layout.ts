@@ -1,6 +1,8 @@
 import { Node, Edge, MarkerType } from '@xyflow/react';
 import { ProblemDef, TestCase, ListNode } from '@/types';
 
+export const MAX_VISUALIZED_NODES = 20;
+
 export interface LinkedListNodeData extends Record<string, unknown> {
   val: number | string;
   pointers: string[];
@@ -12,6 +14,7 @@ export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;
 export interface GraphLayoutResult {
   nodes: CustomFlowNode[];
   edges: Edge[];
+  truncated?: boolean;
 }
 
 /**
@@ -20,6 +23,8 @@ export interface GraphLayoutResult {
  * - Pointers: In the initial state, 'head' points to the first node
  * - Cycles: Detects back-edges to cycle entry node and colors them distinctly (#FFA116)
  * - Tail: Connects tail node to an explicit 'null' node if there is no cycle
+ * - Node Limit: Enforces a hard limit of 20 nodes. If a valid testcase exceeds 20 nodes,
+ *   only the first 20 nodes are rendered and truncated is set to true.
  */
 export function computeInitialGraph(
   problem: ProblemDef,
@@ -27,10 +32,20 @@ export function computeInitialGraph(
 ): GraphLayoutResult {
   const activeTestCase = testCase ?? problem.testCases[0];
   if (!activeTestCase) {
-    return { nodes: [], edges: [] };
+    return { nodes: [], edges: [], truncated: false };
   }
 
-  const problemInput = problem.buildInput(activeTestCase.input);
+  let problemInput;
+  try {
+    problemInput = problem.buildInput(activeTestCase.input);
+  } catch (err) {
+    console.error('Failed to build graph input from testcase:', err);
+    return { nodes: [], edges: [], truncated: false };
+  }
+
+  if (!problemInput) {
+    return { nodes: [], edges: [], truncated: false };
+  }
 
   // 1. Explicit Linked List handling
   if (problemInput.type === 'explicit') {
@@ -50,6 +65,7 @@ export function computeInitialGraph(
           },
         ],
         edges: [],
+        truncated: false,
       };
     }
 
@@ -59,10 +75,15 @@ export function computeInitialGraph(
 
     let curr: ListNode | null = head;
     let idx = 0;
-    const MAX_NODES = 50;
     let hasCycle = false;
+    let isTruncated = false;
 
-    while (curr && idx < MAX_NODES) {
+    while (curr) {
+      if (idx >= MAX_VISUALIZED_NODES) {
+        isTruncated = true;
+        break;
+      }
+
       // Check if we've encountered a cycle link
       if (visited.has(curr)) {
         hasCycle = true;
@@ -127,8 +148,8 @@ export function computeInitialGraph(
       idx++;
     }
 
-    // If list does not cycle, connect the tail node to an explicit 'null' node
-    if (!hasCycle && nodes.length > 0) {
+    // If list does not cycle and wasn't truncated prematurely, connect tail to explicit 'null' node
+    if (!hasCycle && !isTruncated && nodes.length > 0) {
       const nullNodeId = 'node-null';
       nodes.push({
         id: nullNodeId,
@@ -159,7 +180,7 @@ export function computeInitialGraph(
       });
     }
 
-    return { nodes, edges };
+    return { nodes, edges, truncated: isTruncated };
   }
 
   // 2. Implicit Linked List handling (e.g. Happy Number sequence)
@@ -169,11 +190,10 @@ export function computeInitialGraph(
     let currentVal = problemInput.initialValue;
     const visitedVals = new Map<number, number>();
 
-    const MAX_IMPLICIT_NODES = 100;
     let i = 0;
     let hitCutoff = false;
 
-    while (i < MAX_IMPLICIT_NODES) {
+    while (i < MAX_VISUALIZED_NODES) {
       if (visitedVals.has(currentVal)) {
         const targetIdx = visitedVals.get(currentVal)!;
         const sourceIdx = i - 1;
@@ -239,7 +259,7 @@ export function computeInitialGraph(
       currentVal = nextVal;
       i++;
 
-      if (i === MAX_IMPLICIT_NODES) {
+      if (i >= MAX_VISUALIZED_NODES) {
         hitCutoff = true;
       }
     }
@@ -271,8 +291,8 @@ export function computeInitialGraph(
       });
     }
 
-    return { nodes, edges };
+    return { nodes, edges, truncated: hitCutoff };
   }
 
-  return { nodes: [], edges: [] };
+  return { nodes: [], edges: [], truncated: false };
 }

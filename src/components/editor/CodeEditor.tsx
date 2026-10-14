@@ -54,6 +54,22 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     });
   };
 
+  const getStarterForLang = (lang: EditorLanguage): string => {
+    if (lang === 'javascript') {
+      return problem.starterCodes?.javascript ?? problem.starterCode;
+    }
+    return problem.starterCodes?.typescript ?? problem.starterCode;
+  };
+
+  const handleLanguageChange = (newLang: EditorLanguage) => {
+    setLanguage(newLang);
+    const newCode = getStarterForLang(newLang);
+    setCode(newCode);
+    if (editorRef.current) {
+      editorRef.current.setValue(newCode);
+    }
+  };
+
   const handleFormat = () => {
     if (editorRef.current) {
       editorRef.current.getAction('editor.action.formatDocument')?.run();
@@ -61,9 +77,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   };
 
   const handleReset = () => {
-    setCode(problem.starterCode);
+    const resetCode = getStarterForLang(language);
+    setCode(resetCode);
     if (editorRef.current) {
-      editorRef.current.setValue(problem.starterCode);
+      editorRef.current.setValue(resetCode);
     }
   };
 
@@ -78,7 +95,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       {/* Top Toolbar */}
       <EditorToolbar
         language={language}
-        onLanguageChange={setLanguage}
+        onLanguageChange={handleLanguageChange}
         onFormat={handleFormat}
         onReset={handleReset}
         isFullscreen={isFullscreen}
@@ -96,7 +113,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           onMount={handleOnMount}
           onChange={(newVal) => setCode(newVal ?? '')}
           options={{
-            fontSize: 13,
+            fontSize: 15,
+            lineHeight: 22,
             fontFamily:
               'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
             tabSize: 2,

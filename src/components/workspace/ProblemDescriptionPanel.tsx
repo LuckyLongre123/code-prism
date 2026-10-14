@@ -26,36 +26,36 @@ export function ProblemDescriptionPanel({
         <button
           type="button"
           onClick={() => setActiveTab('description')}
-          className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-xs font-medium transition-colors ${
+          className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
             activeTab === 'description'
               ? 'border-easy text-foreground font-semibold'
               : 'border-transparent text-muted hover:text-foreground'
           }`}
         >
-          <FileText className="h-3.5 w-3.5" />
+          <FileText className="h-4 w-4" />
           <span>Description</span>
         </button>
 
         <button
           type="button"
           disabled
-          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-xs font-medium text-muted/50"
+          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted/50"
           title="Editorial walkthroughs coming in v2"
         >
-          <BookOpen className="h-3.5 w-3.5" />
+          <BookOpen className="h-4 w-4" />
           <span>Editorial</span>
-          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] font-normal text-muted">v2</span>
+          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[10px] font-normal text-muted">v2</span>
         </button>
 
         <button
           type="button"
           disabled
-          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-xs font-medium text-muted/50"
+          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-muted/50"
           title="Submission history coming in v2"
         >
-          <History className="h-3.5 w-3.5" />
+          <History className="h-4 w-4" />
           <span>Submissions</span>
-          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] font-normal text-muted">v2</span>
+          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[10px] font-normal text-muted">v2</span>
         </button>
       </div>
 
@@ -66,12 +66,12 @@ export function ProblemDescriptionPanel({
             {/* Header: Title & Badges */}
             <div>
               <div className="flex items-center justify-between gap-3">
-                <h1 className="text-xl font-bold tracking-tight text-foreground">
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
                   {problem.title}
                 </h1>
                 {isSolved && (
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-easy">
-                    <CheckCircle2 className="h-4 w-4" />
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-easy">
+                    <CheckCircle2 className="h-4.5 w-4.5" />
                     <span>Solved</span>
                   </span>
                 )}
@@ -79,12 +79,12 @@ export function ProblemDescriptionPanel({
 
               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                 {getDifficultyBadge(problem.difficulty)}
-                <span className="inline-flex items-center gap-1 rounded bg-background/80 border border-border px-2 py-0.5 text-xs font-mono text-muted">
-                  <Tag className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded bg-background/80 border border-border px-2 py-0.5 text-[13px] font-mono text-muted">
+                  <Tag className="h-3.5 w-3.5" />
                   <span>{problem.category}</span>
                 </span>
-                <span className="inline-flex items-center gap-1 rounded bg-background/80 border border-border px-2 py-0.5 text-xs font-mono text-muted">
-                  <Layers className="h-3 w-3" />
+                <span className="inline-flex items-center gap-1 rounded bg-background/80 border border-border px-2 py-0.5 text-[13px] font-mono text-muted">
+                  <Layers className="h-3.5 w-3.5" />
                   <span>{problem.dataStructureCategory}</span>
                 </span>
               </div>
@@ -96,17 +96,17 @@ export function ProblemDescriptionPanel({
             {/* Examples Section */}
             {problem.examples && problem.examples.length > 0 && (
               <div className="space-y-4 pt-1">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-muted">
                   Examples
                 </h2>
                 <div className="space-y-3.5">
                   {problem.examples.map((example, idx) => (
                     <div
                       key={idx}
-                      className="rounded-lg border border-border bg-background p-4 text-xs font-mono space-y-2 shadow-2xs transition-colors hover:border-border/90"
+                      className="rounded-lg border border-border bg-background p-4 text-[13.5px] font-mono space-y-2 shadow-2xs transition-colors hover:border-border/90"
                     >
                       <div className="flex items-center justify-between font-sans">
-                        <span className="font-semibold text-foreground text-xs">
+                        <span className="font-semibold text-foreground text-sm">
                           Example {idx + 1}:
                         </span>
                       </div>
@@ -116,7 +116,7 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none w-16 shrink-0">
                             Input:
                           </span>
-                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs text-foreground">
+                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-[13.5px] text-foreground">
                             {example.input}
                           </code>
                         </div>
@@ -125,18 +125,18 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none w-16 shrink-0">
                             Output:
                           </span>
-                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs text-foreground font-semibold">
+                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-[13.5px] text-foreground font-semibold">
                             {example.output}
                           </code>
                         </div>
 
                         {example.explanation && (
-                          <div className="flex items-baseline gap-2 pt-1 font-sans text-xs text-muted-fg leading-relaxed">
+                          <div className="flex items-baseline gap-2 pt-1 font-sans text-[13.5px] text-muted-fg leading-relaxed">
                             <span className="font-semibold text-muted select-none w-16 shrink-0">
                               Explanation:
                             </span>
                             <div className="flex-1 font-sans text-foreground/85">
-                              <MarkdownRenderer content={example.explanation} className="text-xs" />
+                              <MarkdownRenderer content={example.explanation} className="text-[13.5px]" />
                             </div>
                           </div>
                         )}
@@ -150,15 +150,15 @@ export function ProblemDescriptionPanel({
             {/* Constraints Section */}
             {problem.constraints && problem.constraints.length > 0 && (
               <div className="space-y-3 pt-1">
-                <h2 className="text-xs font-bold uppercase tracking-wider text-muted">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-muted">
                   Constraints
                 </h2>
                 <div className="rounded-lg border border-border bg-background/70 p-3.5 shadow-2xs">
-                  <ul className="space-y-2 text-xs">
+                  <ul className="space-y-2 text-sm">
                     {problem.constraints.map((constraint, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-foreground/90">
                         <span className="text-muted select-none mt-0.5 font-mono">•</span>
-                        <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-[12px] font-medium text-foreground">
+                        <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-[13.5px] font-medium text-foreground">
                           {constraint}
                         </code>
                       </li>

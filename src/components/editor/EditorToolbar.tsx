@@ -61,16 +61,16 @@ export function EditorToolbar({
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-haspopup="listbox"
             aria-expanded={dropdownOpen}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover"
+            className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-panel-hover"
           >
             <span>{currentLang.label}</span>
-            <ChevronDown className={`h-3 w-3 text-muted transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`} />
+            <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
           {dropdownOpen && (
             <div
               role="listbox"
-              className="absolute left-0 top-full z-30 mt-1 min-w-[120px] rounded-md border border-border bg-panel p-1 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+              className="absolute left-0 top-full z-30 mt-1 min-w-[130px] rounded-md border border-border bg-panel p-1 shadow-lg animate-in fade-in zoom-in-95 duration-100"
             >
               {SUPPORTED_LANGUAGES.map((lang) => (
                 <button
@@ -82,7 +82,7 @@ export function EditorToolbar({
                     onLanguageChange(lang.id);
                     setDropdownOpen(false);
                   }}
-                  className={`w-full rounded px-2.5 py-1.5 text-left text-xs transition-colors ${
+                  className={`w-full rounded px-2.5 py-1.5 text-left text-sm transition-colors ${
                     lang.id === language
                       ? 'bg-easy/10 font-semibold text-easy'
                       : 'text-foreground hover:bg-panel-hover'
@@ -102,9 +102,9 @@ export function EditorToolbar({
             onClick={onFormat}
             title="Format Code (Alt+Shift+F)"
             aria-label="Format Code"
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+            className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
           >
-            <Code2 className="h-3.5 w-3.5 text-easy" />
+            <Code2 className="h-4 w-4 text-easy" />
             <span className="hidden sm:inline">Format</span>
           </button>
 
@@ -113,9 +113,9 @@ export function EditorToolbar({
             onClick={() => setResetModalOpen(true)}
             title="Reset Code Template"
             aria-label="Reset Code Template"
-            className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+            className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
           >
-            <RotateCcw className="h-3.5 w-3.5 text-muted-fg" />
+            <RotateCcw className="h-4 w-4 text-muted-fg" />
             <span className="hidden sm:inline">Reset</span>
           </button>
 
@@ -125,12 +125,12 @@ export function EditorToolbar({
               onClick={onToggleFullscreen}
               title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
               aria-label="Full Screen"
-              className="flex items-center gap-1.5 rounded px-2 py-1 text-xs text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+              className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
             >
               {isFullscreen ? (
-                <Minimize2 className="h-3.5 w-3.5 text-muted-fg" />
+                <Minimize2 className="h-4 w-4 text-muted-fg" />
               ) : (
-                <Maximize2 className="h-3.5 w-3.5 text-muted-fg" />
+                <Maximize2 className="h-4 w-4 text-muted-fg" />
               )}
               <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Full Screen'}</span>
             </button>

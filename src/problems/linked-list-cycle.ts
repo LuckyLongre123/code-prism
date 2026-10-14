@@ -57,6 +57,38 @@ export const linkedListCycle: ProblemDef<LinkedListTestCaseInput, boolean> = {
 function hasCycle(head: ListNode | null): boolean {
     
 }`,
+  starterCodes: {
+    typescript: `/**
+ * Definition for singly-linked list.
+ * class ListNode {
+ *     val: number;
+ *     next: ListNode | null;
+ *     constructor(val?: number, next?: ListNode | null) {
+ *         this.val = (val===undefined ? 0 : val);
+ *         this.next = (next===undefined ? null : next);
+ *     }
+ * }
+ */
+
+function hasCycle(head: ListNode | null): boolean {
+    
+}`,
+    javascript: `/**
+ * Definition for singly-linked list.
+ * function ListNode(val) {
+ *     this.val = val;
+ *     this.next = null;
+ * }
+ */
+
+/**
+ * @param {ListNode} head
+ * @return {boolean}
+ */
+var hasCycle = function(head) {
+    
+};`,
+  },
   testCases: [
     {
       id: 'cycle-1',

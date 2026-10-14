@@ -15,7 +15,7 @@ interface MarkdownRendererProps {
  */
 export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
   return (
-    <div className={`prose-custom text-sm text-foreground/90 leading-relaxed ${className}`}>
+    <div className={`prose-custom text-[15px] text-foreground/90 leading-relaxed ${className}`}>
       <ReactMarkdown
         components={{
           p: ({ children }) => (
@@ -29,7 +29,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             if (!isCodeBlock) {
               return (
                 <code
-                  className="mx-0.5 inline-block rounded bg-panel-border/80 border border-border px-1.5 py-0.5 font-mono text-[12px] font-medium text-foreground tracking-tight align-baseline select-text shadow-2xs"
+                  className="mx-0.5 inline-block rounded bg-panel-border/80 border border-border px-1.5 py-0.5 font-mono text-[13.5px] font-medium text-foreground tracking-tight align-baseline select-text shadow-2xs"
                   {...props}
                 >
                   {children}
@@ -38,7 +38,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             }
 
             return (
-              <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-background p-3.5 font-mono text-xs text-foreground">
+              <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-background p-3.5 font-mono text-[13.5px] text-foreground">
                 <code className={codeClassName} {...props}>
                   {children}
                 </code>
@@ -55,12 +55,12 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             />
           ),
           ul: ({ children }) => (
-            <ul className="mb-3 list-disc pl-5 space-y-1.5 text-sm text-foreground/90 marker:text-muted">
+            <ul className="mb-3 list-disc pl-5 space-y-1.5 text-[15px] text-foreground/90 marker:text-muted">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="mb-3 list-decimal pl-5 space-y-1.5 text-sm text-foreground/90 marker:text-muted">
+            <ol className="mb-3 list-decimal pl-5 space-y-1.5 text-[15px] text-foreground/90 marker:text-muted">
               {children}
             </ol>
           ),
