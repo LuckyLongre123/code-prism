@@ -67,6 +67,7 @@ Resume file: None (resumption complete)
 | 8 | Refactor Navbar to sleek h-12 and rebuild Testcases UI strictly matching LeetCode variable mapping and case pills | 2026-10-13 | 7c4cb42 | Complete | .planning/quick/261013-ntu-leetcode-navbar-and-testcase-ui |
 | 9 | Explicit null node in visualizer, empty starter code templates, Navbar Run/Debug buttons, editor fullscreen, and Testcase Source mode | 2026-10-13 | 84941d0 | Complete | .planning/quick/261013-nnt-null-node-starter-code-navbar-actions-source-mode |
 | 10 | Functional panel controls, robust testcase validation, 20-node limit, streamlined custom case duplication, language template switch, and typography scale | 2026-10-14 | 0c89cf8 | Complete | .planning/quick/261014-wve-fix-workspace-visualizer-editor-ui-bugs |
+| 11 | Implement inline Problem List navbar dropdown, navigation arrows, search filtering, and responsive mobile controls | 2026-10-14 | df0b031 | Complete | .planning/quick/261014-pld-implement-problem-list-navbar-dropdown |
 
 ---
 *Initialized: 2026-10-09*
