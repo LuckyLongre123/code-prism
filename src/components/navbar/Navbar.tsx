@@ -1,14 +1,31 @@
 'use client';
 
-import React, { useEffect, useSyncExternalStore } from 'react';
+import React, { useEffect, useSyncExternalStore, useState, useMemo } from 'react';
 import Link from 'next/link';
-import { Sun, Moon, GitFork, Play, Bug, Sparkles } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import {
+  Sun,
+  Moon,
+  GitFork,
+  Play,
+  Bug,
+  Sparkles,
+  List,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import { getAllProblems } from '@/problems/registry';
+import { ProblemListDropdown } from './ProblemListDropdown';
 
 const emptySubscribe = () => () => {};
 
 export function Navbar() {
+  const [problemListOpen, setProblemListOpen] = useState(false);
+  const pathname = usePathname();
+
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
@@ -52,26 +69,101 @@ export function Navbar() {
     return () => window.removeEventListener('storage', handleStorage);
   }, []);
 
+  // Determine current active problem ID from URL pathname
+  const currentProblemId = useMemo(() => {
+    const match = pathname?.match(/\/workspace\/([^/]+)/);
+    return match ? match[1] : undefined;
+  }, [pathname]);
+
+  const problems = useMemo(() => getAllProblems(), []);
+
+  // Compute previous and next problem targets for navigation arrows
+  const { prevProblem, nextProblem } = useMemo(() => {
+    if (!currentProblemId) {
+      return {
+        prevProblem: problems[problems.length - 1],
+        nextProblem: problems[0],
+      };
+    }
+    const idx = problems.findIndex((p) => p.id === currentProblemId);
+    if (idx === -1) {
+      return {
+        prevProblem: problems[problems.length - 1],
+        nextProblem: problems[0],
+      };
+    }
+    const prev = idx > 0 ? problems[idx - 1] : problems[problems.length - 1];
+    const next = idx < problems.length - 1 ? problems[idx + 1] : problems[0];
+    return { prevProblem: prev, nextProblem: next };
+  }, [problems, currentProblemId]);
+
   return (
     <header className="sticky top-0 z-50 h-12 w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
-      <div className="flex h-full w-full items-center justify-between px-4 sm:px-5">
-        {/* Brand Logo & Navigation */}
-        <div className="flex items-center gap-3">
+      <div className="flex h-full w-full items-center justify-between px-3 sm:px-5">
+        {/* Left Side: Brand Logo, Divider, Problem List Dropdown & Navigation Arrows */}
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 transition-opacity hover:opacity-90"
+            aria-label="AlgoTrace Home"
+            className="group flex items-center gap-2 transition-opacity hover:opacity-90"
           >
             <div className="flex h-7 w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
               <GitFork className="h-3.5 w-3.5 rotate-90" />
             </div>
-            <span className="text-sm font-semibold tracking-tight text-foreground select-none">
+            <span className="hidden sm:inline text-sm font-semibold tracking-tight text-foreground select-none">
               Algo<span className="text-accent">Trace</span>
             </span>
           </Link>
+
+          {/* Vertical Divider Line */}
+          <div className="h-4 w-[1px] bg-border mx-0.5 sm:mx-1" />
+
+          {/* Problem List Dropdown Trigger (condensed to icon below sm) */}
+          <button
+            id="problem-list-toggle-btn"
+            type="button"
+            onClick={() => setProblemListOpen((prev) => !prev)}
+            aria-expanded={problemListOpen}
+            aria-label="Problem List"
+            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs sm:text-sm font-medium transition-colors select-none cursor-pointer ${
+              problemListOpen
+                ? 'bg-panel-hover text-foreground font-semibold'
+                : 'text-muted hover:text-foreground hover:bg-panel-hover'
+            }`}
+            title="View Problem List"
+          >
+            <List className="h-4 w-4 text-muted-fg" />
+            <span className="hidden sm:inline">Problem List</span>
+            <ChevronDown
+              className={`h-3 w-3 text-muted transition-transform duration-150 ${
+                problemListOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {/* Navigation Arrows (< and >) - hidden below sm breakpoint to prevent overflow */}
+          <div className="hidden sm:flex items-center text-muted">
+            <Link
+              href={prevProblem ? `/workspace/${prevProblem.id}` : '#'}
+              aria-label={prevProblem ? `Previous Problem: ${prevProblem.title}` : 'Previous Problem'}
+              title={prevProblem ? `Previous Problem: ${prevProblem.title}` : 'Previous Problem'}
+              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Link>
+            <Link
+              href={nextProblem ? `/workspace/${nextProblem.id}` : '#'}
+              aria-label={nextProblem ? `Next Problem: ${nextProblem.title}` : 'Next Problem'}
+              title={nextProblem ? `Next Problem: ${nextProblem.title}` : 'Next Problem'}
+              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         {/* Center: Action Buttons (Run & Debug) matching LeetCode Navbar */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {runMessage && (
             <span className="hidden lg:flex items-center gap-1.5 text-xs text-easy animate-in fade-in mr-2">
               <Sparkles className="h-3 w-3" />
@@ -82,8 +174,9 @@ export function Navbar() {
           <button
             type="button"
             onClick={triggerRun}
+            aria-label="Run Code (Ctrl+Enter / ⌘+Enter)"
             title="Run Code (Ctrl+Enter / ⌘+Enter)"
-            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
             <span>Run</span>
@@ -94,24 +187,25 @@ export function Navbar() {
 
           <button
             type="button"
+            aria-label="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
             title="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
-            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
           >
             <Bug className="h-3.5 w-3.5 text-medium" />
-            <span>Debug</span>
-            <span className="rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
+            <span className="hidden xs:inline">Debug</span>
+            <span className="hidden sm:inline-block rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
               v2
             </span>
           </button>
         </div>
 
-        {/* Right Actions */}
+        {/* Right Actions: Theme Toggle */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-colors hover:bg-panel-hover hover:text-foreground shadow-2xs"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-colors hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
             {mounted && theme === 'light' ? (
               <Moon className="h-3.5 w-3.5 text-foreground" />
@@ -121,6 +215,13 @@ export function Navbar() {
           </button>
         </div>
       </div>
+
+      {/* Slide-out Problem List Overlay */}
+      <ProblemListDropdown
+        isOpen={problemListOpen}
+        onClose={() => setProblemListOpen(false)}
+        currentProblemId={currentProblemId}
+      />
     </header>
   );
 }
