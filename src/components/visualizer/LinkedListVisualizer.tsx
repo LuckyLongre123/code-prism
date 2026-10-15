@@ -193,7 +193,7 @@ function VisualizerFlowCanvas({
   const isDark = theme === 'dark';
 
   return (
-    <div ref={containerRef} className="relative h-full w-full min-h-[350px] bg-background overflow-hidden">
+    <div ref={containerRef} className="relative h-full w-full bg-background overflow-hidden">
       {/* Visualized up to 20 nodes only warning banner */}
       {truncated && (
         <div className="absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 sm:gap-2 rounded-md bg-amber-500/10 border border-amber-500/30 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-amber-500 shadow-sm backdrop-blur">

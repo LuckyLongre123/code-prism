@@ -17,6 +17,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const [code, setCode] = useState<string>(problem.starterCode);
   const [language, setLanguage] = useState<EditorLanguage>('typescript');
 
+  const codeRef = useRef<string>(code);
+  codeRef.current = code;
+
   const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
@@ -59,10 +62,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    // Synchronize current model with current code state if it persisted with stale content
+    // Synchronize current model with latest code from ref if it persisted with stale content
     const currentModel = editor.getModel();
-    if (currentModel && currentModel.getValue() !== code) {
-      currentModel.setValue(code);
+    const latestCode = codeRef.current;
+    if (currentModel && currentModel.getValue() !== latestCode) {
+      currentModel.setValue(latestCode);
     }
 
     // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code

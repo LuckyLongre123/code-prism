@@ -10,8 +10,11 @@ import { useEffect } from 'react';
 export function ClickEffect() {
   useEffect(() => {
     const handlePointerDown = (e: PointerEvent) => {
-      // Don't trigger if user dragged or scrolled
+      // Don't trigger if user dragged or scrolled, or prefers reduced motion
       if (e.clientX === 0 && e.clientY === 0) return;
+      if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        return;
+      }
 
       const ripple = document.createElement('span');
       ripple.className = 'click-ripple';
