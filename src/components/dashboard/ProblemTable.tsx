@@ -65,9 +65,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
   return (
     <div className="overflow-hidden rounded-lg bg-panel border border-border">
-      {/* Desktop Table View (>= 768px) */}
-      <div className="hidden md:block">
-        <table className="w-full text-left text-xs">
+      {/* Desktop & Tablet Table View with horizontal scroll (>= sm) */}
+      <div className="hidden sm:block overflow-x-auto w-full">
+        <table className="w-full min-w-[580px] text-left text-xs sm:text-sm">
           <thead>
             <tr className="border-b border-border bg-panel text-muted">
               <th scope="col" className="w-12 py-3 pl-4 pr-2 text-center font-medium">
@@ -76,13 +76,13 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
               <th scope="col" className="py-3 px-4 font-medium">
                 Title
               </th>
-              <th scope="col" className="w-48 py-3 px-4 font-medium">
+              <th scope="col" className="w-44 py-3 px-4 font-medium">
                 Category
               </th>
               <th scope="col" className="w-28 py-3 px-4 font-medium">
                 Difficulty
               </th>
-              <th scope="col" className="w-36 py-3 px-4 text-right font-medium">
+              <th scope="col" className="w-32 py-3 px-4 text-right font-medium">
                 Action
               </th>
             </tr>
@@ -149,22 +149,22 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
         </table>
       </div>
 
-      {/* Mobile Card View (< 768px) */}
-      <div className="divide-y divide-border md:hidden">
+      {/* Mobile Card View (< 640px) */}
+      <div className="divide-y divide-border sm:hidden">
         {problems.map((problem) => {
           const solved = isSolved(problem.id);
           return (
             <div
               key={problem.id}
-              className="flex flex-col gap-3 p-4 bg-panel transition-colors hover:bg-panel-hover"
+              className="flex flex-col gap-2.5 p-3.5 bg-panel transition-colors hover:bg-panel-hover"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
                   <button
                     type="button"
                     onClick={() => toggleSolved(problem.id)}
                     aria-label={solved ? `${problem.title} is Solved` : `${problem.title} is Unsolved`}
-                    className="cursor-pointer"
+                    className="cursor-pointer shrink-0"
                   >
                     {solved ? (
                       <CheckCircle2 className="h-4 w-4 text-easy" />
@@ -174,23 +174,25 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                   </button>
                   <Link
                     href={`/workspace/${problem.id}`}
-                    className="text-sm font-semibold text-foreground hover:text-[#0A84FF]"
+                    className="text-xs sm:text-sm font-semibold text-foreground hover:text-[#0A84FF] truncate"
                   >
                     {problem.title}
                   </Link>
                 </div>
-                {getDifficultyBadge(problem.difficulty)}
+                <div className="shrink-0">
+                  {getDifficultyBadge(problem.difficulty)}
+                </div>
               </div>
 
               <div className="flex items-center justify-between text-xs text-muted">
-                <span className="inline-flex items-center rounded-full bg-panel-border px-2.5 py-0.5 text-[11px] text-muted">
+                <span className="inline-flex items-center rounded-full bg-panel-border px-2 py-0.5 text-[10px] sm:text-[11px] text-muted">
                   {problem.category}
                 </span>
               </div>
 
               <Link
                 href={`/workspace/${problem.id}`}
-                className="mt-1 flex h-9 w-full items-center justify-center gap-1.5 rounded-md bg-panel-border px-4 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover"
+                className="mt-1 flex h-8 sm:h-9 w-full items-center justify-center gap-1.5 rounded-md bg-panel-border px-4 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover active:scale-95"
               >
                 <span>Solve</span>
                 <ArrowRight className="h-3.5 w-3.5 text-muted" />

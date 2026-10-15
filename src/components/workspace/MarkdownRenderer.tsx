@@ -15,11 +15,11 @@ interface MarkdownRendererProps {
  */
 export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
   return (
-    <div className={`prose-custom text-[15px] text-foreground/90 leading-relaxed ${className}`}>
+    <div className={`prose-custom text-xs sm:text-[14px] md:text-[15px] text-foreground/90 leading-relaxed ${className}`}>
       <ReactMarkdown
         components={{
           p: ({ children }) => (
-            <p className="mb-3.5 leading-relaxed text-foreground/90 last:mb-0">
+            <p className="mb-2.5 sm:mb-3.5 leading-relaxed text-foreground/90 last:mb-0">
               {children}
             </p>
           ),
@@ -29,7 +29,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             if (!isCodeBlock) {
               return (
                 <code
-                  className="mx-0.5 inline-block rounded bg-panel-border/80 border border-border px-1.5 py-0.5 font-mono text-[13.5px] font-medium text-foreground tracking-tight align-baseline select-text shadow-2xs"
+                  className="mx-0.5 inline-block rounded bg-panel-border/80 border border-border px-1.5 py-0.5 font-mono text-[11px] sm:text-xs md:text-[13.5px] font-medium text-foreground tracking-tight align-baseline select-text shadow-2xs break-all"
                   {...props}
                 >
                   {children}
@@ -38,7 +38,7 @@ export function MarkdownRenderer({ content, className = '' }: MarkdownRendererPr
             }
 
             return (
-              <pre className="my-3 overflow-x-auto rounded-lg border border-border bg-background p-3.5 font-mono text-[13.5px] text-foreground">
+              <pre className="my-2.5 sm:my-3 overflow-x-auto rounded-lg border border-border bg-background p-2.5 sm:p-3.5 font-mono text-xs sm:text-[13.5px] text-foreground">
                 <code className={codeClassName} {...props}>
                   {children}
                 </code>

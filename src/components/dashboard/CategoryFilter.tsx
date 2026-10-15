@@ -22,7 +22,7 @@ export function CategoryFilter({
   onSearchChange,
 }: CategoryFilterProps) {
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between w-full">
       {/* Category Pills */}
       <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
         {categories.map((cat) => {
@@ -32,9 +32,9 @@ export function CategoryFilter({
               key={cat}
               type="button"
               onClick={() => onSelectCategory(cat)}
-              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
+              className={`rounded-full px-3.5 py-1 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-panel-border text-foreground font-semibold'
+                  ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                   : 'bg-transparent text-muted hover:bg-panel hover:text-foreground'
               }`}
             >
@@ -45,7 +45,7 @@ export function CategoryFilter({
       </div>
 
       {/* Search Input */}
-      <div className="relative w-full sm:w-72">
+      <div className="relative w-full sm:w-72 shrink-0">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
           <Search className="h-4 w-4" />
         </div>
@@ -53,8 +53,8 @@ export function CategoryFilter({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search questions"
-          className="w-full rounded-md border border-border bg-panel py-1.5 pl-9 pr-8 text-xs text-foreground placeholder:text-muted transition-all focus:border-panel-hover focus:outline-none"
+          placeholder="Search questions..."
+          className="w-full rounded-md border border-border bg-panel py-1.5 pl-9 pr-8 text-xs sm:text-sm text-foreground placeholder:text-muted transition-all focus:border-panel-hover focus:outline-none"
         />
         {searchQuery && (
           <button

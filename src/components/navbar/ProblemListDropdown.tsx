@@ -110,23 +110,23 @@ export function ProblemListDropdown({
 
   return (
     <>
-      {/* Semi-transparent Backdrop overlay covering remainder of workspace */}
+      {/* Semi-transparent Backdrop overlay covering remainder of workspace on desktop */}
       <div
-        className="fixed inset-0 top-12 z-40 bg-black/40 backdrop-blur-[1px] animate-in fade-in duration-150"
+        className="fixed inset-0 top-0 sm:top-12 z-40 bg-black/50 backdrop-blur-[1px] animate-in fade-in duration-150"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Slide-out Panel Anchored Below Navbar Covering Left Pane */}
+      {/* Slide-out Panel: Fullscreen w-[100vw] h-[100dvh] on Mobile, Anchored Sidebar on Desktop */}
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label="Problem List"
-        className="fixed top-12 left-0 z-50 flex h-[calc(100vh-3rem)] w-full sm:w-[420px] max-w-[100vw] flex-col border-r border-border bg-panel text-foreground shadow-2xl animate-in slide-in-from-left-4 duration-200"
+        className="fixed top-0 left-0 z-50 flex h-[100dvh] w-[100vw] max-w-full flex-col bg-background text-foreground shadow-2xl animate-in slide-in-from-left duration-200 sm:top-12 sm:h-[calc(100vh-3rem)] sm:w-[420px] sm:bg-panel sm:border-r sm:border-border overflow-hidden"
       >
-        {/* Top Header */}
-        <div className="flex h-12 items-center justify-between border-b border-border px-4 select-none">
+        {/* Top Header with Obvious Close Button */}
+        <div className="flex h-11 sm:h-12 items-center justify-between border-b border-border px-3 sm:px-4 select-none bg-panel sm:bg-transparent shrink-0">
           <div className="flex items-center gap-2">
             <ListFilter className="h-4 w-4 text-accent" />
             <h2 className="text-sm font-semibold tracking-tight text-foreground">
@@ -141,9 +141,10 @@ export function ProblemListDropdown({
             type="button"
             onClick={onClose}
             aria-label="Close Problem List"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-muted transition-colors hover:border-border hover:bg-panel-hover hover:text-foreground"
+            className="flex items-center gap-1 rounded-md border border-border sm:border-transparent bg-background/50 sm:bg-transparent px-2.5 py-1 text-xs font-medium text-foreground sm:text-muted transition-colors hover:border-border hover:bg-panel-hover hover:text-foreground cursor-pointer"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5 text-muted sm:h-4 sm:w-4" />
+            <span className="sm:hidden">Close</span>
           </button>
         </div>
 

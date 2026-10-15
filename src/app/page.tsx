@@ -44,16 +44,16 @@ export default function ProblemLibraryPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
         {/* Header section */}
-        <div className="mb-6 flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-[#EFF1F6] sm:text-3xl">
+        <div className="mb-6 flex flex-col gap-1.5">
+          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Linked List Problems
           </h1>
-          <p className="text-xs text-[#8A8A8A] sm:text-sm">
+          <p className="text-xs text-muted sm:text-sm">
             Select a problem below to debug and visualize your pointer movements step by step.
           </p>
         </div>

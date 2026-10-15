@@ -25,8 +25,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const runTrigger = useExecutionStore((state) => state.runTrigger);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
+  const monacoRef = useRef<Monaco | null>(null);
 
   const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
+    monacoRef.current = monaco;
     setupMonaco(monaco);
   };
 
@@ -45,8 +47,23 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     prevRunTrigger.current = runTrigger;
   }, [runTrigger, handleRun]);
 
+  // Clear local refs on unmount; let @monaco-editor/react handle internal lifecycle safely
+  useEffect(() => {
+    return () => {
+      editorRef.current = null;
+      monacoRef.current = null;
+    };
+  }, []);
+
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
+    monacoRef.current = monaco;
+
+    // Synchronize current model with current code state if it persisted with stale content
+    const currentModel = editor.getModel();
+    if (currentModel && currentModel.getValue() !== code) {
+      currentModel.setValue(code);
+    }
 
     // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
@@ -65,8 +82,15 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     setLanguage(newLang);
     const newCode = getStarterForLang(newLang);
     setCode(newCode);
-    if (editorRef.current) {
-      editorRef.current.setValue(newCode);
+
+    // Synchronize the target model if it already exists in Monaco without overwriting the current active model
+    if (monacoRef.current) {
+      const targetPath = `${problem.id}.${newLang === 'typescript' ? 'ts' : 'js'}`;
+      const targetUri = monacoRef.current.Uri.parse(targetPath);
+      const targetModel = monacoRef.current.editor.getModel(targetUri);
+      if (targetModel && targetModel.getValue() !== newCode) {
+        targetModel.setValue(newCode);
+      }
     }
   };
 
@@ -79,8 +103,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const handleReset = () => {
     const resetCode = getStarterForLang(language);
     setCode(resetCode);
-    if (editorRef.current) {
-      editorRef.current.setValue(resetCode);
+    const currentModel = editorRef.current?.getModel();
+    if (currentModel && currentModel.getValue() !== resetCode) {
+      currentModel.setValue(resetCode);
     }
   };
 
@@ -106,6 +131,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       <div className="relative flex-1 overflow-hidden bg-background">
         <Editor
           height="100%"
+          path={`${problem.id}.${language === 'typescript' ? 'ts' : 'js'}`}
           language={language}
           value={code}
           theme={isDark ? 'leetcode-dark' : 'vs'}

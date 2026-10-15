@@ -18,7 +18,7 @@ async function ProblemWorkspace({
   paramsPromise: Promise<{ id: string }>;
 }) {
   const { id } = await paramsPromise;
-  return <WorkspaceContent problemId={id} />;
+  return <WorkspaceContent key={id} problemId={id} />;
 }
 
 function WorkspaceSkeleton() {

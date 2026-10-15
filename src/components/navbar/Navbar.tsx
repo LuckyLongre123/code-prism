@@ -14,6 +14,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  MoreVertical,
 } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
@@ -24,6 +25,7 @@ const emptySubscribe = () => () => {};
 
 export function Navbar() {
   const [problemListOpen, setProblemListOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
 
   const theme = useThemeStore((state) => state.theme);
@@ -98,17 +100,17 @@ export function Navbar() {
   }, [problems, currentProblemId]);
 
   return (
-    <header className="sticky top-0 z-50 h-12 w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
-      <div className="flex h-full w-full items-center justify-between px-3 sm:px-5">
+    <header className="sticky top-0 z-50 h-11 sm:h-12 w-full max-w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
+      <div className="flex h-full w-full items-center justify-between px-2.5 sm:px-5">
         {/* Left Side: Brand Logo, Divider, Problem List Dropdown & Navigation Arrows */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0">
           <Link
             href="/"
             aria-label="AlgoTrace Home"
-            className="group flex items-center gap-2 transition-opacity hover:opacity-90"
+            className="group flex items-center gap-1.5 sm:gap-2 transition-opacity hover:opacity-90 shrink-0"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
-              <GitFork className="h-3.5 w-3.5 rotate-90" />
+            <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
+              <GitFork className="h-3 w-3 sm:h-3.5 sm:w-3.5 rotate-90" />
             </div>
             <span className="hidden sm:inline text-sm font-semibold tracking-tight text-foreground select-none">
               Algo<span className="text-accent">Trace</span>
@@ -116,33 +118,33 @@ export function Navbar() {
           </Link>
 
           {/* Vertical Divider Line */}
-          <div className="h-4 w-[1px] bg-border mx-0.5 sm:mx-1" />
+          <div className="h-3.5 sm:h-4 w-[1px] bg-border mx-0.5 sm:mx-1 shrink-0" />
 
-          {/* Problem List Dropdown Trigger (condensed to icon below sm) */}
+          {/* Problem List Dropdown Trigger (condensed on mobile) */}
           <button
             id="problem-list-toggle-btn"
             type="button"
             onClick={() => setProblemListOpen((prev) => !prev)}
             aria-expanded={problemListOpen}
             aria-label="Problem List"
-            className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs sm:text-sm font-medium transition-colors select-none cursor-pointer ${
+            className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-medium transition-all active:scale-95 select-none cursor-pointer shrink-0 ${
               problemListOpen
                 ? 'bg-panel-hover text-foreground font-semibold'
                 : 'text-muted hover:text-foreground hover:bg-panel-hover'
             }`}
             title="View Problem List"
           >
-            <List className="h-4 w-4 text-muted-fg" />
+            <List className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-fg" />
             <span className="hidden sm:inline">Problem List</span>
             <ChevronDown
-              className={`h-3 w-3 text-muted transition-transform duration-150 ${
+              className={`h-2.5 w-2.5 sm:h-3 sm:w-3 text-muted transition-transform duration-150 ${
                 problemListOpen ? 'rotate-180' : ''
               }`}
             />
           </button>
 
-          {/* Navigation Arrows (< and >) - hidden below sm breakpoint to prevent overflow */}
-          <div className="hidden sm:flex items-center text-muted">
+          {/* Navigation Arrows (< and >) - visible only on sm+ to prevent tight overflow */}
+          <div className="hidden sm:flex items-center text-muted shrink-0">
             <Link
               href={prevProblem ? `/workspace/${prevProblem.id}` : '#'}
               aria-label={prevProblem ? `Previous Problem: ${prevProblem.title}` : 'Previous Problem'}
@@ -162,8 +164,8 @@ export function Navbar() {
           </div>
         </div>
 
-        {/* Center: Action Buttons (Run & Debug) matching LeetCode Navbar */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
+        {/* Center: Action Buttons on Desktop (>= sm) */}
+        <div className="hidden sm:flex items-center gap-1.5 sm:gap-2">
           {runMessage && (
             <span className="hidden lg:flex items-center gap-1.5 text-xs text-easy animate-in fade-in mr-2">
               <Sparkles className="h-3 w-3" />
@@ -176,7 +178,7 @@ export function Navbar() {
             onClick={triggerRun}
             aria-label="Run Code (Ctrl+Enter / ⌘+Enter)"
             title="Run Code (Ctrl+Enter / ⌘+Enter)"
-            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
           >
             <Play className="h-3.5 w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
             <span>Run</span>
@@ -189,23 +191,82 @@ export function Navbar() {
             type="button"
             aria-label="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
             title="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
-            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-3 py-1.5 text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
           >
             <Bug className="h-3.5 w-3.5 text-medium" />
-            <span className="hidden xs:inline">Debug</span>
-            <span className="hidden sm:inline-block rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
+            <span>Debug</span>
+            <span className="rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
               v2
             </span>
           </button>
         </div>
 
-        {/* Right Actions: Theme Toggle */}
-        <div className="flex items-center gap-2">
+        {/* Right Actions: Mobile Run + Menu Drawer, Desktop Theme Toggle */}
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Mobile Run button (< sm) */}
+          <button
+            type="button"
+            onClick={triggerRun}
+            aria-label="Run Code"
+            title="Run Code"
+            className="sm:hidden inline-flex items-center gap-1 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2 py-1 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
+          >
+            <Play className="h-3 w-3 text-easy fill-easy" />
+            <span>Run</span>
+          </button>
+
+          {/* Mobile More / Drawer Button (< sm) */}
+          <div className="relative sm:hidden">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label="Menu"
+              aria-expanded={mobileMenuOpen}
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
+            >
+              <MoreVertical className="h-3.5 w-3.5" />
+            </button>
+
+            {mobileMenuOpen && (
+              <div
+                className="absolute right-0 top-full mt-1.5 w-48 rounded-md border border-border bg-panel p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <div className="px-2 py-0.5 text-[10px] uppercase font-mono text-muted">
+                  Settings & Tools
+                </div>
+                <button
+                  type="button"
+                  onClick={toggleTheme}
+                  className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-xs text-foreground hover:bg-panel-hover transition-colors active:scale-95 cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    {mounted && theme === 'light' ? (
+                      <Moon className="h-3.5 w-3.5 text-foreground" />
+                    ) : (
+                      <Sun className="h-3.5 w-3.5 text-accent" />
+                    )}
+                    <span>{mounted && theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
+                  </span>
+                </button>
+                <div className="my-1 border-t border-border/50" />
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-xs text-muted hover:text-foreground hover:bg-panel-hover transition-colors active:scale-95 cursor-pointer"
+                >
+                  <Bug className="h-3.5 w-3.5 text-medium" />
+                  <span>Debug Engine (v2)</span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Theme Toggle (>= sm) */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-colors hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
+            className="hidden sm:flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
             {mounted && theme === 'light' ? (
               <Moon className="h-3.5 w-3.5 text-foreground" />

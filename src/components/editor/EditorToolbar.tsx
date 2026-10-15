@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Code2, RotateCcw, Maximize2, Minimize2 } from 'lucide-react';
+import { ChevronDown, Code2, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { ResetConfirmModal } from './ResetConfirmModal';
 
 export type EditorLanguage = 'typescript' | 'javascript';
@@ -61,9 +61,11 @@ export function EditorToolbar({
             onClick={() => setDropdownOpen((prev) => !prev)}
             aria-haspopup="listbox"
             aria-expanded={dropdownOpen}
-            className="flex items-center gap-1.5 rounded-md border border-border bg-background px-3 py-1 text-sm font-medium text-foreground transition-colors hover:bg-panel-hover"
+            aria-label={currentLang.label}
+            className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 sm:px-3 py-1 text-xs sm:text-sm font-medium text-foreground transition-all active:scale-95 hover:bg-panel-hover cursor-pointer"
           >
-            <span>{currentLang.label}</span>
+            <span className="hidden sm:inline">{currentLang.label}</span>
+            <span className="sm:hidden font-mono text-xs">{currentLang.id === 'typescript' ? 'TS' : 'JS'}</span>
             <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`} />
           </button>
 
@@ -82,11 +84,10 @@ export function EditorToolbar({
                     onLanguageChange(lang.id);
                     setDropdownOpen(false);
                   }}
-                  className={`w-full rounded px-2.5 py-1.5 text-left text-sm transition-colors ${
-                    lang.id === language
-                      ? 'bg-easy/10 font-semibold text-easy'
-                      : 'text-foreground hover:bg-panel-hover'
-                  }`}
+                  className={`w-full rounded px-2.5 py-1.5 text-left text-xs sm:text-sm transition-colors ${lang.id === language
+                    ? 'bg-easy/10 font-semibold text-easy'
+                    : 'text-foreground hover:bg-panel-hover'
+                    }`}
                 >
                   {lang.label}
                 </button>
@@ -96,16 +97,16 @@ export function EditorToolbar({
         </div>
 
         {/* Right: Format and Reset Action Buttons */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
             onClick={onFormat}
             title="Format Code (Alt+Shift+F)"
             aria-label="Format Code"
-            className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+            className="flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
           >
             <Code2 className="h-4 w-4 text-easy" />
-            <span className="hidden sm:inline">Format</span>
+            <span className="hidden md:inline">Format</span>
           </button>
 
           <button
@@ -113,10 +114,10 @@ export function EditorToolbar({
             onClick={() => setResetModalOpen(true)}
             title="Reset Code Template"
             aria-label="Reset Code Template"
-            className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+            className="flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
           >
             <RotateCcw className="h-4 w-4 text-muted-fg" />
-            <span className="hidden sm:inline">Reset</span>
+            <span className="hidden md:inline">Reset</span>
           </button>
 
           {onToggleFullscreen && (
@@ -125,14 +126,14 @@ export function EditorToolbar({
               onClick={onToggleFullscreen}
               title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
               aria-label="Full Screen"
-              className="flex items-center gap-1.5 rounded px-2.5 py-1 text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+              className="flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-4 w-4 text-muted-fg" />
               ) : (
                 <Maximize2 className="h-4 w-4 text-muted-fg" />
               )}
-              <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Full Screen'}</span>
+              <span className="hidden md:inline">{isFullscreen ? 'Exit' : 'Full Screen'}</span>
             </button>
           )}
         </div>

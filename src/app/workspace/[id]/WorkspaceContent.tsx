@@ -46,15 +46,15 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   const solved = isSolved(problem.id);
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="h-screen w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
       <WorkspaceLayout
         leftPanel={
-          <ProblemDescriptionPanel problem={problem} isSolved={solved} />
+          <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
         }
         topRightPanel={<CodeEditor key={problem.id} problem={problem} />}
-        bottomRightPanel={<VisualizerMount problem={problem} />}
+        bottomRightPanel={<VisualizerMount key={problem.id} problem={problem} />}
       />
     </div>
   );

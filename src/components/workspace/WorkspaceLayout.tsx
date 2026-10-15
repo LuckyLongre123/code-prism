@@ -4,6 +4,8 @@ import React from 'react';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
 
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
+
 interface WorkspaceLayoutProps {
   leftPanel: React.ReactNode;
   topRightPanel: React.ReactNode;
@@ -15,11 +17,60 @@ function WorkspaceLayoutInner({
   topRightPanel,
   bottomRightPanel,
 }: WorkspaceLayoutProps) {
-  const { visualizerPanelRef, setIsVisualizerCollapsed, setIsVisualizerMaximized } =
-    useWorkspacePanels();
+  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const {
+    visualizerPanelRef,
+    isVisualizerCollapsed,
+    isVisualizerMaximized,
+    setIsVisualizerCollapsed,
+    setIsVisualizerMaximized,
+  } = useWorkspacePanels();
 
+  // Mobile & Tablet (< lg): Vertical Stack
+  // Order: 1. Code Editor (Top), 2. Visualizer/Testcases (Middle), 3. Problem Description (Bottom)
+  if (!isDesktop) {
+    return (
+      <div className="flex flex-col h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden bg-background divide-y divide-border">
+        {/* 1. Code Editor (Top) */}
+        {!isVisualizerMaximized && (
+          <section
+            className="h-[45vh] min-h-[320px] w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200"
+            aria-label="Code Editor"
+          >
+            {topRightPanel}
+          </section>
+        )}
+
+        {/* 2. Visualizer / Testcases (Middle) - Interactive Height Toggle */}
+        <section
+          className={`w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${
+            isVisualizerCollapsed
+              ? 'h-9 min-h-[36px]'
+              : isVisualizerMaximized
+                ? 'h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] min-h-[500px]'
+                : 'h-[45vh] min-h-[350px]'
+          }`}
+          aria-label="Visualizer & Testcases"
+        >
+          {bottomRightPanel}
+        </section>
+
+        {/* 3. Problem Description (Bottom) */}
+        {!isVisualizerMaximized && (
+          <section
+            className="min-h-[50vh] flex-grow h-auto w-full max-w-full flex flex-col bg-panel shrink-0 transition-all duration-200"
+            aria-label="Problem Description"
+          >
+            {leftPanel}
+          </section>
+        )}
+      </div>
+    );
+  }
+
+  // Desktop (>= lg): LeetCode-style 3-Panel Resizable Split
   return (
-    <div className="h-[calc(100vh-3rem)] w-full overflow-hidden bg-background">
+    <div className="h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] w-full max-w-full overflow-hidden bg-background">
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
       <Group orientation="horizontal" id="algo-trace-horizontal-group">
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
