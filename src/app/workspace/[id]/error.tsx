@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, RotateCcw, ArrowLeft, Bug } from 'lucide-react';
+import { AlertTriangle, RotateCcw, ArrowLeft, Bug, Loader2 } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
 
 interface WorkspaceErrorProps {
@@ -11,10 +11,76 @@ interface WorkspaceErrorProps {
 }
 
 export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
+  const [recoveryState, setRecoveryState] = useState<'recovering' | 'redirecting' | 'error'>('recovering');
+
   useEffect(() => {
     // Log error to console for debugging
     console.error('[AlgoTrace Workspace Error Boundary]:', error);
+
+    try {
+      if (typeof window === 'undefined') return;
+
+      const rawCount = localStorage.getItem('workspace_crash_count');
+      const count = rawCount ? parseInt(rawCount, 10) : 0;
+      const validCount = Number.isNaN(count) ? 0 : count;
+
+      if (validCount < 3) {
+        // Auto-reload logic (attempts 1 to 3)
+        setRecoveryState('recovering');
+        localStorage.setItem('workspace_crash_count', String(validCount + 1));
+        window.location.reload();
+      } else {
+        // Infinite loop detected (3 or more consecutive crashes without successful mount)
+        setRecoveryState('redirecting');
+        localStorage.setItem('workspace_crash_count', '0');
+        window.location.href = '/';
+      }
+    } catch (e) {
+      console.warn('[AlgoTrace Workspace Error Boundary] Auto-reload recovery failed:', e);
+      setRecoveryState('error');
+    }
   }, [error]);
+
+  const handleTryAgain = () => {
+    try {
+      localStorage.setItem('workspace_crash_count', '0');
+    } catch {
+      // Ignore storage access errors
+    }
+    reset();
+  };
+
+  if (recoveryState === 'recovering') {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-20 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-easy/10 text-easy ring-1 ring-easy/25 shadow-sm animate-pulse">
+          <Loader2 className="h-7 w-7 animate-spin text-easy" />
+        </div>
+        <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          Recovering workspace...
+        </h2>
+        <p className="mt-2 text-xs text-muted sm:text-sm max-w-sm">
+          Refreshing session to restore editor and visualizer state.
+        </p>
+      </div>
+    );
+  }
+
+  if (recoveryState === 'redirecting') {
+    return (
+      <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-20 text-center">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-medium/10 text-medium ring-1 ring-medium/25 shadow-sm animate-pulse">
+          <Loader2 className="h-7 w-7 animate-spin text-medium" />
+        </div>
+        <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+          Redirecting to problems...
+        </h2>
+        <p className="mt-2 text-xs text-muted sm:text-sm max-w-sm">
+          Multiple recovery attempts failed. Returning safely to the problem library.
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background text-foreground transition-colors duration-200">
@@ -52,7 +118,7 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
         <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => reset()}
+            onClick={handleTryAgain}
             className="inline-flex items-center gap-2 rounded-md bg-easy/15 border border-easy/30 hover:bg-easy/25 px-4 py-2 text-xs font-semibold text-easy transition-all active:scale-95 shadow-2xs cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />

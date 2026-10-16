@@ -27,23 +27,33 @@ function WorkspaceLayoutInner({
   } = useWorkspacePanels();
 
   // Mobile & Tablet (< lg): Vertical Stack
-  // Order: 1. Code Editor (Top), 2. Visualizer/Testcases (Middle), 3. Problem Description (Bottom)
+  // Order: 1. Problem Description (Top), 2. Monaco Editor (Middle), 3. Visualizer/Testcases (Bottom)
   if (!isDesktop) {
     return (
       <div className="flex flex-col h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden bg-background divide-y divide-border">
-        {/* 1. Code Editor (Top) */}
+        {/* 1. Problem Description (Top: order-1) */}
         {!isVisualizerMaximized && (
           <section
-            className="h-[45vh] min-h-[320px] w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200"
+            className="order-1 min-h-[350px] flex-grow h-auto w-full max-w-full flex flex-col bg-panel shrink-0 transition-all duration-200"
+            aria-label="Problem Description"
+          >
+            {leftPanel}
+          </section>
+        )}
+
+        {/* 2. Monaco Editor (Middle: order-2) */}
+        {!isVisualizerMaximized && (
+          <section
+            className="order-2 h-[45vh] min-h-[320px] w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200"
             aria-label="Code Editor"
           >
             {topRightPanel}
           </section>
         )}
 
-        {/* 2. Visualizer / Testcases (Middle) - Interactive Height Toggle */}
+        {/* 3. Visualizer / Testcases (Bottom: order-3) - Interactive Height Toggle */}
         <section
-          className={`w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${
+          className={`order-3 w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${
             isVisualizerCollapsed
               ? 'h-9 min-h-[36px]'
               : isVisualizerMaximized
@@ -54,16 +64,6 @@ function WorkspaceLayoutInner({
         >
           {bottomRightPanel}
         </section>
-
-        {/* 3. Problem Description (Bottom) */}
-        {!isVisualizerMaximized && (
-          <section
-            className="min-h-[50vh] flex-grow h-auto w-full max-w-full flex flex-col bg-panel shrink-0 transition-all duration-200"
-            aria-label="Problem Description"
-          >
-            {leftPanel}
-          </section>
-        )}
       </div>
     );
   }

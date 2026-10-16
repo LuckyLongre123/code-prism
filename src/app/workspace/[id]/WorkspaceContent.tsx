@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
@@ -18,6 +18,15 @@ interface WorkspaceContentProps {
 export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   const problem = getProblemById(problemId);
   const isSolved = useProblemStore((state) => state.isSolved);
+
+  // Success Reset Mechanism: Clear crash counter when workspace mounts cleanly without error
+  useEffect(() => {
+    try {
+      localStorage.setItem('workspace_crash_count', '0');
+    } catch {
+      // Ignore if localStorage is unavailable
+    }
+  }, [problemId]);
 
   if (!problem) {
     return (
@@ -49,12 +58,27 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
     <div className="h-screen w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
+      {/* 
+        Workspace Panels Layout:
+        - Mobile (< lg): Stacked vertically as Top: Description (order-1), Middle: Editor (order-2), Bottom: Visualizer (order-3)
+        - Desktop (>= lg): 3-panel split layout via react-resizable-panels
+      */}
       <WorkspaceLayout
         leftPanel={
-          <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+          <div className="order-1 flex flex-col h-full w-full">
+            <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+          </div>
         }
-        topRightPanel={<CodeEditor key={problem.id} problem={problem} />}
-        bottomRightPanel={<VisualizerMount key={problem.id} problem={problem} />}
+        topRightPanel={
+          <div className="order-2 flex flex-col h-full w-full">
+            <CodeEditor key={problem.id} problem={problem} />
+          </div>
+        }
+        bottomRightPanel={
+          <div className="order-3 flex flex-col h-full w-full">
+            <VisualizerMount key={problem.id} problem={problem} />
+          </div>
+        }
       />
     </div>
   );

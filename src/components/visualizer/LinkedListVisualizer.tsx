@@ -236,7 +236,7 @@ function VisualizerFlowCanvas({
 }
 
 export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>('visualizer');
+  const [activeTab, setActiveTab] = useState<TabKey>('testcases');
   const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>([]);
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);

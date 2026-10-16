@@ -213,7 +213,7 @@ export function ProblemListDropdown({
                   key={prob.id}
                   href={`/workspace/${prob.id}`}
                   onClick={onClose}
-                  className={`group flex items-center justify-between px-4 py-3 transition-colors ${
+                  className={`w-full group flex items-center justify-between px-4 py-3 transition-colors text-left cursor-pointer ${
                     isActive
                       ? 'bg-panel-hover font-semibold'
                       : 'hover:bg-panel-hover/60'

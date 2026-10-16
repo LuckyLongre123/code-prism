@@ -35,10 +35,15 @@ declare class ListNode {
 }
 `;
 
+let monacoInitialized = false;
+
 /**
  * Configure Monaco editor themes and inject TypeScript extraLib definitions for ListNode.
  */
 export function setupMonaco(monaco: Monaco): void {
+  if (monacoInitialized) return;
+  monacoInitialized = true;
+
   // 1. Register LeetCode dark theme
   monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
 

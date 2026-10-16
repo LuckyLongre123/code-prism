@@ -30,6 +30,27 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
 
+  // Suppress unhandled Monaco background cancellation / InstantiationService promises
+  useEffect(() => {
+    const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+      const reason = event?.reason;
+      const msg = typeof reason === 'string' ? reason : reason?.message || '';
+      if (
+        msg.includes('InstantiationService') ||
+        msg.includes('Canceled') ||
+        msg.includes('domNode') ||
+        reason?.name === 'Canceled'
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    return () => {
+      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+    };
+  }, []);
+
   const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
     monacoRef.current = monaco;
     setupMonaco(monaco);
@@ -50,22 +71,39 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     prevRunTrigger.current = runTrigger;
   }, [runTrigger, handleRun]);
 
-  // Clear local refs on unmount; let @monaco-editor/react handle internal lifecycle safely
+  // Safely dispose active model before changing problems or unmounting
   useEffect(() => {
     return () => {
-      editorRef.current = null;
-      monacoRef.current = null;
+      const editor = editorRef.current;
+      if (editor) {
+        try {
+          editor.getModel()?.dispose();
+        } catch {
+          // Safe no-op
+        } finally {
+          editorRef.current = null;
+          monacoRef.current = null;
+        }
+      }
     };
+  }, [problem.id]);
+
+  const handleZoomIn = useCallback(() => {
+    editorRef.current?.getAction('editor.action.fontZoomIn')?.run();
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    editorRef.current?.getAction('editor.action.fontZoomOut')?.run();
   }, []);
 
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
 
-    // Synchronize current model with latest code from ref if it persisted with stale content
+    // Synchronize current model with latest code from ref if it mounted with initial buffer
     const currentModel = editor.getModel();
     const latestCode = codeRef.current;
-    if (currentModel && currentModel.getValue() !== latestCode) {
+    if (currentModel && !currentModel.isDisposed() && currentModel.getValue() !== latestCode) {
       currentModel.setValue(latestCode);
     }
 
@@ -87,13 +125,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const newCode = getStarterForLang(newLang);
     setCode(newCode);
 
-    // Synchronize the target model if it already exists in Monaco without overwriting the current active model
-    if (monacoRef.current) {
-      const targetPath = `${problem.id}.${newLang === 'typescript' ? 'ts' : 'js'}`;
-      const targetUri = monacoRef.current.Uri.parse(targetPath);
-      const targetModel = monacoRef.current.editor.getModel(targetUri);
-      if (targetModel && targetModel.getValue() !== newCode) {
-        targetModel.setValue(newCode);
+    if (editorRef.current) {
+      const model = editorRef.current.getModel();
+      if (model && !model.isDisposed()) {
+        model.setValue(newCode);
+        if (monacoRef.current) {
+          monacoRef.current.editor.setModelLanguage(model, newLang);
+        }
       }
     }
   };
@@ -108,7 +146,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const resetCode = getStarterForLang(language);
     setCode(resetCode);
     const currentModel = editorRef.current?.getModel();
-    if (currentModel && currentModel.getValue() !== resetCode) {
+    if (currentModel && !currentModel.isDisposed() && currentModel.getValue() !== resetCode) {
       currentModel.setValue(resetCode);
     }
   };
@@ -127,21 +165,25 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         onLanguageChange={handleLanguageChange}
         onFormat={handleFormat}
         onReset={handleReset}
+        onZoomIn={handleZoomIn}
+        onZoomOut={handleZoomOut}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
       />
 
-      {/* Monaco Editor Buffer - Full Height */}
-      <div className="relative flex-1 overflow-hidden bg-background">
+      {/* Monaco Editor Buffer with unique key */}
+      <div key={`editor-container-${problem.id}`} className="relative flex-1 overflow-hidden bg-background">
         <Editor
+          key={problem.id}
           height="100%"
-          path={`${problem.id}.${language === 'typescript' ? 'ts' : 'js'}`}
           language={language}
           value={code}
           theme={isDark ? 'leetcode-dark' : 'vs'}
           beforeMount={handleBeforeMount}
           onMount={handleOnMount}
           onChange={(newVal) => setCode(newVal ?? '')}
+          keepCurrentModel={false}
+          saveViewState={false}
           options={{
             fontSize: 15,
             lineHeight: 22,
@@ -159,6 +201,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             cursorSmoothCaretAnimation: 'on',
             suggestOnTriggerCharacters: true,
             quickSuggestions: true,
+            mouseWheelZoom: true,
           }}
           loading={
             <div className="flex h-full items-center justify-center bg-background text-xs text-muted">

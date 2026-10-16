@@ -1,8 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useTransition, useState } from 'react';
 import Link from 'next/link';
-import { CheckCircle2, Circle, ArrowRight, FolderKanban } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { CheckCircle2, Circle, ArrowRight, FolderKanban, Loader2 } from 'lucide-react';
 import { ProblemDef, Difficulty } from '@/types';
 import { useProblemStore } from '@/lib/store/problem-store';
 
@@ -35,8 +36,20 @@ export function getDifficultyBadge(difficulty: Difficulty) {
 }
 
 export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
+
   const isSolved = useProblemStore((state) => state.isSolved);
   const toggleSolved = useProblemStore((state) => state.toggleSolved);
+
+  const handleNavigate = (problemId: string, e?: React.MouseEvent) => {
+    if (e) e.preventDefault();
+    setNavigatingId(problemId);
+    startTransition(() => {
+      router.push(`/workspace/${problemId}`);
+    });
+  };
 
   if (problems.length === 0) {
     return (
@@ -54,7 +67,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
           <button
             type="button"
             onClick={onResetFilters}
-            className="mt-5 rounded-md bg-panel-border hover:bg-panel-hover px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors"
+            className="mt-5 rounded-md bg-panel-border hover:bg-panel-hover px-3.5 py-1.5 text-xs font-medium text-foreground transition-colors cursor-pointer"
           >
             Reset Filters
           </button>
@@ -90,6 +103,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
           <tbody className="divide-y divide-border">
             {problems.map((problem) => {
               const solved = isSolved(problem.id);
+              const isTargetNavigating = isPending && navigatingId === problem.id;
+
               return (
                 <tr
                   key={problem.id}
@@ -114,12 +129,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                   {/* Title */}
                   <td className="py-3 px-4">
-                    <Link
-                      href={`/workspace/${problem.id}`}
-                      className="font-medium text-foreground transition-colors hover:text-[#0A84FF]"
+                    <button
+                      type="button"
+                      onClick={(e) => handleNavigate(problem.id, e)}
+                      className="inline-flex items-center gap-1.5 font-medium text-foreground transition-colors hover:text-[#0A84FF] text-left cursor-pointer"
                     >
-                      {problem.title}
-                    </Link>
+                      <span>{problem.title}</span>
+                      {isTargetNavigating && (
+                        <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
+                      )}
+                    </button>
                   </td>
 
                   {/* Category */}
@@ -134,13 +153,26 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                   {/* Solve CTA */}
                   <td className="py-3 px-4 text-right">
-                    <Link
-                      href={`/workspace/${problem.id}`}
-                      className="inline-flex items-center gap-1 rounded-md bg-panel-border px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover active:scale-95"
+                    <button
+                      type="button"
+                      onClick={(e) => handleNavigate(problem.id, e)}
+                      disabled={isTargetNavigating}
+                      className={`inline-flex items-center gap-1.5 rounded-md bg-panel-border px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer ${
+                        isTargetNavigating ? 'opacity-60 cursor-wait' : ''
+                      }`}
                     >
-                      <span>Solve</span>
-                      <ArrowRight className="h-3 w-3 text-muted" />
-                    </Link>
+                      {isTargetNavigating ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-accent" />
+                          <span>Loading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Solve</span>
+                          <ArrowRight className="h-3 w-3 text-muted" />
+                        </>
+                      )}
+                    </button>
                   </td>
                 </tr>
               );
@@ -172,12 +204,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       <Circle className="h-4 w-4 text-muted opacity-40" />
                     )}
                   </button>
-                  <Link
-                    href={`/workspace/${problem.id}`}
-                    className="text-xs sm:text-sm font-semibold text-foreground hover:text-[#0A84FF] truncate"
+                  <button
+                    type="button"
+                    onClick={(e) => handleNavigate(problem.id, e)}
+                    className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground hover:text-[#0A84FF] text-left truncate cursor-pointer"
                   >
-                    {problem.title}
-                  </Link>
+                    <span className="truncate">{problem.title}</span>
+                    {isPending && navigatingId === problem.id && (
+                      <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
+                    )}
+                  </button>
                 </div>
                 <div className="shrink-0">
                   {getDifficultyBadge(problem.difficulty)}
@@ -190,13 +226,26 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 </span>
               </div>
 
-              <Link
-                href={`/workspace/${problem.id}`}
-                className="mt-1 flex h-8 sm:h-9 w-full items-center justify-center gap-1.5 rounded-md bg-panel-border px-4 text-xs font-medium text-foreground transition-colors hover:bg-panel-hover active:scale-95"
+              <button
+                type="button"
+                onClick={(e) => handleNavigate(problem.id, e)}
+                disabled={isPending && navigatingId === problem.id}
+                className={`mt-1 flex h-8 sm:h-9 w-full items-center justify-center gap-1.5 rounded-md bg-panel-border px-4 text-xs font-medium text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer ${
+                  isPending && navigatingId === problem.id ? 'opacity-60 cursor-wait' : ''
+                }`}
               >
-                <span>Solve</span>
-                <ArrowRight className="h-3.5 w-3.5 text-muted" />
-              </Link>
+                {isPending && navigatingId === problem.id ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
+                    <span>Loading...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Solve</span>
+                    <ArrowRight className="h-3.5 w-3.5 text-muted" />
+                  </>
+                )}
+              </button>
             </div>
           );
         })}

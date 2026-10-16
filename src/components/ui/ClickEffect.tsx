@@ -9,10 +9,14 @@ import { useEffect } from 'react';
  */
 export function ClickEffect() {
   useEffect(() => {
+    // Enable :active CSS pseudo-class state on iOS Safari and mobile WebKit browsers
+    const enableTouchActive = () => {};
+    window.addEventListener('touchstart', enableTouchActive, { passive: true });
+
     const handlePointerDown = (e: PointerEvent) => {
-      // Don't trigger if user dragged or scrolled, or prefers reduced motion
-      if (e.clientX === 0 && e.clientY === 0) return;
-      if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Don't trigger if outside window
+      if (typeof window === 'undefined') return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         return;
       }
 
@@ -35,6 +39,7 @@ export function ClickEffect() {
 
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     return () => {
+      window.removeEventListener('touchstart', enableTouchActive);
       window.removeEventListener('pointerdown', handlePointerDown);
     };
   }, []);
