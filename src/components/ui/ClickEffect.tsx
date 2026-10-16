@@ -9,21 +9,19 @@ import { useEffect } from 'react';
  */
 export function ClickEffect() {
   useEffect(() => {
-    // Enable :active CSS pseudo-class state on iOS Safari and mobile WebKit browsers
+    // 1. Enable :active CSS pseudo-class state on iOS Safari, Edge, and touch browsers
     const enableTouchActive = () => {};
     window.addEventListener('touchstart', enableTouchActive, { passive: true });
 
-    const handlePointerDown = (e: PointerEvent) => {
-      // Don't trigger if outside window
-      if (typeof window === 'undefined') return;
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        return;
-      }
+    let lastClickTime = 0;
+
+    const spawnRipple = (clientX: number, clientY: number) => {
+      if (typeof document === 'undefined') return;
 
       const ripple = document.createElement('span');
       ripple.className = 'click-ripple';
-      ripple.style.left = `${e.clientX}px`;
-      ripple.style.top = `${e.clientY}px`;
+      ripple.style.left = `${clientX}px`;
+      ripple.style.top = `${clientY}px`;
 
       document.body.appendChild(ripple);
 
@@ -34,13 +32,39 @@ export function ClickEffect() {
       };
 
       ripple.addEventListener('animationend', cleanup);
-      setTimeout(cleanup, 400);
+      setTimeout(cleanup, 450);
     };
 
-    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    const handlePointerDown = (e: MouseEvent | PointerEvent | TouchEvent) => {
+      let clientX = 0;
+      let clientY = 0;
+
+      if ('clientX' in e && typeof e.clientX === 'number') {
+        clientX = e.clientX;
+        clientY = e.clientY;
+      } else if ('touches' in e && e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+      }
+
+      if (clientX === 0 && clientY === 0) return;
+
+      // Throttle dual pointerdown/mousedown in Edge
+      const now = Date.now();
+      if (now - lastClickTime < 35) return;
+      lastClickTime = now;
+
+      spawnRipple(clientX, clientY);
+    };
+
+    // Use CAPTURE phase so Edge / Monaco / canvas never suppress the event
+    window.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
+    window.addEventListener('mousedown', handlePointerDown, { capture: true, passive: true });
+
     return () => {
       window.removeEventListener('touchstart', enableTouchActive);
-      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      window.removeEventListener('mousedown', handlePointerDown, { capture: true });
     };
   }, []);
 

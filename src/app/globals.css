@@ -178,37 +178,34 @@ input[type="submit"]:active:not(:disabled),
 
 /* =========================================================================
    Global Click Burst Ripple Effect
+   Permanently active across Chrome, Microsoft Edge, Safari, Firefox, Mobile
    ========================================================================= */
 
 @keyframes click-burst {
   0% {
     transform: translate(-50%, -50%) scale(0.2);
-    opacity: 0.8;
+    opacity: 0.95;
   }
-  40% {
-    opacity: 0.5;
+  50% {
+    opacity: 0.7;
   }
   100% {
-    transform: translate(-50%, -50%) scale(2.4);
+    transform: translate(-50%, -50%) scale(2.8);
     opacity: 0;
   }
 }
 
 .click-ripple {
-  position: fixed;
-  pointer-events: none;
-  z-index: 99999;
-  border-radius: 9999px;
-  width: 24px;
-  height: 24px;
-  border: 1.5px solid #00B8A3;
-  background: radial-gradient(circle, rgba(0, 184, 163, 0.35) 0%, rgba(0, 184, 163, 0) 70%);
-  box-shadow: 0 0 10px rgba(0, 184, 163, 0.4);
-  animation: click-burst 380ms cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .click-ripple {
-    display: none !important;
-  }
+  position: fixed !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  border-radius: 9999px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border: 2px solid #00B8A3 !important;
+  background: radial-gradient(circle, rgba(0, 184, 163, 0.45) 0%, rgba(0, 184, 163, 0) 70%) !important;
+  box-shadow: 0 0 14px rgba(0, 184, 163, 0.6), inset 0 0 6px rgba(0, 184, 163, 0.4) !important;
+  animation: click-burst 400ms cubic-bezier(0.1, 0.8, 0.3, 1) forwards !important;
+  box-sizing: border-box !important;
+  will-change: transform, opacity !important;
 }
