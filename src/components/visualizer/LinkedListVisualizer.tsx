@@ -37,6 +37,7 @@ import {
 } from 'lucide-react';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { ExecutionResultCard } from './ExecutionResultCard';
+import { TestResultSkeleton } from './TestResultSkeleton';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
@@ -735,13 +736,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         {(activeTab === 'result' || activeTab === ('testresult' as any)) && (
           <div className="h-full w-full overflow-hidden">
             {isRunning ? (
-              <div className="flex h-full flex-col items-center justify-center p-6 text-center bg-panel">
-                <Loader2 className="h-8 w-8 animate-spin text-emerald-400 mb-3" />
-                <h3 className="text-sm font-semibold text-foreground">Executing Code...</h3>
-                <p className="mt-1 text-xs text-muted max-w-sm">
-                  Running your solution in isolated Web Worker sandbox against test cases.
-                </p>
-              </div>
+              <TestResultSkeleton />
             ) : executionResult ? (
               <ExecutionResultCard
                 result={executionResult}

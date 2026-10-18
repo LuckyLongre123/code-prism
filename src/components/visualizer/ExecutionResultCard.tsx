@@ -202,6 +202,8 @@ function renderDiffText(
   }
 }
 
+import { TestResultSkeleton } from './TestResultSkeleton';
+
 export function ExecutionResultCard({
   result,
   problemDef,
@@ -209,6 +211,11 @@ export function ExecutionResultCard({
   testCases,
   onSelectTestCase,
 }: ExecutionResultCardProps) {
+  const isRunning = useExecutionStore((state) => state.isRunning);
+  if (isRunning) {
+    return <TestResultSkeleton />;
+  }
+
   const [selectedCaseIdx, setSelectedCaseIdx] = useState<number>(activeTestCaseIndex);
   const [isStackExpanded, setIsStackExpanded] = useState<boolean>(false);
   const [showDiff, setShowDiff] = useState<boolean>(true);
