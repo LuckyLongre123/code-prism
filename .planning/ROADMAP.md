@@ -45,6 +45,7 @@
 
 **Goal:** User clicks Run and the platform safely executes their code inside a Web Worker, returning an array of frames. The raw frame output is visible in the console (no UI player yet).
 **Mode:** mvp
+**Plans:** 3 plans (03-01 [x], 03-02, 03-03)
 **Requirements:** EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05, EXEC-06, FRAME-01, FRAME-02, ERR-01
 
 **Success Criteria:**
