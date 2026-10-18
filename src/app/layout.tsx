@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import { ClickEffect } from "@/components/ui/ClickEffect";
+import { CustomCursorEngine } from "@/components/ui/CustomCursorEngine";
 import { Footer } from "@/components/footer/Footer";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default function RootLayout({
           zIndex={99999}
         />
         <ClickEffect />
+        <CustomCursorEngine />
         {children}
         <Footer />
       </body>

@@ -1,23 +1,19 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
 import { Navbar } from '@/components/navbar/Navbar';
 import {
-  GitFork,
-  Eye,
-  Zap,
-  ShieldAlert,
-  Sparkles,
-  ArrowRight,
-  Cpu,
-  Brain,
-  Layers,
-  Terminal,
   Activity,
+  ArrowRight,
+  Brain,
   CheckCircle2,
+  Cpu,
+  Eye,
+  GitFork,
+  ShieldAlert,
   XCircle,
+  Zap
 } from 'lucide-react';
+import Link from 'next/link';
 
 export default function AboutPage() {
   const comparisons = [
@@ -77,11 +73,6 @@ export default function AboutPage() {
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-16">
         {/* 1. Header / Value Proposition */}
         <div className="text-center space-y-4 max-w-3xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1 text-xs font-semibold text-accent">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Interactive Algorithm Debugging</span>
-          </div>
-
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
             Don&apos;t Compile Code <br />
             <span className="text-accent">in Your Head.</span>

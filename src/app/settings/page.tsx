@@ -1,20 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useState, useRef } from 'react';
 import { Navbar } from '@/components/navbar/Navbar';
 import {
   useSettingsStore,
   PRESET_CLICK_EFFECT_COLORS,
-  DEFAULT_CLICK_EFFECT_COLOR,
-  DEFAULT_CLICK_EFFECT_SIZE,
 } from '@/lib/store/settings-store';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 import {
-  Settings,
   Sliders,
   Palette,
   MousePointerClick,
+  MousePointer,
+  Crosshair,
+  Code2,
   Sparkles,
   Trash2,
   AlertTriangle,
@@ -26,34 +25,102 @@ import {
   RefreshCw,
   Eye,
   Lock,
+  Upload,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 export default function SettingsPage() {
   const {
+    // Click animations
     clickEffectEnabled,
     clickEffectColor,
     clickEffectSize,
     setClickEffectEnabled,
     setClickEffectColor,
     setClickEffectSize,
+
+    // Cursor preferences
+    cursorStyle,
+    cursorColor,
+    customCursorImage,
+    setCursorStyle,
+    setCursorColor,
+    setCustomCursorImage,
+
     resetVisualPreferences,
   } = useSettingsStore();
 
   const [isDangerModalOpen, setIsDangerModalOpen] = useState(false);
   const [confirmInput, setConfirmInput] = useState('');
   const [isClearing, setIsClearing] = useState(false);
-  const [customHex, setCustomHex] = useState(clickEffectColor);
 
-  // Sync customHex when store changes (e.g. preset clicked or reset)
+  const [customHex, setCustomHex] = useState(clickEffectColor);
+  const [customCursorHex, setCustomCursorHex] = useState(cursorColor);
+  const [cursorUploadError, setCursorUploadError] = useState<string | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync customHex when store changes
   React.useEffect(() => {
     setCustomHex(clickEffectColor);
   }, [clickEffectColor]);
+
+  React.useEffect(() => {
+    setCustomCursorHex(cursorColor);
+  }, [cursorColor]);
 
   const handleCustomHexChange = (value: string) => {
     setCustomHex(value);
     if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
       setClickEffectColor(value);
     }
+  };
+
+  const handleCustomCursorHexChange = (value: string) => {
+    setCustomCursorHex(value);
+    if (/^#[0-9A-Fa-f]{6}$/.test(value)) {
+      setCursorColor(value);
+    }
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Strict 100KB limit (100 * 1024 bytes)
+    if (file.size > 100 * 1024) {
+      setCursorUploadError('File must be under 100KB.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    // Accept .png or .svg
+    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
+    const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+
+    if (!isPng && !isSvg) {
+      setCursorUploadError('Only PNG and SVG formats are supported.');
+      if (fileInputRef.current) fileInputRef.current.value = '';
+      return;
+    }
+
+    setCursorUploadError(null);
+    const reader = new FileReader();
+    reader.onload = (loadEvt) => {
+      const dataUrl = loadEvt.target?.result as string;
+      if (dataUrl) {
+        setCustomCursorImage(dataUrl);
+        setCursorStyle('custom');
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveCustomImage = () => {
+    setCustomCursorImage(null);
+    setCursorStyle('default');
+    setCursorUploadError(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   const handleWipeData = () => {
@@ -100,16 +167,16 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {/* Section 1: Visual Settings */}
+        {/* Section 1: Click Animation Settings */}
         <section className="rounded-xl border border-border bg-panel p-5 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent border border-accent/20">
               <Palette className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Visual Settings</h2>
+              <h2 className="text-lg font-semibold text-foreground">Click Animations</h2>
               <p className="text-xs sm:text-sm text-muted">
-                Customize cursor and click animations across the app.
+                Customize the visual ripple effect that triggers on click or tap.
               </p>
             </div>
           </div>
@@ -263,21 +330,261 @@ export default function SettingsPage() {
               </span>
             </div>
           </div>
+        </section>
 
-          {/* Reset Button */}
-          <div className="flex justify-end pt-2 border-t border-border">
+        {/* Section 2: Cursor Preferences */}
+        <section className="rounded-xl border border-border bg-panel p-5 sm:p-7 shadow-xs space-y-6">
+          <div className="flex items-center gap-3 border-b border-border pb-4">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-easy/10 text-easy border border-easy/20">
+              <MousePointer className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">Cursor Preferences</h2>
+              <p className="text-xs sm:text-sm text-muted">
+                Choose your cursor style, color, or upload your own custom image.
+              </p>
+            </div>
+          </div>
+
+          {/* Cursor Style Selection */}
+          <div className="space-y-3">
+            <label className="text-xs sm:text-sm font-semibold text-foreground block">
+              Cursor Shape
+            </label>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {/* Default Shape */}
+              <button
+                type="button"
+                onClick={() => setCursorStyle('default')}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
+                  cursorStyle === 'default'
+                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
+              >
+                <MousePointer className="h-5 w-5" />
+                <span className="text-xs">Default Pointer</span>
+              </button>
+
+              {/* Crosshair Shape */}
+              <button
+                type="button"
+                onClick={() => setCursorStyle('crosshair')}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
+                  cursorStyle === 'crosshair'
+                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
+              >
+                <Crosshair className="h-5 w-5" />
+                <span className="text-xs">Crosshair</span>
+              </button>
+
+              {/* Code Shape */}
+              <button
+                type="button"
+                onClick={() => setCursorStyle('code')}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
+                  cursorStyle === 'code'
+                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
+              >
+                <Code2 className="h-5 w-5" />
+                <span className="text-xs">Code &lt; / &gt;</span>
+              </button>
+
+              {/* Custom Uploaded Image Option (if available) */}
+              <button
+                type="button"
+                disabled={!customCursorImage}
+                onClick={() => customCursorImage && setCursorStyle('custom')}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all ${
+                  !customCursorImage
+                    ? 'border-border/60 bg-background/50 text-muted/40 cursor-not-allowed'
+                    : cursorStyle === 'custom'
+                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold cursor-pointer'
+                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover cursor-pointer'
+                }`}
+              >
+                {customCursorImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={customCursorImage}
+                    alt="Custom cursor"
+                    className="h-5 w-5 object-contain"
+                  />
+                ) : (
+                  <ImageIcon className="h-5 w-5" />
+                )}
+                <span className="text-xs">Custom Image</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Cursor Color Tint (for Default, Crosshair, Code) */}
+          {cursorStyle !== 'custom' && (
+            <div className="space-y-4 pt-1">
+              <label className="text-xs sm:text-sm font-semibold text-foreground block">
+                Cursor Color
+              </label>
+
+              {/* Preset Color Swatches */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
+                {[
+                  { name: 'AlgoTrace Teal', hex: '#00B8A3' },
+                  { name: 'Electric Blue', hex: '#3B82F6' },
+                  { name: 'Amber Orange', hex: '#FFA116' },
+                  { name: 'Snow White', hex: '#EFF1F6' },
+                  { name: 'Neon Purple', hex: '#A855F7' },
+                  { name: 'Crimson Rose', hex: '#F43F5E' },
+                ].map((preset) => {
+                  const isSelected = cursorColor.toLowerCase() === preset.hex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => {
+                        setCursorColor(preset.hex);
+                        setCustomCursorHex(preset.hex);
+                      }}
+                      className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                          : 'border-border bg-background hover:bg-panel-hover'
+                      }`}
+                    >
+                      <span
+                        className="h-5 w-5 rounded-full shrink-0 shadow-xs flex items-center justify-center text-black"
+                        style={{ backgroundColor: preset.hex }}
+                      >
+                        {isSelected && <Check className="h-3 w-3 stroke-[3]" />}
+                      </span>
+                      <span className="text-xs font-medium text-foreground truncate">
+                        {preset.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Custom Hex Picker for Cursor */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 shadow-2xs">
+                  <input
+                    type="color"
+                    value={cursorColor}
+                    onChange={(e) => {
+                      setCursorColor(e.target.value);
+                      setCustomCursorHex(e.target.value);
+                    }}
+                    className="h-6 w-6 rounded cursor-pointer border-0 bg-transparent p-0"
+                    aria-label="Pick custom cursor color"
+                  />
+                  <span className="text-xs text-muted font-mono">Hex</span>
+                  <input
+                    type="text"
+                    value={customCursorHex}
+                    onChange={(e) => handleCustomCursorHexChange(e.target.value)}
+                    placeholder="#00B8A3"
+                    maxLength={7}
+                    className="w-20 text-xs font-mono font-medium text-foreground bg-transparent border-none outline-hidden focus:ring-0"
+                  />
+                </div>
+                <span className="text-xs text-muted">
+                  Tints standard arrow, crosshair, and code shapes.
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Custom Image Upload Section */}
+          <div className="space-y-3 pt-2 border-t border-border">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-xs sm:text-sm font-semibold text-foreground block">
+                  Upload Custom Cursor
+                </span>
+                <span className="text-xs text-muted">
+                  Supports PNG or SVG files under 100KB.
+                </span>
+              </div>
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".png,.svg,image/png,image/svg+xml"
+                onChange={handleFileUpload}
+                className="hidden"
+                id="cursor-file-upload"
+              />
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="cursor-file-upload"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-panel-hover transition-colors cursor-pointer shadow-2xs"
+                >
+                  <Upload className="h-3.5 w-3.5 text-accent" />
+                  <span>Choose Image</span>
+                </label>
+
+                {customCursorImage && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveCustomImage}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-500 hover:bg-red-500/20 transition-colors cursor-pointer shadow-2xs"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Upload Error Banner */}
+            {cursorUploadError && (
+              <p className="text-xs font-medium text-red-500">{cursorUploadError}</p>
+            )}
+
+            {/* Custom Image Active Preview */}
+            {customCursorImage && (
+              <div className="flex items-center gap-3 p-3 rounded-lg border border-easy/30 bg-easy/5">
+                <div className="flex h-10 w-10 items-center justify-center rounded-md bg-background border border-border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={customCursorImage}
+                    alt="Active custom cursor"
+                    className="h-6 w-6 object-contain"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-easy">
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Custom cursor active</span>
+                  </div>
+                  <p className="text-[11px] text-muted">
+                    This image is dynamically applied as your active pointer.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Reset Visuals & Cursor to Default */}
+          <div className="flex justify-end pt-3 border-t border-border">
             <button
               type="button"
               onClick={resetVisualPreferences}
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-foreground hover:bg-panel-hover px-3 py-2 rounded-md transition-colors cursor-pointer border border-border"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset to defaults</span>
+              <span>Reset all visual settings to defaults</span>
             </button>
           </div>
         </section>
 
-        {/* Section 2: Privacy & Local Storage Overview */}
+        {/* Section 3: Privacy & Storage */}
         <section className="rounded-xl border border-border bg-panel p-5 sm:p-7 shadow-xs space-y-4">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-easy/10 text-easy border border-easy/20">
@@ -308,7 +615,7 @@ export default function SettingsPage() {
                 <span>Appearance & Settings</span>
               </div>
               <p className="text-[11px] text-muted">
-                Your theme (dark/light) and animation preferences are remembered on this device.
+                Your theme (dark/light), custom cursor, and animation preferences are remembered on this device.
               </p>
             </div>
 
@@ -324,7 +631,7 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* Section 3: Danger Zone */}
+        {/* Section 4: Danger Zone */}
         <section className="rounded-xl border border-red-500/30 bg-red-500/5 dark:border-red-500/20 dark:bg-red-950/10 p-5 sm:p-7 shadow-xs space-y-5">
           <div className="flex items-center gap-3 border-b border-red-500/20 pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-red-500/10 text-red-500 border border-red-500/20">
@@ -398,12 +705,13 @@ export default function SettingsPage() {
             {/* Warning List */}
             <div className="rounded-lg border border-red-500/20 bg-background/80 p-3.5 space-y-2 text-xs text-muted">
               <p className="font-semibold text-foreground">
-                You&apos;re about to reset everything saved in this browser. Here&apos;s what will be wiped:
+                This will permanently delete:
               </p>
               <ul className="space-y-1.5 list-disc list-inside text-[11px] leading-relaxed">
                 <li>Your saved code for all problems (TypeScript & JavaScript)</li>
                 <li>Any custom test cases you&apos;ve added</li>
-                <li>Your visual settings and theme preference</li>
+                <li>Click animations and cursor settings</li>
+                <li>Theme preferences (resets to dark mode)</li>
               </ul>
             </div>
 
@@ -450,7 +758,7 @@ export default function SettingsPage() {
                 ) : (
                   <>
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Clear Everything & Reload</span>
+                    <span>Clear Data</span>
                   </>
                 )}
               </button>

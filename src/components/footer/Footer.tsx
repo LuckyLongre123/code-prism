@@ -18,7 +18,11 @@ export function Footer() {
     return null;
   }
 
-  const currentYear = new Date().getFullYear();
+  const [currentYear, setCurrentYear] = React.useState(2026);
+
+  React.useEffect(() => {
+    setCurrentYear(new Date().getFullYear());
+  }, []);
 
   return (
     <footer className="w-full border-t border-border bg-background text-muted transition-colors duration-200 mt-auto">

@@ -1,19 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
 import { Navbar } from '@/components/navbar/Navbar';
 import {
-  Mail,
-  Send,
-  MessageSquare,
-  Sparkles,
-  CheckCircle2,
   Bug,
-  Lightbulb,
+  CheckCircle2,
   Heart,
   HelpCircle,
+  Lightbulb,
   Loader2,
+  Mail,
+  MessageSquare,
+  Send,
+  Sparkles,
 } from 'lucide-react';
+import React, { useState } from 'react';
 
 type TopicCategory = 'feature' | 'bug' | 'problem' | 'feedback' | 'other';
 
@@ -52,11 +52,6 @@ export default function ContactPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-16">
         {/* Header Section */}
         <div className="text-center space-y-3 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 rounded-full border border-easy/30 bg-easy/10 px-3.5 py-1 text-xs font-semibold text-easy">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Community Feedback</span>
-          </div>
-
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
             Get in <span className="text-accent">Touch</span>
           </h1>
@@ -140,11 +135,10 @@ export default function ContactPage() {
                           key={item.id}
                           type="button"
                           onClick={() => setCategory(item.id as TopicCategory)}
-                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
-                            isSelected
+                          className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 sm:px-3 py-1.5 text-xs font-medium transition-all active:scale-95 cursor-pointer ${isSelected
                               ? 'bg-easy/15 border border-easy/40 text-easy font-semibold shadow-2xs'
                               : 'bg-background border border-border text-muted hover:text-foreground hover:bg-panel-hover'
-                          }`}
+                            }`}
                         >
                           <Icon className="h-3.5 w-3.5" />
                           <span>{item.label}</span>
@@ -178,9 +172,8 @@ export default function ContactPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full inline-flex items-center justify-center gap-2 rounded-md bg-easy hover:bg-easy/90 px-4 py-2.5 text-sm font-semibold text-background transition-all active:scale-98 shadow-sm cursor-pointer ${
-                    isSubmitting ? 'opacity-75 cursor-not-allowed' : ''
-                  }`}
+                  className={`w-full inline-flex items-center justify-center gap-2 rounded-md bg-easy hover:bg-easy/90 px-4 py-2.5 text-sm font-semibold text-background transition-all active:scale-98 shadow-sm cursor-pointer ${isSubmitting ? 'opacity-75 cursor-not-allowed' : ''
+                    }`}
                 >
                   {isSubmitting ? (
                     <>
