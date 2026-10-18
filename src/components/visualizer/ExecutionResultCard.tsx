@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { ProblemDef, TestCase } from '@/types';
 import { ExecutionPayload, useExecutionStore } from '@/lib/store/execution-store';
 import { Check, X, ChevronDown, Heart, ExternalLink } from 'lucide-react';
@@ -45,8 +45,15 @@ function getExecutionStatus(result: ExecutionPayload): StatusType {
     return 'Runtime Error';
   }
 
-  const activePassed = result.validation?.passed ?? false;
-  if (activePassed) {
+  // Overall status is 'Accepted' ONLY if all test cases passed.
+  // If even one case fails, it MUST display 'Wrong Answer'.
+  const batchResults = result.batchValidation?.results;
+  const isAccepted =
+    batchResults && batchResults.length > 0
+      ? batchResults.every((r) => r.passed === true)
+      : (result.validation?.passed ?? false);
+
+  if (isAccepted) {
     return 'Accepted';
   }
 
@@ -220,6 +227,10 @@ export function ExecutionResultCard({
   const [isStackExpanded, setIsStackExpanded] = useState<boolean>(false);
   const [showDiff, setShowDiff] = useState<boolean>(true);
 
+  useEffect(() => {
+    setSelectedCaseIdx(activeTestCaseIndex);
+  }, [activeTestCaseIndex]);
+
   const currentCode = useExecutionStore((state) => state.currentCode);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
 
@@ -292,6 +303,9 @@ export function ExecutionResultCard({
     if (isExecutedCase) {
       if (result.error) return result.error.message;
       return formatValue(result.output);
+    }
+    if (batchResult && 'actual' in batchResult && (batchResult as any).actual !== undefined) {
+      return formatValue((batchResult as any).actual);
     }
     if (batchResult?.passed) {
       return formatValue(currentCase?.expected);

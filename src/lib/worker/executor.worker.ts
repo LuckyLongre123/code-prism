@@ -30,6 +30,7 @@ export interface ExecuteRequest {
 export interface BatchTestCaseResult {
   testCaseId: string;
   passed: boolean;
+  actual?: unknown;
   message?: string;
 }
 
@@ -207,7 +208,12 @@ export async function executeSandbox(
   let runtimeError: TranslatedError | null = null;
 
   try {
-    const problemInput = problemDef.buildInput(activeTestCase.input);
+    // Generate completely fresh, independent input clone so objects are never mutated across runs
+    const freshActiveInput =
+      typeof activeTestCase.input === 'object' && activeTestCase.input !== null
+        ? JSON.parse(JSON.stringify(activeTestCase.input))
+        : activeTestCase.input;
+    const problemInput = problemDef.buildInput(freshActiveInput);
 
     if (problemInput.type === 'explicit') {
       const rawHead = problemInput.head;
@@ -290,6 +296,7 @@ export async function executeSandbox(
       batchResults.push({
         testCaseId: tc.id,
         passed,
+        actual: sanitizeOutputForClone(activeOutput),
         message: activeValidation?.message,
       });
       continue;
@@ -299,6 +306,7 @@ export async function executeSandbox(
       batchResults.push({
         testCaseId: tc.id,
         passed: false,
+        actual: null,
         message: runtimeError.message,
       });
       continue;
@@ -307,9 +315,16 @@ export async function executeSandbox(
     // Execute secondary test cases with fast tracker
     try {
       const fastTracker = createFastTracker();
-      const tcInput = problemDef.buildInput(tc.input);
+      // Ensure buildInput is called to generate a completely fresh, independent Linked List graph
+      // (new ListNode instances) for EVERY single test case in the batch loop.
+      // Deep clone tc.input to guarantee inputs are never mutated and shared across testcase runs.
+      const freshTcInput =
+        typeof tc.input === 'object' && tc.input !== null
+          ? JSON.parse(JSON.stringify(tc.input))
+          : tc.input;
+      const tcInput = problemDef.buildInput(freshTcInput);
       let tcOutput: unknown;
-      let tcOriginalInput: unknown = tc.input;
+      let tcOriginalInput: unknown = freshTcInput;
 
       if (tcInput.type === 'explicit') {
         const proxiedHead = wrapLinkedList(tcInput.head, fastTracker);
@@ -347,12 +362,14 @@ export async function executeSandbox(
       batchResults.push({
         testCaseId: tc.id,
         passed: tcValidation.passed,
+        actual: sanitizeOutputForClone(tcOutput),
         message: tcValidation.message,
       });
     } catch (err) {
       batchResults.push({
         testCaseId: tc.id,
         passed: false,
+        actual: null,
         message: String(err),
       });
     }

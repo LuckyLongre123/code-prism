@@ -8,7 +8,7 @@ import {
 } from '@/types';
 import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
 
-export const middleOfLinkedList: ProblemDef<LinkedListTestCaseInput, number> = {
+export const middleOfLinkedList: ProblemDef<LinkedListTestCaseInput, number[] | number> = {
   id: 'middle-of-the-linked-list',
   title: 'Middle of the Linked List',
   dataStructureCategory: 'LinkedList',
@@ -86,57 +86,53 @@ var middleNode = function(head) {
       id: 'middle-1',
       name: 'Example 1: Odd number of nodes (5 nodes)',
       input: { list: [1, 2, 3, 4, 5] },
-      expected: 3,
+      expected: [3, 4, 5],
       explanation: 'Middle is node with value 3.',
     },
     {
       id: 'middle-2',
       name: 'Example 2: Even number of nodes (6 nodes)',
       input: { list: [1, 2, 3, 4, 5, 6] },
-      expected: 4,
+      expected: [4, 5, 6],
       explanation: 'Second middle is node with value 4.',
     },
     {
       id: 'middle-3',
       name: 'Edge Case: Single node',
       input: { list: [1] },
-      expected: 1,
+      expected: [1],
       explanation: 'Only 1 node in the list; middle is the head node itself.',
     },
   ],
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
-    head: createLinkedList(input.list),
+    head: createLinkedList([...input.list]),
   }),
   validate: (
     result: unknown,
-    context: ValidationContext<LinkedListTestCaseInput, number>
+    context: ValidationContext<LinkedListTestCaseInput, number[] | number>
   ): ValidationResult => {
     const originalHead = context.originalInput as ListNode | null;
     const inputList = context.testCase.input.list;
     const middleIndex = Math.floor(inputList.length / 2);
 
-    // Compute expected middle node from the original input list
-    let expectedNode: ListNode | null = originalHead;
-    for (let i = 0; i < middleIndex && expectedNode !== null; i++) {
-      expectedNode = expectedNode.next;
-    }
-
-    const expectedSuffix = inputList.slice(middleIndex);
+    const expected = context.testCase.expected;
+    const expectedSuffix = Array.isArray(expected)
+      ? expected
+      : inputList.slice(middleIndex);
 
     // If result is null, undefined, or not a ListNode-like object, it must fail
     if (!result || typeof result !== 'object' || !('val' in (result as any))) {
       return {
         passed: false,
         actual: result,
-        message: `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+        message: `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got ${
+          result === null ? 'null' : result === undefined ? 'undefined' : String(result)
+        }`,
       };
     }
 
     const resultNode = result as ListNode;
-
-    // Check exact node reference if result is a ListNode instance
-    const isExactReference = expectedNode !== null && resultNode === expectedNode;
 
     // Check serialized suffix from resultNode to avoid false positives on duplicates
     const actualSuffix = linkedListToArray(resultNode).values;
@@ -145,7 +141,14 @@ var middleNode = function(head) {
       actualSuffix.length === expectedSuffix.length &&
       actualSuffix.every((val, idx) => val === expectedSuffix[idx]);
 
-    const passed = isExactReference || suffixMatches;
+    // Check exact node reference if result is a ListNode instance
+    let expectedNode: ListNode | null = originalHead;
+    for (let i = 0; i < middleIndex && expectedNode !== null; i++) {
+      expectedNode = expectedNode.next;
+    }
+    const isExactReference = expectedNode !== null && resultNode === expectedNode;
+
+    const passed = suffixMatches || (isExactReference && actualSuffix[0] === expectedSuffix[0]);
 
     return {
       passed,
