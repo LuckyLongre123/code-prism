@@ -80,6 +80,20 @@ function middleNode(head: ListNode | null): ListNode | null {
 var middleNode = function(head) {
     
 };`,
+    cpp: `/**
+ * Definition for singly-linked list.
+ * struct ListNode {
+ *     int val;
+ *     ListNode *next;
+ *     ListNode(int x) : val(x), next(NULL) {}
+ * };
+ */
+class Solution {
+public:
+    ListNode* middleNode(ListNode* head) {
+        
+    }
+};`,
   },
   testCases: [
     {

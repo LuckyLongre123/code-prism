@@ -41,6 +41,8 @@ export interface ExecutionStore {
   setCurrentProblem: (problem: ProblemDef | null) => void;
   activeEditor: any | null;
   setActiveEditor: (editor: any | null) => void;
+  activeLanguage: 'typescript' | 'javascript' | 'cpp';
+  setActiveLanguage: (lang: 'typescript' | 'javascript' | 'cpp') => void;
 
   // Sandbox Execution Engine state
   frames: Frame[];
@@ -78,8 +80,39 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     return { allowed: true, secondsRemaining: 0 };
   },
   triggerRun: () => {
+    const state = get();
+    // Intercept C++ execution gracefully before Web Worker dispatch
+    if (state.activeLanguage === 'cpp') {
+      set({
+        frames: [],
+        isRunning: false,
+        activeTab: 'result',
+        executionResult: {
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          output: null,
+          executionTimeMs: 0,
+          error: {
+            type: 'CompilationError',
+            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+          },
+        },
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('algotrace:cpp-notice', {
+            detail: {
+              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            },
+          })
+        );
+      }
+      return;
+    }
+
     const now = Date.now();
-    const valid = get().runTimestamps.filter((t) => now - t < 5000);
+    const valid = state.runTimestamps.filter((t) => now - t < 5000);
     if (valid.length >= 2) {
       const oldest = valid[0];
       const remainingMs = 5000 - (now - oldest);
@@ -87,9 +120,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({ runTimestamps: valid });
       throw new RateLimitError(secondsRemaining);
     }
-    set((state) => ({
+    set((s) => ({
       runTimestamps: [...valid, now],
-      runTrigger: state.runTrigger + 1,
+      runTrigger: s.runTrigger + 1,
     }));
   },
   runMessage: null,
@@ -105,6 +138,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setCurrentProblem: (problem) => set({ currentProblem: problem }),
   activeEditor: null,
   setActiveEditor: (editor) => set({ activeEditor: editor }),
+  activeLanguage: 'typescript',
+  setActiveLanguage: (lang) => set({ activeLanguage: lang }),
 
   frames: [],
   isRunning: false,
@@ -136,6 +171,36 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   ) => {
     const state = get();
     if (state.isRunning) return;
+
+    // Intercept C++ execution gracefully before Web Worker dispatch
+    if (state.activeLanguage === 'cpp') {
+      set({
+        frames: [],
+        isRunning: false,
+        activeTab: 'result',
+        executionResult: {
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          output: null,
+          executionTimeMs: 0,
+          error: {
+            type: 'CompilationError',
+            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+          },
+        },
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('algotrace:cpp-notice', {
+            detail: {
+              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            },
+          })
+        );
+      }
+      return;
+    }
 
     // Rate limiter check: max 2 runs per 5 seconds
     const now = Date.now();

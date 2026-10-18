@@ -285,15 +285,20 @@ export function ExecutionResultCard({
     return null;
   }, [result.error?.line, result.error?.message, currentCode]);
 
+  const isCppNotice = result.error?.message?.includes('WebAssembly');
+
   const displayErrorMessage = useMemo(() => {
     if (!result.error) return '';
     const msg = result.error.message || '';
+    if (isCppNotice) {
+      return msg;
+    }
     const type = result.error.type || 'Runtime Error';
     if (msg.startsWith(type + ':') || msg.startsWith(type)) {
       return msg;
     }
     return `${type}: ${msg}`;
-  }, [result.error]);
+  }, [result.error, isCppNotice]);
 
   const inputVars = useMemo(() => {
     return getInputVariables(currentCase?.input);
@@ -346,8 +351,8 @@ export function ExecutionResultCard({
             </span>
           )}
           {status === 'Compilation Error' && (
-            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
-              Compilation Error
+            <span className={`text-lg sm:text-lg font-bold tracking-tight ${isCppNotice ? 'text-amber-500' : 'text-red-500'}`}>
+              {isCppNotice ? 'C++ Notice' : 'Compilation Error'}
             </span>
           )}
           {status === 'Runtime Error' && (
@@ -384,8 +389,12 @@ export function ExecutionResultCard({
           ───────────────────────────────────────────────────────────── */}
       {(status === 'Runtime Error' || status === 'Compilation Error') && result.error && (
         <div className="space-y-4">
-          {/* Dark reddish-brown error container with light-mode support */}
-          <div className="rounded-lg bg-red-500/10 border border-red-500/25 dark:bg-[#281414] dark:border-[#482020] p-4 font-mono text-xs sm:text-sm text-red-600 dark:text-[#f87171] space-y-2.5 overflow-hidden">
+          {/* Themed error/notice container */}
+          <div className={`rounded-lg border p-4 font-mono text-xs sm:text-sm space-y-2.5 overflow-hidden ${
+            isCppNotice
+              ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
+              : 'bg-red-500/10 border-red-500/25 dark:bg-[#281414] dark:border-[#482020] text-red-600 dark:text-[#f87171]'
+          }`}>
             {/* Line number in solution.ts / solution.js */}
             {result.error.line !== undefined && (
               <div className="text-xs text-red-600 dark:text-[#f87171]">
@@ -402,12 +411,16 @@ export function ExecutionResultCard({
             )}
 
             {/* Error Type and Message */}
-            <div className="text-xs sm:text-sm font-semibold text-red-600 dark:text-red-400 whitespace-pre-wrap">
+            <div className={`text-xs sm:text-sm font-semibold whitespace-pre-wrap ${
+              isCppNotice ? 'text-amber-600 dark:text-amber-300' : 'text-red-600 dark:text-red-400'
+            }`}>
               {displayErrorMessage}
             </div>
 
             {result.error.hint && (
-              <div className="text-xs text-red-600/90 dark:text-[#f87171]/90 pt-1">
+              <div className={`text-xs pt-1 ${
+                isCppNotice ? 'text-amber-600/90 dark:text-amber-400/90' : 'text-red-600/90 dark:text-[#f87171]/90'
+              }`}>
                 💡 {result.error.hint}
               </div>
             )}

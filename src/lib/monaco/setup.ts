@@ -1,4 +1,5 @@
 import type { Monaco } from '@monaco-editor/react';
+import { setupCppSupport } from './cpp-support';
 
 /**
  * Custom LeetCode Dark Theme for Monaco Editor
@@ -81,4 +82,7 @@ export function setupMonaco(monaco: Monaco): void {
   // 3. Inject ListNode class declaration into global scope
   tsDefaults.addExtraLib(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
   jsDefaults.addExtraLib(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
+
+  // 4. Register C++ language configuration, IntelliSense completions, and hover documentation
+  setupCppSupport(monaco);
 }

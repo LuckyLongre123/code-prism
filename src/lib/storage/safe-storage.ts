@@ -55,7 +55,7 @@ export const safeLocalStorage = {
   },
 };
 
-export type SupportedLanguage = 'typescript' | 'javascript';
+export type SupportedLanguage = 'typescript' | 'javascript' | 'cpp';
 export type StoredLanguageCode = Partial<Record<SupportedLanguage, string>>;
 
 export function getProblemStorageKey(problemId: string): string {

@@ -25,6 +25,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       if (lang === 'javascript') {
         return problem.starterCodes?.javascript ?? problem.starterCode;
       }
+      if (lang === 'cpp') {
+        return problem.starterCodes?.cpp ?? problem.starterCode;
+      }
       return problem.starterCodes?.typescript ?? problem.starterCode;
     },
     [problem]
@@ -165,6 +168,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const setCurrentCode = useExecutionStore((state) => state.setCurrentCode);
   const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
   const setActiveEditor = useExecutionStore((state) => state.setActiveEditor);
+  const setActiveLanguage = useExecutionStore((state) => state.setActiveLanguage);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -212,11 +216,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     setupMonaco(monaco);
   };
 
-  // Synchronize active problem and current code into execution store
+  // Synchronize active problem, current code, and active language into execution store
   useEffect(() => {
     setCurrentProblem(problem);
     setCurrentCode(code);
-  }, [problem, code, setCurrentProblem, setCurrentCode]);
+    setActiveLanguage(language);
+  }, [problem, code, language, setCurrentProblem, setCurrentCode, setActiveLanguage]);
 
   const handleRun = useCallback(() => {
     if (isRunning) return;
@@ -365,6 +370,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     languageRef.current = newLang;
     codeRef.current = targetCode;
     setLanguage(newLang);
+    setActiveLanguage(newLang);
     setCode(targetCode);
     setSaveStatus('saved');
 
@@ -485,7 +491,25 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             cursorBlinking: 'smooth',
             cursorSmoothCaretAnimation: 'on',
             suggestOnTriggerCharacters: true,
-            quickSuggestions: true,
+            quickSuggestions: {
+              other: true,
+              comments: false,
+              strings: false,
+            },
+            wordBasedSuggestions: 'currentDocument',
+            acceptSuggestionOnCommitCharacter: true,
+            acceptSuggestionOnEnter: 'on',
+            tabCompletion: 'on',
+            suggest: {
+              snippetsPreventQuickSuggestions: false,
+              showWords: true,
+              showClasses: true,
+              showFunctions: true,
+              showVariables: true,
+              showProperties: true,
+              showKeywords: true,
+              showSnippets: true,
+            },
             mouseWheelZoom: true,
           }}
           loading={

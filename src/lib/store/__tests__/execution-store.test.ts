@@ -236,5 +236,41 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(checkWorkerDispatchRateLimit()).toBeNull();
     });
   });
+
+  describe('C++ Language Support & Execution Fallback', () => {
+    it('sets activeLanguage in execution store', () => {
+      useExecutionStore.getState().setActiveLanguage('cpp');
+      expect(useExecutionStore.getState().activeLanguage).toBe('cpp');
+
+      useExecutionStore.getState().setActiveLanguage('typescript');
+      expect(useExecutionStore.getState().activeLanguage).toBe('typescript');
+    });
+
+    it('intercepts triggerRun when language is C++ and displays graceful v2 WebAssembly notice', () => {
+      useExecutionStore.getState().setActiveLanguage('cpp');
+      expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
+
+      const state = useExecutionStore.getState();
+      expect(state.activeTab).toBe('result');
+      expect(state.isRunning).toBe(false);
+      expect(state.executionResult).not.toBeNull();
+      expect(state.executionResult?.error?.message).toBe(
+        'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+      );
+      expect(state.executionResult?.error?.hint).toContain('Switch to TypeScript or JavaScript');
+    });
+
+    it('intercepts runExecution when language is C++ without invoking Web Worker', async () => {
+      useExecutionStore.getState().setActiveLanguage('cpp');
+      await useExecutionStore.getState().runExecution(problem, 'class Solution {};');
+
+      const state = useExecutionStore.getState();
+      expect(state.activeTab).toBe('result');
+      expect(state.isRunning).toBe(false);
+      expect(state.executionResult?.error?.message).toBe(
+        'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+      );
+    });
+  });
 });
 

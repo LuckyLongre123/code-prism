@@ -4,7 +4,7 @@ import { ChevronDown, Code2, Maximize2, Minimize2, RotateCcw, Plus, Minus } from
 import { useEffect, useRef, useState } from 'react';
 import { ResetConfirmModal } from './ResetConfirmModal';
 
-export type EditorLanguage = 'typescript' | 'javascript';
+export type EditorLanguage = 'typescript' | 'javascript' | 'cpp';
 
 export interface SupportedLanguage {
   id: EditorLanguage;
@@ -14,6 +14,7 @@ export interface SupportedLanguage {
 export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   { id: 'typescript', label: 'TypeScript' },
   { id: 'javascript', label: 'JavaScript' },
+  { id: 'cpp', label: 'C++' },
 ];
 
 export type SaveStatus = 'saving' | 'saved';
@@ -75,7 +76,9 @@ export function EditorToolbar({
               className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2.5 sm:px-3 py-1 text-xs sm:text-sm font-medium text-foreground transition-all active:scale-95 hover:bg-panel-hover cursor-pointer"
             >
               <span className="hidden sm:inline">{currentLang.label}</span>
-              <span className="sm:hidden font-mono text-xs">{currentLang.id === 'typescript' ? 'TS' : 'JS'}</span>
+              <span className="sm:hidden font-mono text-xs">
+                {currentLang.id === 'typescript' ? 'TS' : currentLang.id === 'javascript' ? 'JS' : 'C++'}
+              </span>
               <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`} />
             </button>
 

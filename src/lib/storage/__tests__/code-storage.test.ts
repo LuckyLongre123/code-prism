@@ -17,7 +17,7 @@ describe('Per-Problem Per-Language Code Persistence (safeLocalStorage)', () => {
     expect(getProblemStorageKey('middle-of-the-linked-list')).toBe('algotrace_code_middle-of-the-linked-list');
   });
 
-  it('persists and restores TypeScript and JavaScript code independently for a problem', () => {
+  it('persists and restores TypeScript, JavaScript, and C++ code independently for a problem', () => {
     const problemId = 'linked-list-cycle';
 
     // Initially empty
@@ -33,15 +33,21 @@ describe('Per-Problem Per-Language Code Persistence (safeLocalStorage)', () => {
     const parsed = JSON.parse(rawSaved!);
     expect(parsed.typescript).toBe(tsCode);
     expect(parsed.javascript).toBeUndefined();
+    expect(parsed.cpp).toBeUndefined();
 
     // Save JavaScript code for the same problem
     const jsCode = 'var hasCycle = function(head) { return true; };';
     saveProblemCode(problemId, 'javascript', jsCode);
 
-    // Verify both languages are preserved
+    // Save C++ code for the same problem
+    const cppCode = 'class Solution { public: bool hasCycle(ListNode *head) { return true; } };';
+    saveProblemCode(problemId, 'cpp', cppCode);
+
+    // Verify all three languages are preserved
     const loaded = loadProblemCode(problemId);
     expect(loaded.typescript).toBe(tsCode);
     expect(loaded.javascript).toBe(jsCode);
+    expect(loaded.cpp).toBe(cppCode);
   });
 
   it('isolates saved code between different problems', () => {

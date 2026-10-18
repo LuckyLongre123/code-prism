@@ -175,6 +175,7 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   starterCodes?: {
     typescript?: string;
     javascript?: string;
+    cpp?: string;
   };
   testCases: TestCase<TInput, TExpected>[];
   /** Constructs the standardized ProblemInput (explicit or implicit) from test case input */

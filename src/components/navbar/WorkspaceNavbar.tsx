@@ -51,6 +51,8 @@ export function WorkspaceNavbar() {
     return () => clearInterval(interval);
   }, [cooldown > 0]);
 
+  const [cppToastMessage, setCppToastMessage] = useState<string | null>(null);
+
   // Auto-dismiss warning toast after 3.5s
   useEffect(() => {
     if (!showWarningToast) return;
@@ -59,6 +61,15 @@ export function WorkspaceNavbar() {
     }, 3500);
     return () => clearTimeout(timer);
   }, [showWarningToast]);
+
+  // Auto-dismiss C++ notice toast after 4s
+  useEffect(() => {
+    if (!cppToastMessage) return;
+    const timer = setTimeout(() => {
+      setCppToastMessage(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [cppToastMessage]);
 
   // Listen for rate-limit notifications dispatched by other components (e.g., CodeEditor Ctrl+Enter)
   useEffect(() => {
@@ -70,6 +81,19 @@ export function WorkspaceNavbar() {
     };
     window.addEventListener('algotrace:rate-limit', handleRateLimitEvent);
     return () => window.removeEventListener('algotrace:rate-limit', handleRateLimitEvent);
+  }, []);
+
+  // Listen for C++ notice event
+  useEffect(() => {
+    const handleCppNotice = (e: Event) => {
+      const custom = e as CustomEvent<{ message: string }>;
+      setCppToastMessage(
+        custom.detail?.message ||
+          'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+      );
+    };
+    window.addEventListener('algotrace:cpp-notice', handleCppNotice);
+    return () => window.removeEventListener('algotrace:cpp-notice', handleCppNotice);
   }, []);
 
   // Safe client hydration detection
@@ -322,6 +346,14 @@ export function WorkspaceNavbar() {
       <Toast
         message="Whoa, too fast! Please wait a few seconds."
         isVisible={showWarningToast}
+        position="top-center"
+        variant="warning"
+      />
+
+      {/* C++ Execution Notice Toast */}
+      <Toast
+        message={cppToastMessage || ''}
+        isVisible={!!cppToastMessage}
         position="top-center"
         variant="warning"
       />

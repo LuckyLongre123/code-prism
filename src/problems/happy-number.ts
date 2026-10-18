@@ -62,6 +62,12 @@ export const happyNumber: ProblemDef<HappyNumberTestCaseInput, boolean> = {
 var isHappy = function(n) {
     
 };`,
+    cpp: `class Solution {
+public:
+    bool isHappy(int n) {
+        
+    }
+};`,
   },
   testCases: [
     {
