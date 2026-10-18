@@ -336,33 +336,33 @@ export function ExecutionResultCard({
       <div className="flex items-center justify-between pb-4">
         <div className="flex items-center gap-3">
           {status === 'Accepted' && (
-            <span className="text-base sm:text-lg font-bold text-green-500 tracking-tight">
+            <span className="text-lg sm:text-lg font-bold text-green-500 tracking-tight">
               Accepted
             </span>
           )}
           {status === 'Wrong Answer' && (
-            <span className="text-base sm:text-lg font-bold text-red-500 tracking-tight">
+            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
               Wrong Answer
             </span>
           )}
           {status === 'Compilation Error' && (
-            <span className="text-base sm:text-lg font-bold text-red-500 tracking-tight">
+            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
               Compilation Error
             </span>
           )}
           {status === 'Runtime Error' && (
-            <span className="text-base sm:text-lg font-bold text-red-500 tracking-tight">
+            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
               Runtime Error
             </span>
           )}
           {status === 'Limit Exceeded' && (
-            <span className="text-base sm:text-lg font-bold text-amber-500 tracking-tight">
+            <span className="text-lg sm:text-lg font-bold text-amber-500 tracking-tight">
               Time Limit Exceeded
             </span>
           )}
 
           {status !== 'Runtime Error' && status !== 'Compilation Error' && (
-            <span className="text-xs text-muted">
+            <span className="text-xs sm:text-xs text-muted">
               Runtime: {result.executionTimeMs} ms
             </span>
           )}
@@ -372,7 +372,7 @@ export function ExecutionResultCard({
           <button
             type="button"
             onClick={() => setShowDiff((prev) => !prev)}
-            className="text-xs text-accent hover:underline font-medium cursor-pointer"
+            className="text-sm sm:text-xs text-accent hover:underline font-medium cursor-pointer"
           >
             {showDiff ? 'Hide Diff' : 'Diff'}
           </button>
@@ -496,7 +496,7 @@ export function ExecutionResultCard({
                     key={tc.id ?? idx}
                     type="button"
                     onClick={() => handleCaseClick(idx)}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 sm:px-3 sm:py-1.5 text-xs sm:text-xs font-medium transition-all active:scale-95 cursor-pointer ${
                       isSelected
                         ? 'bg-panel-border border border-border text-foreground font-semibold shadow-xs'
                         : 'text-muted hover:text-foreground hover:bg-panel-hover'
@@ -519,12 +519,12 @@ export function ExecutionResultCard({
 
           {/* Input Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-muted">Input</div>
+            <div className="text-sm sm:text-xs text-muted font-medium">Input</div>
             <div className="space-y-2">
               {inputVars.map((v, i) => (
                 <div
                   key={i}
-                  className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
+                  className="rounded-lg bg-background border border-border/60 p-3.5 sm:p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
                 >
                   <div className="text-xs text-muted mb-1 font-mono">{v.name}</div>
                   <div className="text-foreground font-mono whitespace-pre-wrap break-all">
@@ -537,8 +537,8 @@ export function ExecutionResultCard({
 
           {/* Output Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-muted">Output</div>
-            <div className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin">
+            <div className="text-sm sm:text-xs text-muted font-medium">Output</div>
+            <div className="rounded-lg bg-background border border-border/60 p-3.5 sm:p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin">
               {showDiff && isOutputMismatch
                 ? renderDiffText(actualOutputString, expectedOutputString, 'output')
                 : (
@@ -551,8 +551,8 @@ export function ExecutionResultCard({
 
           {/* Expected Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-muted">Expected</div>
-            <div className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono text-foreground overflow-x-auto scrollbar-thin">
+            <div className="text-sm sm:text-xs text-muted font-medium">Expected</div>
+            <div className="rounded-lg bg-background border border-border/60 p-3.5 sm:p-3 text-xs sm:text-sm font-mono text-foreground overflow-x-auto scrollbar-thin">
               {showDiff && isOutputMismatch
                 ? renderDiffText(actualOutputString, expectedOutputString, 'expected')
                 : expectedOutputString}

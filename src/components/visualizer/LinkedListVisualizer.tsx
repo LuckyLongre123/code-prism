@@ -460,49 +460,49 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   return (
     <div className="flex h-full flex-col bg-panel">
       {/* Top Header Tabs matching LeetCode Panel Tabs */}
-      <div className="flex h-9 sm:h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0">
-        <div className="flex items-center gap-0.5 sm:gap-1">
+      <div className="flex h-11 sm:h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0">
+        <div className="flex items-center gap-1 sm:gap-1">
           <button
             type="button"
             onClick={() => setActiveTab('visualizer')}
-            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'visualizer'
                 ? 'border-easy text-foreground font-semibold'
                 : 'border-transparent text-muted hover:text-foreground'
             }`}
           >
-            <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <Eye className="h-4 w-4 sm:h-4 sm:w-4" />
             <span>Visualizer</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('testcase')}
-            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'testcase' || activeTab === ('testcases' as any)
                 ? 'border-easy text-foreground font-semibold'
                 : 'border-transparent text-muted hover:text-foreground'
             }`}
           >
-            <CheckSquare className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-[#2cbb5d]" />
+            <CheckSquare className="h-4 w-4 sm:h-4 sm:w-4 text-[#2cbb5d]" />
             <span>Testcase</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab('result')}
-            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+            className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'result' || activeTab === ('testresult' as any)
                 ? 'border-easy text-foreground font-semibold'
                 : 'border-transparent text-muted hover:text-foreground'
             }`}
             title="Execution results (Test Result)"
           >
-            <Terminal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <Terminal className="h-4 w-4 sm:h-4 sm:w-4" />
             <span className="hidden xs:inline">Test Result</span>
             <span className="xs:hidden">Result</span>
             {isRunning && (
-              <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
             )}
           </button>
         </div>
@@ -510,34 +510,34 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         {/* Right Action Icons matching LeetCode Header with Functional Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted">
           {activeTab === 'visualizer' && (
-            <span className="text-[11px] sm:text-xs text-muted hidden sm:inline-block mr-1 font-mono">
+            <span className="text-xs sm:text-xs text-muted hidden sm:inline-block mr-1 font-mono">
               {activeTestCase ? (activeTestCase.id.startsWith('custom-') ? activeTestCase.name : `Case ${activeCaseIndex + 1}`) : ''}
             </span>
           )}
           <button
             type="button"
             onClick={toggleVisualizerMaximize}
-            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
+            className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
             title={isVisualizerMaximized ? 'Restore panel size' : 'Maximize panel'}
             aria-label={isVisualizerMaximized ? 'Restore panel size' : 'Maximize panel'}
           >
             {isVisualizerMaximized ? (
-              <Minimize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
             ) : (
-              <Maximize2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
             )}
           </button>
           <button
             type="button"
             onClick={toggleVisualizerCollapse}
-            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
+            className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
             title={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
             aria-label={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
           >
             {isVisualizerCollapsed ? (
-              <ChevronDown className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              <ChevronDown className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
             ) : (
-              <ChevronUp className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+              <ChevronUp className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
             )}
           </button>
         </div>
@@ -619,7 +619,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                           onClick={() => {
                             setActiveCaseIndex(idx);
                           }}
-                          className={`inline-flex items-center rounded-lg px-2.5 py-1 sm:px-3.5 sm:py-1.5 text-xs sm:text-sm font-medium transition-all active:scale-95 cursor-pointer ${
+                          className={`inline-flex items-center rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer ${
                             isActive
                               ? 'bg-[#323232] text-foreground shadow-xs'
                               : 'text-muted hover:text-foreground hover:bg-panel-hover'
@@ -634,7 +634,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                                 e.stopPropagation();
                                 handleDeleteCustomCase(tc.id);
                               }}
-                              className="ml-1.5 sm:ml-2 inline-flex h-3.5 w-3.5 sm:h-4 sm:w-4 items-center justify-center rounded-full hover:bg-hard/20 hover:text-hard text-muted text-xs leading-none transition-colors active:scale-90"
+                              className="ml-1.5 sm:ml-2 inline-flex h-4 w-4 sm:h-4 sm:w-4 items-center justify-center rounded-full hover:bg-hard/20 hover:text-hard text-muted text-xs leading-none transition-colors active:scale-90"
                               title="Delete custom testcase"
                             >
                               ×
@@ -648,10 +648,10 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                   <button
                     type="button"
                     onClick={handleAddCase}
-                    className="rounded-lg px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex items-center justify-center text-muted hover:text-foreground hover:bg-panel-hover"
+                    className="rounded-lg px-3 py-1.5 sm:px-3 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex items-center justify-center text-muted hover:text-foreground hover:bg-panel-hover"
                     title="Add Custom Testcase (Duplicates active case)"
                   >
-                    <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                    <Plus className="h-4 w-4 sm:h-4 sm:w-4" />
                   </button>
                 </div>
 
@@ -663,7 +663,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                         const variableError = validationErrors[activeTestCase.id]?.[variable.key];
                         return (
                           <div key={variable.key} className="flex flex-col space-y-1 sm:space-y-1.5 w-full">
-                            <label className="block text-[11px] sm:text-xs md:text-[13px] font-mono text-muted dark:text-[#8a8a8a] select-none break-all font-medium">
+                            <label className="block text-xs sm:text-xs md:text-[13px] font-mono text-muted dark:text-[#8a8a8a] select-none break-all font-medium">
                               {variable.name}
                             </label>
                             <div
@@ -680,12 +680,12 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                                 value={getVariableValue(activeTestCase.id, variable.key, variable.value)}
                                 onFocus={() => setFocusedIndex(idx)}
                                 onChange={(e) => handleVariableChange(activeTestCase.id, variable.key, e.target.value)}
-                                className="w-full min-w-0 bg-transparent px-2.5 py-1.5 sm:px-3.5 sm:py-2.5 font-mono text-xs sm:text-sm text-foreground focus:outline-none"
+                                className="w-full min-w-0 bg-transparent px-3 py-2 sm:px-3.5 sm:py-2.5 font-mono text-sm sm:text-sm text-foreground focus:outline-none"
                                 spellCheck={false}
                               />
                             </div>
                             {variableError && (
-                              <div className="flex items-start gap-1.5 text-[11px] sm:text-xs text-hard font-sans pt-0.5 break-words">
+                              <div className="flex items-start gap-1.5 text-xs sm:text-xs text-hard font-sans pt-0.5 break-words">
                                 <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
                                 <span className="break-words">{variableError}</span>
                               </div>
@@ -696,22 +696,22 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                     </div>
 
                     {/* LeetCode Footer: </> Source (?) */}
-                    <div className="mt-5 sm:mt-8 flex items-center justify-between text-xs sm:text-sm text-muted font-sans select-none">
+                    <div className="mt-5 sm:mt-8 flex items-center justify-between text-sm sm:text-sm text-muted font-sans select-none">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setIsSourceMode(true)}
-                          className="inline-flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted hover:text-foreground hover:bg-panel-hover transition-all active:scale-95 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded px-2.5 sm:px-2.5 py-1.5 sm:py-1 text-sm sm:text-sm text-muted hover:text-foreground hover:bg-panel-hover transition-all active:scale-95 cursor-pointer"
                           title="Toggle raw source test cases"
                         >
-                          <Code className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                          <Code className="h-4 w-4 sm:h-4 sm:w-4" />
                           <span>Source</span>
                         </button>
                         <span
                           className="inline-flex cursor-help items-center text-muted/70 hover:text-foreground"
                           title="Standard problem testcase inputs and visualizer configurations."
                         >
-                          <HelpCircle className="h-3.5 w-3.5" />
+                          <HelpCircle className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                         </span>
                       </div>
 
@@ -719,9 +719,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                         <button
                           type="button"
                           onClick={() => handleDeleteCustomCase(activeTestCase.id)}
-                          className="flex items-center gap-1 text-[11px] sm:text-xs text-hard/80 hover:text-hard transition-colors"
+                          className="flex items-center gap-1 text-xs sm:text-xs text-hard/80 hover:text-hard transition-colors"
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
                           <span>Delete Custom Case</span>
                         </button>
                       )}

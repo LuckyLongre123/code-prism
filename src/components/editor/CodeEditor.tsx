@@ -159,6 +159,17 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     }
     saveProblemCode(problem.id, languageRef.current, codeRef.current);
     runExecution(problem, codeRef.current);
+
+    // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+      setTimeout(() => {
+        const bottomPanel = document.getElementById('mobile-bottom-panel');
+        if (bottomPanel) {
+          bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 50);
+    }
   }, [problem, isRunning, runExecution]);
 
   // Listen to runTrigger changes from Navbar Run button

@@ -26,11 +26,20 @@ function WorkspaceLayoutInner({
     setIsVisualizerMaximized,
   } = useWorkspacePanels();
 
+  // Auto-expand bottom panel if collapsed when user triggers Run on mobile
+  React.useEffect(() => {
+    const handleRunMobile = () => {
+      setIsVisualizerCollapsed(false);
+    };
+    window.addEventListener('algotrace:run-mobile', handleRunMobile);
+    return () => window.removeEventListener('algotrace:run-mobile', handleRunMobile);
+  }, [setIsVisualizerCollapsed]);
+
   // Mobile & Tablet (< lg): Vertical Stack
   // Order: 1. Problem Description (Top), 2. Monaco Editor (Middle), 3. Visualizer/Testcases (Bottom)
   if (!isDesktop) {
     return (
-      <div className="flex flex-col h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden bg-background divide-y divide-border">
+      <div className="flex flex-col h-[calc(100dvh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden scroll-smooth bg-background divide-y divide-border pb-8 sm:pb-0">
         {/* 1. Problem Description (Top: order-1) */}
         {!isVisualizerMaximized && (
           <section
@@ -53,11 +62,12 @@ function WorkspaceLayoutInner({
 
         {/* 3. Visualizer / Testcases (Bottom: order-3) - Interactive Height Toggle */}
         <section
+          id="mobile-bottom-panel"
           className={`order-3 w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${
             isVisualizerCollapsed
-              ? 'h-9 min-h-[36px]'
+              ? 'h-12 min-h-[48px]'
               : isVisualizerMaximized
-                ? 'h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] min-h-[500px]'
+                ? 'h-[calc(100dvh-3rem)] min-h-[500px]'
                 : 'h-[45vh] min-h-[350px]'
           }`}
           aria-label="Visualizer & Testcases"
@@ -70,7 +80,7 @@ function WorkspaceLayoutInner({
 
   // Desktop (>= lg): LeetCode-style 3-Panel Resizable Split
   return (
-    <div className="h-[calc(100vh-2.75rem)] sm:h-[calc(100vh-3rem)] w-full max-w-full overflow-hidden bg-background">
+    <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
       <Group orientation="horizontal" id="algo-trace-horizontal-group">
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
