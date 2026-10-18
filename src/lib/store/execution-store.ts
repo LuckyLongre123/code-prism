@@ -13,10 +13,21 @@ import { getMonaco } from '@/lib/monaco/setup';
 export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
 export type ExecutionPayload = ExecuteResponse;
 
+export class RateLimitError extends Error {
+  secondsRemaining: number;
+  constructor(secondsRemaining: number) {
+    super('Whoa, too fast! Please wait a few seconds.');
+    this.name = 'RateLimitError';
+    this.secondsRemaining = secondsRemaining;
+  }
+}
+
 export interface ExecutionStore {
   // Navigation & UI trigger state
   runTrigger: number;
+  runTimestamps: number[];
   triggerRun: () => void;
+  checkRateLimit: () => { allowed: boolean; secondsRemaining: number };
   runMessage: string | null;
   setRunMessage: (msg: string | null) => void;
   editorFullscreen: boolean;
@@ -54,7 +65,33 @@ export interface ExecutionStore {
 
 export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   runTrigger: 0,
-  triggerRun: () => set((state) => ({ runTrigger: state.runTrigger + 1 })),
+  runTimestamps: [],
+  checkRateLimit: () => {
+    const now = Date.now();
+    const valid = get().runTimestamps.filter((t) => now - t < 5000);
+    if (valid.length >= 2) {
+      const oldest = valid[0];
+      const remainingMs = 5000 - (now - oldest);
+      const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
+      return { allowed: false, secondsRemaining };
+    }
+    return { allowed: true, secondsRemaining: 0 };
+  },
+  triggerRun: () => {
+    const now = Date.now();
+    const valid = get().runTimestamps.filter((t) => now - t < 5000);
+    if (valid.length >= 2) {
+      const oldest = valid[0];
+      const remainingMs = 5000 - (now - oldest);
+      const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
+      set({ runTimestamps: valid });
+      throw new RateLimitError(secondsRemaining);
+    }
+    set((state) => ({
+      runTimestamps: [...valid, now],
+      runTrigger: state.runTrigger + 1,
+    }));
+  },
   runMessage: null,
   setRunMessage: (msg) => set({ runMessage: msg }),
   editorFullscreen: false,
@@ -99,6 +136,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   ) => {
     const state = get();
     if (state.isRunning) return;
+
+    // Rate limiter check: max 2 runs per 5 seconds
+    const now = Date.now();
+    const valid = state.runTimestamps.filter((t) => now - t < 5000);
+    // If a run timestamp was added within the last 500ms, it was recorded by triggerRun for this execution
+    const isAlreadyRegistered = valid.length > 0 && now - valid[valid.length - 1] < 500;
+
+    if (!isAlreadyRegistered) {
+      if (valid.length >= 2) {
+        const oldest = valid[0];
+        const remainingMs = 5000 - (now - oldest);
+        const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
+        set({ runTimestamps: valid });
+        throw new RateLimitError(secondsRemaining);
+      }
+      set({ runTimestamps: [...valid, now] });
+    }
 
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) {
@@ -215,6 +269,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       activeTestCaseIndex: 0,
       activeTab: 'testcase',
       runMessage: null,
+      runTimestamps: [],
     }),
 
   resetExecution: () => get().reset(),

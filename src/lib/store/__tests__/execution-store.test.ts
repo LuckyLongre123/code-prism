@@ -161,4 +161,80 @@ describe('Zustand Execution Store Lifecycle', () => {
       setMonaco(null as any);
     }
   });
+
+  describe('Run Button Rate Limiter (Max 2 runs per 5s)', () => {
+    it('allows up to 2 runs within 5 seconds without error', () => {
+      expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
+      expect(useExecutionStore.getState().runTimestamps.length).toBe(1);
+
+      expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
+      expect(useExecutionStore.getState().runTimestamps.length).toBe(2);
+    });
+
+    it('throws RateLimitError on 3rd run within 5 seconds with natural human copy', async () => {
+      const { RateLimitError } = await import('../execution-store');
+
+      useExecutionStore.getState().triggerRun();
+      useExecutionStore.getState().triggerRun();
+
+      let caughtError: any = null;
+      try {
+        useExecutionStore.getState().triggerRun();
+      } catch (err: any) {
+        caughtError = err;
+      }
+
+      expect(caughtError).not.toBeNull();
+      expect(caughtError).toBeInstanceOf(RateLimitError);
+      expect(caughtError.name).toBe('RateLimitError');
+      expect(caughtError.message).toBe('Whoa, too fast! Please wait a few seconds.');
+      expect(caughtError.secondsRemaining).toBeGreaterThanOrEqual(1);
+      expect(caughtError.secondsRemaining).toBeLessThanOrEqual(5);
+    });
+
+    it('prunes timestamps older than 5000ms and allows runs after window expires', () => {
+      const now = Date.now();
+      // Set 2 old timestamps from 6 seconds ago
+      useExecutionStore.setState({
+        runTimestamps: [now - 6000, now - 5500],
+      });
+
+      // Should prune expired timestamps and succeed
+      expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
+      const current = useExecutionStore.getState().runTimestamps;
+      expect(current.length).toBe(1);
+      expect(current[0]).toBeGreaterThanOrEqual(now);
+    });
+
+    it('clears runTimestamps on store reset()', () => {
+      useExecutionStore.getState().triggerRun();
+      expect(useExecutionStore.getState().runTimestamps.length).toBe(1);
+
+      useExecutionStore.getState().reset();
+      expect(useExecutionStore.getState().runTimestamps).toEqual([]);
+    });
+
+    it('enforces worker dispatch rate limit security layer in executor-client', async () => {
+      const {
+        checkWorkerDispatchRateLimit,
+        resetWorkerDispatchRateLimit,
+      } = await import('@/lib/worker/executor-client');
+
+      resetWorkerDispatchRateLimit();
+
+      // First two dispatches allowed
+      expect(checkWorkerDispatchRateLimit()).toBeNull();
+      expect(checkWorkerDispatchRateLimit()).toBeNull();
+
+      // Third dispatch within 5s blocked
+      const remaining = checkWorkerDispatchRateLimit();
+      expect(remaining).not.toBeNull();
+      expect(remaining!).toBeGreaterThanOrEqual(1);
+      expect(remaining!).toBeLessThanOrEqual(5);
+
+      resetWorkerDispatchRateLimit();
+      expect(checkWorkerDispatchRateLimit()).toBeNull();
+    });
+  });
 });
+

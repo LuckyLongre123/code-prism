@@ -16,17 +16,21 @@ import {
   ChevronRight,
   MoreVertical,
   Loader2,
+  Clock,
 } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
 import { getAllProblems, getProblemById } from '@/problems/registry';
 import { ProblemListDropdown } from './ProblemListDropdown';
+import { Toast } from '@/components/ui/Toast';
 
 const emptySubscribe = () => () => {};
 
 export function WorkspaceNavbar() {
   const [problemListOpen, setProblemListOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [cooldown, setCooldown] = useState<number>(0);
+  const [showWarningToast, setShowWarningToast] = useState<boolean>(false);
   const pathname = usePathname();
 
   const theme = useThemeStore((state) => state.theme);
@@ -37,6 +41,36 @@ export function WorkspaceNavbar() {
   const runExecution = useExecutionStore((state) => state.runExecution);
   const currentCode = useExecutionStore((state) => state.currentCode);
   const currentProblem = useExecutionStore((state) => state.currentProblem);
+
+  // Countdown interval when cooldown is active
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const interval = setInterval(() => {
+      setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [cooldown > 0]);
+
+  // Auto-dismiss warning toast after 3.5s
+  useEffect(() => {
+    if (!showWarningToast) return;
+    const timer = setTimeout(() => {
+      setShowWarningToast(false);
+    }, 3500);
+    return () => clearTimeout(timer);
+  }, [showWarningToast]);
+
+  // Listen for rate-limit notifications dispatched by other components (e.g., CodeEditor Ctrl+Enter)
+  useEffect(() => {
+    const handleRateLimitEvent = (e: Event) => {
+      const custom = e as CustomEvent<{ secondsRemaining: number }>;
+      const remaining = custom.detail?.secondsRemaining ?? 3;
+      setCooldown(remaining);
+      setShowWarningToast(true);
+    };
+    window.addEventListener('algotrace:rate-limit', handleRateLimitEvent);
+    return () => window.removeEventListener('algotrace:rate-limit', handleRateLimitEvent);
+  }, []);
 
   // Safe client hydration detection
   const mounted = useSyncExternalStore(
@@ -105,27 +139,26 @@ export function WorkspaceNavbar() {
   }, [problems, currentProblemId]);
 
   const handleRunClick = () => {
-    if (isRunning) return;
-    const problem =
-      currentProblem ??
-      (currentProblemId
-        ? (problems.find((p) => p.id === currentProblemId) ?? getProblemById(currentProblemId))
-        : undefined);
-    if (problem) {
-      runExecution(problem, currentCode);
-    } else {
+    if (isRunning || cooldown > 0) return;
+    try {
       triggerRun();
-    }
 
-    // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
-      setTimeout(() => {
-        const bottomPanel = document.getElementById('mobile-bottom-panel');
-        if (bottomPanel) {
-          bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
-      }, 50);
+      // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+        setTimeout(() => {
+          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          if (bottomPanel) {
+            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 50);
+      }
+    } catch (err: any) {
+      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+        const remaining = err.secondsRemaining ?? 3;
+        setCooldown(remaining);
+        setShowWarningToast(true);
+      }
     }
   };
 
@@ -206,18 +239,23 @@ export function WorkspaceNavbar() {
           {/* Run Button */}
           <button
             type="button"
-            disabled={isRunning}
+            disabled={isRunning || cooldown > 0}
             onClick={handleRunClick}
-            aria-label="Run Code (Ctrl+Enter / ⌘+Enter)"
-            title="Run Code (Ctrl+Enter / ⌘+Enter)"
+            aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
+            title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
             className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-              isRunning ? 'opacity-75 cursor-not-allowed' : ''
+              isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
             }`}
           >
             {isRunning ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-400 mr-1" />
                 <span>Running...</span>
+              </>
+            ) : cooldown > 0 ? (
+              <>
+                <Clock className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-amber-500 animate-pulse" />
+                <span className="text-amber-500 font-medium">Wait {cooldown}s</span>
               </>
             ) : (
               <>
@@ -278,6 +316,14 @@ export function WorkspaceNavbar() {
         isOpen={problemListOpen}
         onClose={() => setProblemListOpen(false)}
         currentProblemId={currentProblemId}
+      />
+
+      {/* Warning Toast on Rate Limit */}
+      <Toast
+        message="Whoa, too fast! Please wait a few seconds."
+        isVisible={showWarningToast}
+        position="top-center"
+        variant="warning"
       />
     </header>
   );

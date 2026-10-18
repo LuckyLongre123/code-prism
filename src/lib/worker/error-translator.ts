@@ -7,7 +7,8 @@ export type ErrorType =
   | 'RuntimeError'
   | 'ReferenceError'
   | 'TypeError'
-  | 'RangeError';
+  | 'RangeError'
+  | 'RateLimitError';
 
 export interface TranslatedError {
   type: ErrorType;

@@ -5,7 +5,7 @@ import Editor, { Monaco, OnMount, BeforeMount } from '@monaco-editor/react';
 import type * as monacoType from 'monaco-editor';
 import { ProblemDef } from '@/types';
 import { useThemeStore } from '@/lib/store/theme-store';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
 import { setupMonaco } from '@/lib/monaco/setup';
 import { EditorToolbar, EditorLanguage, SaveStatus } from './EditorToolbar';
 import { Toast } from '@/components/ui/Toast';
@@ -225,7 +225,18 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       saveTimeoutRef.current = null;
     }
     saveProblemCode(problem.id, languageRef.current, codeRef.current);
-    runExecution(problem, codeRef.current);
+    runExecution(problem, codeRef.current).catch((err: any) => {
+      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+        const remaining = err.secondsRemaining ?? 3;
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(
+            new CustomEvent('algotrace:rate-limit', {
+              detail: { secondsRemaining: remaining },
+            })
+          );
+        }
+      }
+    });
 
     // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -300,12 +311,20 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
       if (!useExecutionStore.getState().isRunning) {
-        if (saveTimeoutRef.current) {
-          clearTimeout(saveTimeoutRef.current);
-          saveTimeoutRef.current = null;
+        try {
+          useExecutionStore.getState().triggerRun();
+        } catch (err: any) {
+          if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+            const remaining = err.secondsRemaining ?? 3;
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(
+                new CustomEvent('algotrace:rate-limit', {
+                  detail: { secondsRemaining: remaining },
+                })
+              );
+            }
+          }
         }
-        saveProblemCode(problem.id, languageRef.current, codeRef.current);
-        runExecution(problem, codeRef.current);
       }
     });
 

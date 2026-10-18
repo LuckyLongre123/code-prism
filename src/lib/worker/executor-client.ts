@@ -32,6 +32,30 @@ export function terminateWorker(): void {
   }
 }
 
+const dispatchTimestamps: number[] = [];
+
+/**
+ * Checks if a worker dispatch is permitted under the 2 runs per 5000ms rate limit.
+ * Returns the exact seconds remaining if rate limited, or null if allowed.
+ */
+export function checkWorkerDispatchRateLimit(): number | null {
+  const now = Date.now();
+  while (dispatchTimestamps.length > 0 && now - dispatchTimestamps[0] >= 5000) {
+    dispatchTimestamps.shift();
+  }
+  if (dispatchTimestamps.length >= 2) {
+    const oldest = dispatchTimestamps[0];
+    const remainingMs = 5000 - (now - oldest);
+    return Math.max(1, Math.ceil(remainingMs / 1000));
+  }
+  dispatchTimestamps.push(now);
+  return null;
+}
+
+export function resetWorkerDispatchRateLimit(): void {
+  dispatchTimestamps.length = 0;
+}
+
 /**
  * Executes user code safely in a Web Worker with an authoritative 2000ms watchdog timer.
  *
@@ -112,6 +136,27 @@ export async function executeCode(
       activeTestCase: request.activeTestCase,
       allTestCases: request.allTestCases,
     };
+
+    // Strict Web Worker dispatch rate limit: max 2 runs per 5 seconds
+    const rateLimitedRemaining = checkWorkerDispatchRateLimit();
+    if (rateLimitedRemaining !== null) {
+      if (isSettled) return;
+      isSettled = true;
+      cleanup();
+      resolve({
+        type: 'EXECUTION_RESULT',
+        frames: [],
+        output: null,
+        error: {
+          type: 'RateLimitError',
+          message: 'Whoa, too fast! Please wait a few seconds.',
+          line: 1,
+          hint: `Please wait ${rateLimitedRemaining}s before running again.`,
+        },
+        executionTimeMs: 0,
+      });
+      return;
+    }
 
     try {
       worker.postMessage(serializableRequest);
