@@ -15,10 +15,11 @@ import {
   ChevronLeft,
   ChevronRight,
   MoreVertical,
+  Loader2,
 } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
-import { getAllProblems } from '@/problems/registry';
+import { getAllProblems, getProblemById } from '@/problems/registry';
 import { ProblemListDropdown } from './ProblemListDropdown';
 
 const emptySubscribe = () => () => {};
@@ -32,6 +33,10 @@ export function WorkspaceNavbar() {
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const runMessage = useExecutionStore((state) => state.runMessage);
+  const isRunning = useExecutionStore((state) => state.isRunning);
+  const runExecution = useExecutionStore((state) => state.runExecution);
+  const currentCode = useExecutionStore((state) => state.currentCode);
+  const currentProblem = useExecutionStore((state) => state.currentProblem);
 
   // Safe client hydration detection
   const mounted = useSyncExternalStore(
@@ -98,6 +103,20 @@ export function WorkspaceNavbar() {
     const next = idx < problems.length - 1 ? problems[idx + 1] : problems[0];
     return { prevProblem: prev, nextProblem: next };
   }, [problems, currentProblemId]);
+
+  const handleRunClick = () => {
+    if (isRunning) return;
+    const problem =
+      currentProblem ??
+      (currentProblemId
+        ? (problems.find((p) => p.id === currentProblemId) ?? getProblemById(currentProblemId))
+        : undefined);
+    if (problem) {
+      runExecution(problem, currentCode);
+    } else {
+      triggerRun();
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 h-11 sm:h-12 w-full max-w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
@@ -176,16 +195,28 @@ export function WorkspaceNavbar() {
           {/* Run Button */}
           <button
             type="button"
-            onClick={triggerRun}
+            disabled={isRunning}
+            onClick={handleRunClick}
             aria-label="Run Code (Ctrl+Enter / ⌘+Enter)"
             title="Run Code (Ctrl+Enter / ⌘+Enter)"
-            className="inline-flex items-center gap-1 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer"
+            className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2 sm:px-3 py-1 sm:py-1.5 text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
+              isRunning ? 'opacity-75 cursor-not-allowed' : ''
+            }`}
           >
-            <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
-            <span>Run</span>
-            <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
-              Ctrl+↵
-            </kbd>
+            {isRunning ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-400 mr-1" />
+                <span>Running...</span>
+              </>
+            ) : (
+              <>
+                <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
+                <span>Run</span>
+                <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
+                  Ctrl+↵
+                </kbd>
+              </>
+            )}
           </button>
 
           {/* Debug Button directly next to Run button on all viewports */}

@@ -23,9 +23,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
-  const setRunMessage = useExecutionStore((state) => state.setRunMessage);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const runTrigger = useExecutionStore((state) => state.runTrigger);
+  const isRunning = useExecutionStore((state) => state.isRunning);
+  const runExecution = useExecutionStore((state) => state.runExecution);
+  const setCurrentCode = useExecutionStore((state) => state.setCurrentCode);
+  const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -56,11 +59,16 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     setupMonaco(monaco);
   };
 
+  // Synchronize active problem and current code into execution store
+  useEffect(() => {
+    setCurrentProblem(problem);
+    setCurrentCode(code);
+  }, [problem, code, setCurrentProblem, setCurrentCode]);
+
   const handleRun = useCallback(() => {
-    setRunMessage('⚡ Phase 2 preview: Code editor ready! Execution engine will run code in Phase 3.');
-    const timer = setTimeout(() => setRunMessage(null), 3000);
-    return () => clearTimeout(timer);
-  }, [setRunMessage]);
+    if (isRunning) return;
+    runExecution(problem, codeRef.current);
+  }, [problem, isRunning, runExecution]);
 
   // Listen to runTrigger changes from Navbar Run button
   const prevRunTrigger = useRef(runTrigger);
@@ -109,7 +117,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
     // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      triggerRun();
+      if (!useExecutionStore.getState().isRunning) {
+        runExecution(problem, codeRef.current);
+      }
     });
   };
 
