@@ -9,7 +9,9 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@babel/standalone": "^8.0.7",
     "@monaco-editor/react": "^4.7.0",
+    "@types/babel__standalone": "^7.1.9",
     "@xyflow/react": "^12.12.0",
     "lucide-react": "^1.55.0",
     "next": "16.4.0",
