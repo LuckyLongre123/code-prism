@@ -234,18 +234,22 @@ validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, 
 }
 ```
 
-#### Pattern C: Function Returns a Primitive or Boolean (e.g., Linked List Cycle, Palindrome)
+#### Pattern C: Function Returns a Primitive or Boolean (e.g., Linked List Cycle, Palindrome, Happy Number)
 ```ts
 validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, boolean>): ValidationResult => {
   const expected = context.testCase.expected;
-  const passed = result === expected;
+  // STRICT EQUALITY: Never use Boolean(result) or loose == equality.
+  // Falsy outputs like null, undefined, or 0 must NEVER match false.
+  const passed = typeof result === 'boolean' && result === expected;
+  const formattedActual =
+    result === null ? 'null' : result === undefined ? 'undefined' : String(result);
 
   return {
     passed,
     actual: result,
     message: passed
       ? 'Test passed successfully'
-      : `Expected ${String(expected)}, but got ${String(result)}`,
+      : `Expected ${expected}, but got ${formattedActual}`,
   };
 }
 ```

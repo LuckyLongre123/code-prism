@@ -102,13 +102,18 @@ var isHappy = function(n) {
     result: unknown,
     context: ValidationContext<HappyNumberTestCaseInput, boolean>
   ): ValidationResult => {
-    const passed = Boolean(result) === Boolean(context.testCase.expected);
+    const expected = context.testCase.expected;
+    // Strict equality: ensure result is an actual boolean matching expected; null/undefined/falsy never passes for false
+    const passed = typeof result === 'boolean' && result === expected;
+    const formattedActual =
+      result === null ? 'null' : result === undefined ? 'undefined' : String(result);
+
     return {
       passed,
-      actual: Boolean(result),
+      actual: result,
       message: passed
         ? 'Test passed successfully'
-        : `Expected ${context.testCase.expected}, but got ${result}`,
+        : `Expected ${expected}, but got ${formattedActual}`,
     };
   },
 };

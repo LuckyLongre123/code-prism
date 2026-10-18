@@ -122,14 +122,24 @@ var middleNode = function(head) {
       expectedNode = expectedNode.next;
     }
 
-    const resultNode = result instanceof ListNode ? result : (result as ListNode | null);
+    const expectedSuffix = inputList.slice(middleIndex);
+
+    // If result is null, undefined, or not a ListNode-like object, it must fail
+    if (!result || typeof result !== 'object' || !('val' in (result as any))) {
+      return {
+        passed: false,
+        actual: result,
+        message: `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+      };
+    }
+
+    const resultNode = result as ListNode;
 
     // Check exact node reference if result is a ListNode instance
-    const isExactReference = resultNode !== null && resultNode === expectedNode;
+    const isExactReference = expectedNode !== null && resultNode === expectedNode;
 
     // Check serialized suffix from resultNode to avoid false positives on duplicates
-    const actualSuffix = resultNode ? linkedListToArray(resultNode).values : [];
-    const expectedSuffix = inputList.slice(middleIndex);
+    const actualSuffix = linkedListToArray(resultNode).values;
 
     const suffixMatches =
       actualSuffix.length === expectedSuffix.length &&

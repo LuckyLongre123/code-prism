@@ -176,7 +176,14 @@ var solve = function(head) {
 
     if (Array.isArray(expected)) {
       // Result is expected to be a linked list represented as an array of values
-      const resultNode = result instanceof ListNode ? result : (result as ListNode | null);
+      if (result !== null && (typeof result !== 'object' || !('val' in (result as any)))) {
+        return {
+          passed: false,
+          actual: result,
+          message: `Expected ListNode, but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+        };
+      }
+      const resultNode = result as ListNode | null;
       const actualValues = resultNode ? linkedListToArray(resultNode).values : [];
 
       const passed =
@@ -192,8 +199,20 @@ var solve = function(head) {
       };
     }
 
-    // Default primitive/boolean fallback
-    const passed = result === expected;
+    // Strictly enforce boolean matching so null/undefined never passes for false
+    if (typeof expected === 'boolean') {
+      const passed = typeof result === 'boolean' && result === expected;
+      return {
+        passed,
+        actual: result,
+        message: passed
+          ? 'Test passed successfully'
+          : `Expected ${expected}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+      };
+    }
+
+    // Strict primitive equality
+    const passed = typeof result === typeof expected && result === expected;
     return {
       passed,
       actual: result,

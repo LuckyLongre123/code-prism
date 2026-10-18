@@ -203,6 +203,7 @@ export async function executeSandbox(
   // Step 3: Execute active test case with full frame recording
   const tracker = new ExecutionTracker();
   let activeOutput: unknown = null;
+  let activeOriginalInput: unknown = activeTestCase.input;
   let runtimeError: TranslatedError | null = null;
 
   try {
@@ -217,9 +218,11 @@ export async function executeSandbox(
         : { head: null };
 
       tracker.init(initialNodes, initialPointers);
+      activeOriginalInput = proxiedHead;
       activeOutput = runner([proxiedHead], tracker);
     } else {
       tracker.init({}, { initialValue: null });
+      activeOriginalInput = problemInput.initialValue;
       activeOutput = runner([problemInput.initialValue], tracker);
     }
   } catch (err: any) {
@@ -242,8 +245,27 @@ export async function executeSandbox(
     try {
       activeValidation = problemDef.validate(activeOutput, {
         testCase: activeTestCase,
-        originalInput: activeTestCase.input,
+        originalInput: activeOriginalInput,
       });
+
+      // Engine-Level Strict Type & Equality Guard:
+      // Guarantee that null/undefined or mismatched types never loosely pass when boolean or primitive is expected
+      const expected = activeTestCase.expected;
+      if (typeof expected === 'boolean') {
+        if (typeof activeOutput !== 'boolean' || activeOutput !== expected) {
+          activeValidation = {
+            passed: false,
+            actual: activeOutput,
+            message: `Expected boolean ${expected}, but got ${activeOutput === null ? 'null' : activeOutput === undefined ? 'undefined' : typeof activeOutput + ' (' + String(activeOutput) + ')'}`,
+          };
+        }
+      } else if (expected === null && activeOutput !== null) {
+        activeValidation = {
+          passed: false,
+          actual: activeOutput,
+          message: `Expected null, but got ${activeOutput === undefined ? 'undefined' : String(activeOutput)}`,
+        };
+      }
     } catch (err) {
       activeValidation = {
         passed: false,
@@ -287,18 +309,39 @@ export async function executeSandbox(
       const fastTracker = createFastTracker();
       const tcInput = problemDef.buildInput(tc.input);
       let tcOutput: unknown;
+      let tcOriginalInput: unknown = tc.input;
 
       if (tcInput.type === 'explicit') {
         const proxiedHead = wrapLinkedList(tcInput.head, fastTracker);
+        tcOriginalInput = proxiedHead;
         tcOutput = runner([proxiedHead], fastTracker);
       } else {
+        tcOriginalInput = tcInput.initialValue;
         tcOutput = runner([tcInput.initialValue], fastTracker);
       }
 
-      const tcValidation = problemDef.validate(tcOutput, {
+      let tcValidation = problemDef.validate(tcOutput, {
         testCase: tc,
-        originalInput: tc.input,
+        originalInput: tcOriginalInput,
       });
+
+      // Strict Engine-Level Check for batch cases
+      const tcExpected = tc.expected;
+      if (typeof tcExpected === 'boolean') {
+        if (typeof tcOutput !== 'boolean' || tcOutput !== tcExpected) {
+          tcValidation = {
+            passed: false,
+            actual: tcOutput,
+            message: `Expected boolean ${tcExpected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput}`,
+          };
+        }
+      } else if (tcExpected === null && tcOutput !== null) {
+        tcValidation = {
+          passed: false,
+          actual: tcOutput,
+          message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
+        };
+      }
 
       if (tcValidation.passed) passedCount++;
       batchResults.push({
