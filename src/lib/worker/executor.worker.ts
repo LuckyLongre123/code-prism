@@ -317,7 +317,7 @@ export async function executeSandbox(
 
   const executionTimeMs = Math.round(performance.now() - startTime);
 
-  return {
+  return safeSanitizePayload({
     type: 'EXECUTION_RESULT',
     frames,
     output: sanitizeOutputForClone(activeOutput),
@@ -329,7 +329,63 @@ export async function executeSandbox(
     },
     executionTimeMs,
     error: runtimeError,
+  });
+}
+
+export function safeSanitizePayload<T>(payload: T): T {
+  const seen = new WeakSet();
+
+  const replacer = (_key: string, value: unknown): unknown => {
+    if (typeof value === 'function') {
+      return `[Function${value.name ? `: ${value.name}` : ''}]`;
+    }
+    if (typeof value === 'symbol') {
+      return value.toString();
+    }
+    if (typeof value === 'bigint') {
+      return `${value.toString()}n`;
+    }
+    if (typeof value === 'undefined') {
+      return null;
+    }
+    if (typeof value === 'object' && value !== null) {
+      if (seen.has(value)) {
+        return '[Circular]';
+      }
+      seen.add(value);
+
+      // Check if it is a ListNode or Proxy with val / next
+      if ('val' in (value as any) && 'next' in (value as any)) {
+        const values: number[] = [];
+        const nodeSeen = new Set<unknown>();
+        let curr: any = value;
+        let hasCycle = false;
+        while (curr && typeof curr === 'object' && 'val' in curr) {
+          if (nodeSeen.has(curr)) {
+            hasCycle = true;
+            break;
+          }
+          nodeSeen.add(curr);
+          values.push(curr.val);
+          curr = curr.next;
+        }
+        return {
+          __type: 'ListNode',
+          values,
+          hasCycle,
+        };
+      }
+    }
+    return value;
   };
+
+  try {
+    const jsonString = JSON.stringify(payload, replacer);
+    return JSON.parse(jsonString);
+  } catch (err) {
+    console.warn('[AlgoTrace Worker] Failed deep payload sanitization, fallback to basic clone:', err);
+    return payload;
+  }
 }
 
 // In Web Worker context, listen for message events
@@ -338,16 +394,18 @@ if (typeof self !== 'undefined' && 'addEventListener' in self) {
     if (event.data?.type === 'EXECUTE') {
       try {
         const response = await executeSandbox(event.data);
-        self.postMessage(response);
+        const safePayload = safeSanitizePayload(response);
+        self.postMessage(safePayload);
       } catch (err: any) {
         const translated = translateRuntimeError(err);
-        self.postMessage({
+        const errorResponse = safeSanitizePayload({
           type: 'EXECUTION_RESULT',
           frames: [],
           output: null,
           executionTimeMs: 0,
           error: translated,
         });
+        self.postMessage(errorResponse);
       }
     }
   });

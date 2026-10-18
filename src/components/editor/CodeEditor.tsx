@@ -29,6 +29,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const runExecution = useExecutionStore((state) => state.runExecution);
   const setCurrentCode = useExecutionStore((state) => state.setCurrentCode);
   const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
+  const setActiveEditor = useExecutionStore((state) => state.setActiveEditor);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -82,6 +83,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   // Safely dispose active model before changing problems or unmounting
   useEffect(() => {
     return () => {
+      setActiveEditor(null);
       const editor = editorRef.current;
       if (editor) {
         try {
@@ -94,7 +96,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         }
       }
     };
-  }, [problem.id]);
+  }, [problem.id, setActiveEditor]);
 
   const handleZoomIn = useCallback(() => {
     editorRef.current?.getAction('editor.action.fontZoomIn')?.run();
@@ -107,6 +109,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    setActiveEditor(editor);
 
     // Synchronize current model with latest code from ref if it mounted with initial buffer
     const currentModel = editor.getModel();

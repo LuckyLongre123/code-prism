@@ -3,6 +3,7 @@ export type ErrorType =
   | 'StepLimitExceeded'
   | 'TimeLimitExceeded'
   | 'SyntaxError'
+  | 'CompilationError'
   | 'RuntimeError'
   | 'ReferenceError'
   | 'TypeError'

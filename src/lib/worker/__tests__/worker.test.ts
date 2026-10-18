@@ -87,4 +87,40 @@ describe('Web Worker Sandbox Executor', () => {
     expect(response.validation?.passed).toBe(true);
     expect(response.error).toBeNull();
   });
+
+  it('sanitizes function and symbol references from execution payloads to avoid DataCloneError', async () => {
+    const codeWithFunctions = `
+      function hasCycle(head) {
+        let helper = function myHelper(x) { return x; };
+        let arrow = (v) => v * 2;
+        let sym = Symbol('trace');
+        return false;
+      }
+    `;
+
+    const activeCase = linkedListCycle.testCases[0];
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code: codeWithFunctions,
+      problemDef: linkedListCycle,
+      activeTestCase: activeCase,
+    });
+
+    expect(response.type).toBe('EXECUTION_RESULT');
+    expect(response.error).toBeNull();
+
+    // Check that frames have function variables sanitized to serializable strings
+    const frameWithVars = response.frames.find(
+      (f) => f.variables && Object.keys(f.variables).length > 0
+    );
+    if (frameWithVars) {
+      for (const [varName, val] of Object.entries(frameWithVars.variables)) {
+        expect(typeof val).not.toBe('function');
+        expect(typeof val).not.toBe('symbol');
+      }
+    }
+
+    // Verify structuredClone passes without throwing DataCloneError
+    expect(() => structuredClone(response)).not.toThrow();
+  });
 });

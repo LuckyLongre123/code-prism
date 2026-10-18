@@ -36,11 +36,25 @@ declare class ListNode {
 `;
 
 let monacoInitialized = false;
+let activeMonaco: Monaco | null = null;
+
+export function setMonaco(monaco: Monaco): void {
+  activeMonaco = monaco;
+}
+
+export function getMonaco(): Monaco | null {
+  if (activeMonaco) return activeMonaco;
+  if (typeof window !== 'undefined' && (window as any).monaco) {
+    return (window as any).monaco;
+  }
+  return null;
+}
 
 /**
  * Configure Monaco editor themes and inject TypeScript extraLib definitions for ListNode.
  */
 export function setupMonaco(monaco: Monaco): void {
+  setMonaco(monaco);
   if (monacoInitialized) return;
   monacoInitialized = true;
 

@@ -6,6 +6,7 @@ import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
 import { getProblemById } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
+import { useExecutionStore } from '@/lib/store/execution-store';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
 import { CodeEditor } from '@/components/editor/CodeEditor';
@@ -18,6 +19,12 @@ interface WorkspaceContentProps {
 export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   const problem = getProblemById(problemId);
   const isSolved = useProblemStore((state) => state.isSolved);
+  const resetExecution = useExecutionStore((state) => state.reset);
+
+  // State Reset on Navigation: Clear old execution states, frames, and results when problem changes
+  useEffect(() => {
+    resetExecution();
+  }, [problem?.id, resetExecution]);
 
   // Success Reset Mechanism: Clear crash counter when workspace mounts cleanly without error
   useEffect(() => {

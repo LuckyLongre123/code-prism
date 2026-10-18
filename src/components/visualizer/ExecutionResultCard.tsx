@@ -13,12 +13,26 @@ export interface ExecutionResultCardProps {
   onSelectTestCase?: (index: number) => void;
 }
 
-type StatusType = 'Accepted' | 'Wrong Answer' | 'Runtime Error' | 'Limit Exceeded';
+type StatusType =
+  | 'Accepted'
+  | 'Wrong Answer'
+  | 'Runtime Error'
+  | 'Limit Exceeded'
+  | 'Compilation Error';
 
 function getExecutionStatus(result: ExecutionPayload): StatusType {
   if (result.error) {
     const errorType = result.error.type || '';
     const errorMsg = result.error.message || '';
+    if (
+      errorType === 'CompilationError' ||
+      errorType.includes('Compilation') ||
+      errorType === 'SyntaxError' ||
+      errorMsg.includes('Compilation') ||
+      errorMsg.includes('Syntax error')
+    ) {
+      return 'Compilation Error';
+    }
     if (
       errorType.includes('LimitExceeded') ||
       errorType.includes('Timeout') ||
@@ -310,6 +324,11 @@ export function ExecutionResultCard({
               Wrong Answer
             </span>
           )}
+          {status === 'Compilation Error' && (
+            <span className="text-base sm:text-lg font-bold text-red-500 tracking-tight">
+              Compilation Error
+            </span>
+          )}
           {status === 'Runtime Error' && (
             <span className="text-base sm:text-lg font-bold text-red-500 tracking-tight">
               Runtime Error
@@ -321,7 +340,7 @@ export function ExecutionResultCard({
             </span>
           )}
 
-          {status !== 'Runtime Error' && (
+          {status !== 'Runtime Error' && status !== 'Compilation Error' && (
             <span className="text-xs text-[#8a8a8a]">
               Runtime: {result.executionTimeMs} ms
             </span>
@@ -340,16 +359,16 @@ export function ExecutionResultCard({
       </div>
 
       {/* ─────────────────────────────────────────────────────────────
-          2. Runtime Error State (Image 2 style)
+          2. Runtime Error / Compilation Error State (Image 2 style)
           ───────────────────────────────────────────────────────────── */}
-      {status === 'Runtime Error' && result.error && (
+      {(status === 'Runtime Error' || status === 'Compilation Error') && result.error && (
         <div className="space-y-4">
           {/* Dark reddish-brown error container */}
           <div className="rounded-lg bg-[#281414] border border-[#482020] p-4 font-mono text-xs sm:text-sm text-[#f87171] space-y-2.5 overflow-hidden">
-            {/* Line number in solution.js */}
+            {/* Line number in solution.ts / solution.js */}
             {result.error.line !== undefined && (
               <div className="text-xs text-[#f87171]">
-                Line {result.error.line} in solution.js
+                Line {result.error.line} in solution.ts
               </div>
             )}
 
@@ -362,9 +381,15 @@ export function ExecutionResultCard({
             )}
 
             {/* Error Type and Message */}
-            <div className="text-xs sm:text-sm font-semibold text-red-400">
+            <div className="text-xs sm:text-sm font-semibold text-red-400 whitespace-pre-wrap">
               {displayErrorMessage}
             </div>
+
+            {result.error.hint && (
+              <div className="text-xs text-[#f87171]/90 pt-1">
+                💡 {result.error.hint}
+              </div>
+            )}
 
             {/* Stack trace lines */}
             {displayedStack.length > 0 && (
@@ -431,7 +456,7 @@ export function ExecutionResultCard({
       {/* ─────────────────────────────────────────────────────────────
           3. Accepted & Wrong Answer / Limit Exceeded States (Image 1 & 3 style)
           ───────────────────────────────────────────────────────────── */}
-      {status !== 'Runtime Error' && (
+      {status !== 'Runtime Error' && status !== 'Compilation Error' && (
         <div className="space-y-5">
           {/* Pill-shaped Case Tabs */}
           {cases.length > 0 && (

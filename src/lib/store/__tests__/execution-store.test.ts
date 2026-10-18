@@ -101,10 +101,11 @@ describe('Zustand Execution Store Lifecycle', () => {
     expect(state.executionResult?.error?.type).toBe('NullPointerError');
   });
 
-  it('resets execution state on resetExecution', () => {
+  it('resets execution state and activeTab on reset()', () => {
     useExecutionStore.setState({
       frames: [{ step: 1, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} }],
       isRunning: true,
+      activeTab: 'result',
       executionResult: {
         type: 'EXECUTION_RESULT',
         frames: [],
@@ -115,12 +116,49 @@ describe('Zustand Execution Store Lifecycle', () => {
       activeTestCaseIndex: 3,
     });
 
-    useExecutionStore.getState().resetExecution();
+    useExecutionStore.getState().reset();
 
     const state = useExecutionStore.getState();
     expect(state.frames).toEqual([]);
     expect(state.isRunning).toBe(false);
+    expect(state.activeTab).toBe('testcase');
     expect(state.executionResult).toBeNull();
     expect(state.activeTestCaseIndex).toBe(0);
+  });
+
+  it('aborts execution and sets CompilationError when Monaco reports critical TS markers', async () => {
+    const { setMonaco } = await import('@/lib/monaco/setup');
+
+    // Mock Monaco editor with a critical TypeScript error
+    const mockMonaco = {
+      editor: {
+        getModelMarkers: () => [
+          {
+            severity: 8, // MarkerSeverity.Error
+            message: "Type 'void' is not assignable to type 'boolean'.",
+            startLineNumber: 4,
+            startColumn: 10,
+            code: '2322',
+            resource: { path: '/solution.ts' },
+          },
+        ],
+      },
+    };
+
+    setMonaco(mockMonaco as any);
+
+    try {
+      await useExecutionStore.getState().runExecution(problem, 'function hasCycle() {}');
+
+      const state = useExecutionStore.getState();
+      expect(state.isRunning).toBe(false);
+      expect(state.activeTab).toBe('result');
+      expect(state.executionResult?.error?.type).toBe('CompilationError');
+      expect(state.executionResult?.error?.message).toContain("Type 'void' is not assignable to type 'boolean'");
+      expect(state.executionResult?.error?.message).toContain('TS2322');
+      expect(state.executionResult?.error?.line).toBe(4);
+    } finally {
+      setMonaco(null as any);
+    }
   });
 });

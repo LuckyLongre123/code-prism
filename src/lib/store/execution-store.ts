@@ -7,7 +7,8 @@ import {
   ExecuteRequest,
 } from '@/lib/worker/executor.worker';
 import { executeCode } from '@/lib/worker/executor-client';
-import { translateRuntimeError } from '@/lib/worker/error-translator';
+import { translateRuntimeError, TranslatedError } from '@/lib/worker/error-translator';
+import { getMonaco } from '@/lib/monaco/setup';
 
 export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
 export type ExecutionPayload = ExecuteResponse;
@@ -27,6 +28,8 @@ export interface ExecutionStore {
   setCurrentCode: (code: string) => void;
   currentProblem: ProblemDef | null;
   setCurrentProblem: (problem: ProblemDef | null) => void;
+  activeEditor: any | null;
+  setActiveEditor: (editor: any | null) => void;
 
   // Sandbox Execution Engine state
   frames: Frame[];
@@ -45,6 +48,7 @@ export interface ExecutionStore {
     testCases?: TestCase[],
     activeTestCaseIndex?: number
   ) => Promise<void>;
+  reset: () => void;
   resetExecution: () => void;
 }
 
@@ -62,6 +66,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setCurrentCode: (code) => set({ currentCode: code }),
   currentProblem: null,
   setCurrentProblem: (problem) => set({ currentProblem: problem }),
+  activeEditor: null,
+  setActiveEditor: (editor) => set({ activeEditor: editor }),
 
   frames: [],
   isRunning: false,
@@ -110,6 +116,54 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       expected: null,
     };
 
+    // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers()
+    const monaco = getMonaco();
+    if (monaco?.editor) {
+      const activeEditor = state.activeEditor;
+      const model = activeEditor?.getModel();
+      const markers = model
+        ? monaco.editor.getModelMarkers({ resource: model.uri })
+        : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
+
+      // Filter for critical TS errors (MarkerSeverity.Error is 8)
+      const tsErrors = markers.filter(
+        (m: any) => m.severity === 8 || (m.severity as any) === 'Error'
+      );
+
+      if (tsErrors.length > 0) {
+        const firstError = tsErrors[0];
+        const errorFormattedList = tsErrors
+          .map(
+            (e: any) =>
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
+                e.code ? ` (TS${e.code})` : ''
+              }`
+          )
+          .join('\n');
+
+        const compileError: TranslatedError = {
+          type: 'CompilationError',
+          message: errorFormattedList,
+          line: firstError.startLineNumber,
+          hint: 'Fix TypeScript compilation errors before running your solution.',
+        };
+
+        set({
+          frames: [],
+          isRunning: false,
+          activeTab: 'result',
+          executionResult: {
+            type: 'EXECUTION_RESULT',
+            frames: [],
+            output: null,
+            executionTimeMs: 0,
+            error: compileError,
+          },
+        });
+        return;
+      }
+    }
+
     set({
       isRunning: true,
       activeTab: 'result',
@@ -153,11 +207,15 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
 
-  resetExecution: () =>
+  reset: () =>
     set({
       frames: [],
       isRunning: false,
       executionResult: null,
       activeTestCaseIndex: 0,
+      activeTab: 'testcase',
+      runMessage: null,
     }),
+
+  resetExecution: () => get().reset(),
 }));
