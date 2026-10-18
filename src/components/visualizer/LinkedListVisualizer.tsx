@@ -32,7 +32,11 @@ import {
   ChevronDown,
   AlertTriangle,
   AlertCircle,
+  Loader2,
+  Play,
 } from 'lucide-react';
+import { useExecutionStore } from '@/lib/store/execution-store';
+import { ExecutionResultCard } from './ExecutionResultCard';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
@@ -236,8 +240,13 @@ function VisualizerFlowCanvas({
 }
 
 export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
-  const [activeTab, setActiveTab] = useState<TabKey>('testcases');
-  const [activeCaseIndex, setActiveCaseIndex] = useState<number>(0);
+  const activeTab = useExecutionStore((state) => state.activeTab);
+  const setActiveTab = useExecutionStore((state) => state.setActiveTab);
+  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
+  const executionResult = useExecutionStore((state) => state.executionResult);
+  const isRunning = useExecutionStore((state) => state.isRunning);
+
   const [customTestCases, setCustomTestCases] = useState<TestCase[]>([]);
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -394,7 +403,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
     setCustomTestCases((prev) => [...prev, newCase]);
     setActiveCaseIndex(newCaseIndex);
-    setActiveTab('testcases');
+    setActiveTab('testcase');
   };
 
   const handleDeleteCustomCase = (caseId: string) => {
@@ -414,7 +423,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       delete copy[caseId];
       return copy;
     });
-    setActiveCaseIndex((prev) => Math.max(0, prev - 1));
+    setActiveCaseIndex(Math.max(0, activeCaseIndex - 1));
   };
 
   if (!hasTestCases) {
@@ -455,7 +464,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
           <button
             type="button"
             onClick={() => setActiveTab('visualizer')}
-            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
+            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === 'visualizer'
                 ? 'border-easy text-foreground font-semibold'
                 : 'border-transparent text-muted hover:text-foreground'
@@ -467,9 +476,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
           <button
             type="button"
-            onClick={() => setActiveTab('testcases')}
-            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors ${
-              activeTab === 'testcases'
+            onClick={() => setActiveTab('testcase')}
+            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              activeTab === 'testcase' || activeTab === ('testcases' as any)
                 ? 'border-easy text-foreground font-semibold'
                 : 'border-transparent text-muted hover:text-foreground'
             }`}
@@ -480,14 +489,29 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
           <button
             type="button"
-            disabled
-            className="flex cursor-not-allowed items-center gap-1 sm:gap-1.5 border-b-2 border-transparent px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium text-muted/50"
-            title="Execution results active in Phase 3"
+            onClick={() => setActiveTab('result')}
+            className={`flex items-center gap-1 sm:gap-1.5 border-b-2 px-2 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm font-medium transition-colors cursor-pointer ${
+              activeTab === 'result' || activeTab === ('testresult' as any)
+                ? 'border-easy text-foreground font-semibold'
+                : 'border-transparent text-muted hover:text-foreground'
+            }`}
+            title="Execution results (Test Result)"
           >
             <Terminal className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             <span className="hidden xs:inline">Test Result</span>
             <span className="xs:hidden">Result</span>
-            <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] font-normal text-muted">v2</span>
+            {isRunning && (
+              <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
+            )}
+            {!isRunning && executionResult && (
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  executionResult.error || executionResult.validation?.passed === false
+                    ? 'bg-rose-500'
+                    : 'bg-emerald-400'
+                }`}
+              />
+            )}
           </button>
         </div>
 
@@ -539,7 +563,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
           </ReactFlowProvider>
         )}
 
-        {activeTab === 'testcases' && (
+        {(activeTab === 'testcase' || activeTab === ('testcases' as any)) && (
           <div className="flex h-full flex-col overflow-y-auto p-2.5 sm:p-4 text-xs sm:text-sm font-mono text-foreground">
             {isSourceMode ? (
               /* Raw Source Text View with Line Numbers */
@@ -713,6 +737,49 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                   </div>
                 )}
               </>
+            )}
+          </div>
+        )}
+
+        {(activeTab === 'result' || activeTab === ('testresult' as any)) && (
+          <div className="h-full w-full overflow-hidden">
+            {isRunning ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center bg-panel">
+                <Loader2 className="h-8 w-8 animate-spin text-emerald-400 mb-3" />
+                <h3 className="text-sm font-semibold text-foreground">Executing Code...</h3>
+                <p className="mt-1 text-xs text-muted max-w-sm">
+                  Running your solution in isolated Web Worker sandbox against test cases.
+                </p>
+              </div>
+            ) : executionResult ? (
+              <ExecutionResultCard
+                result={executionResult}
+                problemDef={problem}
+                activeTestCaseIndex={activeCaseIndex}
+                testCases={allTestCases}
+                onSelectTestCase={(idx) => setActiveCaseIndex(idx)}
+              />
+            ) : (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center bg-panel">
+                <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted">
+                  <Terminal className="h-6 w-6" />
+                </div>
+                <h3 className="text-sm font-semibold text-foreground">No Execution Results Yet</h3>
+                <p className="mt-1 max-w-sm text-xs text-muted">
+                  Click Run or press <kbd className="rounded bg-background px-1.5 py-0.5 text-[10px] font-mono border border-border text-foreground">Ctrl+↵</kbd> to execute your code against test cases.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const { currentCode, runExecution } = useExecutionStore.getState();
+                    runExecution(problem, currentCode, allTestCases, activeCaseIndex);
+                  }}
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-easy px-3.5 py-1.5 text-xs font-semibold text-background hover:bg-easy/90 transition-colors shadow-2xs active:scale-95 cursor-pointer"
+                >
+                  <Play className="h-3.5 w-3.5 fill-current" />
+                  <span>Run Code</span>
+                </button>
+              </div>
             )}
           </div>
         )}
