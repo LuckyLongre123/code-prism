@@ -49,15 +49,25 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const codeRef = useRef<string>(code);
   codeRef.current = code;
 
+  // Guard flags to prevent programmatic Monaco model updates from triggering debouncedSave to localStorage
+  const isSwitchingRef = useRef<boolean>(false);
+  const isHydratingRef = useRef<boolean>(true);
+  const programmaticValueRef = useRef<string | null>(null);
+
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const debouncedSave = useCallback(
     (lang: EditorLanguage, val: string) => {
+      if (isSwitchingRef.current || isHydratingRef.current) {
+        return;
+      }
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
       saveTimeoutRef.current = setTimeout(() => {
-        saveProblemCode(problem.id, lang, val);
+        if (!isSwitchingRef.current && !isHydratingRef.current) {
+          saveProblemCode(problem.id, lang, val);
+        }
       }, 500);
     },
     [problem.id]
@@ -74,7 +84,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   // Restore code whenever the active problem changes
   useEffect(() => {
+    isSwitchingRef.current = true;
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
     const restored = getSavedOrStarterCode(languageRef.current);
+    programmaticValueRef.current = restored;
     setCode(restored);
     codeRef.current = restored;
     const model = editorRef.current?.getModel();
@@ -86,6 +102,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         monacoRef.current.editor.setModelLanguage(model, languageRef.current);
       }
     }
+    const timer = setTimeout(() => {
+      isSwitchingRef.current = false;
+      programmaticValueRef.current = null;
+    }, 150);
+    return () => clearTimeout(timer);
   }, [problem.id, getSavedOrStarterCode]);
 
   const theme = useThemeStore((state) => state.theme);
@@ -212,12 +233,14 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   }, []);
 
   const handleOnMount: OnMount = (editor, monaco) => {
+    isHydratingRef.current = true;
     editorRef.current = editor;
     monacoRef.current = monaco;
     setActiveEditor(editor);
 
     // Restore saved code from localStorage for active problem + language
     const restored = getSavedOrStarterCode(languageRef.current);
+    programmaticValueRef.current = restored;
     const currentModel = editor.getModel();
     if (currentModel && !currentModel.isDisposed()) {
       if (currentModel.getValue() !== restored) {
@@ -239,27 +262,42 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         runExecution(problem, codeRef.current);
       }
     });
+
+    // Unblock saving once initial mount & restoration are fully settled
+    setTimeout(() => {
+      isHydratingRef.current = false;
+      programmaticValueRef.current = null;
+    }, 150);
   };
 
   const handleLanguageChange = (newLang: EditorLanguage) => {
-    if (newLang === language) return;
+    if (newLang === languageRef.current) return;
 
-    // 1. Flush any pending save and immediately save the outgoing language code
+    // 1. Immediately flag language switching to ignore all programmatic onChange events
+    isSwitchingRef.current = true;
+
+    // 2. Clear any pending debounced save
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
     }
+
+    // 3. Immediately persist the outgoing language code
+    const outgoingLang = languageRef.current;
     const currentVal = editorRef.current?.getValue() ?? codeRef.current;
-    saveProblemCode(problem.id, language, currentVal);
+    saveProblemCode(problem.id, outgoingLang, currentVal);
 
-    // 2. Load cached code for incoming language from localStorage or fall back to default starterCode
+    // 4. Load the target code for incoming language (either cached or default starter)
     const targetCode = getSavedOrStarterCode(newLang);
+    programmaticValueRef.current = targetCode;
 
-    setLanguage(newLang);
+    // 5. Update state and refs
     languageRef.current = newLang;
-    setCode(targetCode);
     codeRef.current = targetCode;
+    setLanguage(newLang);
+    setCode(targetCode);
 
+    // 6. Explicitly update Monaco model and language
     if (editorRef.current) {
       const model = editorRef.current.getModel();
       if (model && !model.isDisposed()) {
@@ -269,6 +307,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         }
       }
     }
+
+    // 7. Unblock saving after Monaco has settled the model value and language
+    setTimeout(() => {
+      isSwitchingRef.current = false;
+      programmaticValueRef.current = null;
+    }, 150);
   };
 
   const handleFormat = () => {
@@ -278,15 +322,18 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   };
 
   const handleReset = () => {
+    isSwitchingRef.current = true;
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
     }
+    const activeLang = languageRef.current;
     // Clear the cached code from localStorage for the active language
-    resetProblemCode(problem.id, language);
+    resetProblemCode(problem.id, activeLang);
 
     // Immediately restore the default starterCode in the editor
-    const resetCode = getStarterForLang(language);
+    const resetCode = getStarterForLang(activeLang);
+    programmaticValueRef.current = resetCode;
     setCode(resetCode);
     codeRef.current = resetCode;
 
@@ -294,6 +341,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     if (currentModel && !currentModel.isDisposed()) {
       currentModel.setValue(resetCode);
     }
+
+    setTimeout(() => {
+      isSwitchingRef.current = false;
+      programmaticValueRef.current = null;
+    }, 150);
   };
 
   const isDark = theme === 'dark';
@@ -327,10 +379,18 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           beforeMount={handleBeforeMount}
           onMount={handleOnMount}
           onChange={(newVal) => {
+            if (isSwitchingRef.current || isHydratingRef.current) {
+              return;
+            }
             const nextVal = newVal ?? '';
+            if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
+              programmaticValueRef.current = null;
+              return;
+            }
+
             setCode(nextVal);
             codeRef.current = nextVal;
-            debouncedSave(language, nextVal);
+            debouncedSave(languageRef.current, nextVal);
           }}
           keepCurrentModel={false}
           saveViewState={false}

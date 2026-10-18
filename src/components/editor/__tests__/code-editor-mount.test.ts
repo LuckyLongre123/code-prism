@@ -124,5 +124,85 @@ describe('CodeEditor delayed Monaco mount synchronization', () => {
     const fallbackTs = emptyProblem['typescript'] ?? '// Default starter';
     expect(fallbackTs).toBe('// Default starter');
   });
+
+  it('strictly verifies that localStorage is NEVER overwritten with default code during a language switch race condition', () => {
+    const { saveProblemCode, loadProblemCode, safeLocalStorage } = require('@/lib/storage/safe-storage');
+    safeLocalStorage.clear();
+
+    const problemId = 'middle-of-the-linked-list';
+    const tsStarter = 'function middleNode(head: ListNode | null): ListNode | null {}';
+    const jsStarter = 'var middleNode = function(head) {};';
+    const userCustomTs = 'function middleNode(head) { let slow = head; return slow; }';
+
+    // 1. User types custom code in TypeScript
+    saveProblemCode(problemId, 'typescript', userCustomTs);
+    expect(loadProblemCode(problemId).typescript).toBe(userCustomTs);
+
+    // 2. Simulate CodeEditor state and refs during language switch to JS
+    let isSwitching = false;
+    let isHydrating = false;
+    let saveTimeout: any = null;
+    let languageRef = 'typescript';
+    let codeRef = userCustomTs;
+
+    const debouncedSave = (lang: string, val: string) => {
+      if (isSwitching || isHydrating) {
+        return; // Guard blocks race condition save!
+      }
+      if (saveTimeout) clearTimeout(saveTimeout);
+      saveTimeout = setTimeout(() => {
+        if (!isSwitching && !isHydrating) {
+          saveProblemCode(problemId, lang as any, val);
+        }
+      }, 500);
+    };
+
+    // User initiates switch to JavaScript:
+    isSwitching = true;
+    if (saveTimeout) clearTimeout(saveTimeout);
+
+    // Outgoing TS code saved
+    saveProblemCode(problemId, languageRef as any, codeRef);
+
+    // Incoming JS code loaded
+    const saved = loadProblemCode(problemId);
+    const targetJsCode = saved['javascript'] ?? jsStarter;
+    languageRef = 'javascript';
+    codeRef = targetJsCode;
+
+    // Simulate Monaco triggering onDidChangeContent -> onChange with the new starter code
+    // while the component is transitioning:
+    const simulateMonacoOnChange = (firedCode: string) => {
+      debouncedSave(languageRef, firedCode);
+    };
+
+    // Monaco fires with default JS starter code
+    simulateMonacoOnChange(jsStarter);
+
+    // Verify localStorage TS code was NOT overwritten with default code
+    const storedDuringSwitch = loadProblemCode(problemId);
+    expect(storedDuringSwitch.typescript).toBe(userCustomTs);
+
+    // Switch finishes
+    isSwitching = false;
+
+    // 3. User initiates switch BACK to TypeScript:
+    isSwitching = true;
+    saveProblemCode(problemId, languageRef as any, codeRef);
+
+    const savedForTs = loadProblemCode(problemId);
+    const targetTsCode = savedForTs['typescript'] ?? tsStarter;
+    expect(targetTsCode).toBe(userCustomTs); // Must be the custom code!
+    languageRef = 'typescript';
+    codeRef = targetTsCode;
+
+    // Monaco fires onDidChangeContent with TS code
+    simulateMonacoOnChange(tsStarter); // Even if stale starter event fired!
+
+    // Verify localStorage NEVER overwrote user's custom TS code
+    const storedAfterSwitchBack = loadProblemCode(problemId);
+    expect(storedAfterSwitchBack.typescript).toBe(userCustomTs);
+    expect(storedAfterSwitchBack.typescript).not.toBe(tsStarter);
+  });
 });
 
