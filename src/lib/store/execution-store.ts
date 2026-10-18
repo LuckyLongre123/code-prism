@@ -120,6 +120,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       const request: ExecuteRequest = {
         type: 'EXECUTE',
         code: activeCode,
+        problemId: activeProblem.id,
         problemDef: activeProblem,
         activeTestCase,
         allTestCases: allCases,

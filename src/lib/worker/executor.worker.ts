@@ -16,11 +16,13 @@ import {
   translateRuntimeError,
   TranslatedError,
 } from './error-translator';
+import { getProblemById } from '@/problems/registry';
 
 export interface ExecuteRequest {
   type: 'EXECUTE';
   code: string;
-  problemDef: ProblemDef;
+  problemId?: string;
+  problemDef?: ProblemDef;
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
 }
@@ -103,6 +105,46 @@ function buildInitialNodesMap(head: ListNode | null): Record<string, NodeData> {
   return initialNodes;
 }
 
+function sanitizeOutputForClone(val: unknown): unknown {
+  if (val === null || val === undefined) return val;
+  if (typeof val !== 'object' && typeof val !== 'function') return val;
+  if (typeof val === 'function') return '[Function]';
+
+  // Check if it is a ListNode or Proxy with val / next
+  if ('val' in (val as any)) {
+    const values: number[] = [];
+    const seen = new Set<unknown>();
+    let curr: any = val;
+    let hasCycle = false;
+    while (curr && typeof curr === 'object' && 'val' in curr) {
+      if (seen.has(curr)) {
+        hasCycle = true;
+        break;
+      }
+      seen.add(curr);
+      values.push(curr.val);
+      curr = curr.next;
+    }
+    return {
+      __type: 'ListNode',
+      values,
+      hasCycle,
+    };
+  }
+
+  if (Array.isArray(val)) {
+    return val.map(sanitizeOutputForClone);
+  }
+
+  const sanitized: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(val)) {
+    if (typeof v !== 'function') {
+      sanitized[k] = sanitizeOutputForClone(v);
+    }
+  }
+  return sanitized;
+}
+
 /**
  * Executes user code against a problem and test cases in the sandbox environment.
  */
@@ -110,7 +152,23 @@ export async function executeSandbox(
   request: ExecuteRequest
 ): Promise<ExecuteResponse> {
   const startTime = performance.now();
-  const { code, problemDef, activeTestCase, allTestCases = [activeTestCase] } = request;
+  const { code, activeTestCase, allTestCases = [activeTestCase] } = request;
+  const problemDef =
+    request.problemDef ??
+    (request.problemId ? getProblemById(request.problemId) : undefined);
+
+  if (!problemDef) {
+    const translated = translateRuntimeError(
+      new Error(`Problem definition not found for ID: ${request.problemId ?? 'unknown'}`)
+    );
+    return {
+      type: 'EXECUTION_RESULT',
+      frames: [],
+      output: null,
+      executionTimeMs: Math.round(performance.now() - startTime),
+      error: translated,
+    };
+  }
 
   // Step 1: Instrument user code
   let instrumentedCode = '';
@@ -262,7 +320,7 @@ export async function executeSandbox(
   return {
     type: 'EXECUTION_RESULT',
     frames,
-    output: activeOutput,
+    output: sanitizeOutputForClone(activeOutput),
     validation: activeValidation,
     batchValidation: {
       passedCount,
@@ -278,8 +336,19 @@ export async function executeSandbox(
 if (typeof self !== 'undefined' && 'addEventListener' in self) {
   self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
     if (event.data?.type === 'EXECUTE') {
-      const response = await executeSandbox(event.data);
-      self.postMessage(response);
+      try {
+        const response = await executeSandbox(event.data);
+        self.postMessage(response);
+      } catch (err: any) {
+        const translated = translateRuntimeError(err);
+        self.postMessage({
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          output: null,
+          executionTimeMs: 0,
+          error: translated,
+        });
+      }
     }
   });
 }

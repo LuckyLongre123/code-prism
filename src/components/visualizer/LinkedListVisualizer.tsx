@@ -503,15 +503,6 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             {isRunning && (
               <Loader2 className="h-3 w-3 animate-spin text-emerald-400" />
             )}
-            {!isRunning && executionResult && (
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  executionResult.error || executionResult.validation?.passed === false
-                    ? 'bg-rose-500'
-                    : 'bg-emerald-400'
-                }`}
-              />
-            )}
           </button>
         </div>
 

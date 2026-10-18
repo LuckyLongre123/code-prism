@@ -105,6 +105,27 @@ export async function executeCode(
       });
     };
 
-    worker.postMessage(request);
+    const serializableRequest: ExecuteRequest = {
+      type: 'EXECUTE',
+      code: request.code,
+      problemId: request.problemId || request.problemDef?.id || '',
+      activeTestCase: request.activeTestCase,
+      allTestCases: request.allTestCases,
+    };
+
+    try {
+      worker.postMessage(serializableRequest);
+    } catch (err: any) {
+      if (isSettled) return;
+      isSettled = true;
+      cleanup();
+      resolve({
+        type: 'EXECUTION_RESULT',
+        frames: [],
+        output: null,
+        error: translateRuntimeError(err),
+        executionTimeMs: 0,
+      });
+    }
   });
 }
