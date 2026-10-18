@@ -154,6 +154,23 @@ export function MainNavbar() {
                 </Link>
               );
             })}
+            <div className="pt-2 border-t border-border">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleTheme();
+                }}
+                className="flex items-center gap-2 text-sm font-medium text-muted hover:text-foreground transition-colors py-1 cursor-pointer w-full"
+              >
+                {mounted && theme === 'light' ? (
+                  <Moon className="h-4 w-4 text-foreground" />
+                ) : (
+                  <Sun className="h-4 w-4 text-accent" />
+                )}
+                <span>{mounted && theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}</span>
+              </button>
+            </div>
           </nav>
         </div>
       )}

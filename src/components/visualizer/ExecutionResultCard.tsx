@@ -315,7 +315,7 @@ export function ExecutionResultCard({
   const displayedStack = isStackExpanded ? stackLines : stackLines.slice(0, 5);
 
   return (
-    <div className="flex h-full flex-col overflow-y-auto p-4 sm:p-5 font-sans text-foreground bg-[#1a1a1a] select-text">
+    <div className="flex h-full flex-col overflow-y-auto p-4 sm:p-5 font-sans text-foreground bg-panel select-text">
       {/* ─────────────────────────────────────────────────────────────
           1. Header Section
           ───────────────────────────────────────────────────────────── */}
@@ -348,7 +348,7 @@ export function ExecutionResultCard({
           )}
 
           {status !== 'Runtime Error' && status !== 'Compilation Error' && (
-            <span className="text-xs text-[#8a8a8a]">
+            <span className="text-xs text-muted">
               Runtime: {result.executionTimeMs} ms
             </span>
           )}
@@ -358,7 +358,7 @@ export function ExecutionResultCard({
           <button
             type="button"
             onClick={() => setShowDiff((prev) => !prev)}
-            className="text-xs text-[#0a84ff] hover:underline font-medium cursor-pointer"
+            className="text-xs text-accent hover:underline font-medium cursor-pointer"
           >
             {showDiff ? 'Hide Diff' : 'Diff'}
           </button>
@@ -370,37 +370,37 @@ export function ExecutionResultCard({
           ───────────────────────────────────────────────────────────── */}
       {(status === 'Runtime Error' || status === 'Compilation Error') && result.error && (
         <div className="space-y-4">
-          {/* Dark reddish-brown error container */}
-          <div className="rounded-lg bg-[#281414] border border-[#482020] p-4 font-mono text-xs sm:text-sm text-[#f87171] space-y-2.5 overflow-hidden">
+          {/* Dark reddish-brown error container with light-mode support */}
+          <div className="rounded-lg bg-red-500/10 border border-red-500/25 dark:bg-[#281414] dark:border-[#482020] p-4 font-mono text-xs sm:text-sm text-red-600 dark:text-[#f87171] space-y-2.5 overflow-hidden">
             {/* Line number in solution.ts / solution.js */}
             {result.error.line !== undefined && (
-              <div className="text-xs text-[#f87171]">
+              <div className="text-xs text-red-600 dark:text-[#f87171]">
                 Line {result.error.line} in solution.ts
               </div>
             )}
 
             {/* Failing code snippet with caret pointer */}
             {failedLineInfo && (
-              <div className="py-1 text-xs text-[#f87171] leading-relaxed">
+              <div className="py-1 text-xs text-red-600 dark:text-[#f87171] leading-relaxed">
                 <div className="whitespace-pre">{failedLineInfo.lineText}</div>
-                <div className="text-red-400 whitespace-pre">{failedLineInfo.pointerIndent}^</div>
+                <div className="text-red-600 dark:text-red-400 whitespace-pre">{failedLineInfo.pointerIndent}^</div>
               </div>
             )}
 
             {/* Error Type and Message */}
-            <div className="text-xs sm:text-sm font-semibold text-red-400 whitespace-pre-wrap">
+            <div className="text-xs sm:text-sm font-semibold text-red-600 dark:text-red-400 whitespace-pre-wrap">
               {displayErrorMessage}
             </div>
 
             {result.error.hint && (
-              <div className="text-xs text-[#f87171]/90 pt-1">
+              <div className="text-xs text-red-600/90 dark:text-[#f87171]/90 pt-1">
                 💡 {result.error.hint}
               </div>
             )}
 
             {/* Stack trace lines */}
             {displayedStack.length > 0 && (
-              <div className="pt-1 space-y-0.5 text-[11px] sm:text-xs text-[#f87171]/80 overflow-x-auto scrollbar-thin">
+              <div className="pt-1 space-y-0.5 text-[11px] sm:text-xs text-red-600/80 dark:text-[#f87171]/80 overflow-x-auto scrollbar-thin">
                 {displayedStack.map((line, idx) => (
                   <div key={idx} className="whitespace-pre">
                     {line}
@@ -411,11 +411,11 @@ export function ExecutionResultCard({
 
             {/* Subtle View more / View less toggle */}
             {hasLongStack && (
-              <div className="pt-2 text-center border-t border-[#482020]/60">
+              <div className="pt-2 text-center border-t border-red-500/20 dark:border-[#482020]/60">
                 <button
                   type="button"
                   onClick={() => setIsStackExpanded((prev) => !prev)}
-                  className="inline-flex items-center gap-1 text-xs text-[#f87171]/80 hover:text-[#f87171] transition-colors cursor-pointer select-none"
+                  className="inline-flex items-center gap-1 text-xs text-red-600/80 dark:text-[#f87171]/80 hover:text-red-700 dark:hover:text-[#f87171] transition-colors cursor-pointer select-none"
                 >
                   <ChevronDown
                     className={`w-3.5 h-3.5 transition-transform duration-150 ${
@@ -430,7 +430,7 @@ export function ExecutionResultCard({
 
           {/* Last Executed Input footer bar */}
           <div className="pt-2 space-y-2">
-            <div className="flex items-center justify-between text-xs text-[#8a8a8a]">
+            <div className="flex items-center justify-between text-xs text-muted">
               <span>Last Executed Input</span>
               <button
                 type="button"
@@ -447,9 +447,9 @@ export function ExecutionResultCard({
               {inputVars.map((v, i) => (
                 <div
                   key={i}
-                  className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
+                  className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
                 >
-                  <div className="text-xs text-[#8a8a8a] mb-1 font-mono">{v.name}</div>
+                  <div className="text-xs text-muted mb-1 font-mono">{v.name}</div>
                   <div className="text-foreground font-mono whitespace-pre-wrap break-all">
                     {v.value}
                   </div>
@@ -484,8 +484,8 @@ export function ExecutionResultCard({
                     onClick={() => handleCaseClick(idx)}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
                       isSelected
-                        ? 'bg-[#373737] text-white shadow-xs'
-                        : 'text-[#8a8a8a] hover:text-white hover:bg-[#2c2c2c]'
+                        ? 'bg-panel-border border border-border text-foreground font-semibold shadow-xs'
+                        : 'text-muted hover:text-foreground hover:bg-panel-hover'
                     }`}
                   >
                     {isPassed === true && (
@@ -505,14 +505,14 @@ export function ExecutionResultCard({
 
           {/* Input Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-[#8a8a8a]">Input</div>
+            <div className="text-xs text-muted">Input</div>
             <div className="space-y-2">
               {inputVars.map((v, i) => (
                 <div
                   key={i}
-                  className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
+                  className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin"
                 >
-                  <div className="text-xs text-[#8a8a8a] mb-1 font-mono">{v.name}</div>
+                  <div className="text-xs text-muted mb-1 font-mono">{v.name}</div>
                   <div className="text-foreground font-mono whitespace-pre-wrap break-all">
                     {v.value}
                   </div>
@@ -523,12 +523,12 @@ export function ExecutionResultCard({
 
           {/* Output Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-[#8a8a8a]">Output</div>
-            <div className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin">
+            <div className="text-xs text-muted">Output</div>
+            <div className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin">
               {showDiff && isOutputMismatch
                 ? renderDiffText(actualOutputString, expectedOutputString, 'output')
                 : (
-                  <span className={isOutputMismatch ? 'text-red-400' : 'text-foreground'}>
+                  <span className={isOutputMismatch ? 'text-red-500 dark:text-red-400 font-semibold' : 'text-foreground'}>
                     {actualOutputString}
                   </span>
                 )}
@@ -537,8 +537,8 @@ export function ExecutionResultCard({
 
           {/* Expected Section */}
           <div className="space-y-1.5">
-            <div className="text-xs text-[#8a8a8a]">Expected</div>
-            <div className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono text-foreground overflow-x-auto scrollbar-thin">
+            <div className="text-xs text-muted">Expected</div>
+            <div className="rounded-lg bg-background border border-border/60 p-3 text-xs sm:text-sm font-mono text-foreground overflow-x-auto scrollbar-thin">
               {showDiff && isOutputMismatch
                 ? renderDiffText(actualOutputString, expectedOutputString, 'expected')
                 : expectedOutputString}
@@ -549,9 +549,9 @@ export function ExecutionResultCard({
           <div className="pt-2 pb-1">
             <button
               type="button"
-              className="inline-flex items-center gap-1.5 text-xs text-[#8a8a8a] hover:text-foreground transition-colors cursor-pointer select-none"
+              className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-foreground transition-colors cursor-pointer select-none"
             >
-              <Heart className="w-3.5 h-3.5 text-[#8a8a8a]" />
+              <Heart className="w-3.5 h-3.5 text-muted" />
               <span>Contribute a testcase</span>
             </button>
           </div>

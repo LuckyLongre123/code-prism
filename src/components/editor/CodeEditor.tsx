@@ -17,8 +17,29 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const [code, setCode] = useState<string>(problem.starterCode);
   const [language, setLanguage] = useState<EditorLanguage>('typescript');
 
-  const codeRef = useRef<string>(code);
-  codeRef.current = code;
+  const getStarterForLang = useCallback(
+    (lang: EditorLanguage): string => {
+      if (lang === 'javascript') {
+        return problem.starterCodes?.javascript ?? problem.starterCode;
+      }
+      return problem.starterCodes?.typescript ?? problem.starterCode;
+    },
+    [problem]
+  );
+
+  // Local cache to preserve user written code per language across switches
+  const codeCacheRef = useRef<Record<EditorLanguage, string>>({
+    typescript: problem.starterCodes?.typescript ?? problem.starterCode,
+    javascript: problem.starterCodes?.javascript ?? problem.starterCode,
+  });
+
+  // Re-synchronize code cache when switching problems
+  useEffect(() => {
+    codeCacheRef.current = {
+      typescript: problem.starterCodes?.typescript ?? problem.starterCode,
+      javascript: problem.starterCodes?.javascript ?? problem.starterCode,
+    };
+  }, [problem.id]);
 
   const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
@@ -147,17 +168,27 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     });
   };
 
-  const getStarterForLang = (lang: EditorLanguage): string => {
-    if (lang === 'javascript') {
-      return problem.starterCodes?.javascript ?? problem.starterCode;
-    }
-    return problem.starterCodes?.typescript ?? problem.starterCode;
-  };
+  const codeRef = useRef<string>(code);
+  codeRef.current = code;
 
   const handleLanguageChange = (newLang: EditorLanguage) => {
+    if (newLang === language) return;
+
+    // 1. Save current editor value into cache for the outgoing language
+    const currentVal = editorRef.current?.getValue() ?? codeRef.current;
+    codeCacheRef.current[language] = currentVal;
+
+    // 2. Load cached code for incoming language, or fall back to default starterCode
+    const cachedCode = codeCacheRef.current[newLang];
+    const newCode =
+      cachedCode !== undefined && cachedCode.trim().length > 0
+        ? cachedCode
+        : getStarterForLang(newLang);
+
+    codeCacheRef.current[newLang] = newCode;
     setLanguage(newLang);
-    const newCode = getStarterForLang(newLang);
     setCode(newCode);
+    codeRef.current = newCode;
 
     if (editorRef.current) {
       const model = editorRef.current.getModel();
@@ -178,7 +209,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const handleReset = () => {
     const resetCode = getStarterForLang(language);
+    codeCacheRef.current[language] = resetCode;
     setCode(resetCode);
+    codeRef.current = resetCode;
     const currentModel = editorRef.current?.getModel();
     if (currentModel && !currentModel.isDisposed() && currentModel.getValue() !== resetCode) {
       currentModel.setValue(resetCode);
@@ -215,7 +248,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           theme={isDark ? 'leetcode-dark' : 'vs'}
           beforeMount={handleBeforeMount}
           onMount={handleOnMount}
-          onChange={(newVal) => setCode(newVal ?? '')}
+          onChange={(newVal) => {
+            const nextVal = newVal ?? '';
+            setCode(nextVal);
+            codeRef.current = nextVal;
+            codeCacheRef.current[language] = nextVal;
+          }}
           keepCurrentModel={false}
           saveViewState={false}
           options={{

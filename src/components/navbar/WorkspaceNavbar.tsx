@@ -233,12 +233,12 @@ export function WorkspaceNavbar() {
             </span>
           </button>
 
-          {/* Desktop Theme Toggle (>= sm) */}
+          {/* Theme Toggle (Visible on all viewports, mobile and desktop) */}
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="hidden sm:flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
+            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
             {mounted && theme === 'light' ? (
               <Moon className="h-3.5 w-3.5 text-foreground" />
@@ -247,7 +247,7 @@ export function WorkspaceNavbar() {
             )}
           </button>
 
-          {/* Mobile Three-Dots Menu (< sm) with Theme Toggle inside */}
+          {/* Mobile Settings Menu (< sm) */}
           <div className="relative sm:hidden">
             <button
               type="button"
@@ -262,14 +262,17 @@ export function WorkspaceNavbar() {
             {mobileMenuOpen && (
               <div
                 className="absolute right-0 top-full mt-1.5 w-48 rounded-md border border-border bg-panel p-2 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-100 space-y-1"
-                onClick={() => setMobileMenuOpen(false)}
+                onClick={(e) => e.stopPropagation()}
               >
                 <div className="px-2 py-0.5 text-[10px] uppercase font-mono text-muted">
                   Settings & Tools
                 </div>
                 <button
                   type="button"
-                  onClick={toggleTheme}
+                  onClick={() => {
+                    toggleTheme();
+                    setMobileMenuOpen(false);
+                  }}
                   className="flex w-full items-center justify-between rounded px-2.5 py-1.5 text-xs text-foreground hover:bg-panel-hover transition-colors active:scale-95 cursor-pointer"
                 >
                   <span className="flex items-center gap-2">

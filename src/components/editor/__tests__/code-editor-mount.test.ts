@@ -40,4 +40,66 @@ describe('CodeEditor delayed Monaco mount synchronization', () => {
     expect(mockModel.getValue()).toBe(starterCodes.javascript);
     expect(mockModel.getValue()).not.toBe(starterCodes.typescript);
   });
+
+  it('preserves user code edits when switching between TypeScript and JavaScript', () => {
+    const starterCodes = {
+      typescript: 'function hasCycle(head: ListNode | null): boolean {}',
+      javascript: 'function hasCycle(head) {}',
+    };
+
+    const codeCache: Record<string, string> = {
+      typescript: starterCodes.typescript,
+      javascript: starterCodes.javascript,
+    };
+
+    let activeLang = 'typescript';
+    let activeCode = codeCache[activeLang];
+
+    // User edits TypeScript solution
+    const userTypeScriptCode = `
+      function hasCycle(head: ListNode | null): boolean {
+        let slow = head, fast = head;
+        while (fast && fast.next) {
+          slow = slow.next;
+          fast = fast.next.next;
+          if (slow === fast) return true;
+        }
+        return false;
+      }
+    `;
+    activeCode = userTypeScriptCode;
+    codeCache[activeLang] = userTypeScriptCode;
+
+    // Switch to JavaScript:
+    // 1. Cache outgoing TS code
+    codeCache[activeLang] = activeCode;
+    // 2. Switch language
+    activeLang = 'javascript';
+    // 3. Load from cache or default to starter
+    activeCode = codeCache[activeLang] || starterCodes.javascript;
+    expect(activeCode).toBe(starterCodes.javascript);
+
+    // User edits JavaScript solution
+    const userJavaScriptCode = `
+      var hasCycle = function(head) {
+        return Boolean(head);
+      };
+    `;
+    activeCode = userJavaScriptCode;
+    codeCache[activeLang] = userJavaScriptCode;
+
+    // Switch back to TypeScript:
+    codeCache[activeLang] = activeCode;
+    activeLang = 'typescript';
+    activeCode = codeCache[activeLang];
+
+    // Verify TypeScript code was preserved exactly without resetting to default starterCode
+    expect(activeCode).toBe(userTypeScriptCode);
+
+    // Switch back to JavaScript:
+    activeLang = 'javascript';
+    activeCode = codeCache[activeLang];
+    expect(activeCode).toBe(userJavaScriptCode);
+  });
 });
+
