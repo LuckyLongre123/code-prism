@@ -163,6 +163,7 @@ export interface ProblemExample {
 export interface ProblemDef<TInput = any, TExpected = any> {
   id: string;
   title: string;
+  order?: number;
   dataStructureCategory: DataStructureCategory;
   category: Category;
   difficulty: Difficulty;
