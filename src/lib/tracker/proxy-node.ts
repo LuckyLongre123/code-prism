@@ -17,13 +17,55 @@ export function isProxyNode(val: unknown): boolean {
 
 /**
  * Checks if a value is a raw or proxied ListNode.
+ * Validates that next (if present) is null, undefined, or another object,
+ * and that val (if present) is a primitive (number, string, boolean).
  */
 export function isListNodeLike(val: unknown): val is ListNode {
-  return (
-    typeof val === 'object' &&
-    val !== null &&
-    ('val' in val || 'next' in val)
-  );
+  if (typeof val !== 'object' || val === null) {
+    return false;
+  }
+
+  // Proxied nodes are always valid
+  if ((val as any)[PROXY_TAG] === true) {
+    return true;
+  }
+
+  // Instances of ListNode class are always valid
+  if (val instanceof ListNode) {
+    return true;
+  }
+
+  // Must have 'val' or 'next' property
+  const hasVal = 'val' in val;
+  const hasNext = 'next' in val;
+  if (!hasVal && !hasNext) {
+    return false;
+  }
+
+  // Validate val when present: must be primitive (or undefined/null)
+  if (hasVal) {
+    const v = (val as any).val;
+    const vType = typeof v;
+    if (
+      v !== null &&
+      v !== undefined &&
+      vType !== 'number' &&
+      vType !== 'string' &&
+      vType !== 'boolean'
+    ) {
+      return false;
+    }
+  }
+
+  // Validate next when present: must be null, undefined, or an object
+  if (hasNext) {
+    const n = (val as any).next;
+    if (n !== null && n !== undefined && typeof n !== 'object') {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**

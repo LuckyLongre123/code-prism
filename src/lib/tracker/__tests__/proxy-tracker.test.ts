@@ -4,6 +4,7 @@ import { ExecutionTracker, MAX_FRAMES } from '../execution-tracker';
 import {
   createNodeProxy,
   isProxyNode,
+  isListNodeLike,
   NODE_ID_KEY,
   PROXY_TAG,
   wrapLinkedList,
@@ -172,5 +173,22 @@ describe('ListNode Proxy & Execution Tracker', () => {
     expect(mutationFrame.event).toBe('mutation');
     expect(mutationFrame.nodes['node_0'].nextId).toBe('runtime_node_1');
     expect(mutationFrame.nodes['runtime_node_1'].value).toBe(42);
+  });
+
+  it('isListNodeLike accepts valid ListNode shapes and rejects arbitrary objects', () => {
+    expect(isListNodeLike(new ListNode(10))).toBe(true);
+    expect(isListNodeLike({ val: 5, next: null })).toBe(true);
+    expect(isListNodeLike({ val: 0, next: new ListNode(1) })).toBe(true);
+    expect(isListNodeLike({ val: 'label', next: null })).toBe(true);
+
+    // Reject arbitrary objects with non-primitive val or invalid next
+    expect(isListNodeLike({ next: 'invalid-string' })).toBe(false);
+    expect(isListNodeLike({ val: { nested: true } })).toBe(false);
+    expect(isListNodeLike({ next: 12345 })).toBe(false);
+    expect(isListNodeLike({ next: () => {} })).toBe(false);
+    expect(isListNodeLike({ randomProp: 'test' })).toBe(false);
+    expect(isListNodeLike(null)).toBe(false);
+    expect(isListNodeLike(undefined)).toBe(false);
+    expect(isListNodeLike(123)).toBe(false);
   });
 });
