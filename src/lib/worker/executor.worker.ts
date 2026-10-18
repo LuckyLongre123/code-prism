@@ -1,0 +1,285 @@
+import {
+  Frame,
+  NodeData,
+  ProblemDef,
+  TestCase,
+  ValidationResult,
+  ListNode,
+} from '@/types';
+import { transformUserCode } from '@/lib/instrumentation/babel-transformer';
+import {
+  ExecutionTracker,
+  wrapLinkedList,
+  NODE_ID_KEY,
+} from '@/lib/tracker';
+import {
+  translateRuntimeError,
+  TranslatedError,
+} from './error-translator';
+
+export interface ExecuteRequest {
+  type: 'EXECUTE';
+  code: string;
+  problemDef: ProblemDef;
+  activeTestCase: TestCase;
+  allTestCases?: TestCase[];
+}
+
+export interface BatchTestCaseResult {
+  testCaseId: string;
+  passed: boolean;
+  message?: string;
+}
+
+export interface ExecuteResponse {
+  type: 'EXECUTION_RESULT';
+  frames: Frame[];
+  output: unknown;
+  validation?: ValidationResult;
+  batchValidation?: {
+    passedCount: number;
+    totalCount: number;
+    results: BatchTestCaseResult[];
+  };
+  executionTimeMs: number;
+  error: TranslatedError | null;
+}
+
+/**
+ * Creates a lightweight no-op tracker for fast batch execution of secondary test cases.
+ */
+function createFastTracker(): ExecutionTracker {
+  return {
+    init: () => {},
+    line: () => true,
+    setVar: (_name: string, val: unknown) => val,
+    recordMutation: () => {},
+    returnVal: (val: unknown) => val,
+    recordError: () => {},
+    checkStepLimit: () => {},
+    getCurrentLine: () => 1,
+    getFrames: () => [],
+    snapshotNodes: () => ({}),
+    registerNewNode: (_val: number) => 'runtime_node',
+  } as unknown as ExecutionTracker;
+}
+
+/**
+ * Builds the initial NodeData snapshot map from a raw linked list head.
+ */
+function buildInitialNodesMap(head: ListNode | null): Record<string, NodeData> {
+  const initialNodes: Record<string, NodeData> = {};
+  if (!head) return initialNodes;
+
+  const seen = new Set<ListNode>();
+  let curr: ListNode | null = head;
+  let idx = 0;
+
+  while (curr && !seen.has(curr)) {
+    seen.add(curr);
+    const nodeId = (curr as any).__id ?? `node_${idx}`;
+    (curr as any).__id = nodeId;
+    initialNodes[nodeId] = {
+      id: nodeId,
+      value: curr.val,
+      nextId: null,
+    };
+    curr = curr.next;
+    idx++;
+  }
+
+  // Link next IDs
+  curr = head;
+  const linked = new Set<ListNode>();
+  while (curr && !linked.has(curr)) {
+    linked.add(curr);
+    const nodeId = (curr as any).__id;
+    if (curr.next) {
+      initialNodes[nodeId].nextId = (curr.next as any).__id ?? null;
+    }
+    curr = curr.next;
+  }
+
+  return initialNodes;
+}
+
+/**
+ * Executes user code against a problem and test cases in the sandbox environment.
+ */
+export async function executeSandbox(
+  request: ExecuteRequest
+): Promise<ExecuteResponse> {
+  const startTime = performance.now();
+  const { code, problemDef, activeTestCase, allTestCases = [activeTestCase] } = request;
+
+  // Step 1: Instrument user code
+  let instrumentedCode = '';
+  try {
+    instrumentedCode = transformUserCode(code);
+  } catch (err) {
+    const translated = translateRuntimeError(err);
+    return {
+      type: 'EXECUTION_RESULT',
+      frames: [],
+      output: null,
+      executionTimeMs: Math.round(performance.now() - startTime),
+      error: translated,
+    };
+  }
+
+  // Step 2: Create sandbox runner
+  let runner: Function;
+  try {
+    runner = new Function('__inputs', '__trace', `return ${instrumentedCode}(__inputs, __trace);`);
+  } catch (err) {
+    const translated = translateRuntimeError(err);
+    return {
+      type: 'EXECUTION_RESULT',
+      frames: [],
+      output: null,
+      executionTimeMs: Math.round(performance.now() - startTime),
+      error: translated,
+    };
+  }
+
+  // Step 3: Execute active test case with full frame recording
+  const tracker = new ExecutionTracker();
+  let activeOutput: unknown = null;
+  let runtimeError: TranslatedError | null = null;
+
+  try {
+    const problemInput = problemDef.buildInput(activeTestCase.input);
+
+    if (problemInput.type === 'explicit') {
+      const rawHead = problemInput.head;
+      const initialNodes = buildInitialNodesMap(rawHead);
+      const proxiedHead = wrapLinkedList(rawHead, tracker);
+      const initialPointers: Record<string, string | null> = proxiedHead
+        ? { head: (proxiedHead as any)[NODE_ID_KEY] ?? 'node_0' }
+        : { head: null };
+
+      tracker.init(initialNodes, initialPointers);
+      activeOutput = runner([proxiedHead], tracker);
+    } else {
+      tracker.init({}, { initialValue: null });
+      activeOutput = runner([problemInput.initialValue], tracker);
+    }
+  } catch (err: any) {
+    runtimeError = translateRuntimeError(err, tracker.getCurrentLine());
+  }
+
+  // Check if tracker caught an error frame (e.g. StepLimitExceeded)
+  const frames = tracker.getFrames();
+  const errorFrame = frames.find((f) => f.event === 'error');
+  if (errorFrame && !runtimeError) {
+    runtimeError = translateRuntimeError(
+      errorFrame.error?.message ?? 'Runtime error',
+      errorFrame.line
+    );
+  }
+
+  // Validate active test case output
+  let activeValidation: ValidationResult | undefined;
+  if (!runtimeError) {
+    try {
+      activeValidation = problemDef.validate(activeOutput, {
+        testCase: activeTestCase,
+        originalInput: activeTestCase.input,
+      });
+    } catch (err) {
+      activeValidation = {
+        passed: false,
+        message: `Validation failed: ${String(err)}`,
+      };
+    }
+  } else {
+    activeValidation = {
+      passed: false,
+      message: runtimeError.message,
+    };
+  }
+
+  // Step 4: Batch test case validation (D-06)
+  const batchResults: BatchTestCaseResult[] = [];
+  let passedCount = 0;
+
+  for (const tc of allTestCases) {
+    if (tc.id === activeTestCase.id) {
+      const passed = activeValidation?.passed ?? false;
+      if (passed) passedCount++;
+      batchResults.push({
+        testCaseId: tc.id,
+        passed,
+        message: activeValidation?.message,
+      });
+      continue;
+    }
+
+    if (runtimeError) {
+      batchResults.push({
+        testCaseId: tc.id,
+        passed: false,
+        message: runtimeError.message,
+      });
+      continue;
+    }
+
+    // Execute secondary test cases with fast tracker
+    try {
+      const fastTracker = createFastTracker();
+      const tcInput = problemDef.buildInput(tc.input);
+      let tcOutput: unknown;
+
+      if (tcInput.type === 'explicit') {
+        const proxiedHead = wrapLinkedList(tcInput.head, fastTracker);
+        tcOutput = runner([proxiedHead], fastTracker);
+      } else {
+        tcOutput = runner([tcInput.initialValue], fastTracker);
+      }
+
+      const tcValidation = problemDef.validate(tcOutput, {
+        testCase: tc,
+        originalInput: tc.input,
+      });
+
+      if (tcValidation.passed) passedCount++;
+      batchResults.push({
+        testCaseId: tc.id,
+        passed: tcValidation.passed,
+        message: tcValidation.message,
+      });
+    } catch (err) {
+      batchResults.push({
+        testCaseId: tc.id,
+        passed: false,
+        message: String(err),
+      });
+    }
+  }
+
+  const executionTimeMs = Math.round(performance.now() - startTime);
+
+  return {
+    type: 'EXECUTION_RESULT',
+    frames,
+    output: activeOutput,
+    validation: activeValidation,
+    batchValidation: {
+      passedCount,
+      totalCount: allTestCases.length,
+      results: batchResults,
+    },
+    executionTimeMs,
+    error: runtimeError,
+  };
+}
+
+// In Web Worker context, listen for message events
+if (typeof self !== 'undefined' && 'addEventListener' in self) {
+  self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
+    if (event.data?.type === 'EXECUTE') {
+      const response = await executeSandbox(event.data);
+      self.postMessage(response);
+    }
+  });
+}
