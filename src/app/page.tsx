@@ -44,10 +44,10 @@ export default function ProblemLibraryPage() {
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-10">
         {/* Header section */}
         <div className="mb-6 flex flex-col gap-1.5">
           <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">

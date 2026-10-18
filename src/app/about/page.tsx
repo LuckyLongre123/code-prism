@@ -23,95 +23,93 @@ export default function AboutPage() {
   const comparisons = [
     {
       overloadTitle: 'Blind Pointer Guesswork',
-      overloadDesc: 'You write code, get a runtime error, and have no idea where your pointer severed the list or fell off into null.',
-      clarityTitle: 'Interactive Real-Time Graph',
-      clarityDesc: 'Every node, next reference, and pointer label is visually plotted on a React Flow canvas with automatic layout.',
+      overloadDesc: 'You hit a null pointer error with zero context, trying to mentally guess which node was disconnected.',
+      clarityTitle: 'See Your Pointers Move in Real Time',
+      clarityDesc: 'Every node, next reference, and pointer label is rendered live on an interactive graph canvas.',
     },
     {
-      overloadTitle: 'Console.log Spam in Terminal',
-      overloadDesc: 'Drowning in printed object addresses and circular reference errors that crash your browser dev tools.',
-      clarityTitle: 'Time-Travel Frame Snapshots',
-      clarityDesc: 'Deterministic step-by-step execution frames allow you to inspect pointer positions at every discrete assignment.',
+      overloadTitle: 'No More Console.log Spam',
+      overloadDesc: 'Drowning in terminal logs, printed memory addresses, and circular reference errors that freeze dev tools.',
+      clarityTitle: 'Step-by-Step Time Travel',
+      clarityDesc: 'Step forward or rewind line by line. Inspect exact pointer positions at every single assignment.',
     },
     {
-      overloadTitle: 'Hidden Infinite Cycle Loops',
-      overloadDesc: 'Accidentally linking tail to head freezes the execution thread without pinpointing the exact cycle entry point.',
-      clarityTitle: 'Curved Cycle Detection Edges',
-      clarityDesc: 'Cycles are visually rendered with curved SVG paths, warning badges, and hard step limits inside a Web Worker sandbox.',
+      overloadTitle: 'Infinite Loops Freeze Everything',
+      overloadDesc: 'An accidental tail-to-head cycle freezes your browser tab without showing where the loop actually started.',
+      clarityTitle: 'Instant Cycle Detection',
+      clarityDesc: 'Cycles are rendered with clear curved edges, warning badges, and hard step safety limits inside a Web Worker.',
     },
     {
       overloadTitle: 'Mental Simulation Fatigue',
-      overloadDesc: 'Exhausting your working memory trying to maintain three simultaneous moving pointers in your head.',
-      clarityTitle: 'Zero-Cognitive-Drain Debugging',
-      clarityDesc: 'Pointers like head, slow, fast, curr, and prev are color-coded and tracked without a single manual print statement.',
+      overloadDesc: 'Trying to juggle head, slow, and fast pointers in your head while tracking node mutations at 2 AM.',
+      clarityTitle: 'Automatic Pointer Tracking',
+      clarityDesc: 'Variables like head, slow, fast, curr, and prev are color-coded and tracked with zero extra code.',
     },
   ];
 
   const pillars = [
     {
       icon: Eye,
-      title: 'Visual Memory Projection',
-      desc: 'Transforms abstract memory addresses and pointer variables into an intuitive graph layout where node mutations and pointer movements are immediately obvious.',
+      title: 'Live Graph Canvas',
+      desc: 'Transforms abstract memory references into an intuitive interactive graph with automatic layout, clear node states, and curved pointers.',
     },
     {
       icon: Cpu,
-      title: 'Web Worker Isolation',
-      desc: 'All user code executes safely in an isolated Web Worker sandbox with AST Babel instrumentation and ES6 Proxy trackers, keeping your main thread silky smooth.',
+      title: 'Isolated Web Worker',
+      desc: 'Your code executes in a sandboxed Web Worker thread. Infinite loops and long-running scripts will never freeze your browser UI.',
     },
     {
       icon: Activity,
-      title: 'Deterministic Snapshots',
-      desc: 'Every assignment and loop iteration captures an immutable O(1) state snapshot. Step forward, step back, and debug your algorithms like a video player.',
+      title: 'Time-Travel Snapshots',
+      desc: 'Every assignment and loop iteration captures an immutable state snapshot. Rewind, pause, and replay your algorithms like a video.',
     },
     {
       icon: Brain,
       title: 'Interview Pattern Mastery',
-      desc: 'Curated collection of fundamental Linked List problems — fast & slow pointers, in-place reversal, merge reordering, and cycle entry detection.',
+      desc: 'Built specifically for essential Linked List patterns — fast & slow pointers, in-place reversal, cycle detection, and merge reordering.',
     },
   ];
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-16">
-        {/* 1. ATTENTION (Hook & Headline) */}
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:px-6 sm:py-16">
+        {/* 1. Header / Value Proposition */}
         <div className="text-center space-y-4 max-w-3xl mx-auto">
           <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1 text-xs font-semibold text-accent">
             <Sparkles className="h-3.5 w-3.5" />
-            <span>Psychology of Algorithmic Intuition</span>
+            <span>Interactive Algorithm Debugging</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
-            Stop Simulating Pointers <br />
+            Don&apos;t Compile Code <br />
             <span className="text-accent">in Your Head.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-muted leading-relaxed max-w-2xl mx-auto">
-            Human working memory can hold only 4 items concurrently. Why exhaust that cognitive capacity
-            manually tracking <code className="text-easy font-mono font-semibold">prev</code>,{' '}
-            <code className="text-medium font-mono font-semibold">curr</code>, and{' '}
-            <code className="text-hard font-mono font-semibold">fast</code> pointers in the dark?
+            Tracing linked list pointers mentally is exhausting. Stop guessing where pointers break or loops cycle —
+            watch your code mutate nodes step by step with zero console.log spam.
           </p>
         </div>
 
-        {/* 2. INTEREST: Cognitive Overload vs. Visual Clarity */}
+        {/* 2. Side-by-Side: Blind Debugging vs. Visual Clarity */}
         <section className="mt-14 sm:mt-20">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-              Cognitive Overload <span className="text-muted">vs.</span> Visual Clarity
+              Blind Debugging <span className="text-muted">vs.</span> Visual Clarity
             </h2>
             <p className="text-xs sm:text-sm text-muted mt-1">
-              Why blind coding platforms drain your energy and how visual execution changes everything.
+              Why traditional coding platforms feel frustrating and how visual execution fixes it.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-            {/* Left Card: Cognitive Overload */}
+            {/* Left Card: Traditional Coding Platforms */}
             <div className="rounded-xl border border-red-500/20 bg-red-500/[0.03] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-2.5 pb-2 border-b border-red-500/15 text-red-500">
                 <ShieldAlert className="h-5 w-5" />
-                <h3 className="text-base font-bold">Traditional Blind Debugging</h3>
+                <h3 className="text-base font-bold">Debugging in the Dark</h3>
               </div>
 
               <div className="space-y-4">
@@ -131,7 +129,7 @@ export default function AboutPage() {
             <div className="rounded-xl border border-easy/30 bg-easy/[0.04] p-5 sm:p-6 space-y-5">
               <div className="flex items-center gap-2.5 pb-2 border-b border-easy/20 text-easy">
                 <Zap className="h-5 w-5" />
-                <h3 className="text-base font-bold">The AlgoTrace Experience</h3>
+                <h3 className="text-base font-bold">Debugging with AlgoTrace</h3>
               </div>
 
               <div className="space-y-4">
@@ -149,14 +147,14 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 3. DESIRE: Four Architectural Pillars */}
+        {/* 3. Under the Hood: Four Engineering Pillars */}
         <section className="mt-16 sm:mt-24">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-              Engineered for Deep Conceptual Understanding
+              How AlgoTrace Works Under the Hood
             </h2>
             <p className="text-xs sm:text-sm text-muted mt-1">
-              Built on modern Web standards, real AST instrumentation, and deterministic proxy trackers.
+              Built on web workers, AST instrumentation, and deterministic proxy tracking.
             </p>
           </div>
 
@@ -179,7 +177,7 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 4. ACTION (CTA) */}
+        {/* 4. Action / CTA */}
         <section className="mt-16 sm:mt-24 rounded-2xl border border-border bg-panel/70 p-6 sm:p-12 text-center relative overflow-hidden shadow-sm">
           <div className="relative z-10 max-w-xl mx-auto space-y-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10 text-accent border border-accent/20 mx-auto">
@@ -187,11 +185,11 @@ export default function AboutPage() {
             </div>
 
             <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground">
-              Experience Visual Clarity Now
+              Ready to See Your Code in Action?
             </h2>
 
             <p className="text-xs sm:text-sm text-muted">
-              Select any problem from our library and watch your pointer manipulations execute with complete transparency.
+              Pick any linked list problem and watch your pointer manipulations run with full visual clarity.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">

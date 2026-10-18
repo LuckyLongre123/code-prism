@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
 import { ClickEffect } from "@/components/ui/ClickEffect";
+import { Footer } from "@/components/footer/Footer";
 
 export const metadata: Metadata = {
   title: "AlgoTrace — Interactive Linked List Visualizer",
@@ -34,6 +35,7 @@ export default function RootLayout({
         />
         <ClickEffect />
         {children}
+        <Footer />
       </body>
     </html>
   );

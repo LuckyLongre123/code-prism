@@ -75,41 +75,41 @@ export default function SettingsPage() {
       console.error('Failed to clear storage:', err);
     }
 
-    // Force complete window reload to reset all in-memory Zustand stores
+    // Reload to re-initialize clean default store states
     setTimeout(() => {
       window.location.reload();
     }, 250);
   };
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
+    <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-14 space-y-8">
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14 space-y-8">
         {/* Page Header */}
-        <div className="space-y-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1 text-xs font-semibold text-accent">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
             <Sliders className="h-3.5 w-3.5" />
-            <span>Preferences & Data Governance</span>
+            <span>Preferences & Privacy</span>
           </div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground">
-            Personalization & Settings
+            Settings
           </h1>
           <p className="text-sm sm:text-base text-muted max-w-2xl leading-relaxed">
-            Customize your real-time visual feedback, configure cursor interactions, and manage your local browser storage state with zero server tracking.
+            Personalize your visual experience and manage your local data.
           </p>
         </div>
 
-        {/* Section 1: Visual Preferences */}
+        {/* Section 1: Visual Settings */}
         <section className="rounded-xl border border-border bg-panel p-5 sm:p-7 shadow-xs space-y-6">
           <div className="flex items-center gap-3 border-b border-border pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/10 text-accent border border-accent/20">
               <Palette className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Visual Preferences</h2>
+              <h2 className="text-lg font-semibold text-foreground">Visual Settings</h2>
               <p className="text-xs sm:text-sm text-muted">
-                Tune the interactive pointer ripple feedback across all buttons and canvases.
+                Customize cursor and click animations across the app.
               </p>
             </div>
           </div>
@@ -119,7 +119,7 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <MousePointerClick className="h-4 w-4 text-accent" />
-                <span className="text-sm font-semibold text-foreground">Global Click Ripple Effect</span>
+                <span className="text-sm font-semibold text-foreground">Show click animations</span>
                 <span
                   className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
                     clickEffectEnabled
@@ -127,18 +127,18 @@ export default function SettingsPage() {
                       : 'bg-muted/10 text-muted border border-border'
                   }`}
                 >
-                  {clickEffectEnabled ? 'Active' : 'Disabled'}
+                  {clickEffectEnabled ? 'Enabled' : 'Disabled'}
                 </span>
               </div>
               <p className="text-xs text-muted max-w-md">
-                Spawns a vibrant, hardware-accelerated SVG burst at pointer coordinates on click or tap.
+                Plays a quick ripple effect whenever you click or tap.
               </p>
             </div>
 
             <button
               type="button"
               onClick={() => setClickEffectEnabled(!clickEffectEnabled)}
-              aria-label={clickEffectEnabled ? 'Disable click effect' : 'Enable click effect'}
+              aria-label={clickEffectEnabled ? 'Disable click animation' : 'Enable click animation'}
               className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
                 clickEffectEnabled ? 'bg-accent' : 'bg-border'
               }`}
@@ -154,7 +154,7 @@ export default function SettingsPage() {
           {/* Color Customization */}
           <div className={`space-y-4 transition-opacity duration-200 ${clickEffectEnabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
             <label className="text-xs sm:text-sm font-semibold text-foreground block">
-              Ripple Accent Color
+              Animation Color
             </label>
 
             {/* Color Swatches */}
@@ -213,7 +213,7 @@ export default function SettingsPage() {
                 />
               </div>
               <span className="text-xs text-muted">
-                Choose any custom hex code to personalize your visual click highlights.
+                Pick a preset or enter any hex color.
               </span>
             </div>
           </div>
@@ -222,7 +222,7 @@ export default function SettingsPage() {
           <div className={`space-y-3 transition-opacity duration-200 ${clickEffectEnabled ? 'opacity-100' : 'opacity-40 pointer-events-none'}`}>
             <div className="flex items-center justify-between">
               <label htmlFor="effect-size-slider" className="text-xs sm:text-sm font-semibold text-foreground">
-                Ripple Burst Radius
+                Animation Size
               </label>
               <span className="rounded-md border border-border bg-background px-2.5 py-0.5 text-xs font-mono font-bold text-accent">
                 {clickEffectSize}px
@@ -241,9 +241,9 @@ export default function SettingsPage() {
             />
 
             <div className="flex justify-between text-[11px] text-muted">
-              <span>16px (Subtle)</span>
-              <span>28px (Standard)</span>
-              <span>48px (Vibrant)</span>
+              <span>Small</span>
+              <span>Medium</span>
+              <span>Large</span>
             </div>
           </div>
 
@@ -251,15 +251,15 @@ export default function SettingsPage() {
           <div className="rounded-lg border border-dashed border-border bg-background/50 p-6 text-center space-y-2 select-none relative overflow-hidden group hover:border-accent/50 transition-colors">
             <div className="flex items-center justify-center gap-2 text-xs font-semibold text-muted group-hover:text-foreground transition-colors">
               <Sparkles className="h-4 w-4 text-accent" />
-              <span>Interactive Ripple Sandbox</span>
+              <span>Preview Click Animation</span>
             </div>
             <p className="text-xs text-muted max-w-sm mx-auto">
-              Click or tap anywhere inside this test container to preview your active color and diameter settings in real-time.
+              Click anywhere in this box to test your animation settings live.
             </p>
             <div className="pt-2">
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-accent bg-accent/10 px-3 py-1 rounded-full border border-accent/20">
                 <MousePointerClick className="h-3 w-3" />
-                Click Here to Test
+                Click here to test
               </span>
             </div>
           </div>
@@ -272,7 +272,7 @@ export default function SettingsPage() {
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted hover:text-foreground hover:bg-panel-hover px-3 py-2 rounded-md transition-colors cursor-pointer border border-border"
             >
               <RotateCcw className="h-3.5 w-3.5" />
-              <span>Reset Visuals to Default</span>
+              <span>Reset to defaults</span>
             </button>
           </div>
         </section>
@@ -284,9 +284,9 @@ export default function SettingsPage() {
               <Lock className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Local Data Privacy</h2>
+              <h2 className="text-lg font-semibold text-foreground">Privacy & Storage</h2>
               <p className="text-xs sm:text-sm text-muted">
-                AlgoTrace is 100% client-side. Your algorithms never leave your device.
+                Everything runs locally in your browser. No accounts, no cookies, no tracking.
               </p>
             </div>
           </div>
@@ -295,30 +295,30 @@ export default function SettingsPage() {
             <div className="rounded-lg border border-border bg-background p-3 space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <HardDrive className="h-3.5 w-3.5 text-accent" />
-                <span>Saved Problem Code</span>
+                <span>Saved Code</span>
               </div>
               <p className="text-[11px] text-muted">
-                TypeScript & JS solutions are auto-saved locally per problem ID in localStorage.
+                Your TypeScript and JavaScript solutions are saved automatically in your browser&apos;s local storage.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background p-3 space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <Eye className="h-3.5 w-3.5 text-easy" />
-                <span>Theme & UI State</span>
+                <span>Appearance & Settings</span>
               </div>
               <p className="text-[11px] text-muted">
-                Dark/Light theme preferences and custom click ripple parameters are persisted safely.
+                Your theme (dark/light) and animation preferences are remembered on this device.
               </p>
             </div>
 
             <div className="rounded-lg border border-border bg-background p-3 space-y-1">
               <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                 <Sparkles className="h-3.5 w-3.5 text-lc-blue" />
-                <span>Zero Telemetry</span>
+                <span>100% Private</span>
               </div>
               <p className="text-[11px] text-muted">
-                No analytics trackers, third-party cookies, or cloud database storage dependencies.
+                We never send your code or telemetry to any external server.
               </p>
             </div>
           </div>
@@ -333,7 +333,7 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-lg font-semibold text-red-500 dark:text-red-400">Danger Zone</h2>
               <p className="text-xs sm:text-sm text-muted">
-                Irreversible actions that completely purge client-side persistent storage.
+                Permanently reset all local data stored in your browser.
               </p>
             </div>
           </div>
@@ -342,7 +342,7 @@ export default function SettingsPage() {
             <div className="space-y-1">
               <span className="text-sm font-semibold text-foreground">Clear All Local Data</span>
               <p className="text-xs text-muted max-w-lg leading-relaxed">
-                Permanently wipes all saved problem codes, custom test cases, visual click preferences, and theme selections from your browser.
+                Removes all saved solutions, custom test cases, theme preferences, and visual settings from this browser.
               </p>
             </div>
 
@@ -355,7 +355,7 @@ export default function SettingsPage() {
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white shadow-xs transition-colors hover:bg-red-700 active:scale-95 cursor-pointer shrink-0"
             >
               <Trash2 className="h-4 w-4" />
-              <span>Clear All Local Data</span>
+              <span>Clear All Data</span>
             </button>
           </div>
         </section>
@@ -378,10 +378,10 @@ export default function SettingsPage() {
                 </div>
                 <div>
                   <h3 id="modal-title" className="text-base font-bold text-foreground">
-                    Clear All Local Data?
+                    Clear all local data?
                   </h3>
                   <p className="text-xs text-red-500 dark:text-red-400 font-medium">
-                    This action is immediate and cannot be undone.
+                    This will reset AlgoTrace back to fresh defaults.
                   </p>
                 </div>
               </div>
@@ -398,13 +398,12 @@ export default function SettingsPage() {
             {/* Warning List */}
             <div className="rounded-lg border border-red-500/20 bg-background/80 p-3.5 space-y-2 text-xs text-muted">
               <p className="font-semibold text-foreground">
-                Confirming will permanently wipe the following:
+                You&apos;re about to reset everything saved in this browser. Here&apos;s what will be wiped:
               </p>
               <ul className="space-y-1.5 list-disc list-inside text-[11px] leading-relaxed">
-                <li>All saved solutions in TypeScript & JavaScript for all problems</li>
-                <li>All custom test cases and input modifications</li>
-                <li>Your customized click burst color and size preferences</li>
-                <li>Theme store cache (reverts to dark theme default)</li>
+                <li>Your saved code for all problems (TypeScript & JavaScript)</li>
+                <li>Any custom test cases you&apos;ve added</li>
+                <li>Your visual settings and theme preference</li>
               </ul>
             </div>
 
@@ -446,12 +445,12 @@ export default function SettingsPage() {
                 {isClearing ? (
                   <>
                     <RefreshCw className="h-3.5 w-3.5 animate-spin" />
-                    <span>Wiping Storage...</span>
+                    <span>Clearing...</span>
                   </>
                 ) : (
                   <>
                     <Trash2 className="h-3.5 w-3.5" />
-                    <span>Wipe Everything & Reload</span>
+                    <span>Clear Everything & Reload</span>
                   </>
                 )}
               </button>
