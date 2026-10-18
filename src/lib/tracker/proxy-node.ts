@@ -1,0 +1,115 @@
+import { ListNode } from '@/types';
+import type { ExecutionTracker } from './execution-tracker';
+
+export const PROXY_TAG = Symbol('isProxyNode');
+export const NODE_ID_KEY = Symbol('nodeId');
+
+/**
+ * Checks if a value is a proxied ListNode.
+ */
+export function isProxyNode(val: unknown): boolean {
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    (val as any)[PROXY_TAG] === true
+  );
+}
+
+/**
+ * Extracts the internal node ID from a proxied or raw ListNode.
+ */
+export function getNodeId(node: unknown): string | null {
+  if (!node || typeof node !== 'object') return null;
+  return (node as any)[NODE_ID_KEY] ?? (node as any).__id ?? null;
+}
+
+/**
+ * Creates a Proxy around a ListNode instance that intercepts property access and mutation.
+ * - get intercepts PROXY_TAG and NODE_ID_KEY
+ * - set intercepts 'next' assignments and notifies tracker.recordMutation
+ */
+export function createNodeProxy<T extends ListNode>(
+  node: T,
+  tracker: ExecutionTracker,
+  id?: string
+): T {
+  const nodeId = id ?? (node as any).__id ?? (node as any)[NODE_ID_KEY];
+  if (nodeId) {
+    (node as any).__id = nodeId;
+  }
+
+  const handler: ProxyHandler<T> = {
+    get(target, prop, receiver) {
+      if (prop === PROXY_TAG) {
+        return true;
+      }
+      if (prop === NODE_ID_KEY || prop === '__id') {
+        return (target as any).__id ?? nodeId;
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+
+    set(target, prop, value, receiver) {
+      if (prop === 'next') {
+        const targetId = (target as any).__id ?? nodeId;
+        const nextId = isProxyNode(value)
+          ? (value as any)[NODE_ID_KEY]
+          : value && typeof value === 'object' && '__id' in value
+          ? (value as any).__id
+          : null;
+
+        // Record mutation before updating target
+        tracker.recordMutation(targetId, nextId, tracker.getCurrentLine());
+      }
+      return Reflect.set(target, prop, value, receiver);
+    },
+  };
+
+  return new Proxy(node, handler);
+}
+
+/**
+ * Traverses a linked list and wraps each node with a Proxy.
+ * Safely handles cycles without infinite recursion.
+ *
+ * @param head Head node of the raw linked list
+ * @param tracker ExecutionTracker instance
+ * @returns Head node wrapped in a Proxy
+ */
+export function wrapLinkedList(
+  head: ListNode | null,
+  tracker: ExecutionTracker
+): ListNode | null {
+  if (!head) return null;
+
+  const entries: { raw: ListNode; proxy: ListNode }[] = [];
+  const seen = new Set<ListNode>();
+  let idx = 0;
+
+  // First pass: create all proxied nodes without modifying pointers
+  let curr: ListNode | null = head;
+  while (curr && !seen.has(curr)) {
+    seen.add(curr);
+    const nodeId = (curr as any).__id ?? `node_${idx}`;
+    (curr as any).__id = nodeId;
+
+    const proxy = createNodeProxy(curr, tracker, nodeId);
+    entries.push({ raw: curr, proxy });
+
+    curr = curr.next;
+    idx++;
+  }
+
+  // Second pass: rewire raw next references to proxied targets
+  for (const entry of entries) {
+    const rawNext = entry.raw.next;
+    if (!rawNext) {
+      entry.raw.next = null;
+    } else {
+      const targetEntry = entries.find((e) => e.raw === rawNext);
+      entry.raw.next = targetEntry ? targetEntry.proxy : null;
+    }
+  }
+
+  return entries[0]?.proxy ?? null;
+}

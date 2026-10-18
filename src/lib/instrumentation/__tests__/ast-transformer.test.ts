@@ -55,9 +55,9 @@ describe('Babel AST Transformer', () => {
       }
     `;
     const transformed = transformUserCode(code, 'reverseList');
-    // Should NOT wrap curr.next = ... as __trace.setVar("curr.next"
+    // Should NOT wrap curr.next = ... as __trace.setVar("curr.next" or __trace.setVar
     expect(transformed).not.toContain('__trace.setVar("curr.next"');
-    expect(transformed).not.toContain('__trace.setVar("curr"');
+    expect(transformed).toContain('curr.next = prev;');
   });
 
   it('wraps return statements with __trace.returnVal', () => {

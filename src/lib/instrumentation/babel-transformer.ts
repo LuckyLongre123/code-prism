@@ -1,0 +1,308 @@
+import * as Babel from '@babel/standalone';
+
+export class TransformError extends Error {
+  line?: number;
+  column?: number;
+
+  constructor(message: string, line?: number, column?: number) {
+    super(message);
+    this.name = 'TransformError';
+    this.line = line;
+    this.column = column;
+  }
+}
+
+function getLine(node: any): number {
+  return node?.loc?.start?.line ?? 1;
+}
+
+function isTraceCall(node: any): boolean {
+  return Boolean(
+    node &&
+      node.type === 'CallExpression' &&
+      node.callee &&
+      node.callee.type === 'MemberExpression' &&
+      node.callee.object &&
+      node.callee.object.name === '__trace'
+  );
+}
+
+/**
+ * Creates the Babel plugin that instruments user code with line numbers,
+ * variable assignments, condition evaluation, and return value tracking.
+ */
+function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
+  return function ({ types: t }: { types: any }) {
+    return {
+      visitor: {
+        Program(path: any) {
+          // Detect primary entry function name if top-level
+          for (const stmt of path.node.body) {
+            if (t.isFunctionDeclaration(stmt) && stmt.id) {
+              onDetectFunction?.(stmt.id.name);
+              break;
+            } else if (t.isVariableDeclaration(stmt)) {
+              for (const decl of stmt.declarations) {
+                if (
+                  t.isIdentifier(decl.id) &&
+                  decl.init &&
+                  (t.isFunction(decl.init) || t.isArrowFunctionExpression(decl.init))
+                ) {
+                  onDetectFunction?.(decl.id.name);
+                  break;
+                }
+              }
+            }
+          }
+        },
+
+        // Unwrap module exports so code can safely live in an IIFE
+        ExportNamedDeclaration(path: any) {
+          if (path.node.declaration) {
+            path.replaceWith(path.node.declaration);
+          } else {
+            path.remove();
+          }
+        },
+
+        ExportDefaultDeclaration(path: any) {
+          if (path.node.declaration) {
+            if (t.isFunctionDeclaration(path.node.declaration)) {
+              if (!path.node.declaration.id) {
+                path.node.declaration.id = t.identifier('solve');
+              }
+              onDetectFunction?.(path.node.declaration.id.name);
+              path.replaceWith(path.node.declaration);
+            } else {
+              onDetectFunction?.('solve');
+              path.replaceWith(
+                t.variableDeclaration('const', [
+                  t.variableDeclarator(t.identifier('solve'), path.node.declaration),
+                ])
+              );
+            }
+          }
+        },
+
+        // Instrument while loops: inject __trace.line(line) into condition test (D-02)
+        WhileStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.body)) {
+            path.node.body = t.blockStatement([path.node.body]);
+          }
+
+          const line = getLine(path.node);
+          const lineCall = t.callExpression(
+            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
+            [t.numericLiteral(line)]
+          );
+          const wrappedCond = t.parenthesizedExpression(path.node.test);
+          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+        },
+
+        // Instrument do-while loops
+        DoWhileStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.body)) {
+            path.node.body = t.blockStatement([path.node.body]);
+          }
+
+          const line = getLine(path.node);
+          const lineCall = t.callExpression(
+            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
+            [t.numericLiteral(line)]
+          );
+          const wrappedCond = t.parenthesizedExpression(path.node.test);
+          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+        },
+
+        // Instrument for loops
+        ForStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.body)) {
+            path.node.body = t.blockStatement([path.node.body]);
+          }
+
+          if (path.node.test) {
+            const line = getLine(path.node);
+            const lineCall = t.callExpression(
+              t.memberExpression(t.identifier('__trace'), t.identifier('line')),
+              [t.numericLiteral(line)]
+            );
+            const wrappedCond = t.parenthesizedExpression(path.node.test);
+            path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+          }
+        },
+
+        // Instrument if statements
+        IfStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.consequent)) {
+            path.node.consequent = t.blockStatement([path.node.consequent]);
+          }
+          if (path.node.alternate && !t.isBlockStatement(path.node.alternate)) {
+            path.node.alternate = t.blockStatement([path.node.alternate]);
+          }
+
+          const line = getLine(path.node);
+          const lineCall = t.callExpression(
+            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
+            [t.numericLiteral(line)]
+          );
+          const wrappedCond = t.parenthesizedExpression(path.node.test);
+          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+        },
+
+        // Track variable declarations: let slow = __trace.setVar('slow', head, line)
+        VariableDeclarator(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (t.isIdentifier(path.node.id) && path.node.init) {
+            if (!isTraceCall(path.node.init)) {
+              const line = getLine(path.node);
+              const varName = path.node.id.name;
+              path.node.init = t.callExpression(
+                t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                [t.stringLiteral(varName), path.node.init, t.numericLiteral(line)]
+              );
+            }
+          }
+        },
+
+        // Track assignments: slow = __trace.setVar('slow', slow.next, line)
+        // Skip member assignments like curr.next = prev (handled by Proxy)
+        AssignmentExpression(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (t.isIdentifier(path.node.left)) {
+            if (!isTraceCall(path.node.right)) {
+              const line = getLine(path.node);
+              const varName = path.node.left.name;
+              if (path.node.operator === '=') {
+                path.node.right = t.callExpression(
+                  t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                  [t.stringLiteral(varName), path.node.right, t.numericLiteral(line)]
+                );
+              }
+            }
+          }
+        },
+
+        // Track return statements: return __trace.returnVal(arg, line)
+        ReturnStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          const line = getLine(path.node);
+          const arg = path.node.argument ?? t.identifier('undefined');
+          path.node.argument = t.callExpression(
+            t.memberExpression(t.identifier('__trace'), t.identifier('returnVal')),
+            [arg, t.numericLiteral(line)]
+          );
+        },
+
+        // Statement line tracking inside block statements
+        BlockStatement(path: any) {
+          if (path.node.__algoTraceBlock) return;
+          path.node.__algoTraceBlock = true;
+
+          const newBody: any[] = [];
+          for (const stmt of path.node.body) {
+            if (stmt.__algoTraceLine) {
+              newBody.push(stmt);
+              continue;
+            }
+
+            // Function declarations are hoisted and not executed in sequential flow
+            if (t.isFunctionDeclaration(stmt)) {
+              newBody.push(stmt);
+              continue;
+            }
+
+            // Control structures with condition testing already trace their line on evaluation
+            if (
+              t.isWhileStatement(stmt) ||
+              t.isForStatement(stmt) ||
+              t.isDoWhileStatement(stmt) ||
+              t.isIfStatement(stmt)
+            ) {
+              newBody.push(stmt);
+              continue;
+            }
+
+            const line = getLine(stmt);
+            const lineStmt = t.expressionStatement(
+              t.callExpression(
+                t.memberExpression(t.identifier('__trace'), t.identifier('line')),
+                [t.numericLiteral(line)]
+              )
+            );
+            lineStmt.__algoTraceLine = true;
+            newBody.push(lineStmt);
+            newBody.push(stmt);
+          }
+          path.node.body = newBody;
+        },
+      },
+    };
+  };
+}
+
+/**
+ * Transforms user TypeScript or JavaScript code by stripping types,
+ * inserting execution trace hooks, and wrapping it into a dynamic runner.
+ *
+ * @param sourceCode Raw user code string
+ * @param functionName Optional explicit entry function name to call with inputs
+ * @returns Executable sandboxed JavaScript function string
+ */
+export function transformUserCode(
+  sourceCode: string,
+  functionName?: string
+): string {
+  let detectedName = functionName;
+
+  const plugin = createAlgoTracePlugin((name) => {
+    if (!detectedName) {
+      detectedName = name;
+    }
+  });
+
+  let transformedCode = '';
+
+  try {
+    const result = Babel.transform(sourceCode, {
+      presets: ['typescript'],
+      plugins: [plugin],
+      filename: 'user-code.ts',
+      retainLines: true,
+    });
+    transformedCode = result?.code || '';
+  } catch (err: any) {
+    const line = err.loc?.line;
+    const column = err.loc?.column;
+    throw new TransformError(
+      err.message || 'Syntax error in user code',
+      line,
+      column
+    );
+  }
+
+  const targetFunction = detectedName || 'solve';
+
+  return `(function (__inputs, __trace) {
+  __trace.init();
+${transformedCode}
+  return ${targetFunction}(...__inputs);
+})`;
+}

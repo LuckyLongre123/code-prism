@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { ListNode } from '@/types';
+import { ListNode, Frame } from '@/types';
 import {
   createNodeProxy,
   wrapLinkedList,
@@ -55,7 +55,7 @@ describe('ListNode Proxy & Execution Tracker', () => {
     head.next = null;
 
     const frames = tracker.getFrames();
-    const mutationFrame = frames.find((f) => f.event === 'mutation');
+    const mutationFrame = frames.find((f: Frame) => f.event === 'mutation');
     expect(mutationFrame).toBeDefined();
     expect(mutationFrame?.nodes['node_0'].nextId).toBeNull();
   });
