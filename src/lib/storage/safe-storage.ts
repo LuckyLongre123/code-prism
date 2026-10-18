@@ -54,3 +54,62 @@ export const safeLocalStorage = {
     memoryStorage.clear();
   },
 };
+
+export type SupportedLanguage = 'typescript' | 'javascript';
+export type StoredLanguageCode = Partial<Record<SupportedLanguage, string>>;
+
+export function getProblemStorageKey(problemId: string): string {
+  return `algotrace_code_${problemId}`;
+}
+
+export function loadProblemCode(problemId: string): StoredLanguageCode {
+  try {
+    const raw = safeLocalStorage.getItem(getProblemStorageKey(problemId));
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed === 'object' && parsed !== null) {
+        return parsed as StoredLanguageCode;
+      }
+    }
+  } catch {
+    // Safe fallback on parse error
+  }
+  return {};
+}
+
+export function saveProblemCode(
+  problemId: string,
+  language: SupportedLanguage,
+  code: string
+): void {
+  try {
+    const existing = loadProblemCode(problemId);
+    existing[language] = code;
+    safeLocalStorage.setItem(
+      getProblemStorageKey(problemId),
+      JSON.stringify(existing)
+    );
+  } catch {
+    // Safe fallback
+  }
+}
+
+export function resetProblemCode(
+  problemId: string,
+  language: SupportedLanguage
+): void {
+  try {
+    const existing = loadProblemCode(problemId);
+    delete existing[language];
+    if (Object.keys(existing).length === 0) {
+      safeLocalStorage.removeItem(getProblemStorageKey(problemId));
+    } else {
+      safeLocalStorage.setItem(
+        getProblemStorageKey(problemId),
+        JSON.stringify(existing)
+      );
+    }
+  } catch {
+    // Safe fallback
+  }
+}

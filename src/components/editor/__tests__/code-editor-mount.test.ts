@@ -101,5 +101,28 @@ describe('CodeEditor delayed Monaco mount synchronization', () => {
     activeCode = codeCache[activeLang];
     expect(activeCode).toBe(userJavaScriptCode);
   });
+
+  it('restores saved code from localStorage across mounts and language switches', () => {
+    const { saveProblemCode, loadProblemCode, safeLocalStorage } = require('@/lib/storage/safe-storage');
+    safeLocalStorage.clear();
+
+    const problemId = 'middle-of-the-linked-list';
+    const tsCode = 'function middleNode(head) { return head; }';
+    const jsCode = 'var middleNode = function(head) { return head; };';
+
+    // Simulate user editing and saving code in localStorage
+    saveProblemCode(problemId, 'typescript', tsCode);
+    saveProblemCode(problemId, 'javascript', jsCode);
+
+    // Simulate editor mounting on problem
+    const savedForProblem = loadProblemCode(problemId);
+    expect(savedForProblem.typescript).toBe(tsCode);
+    expect(savedForProblem.javascript).toBe(jsCode);
+
+    // Fallback when a language has no saved code
+    const emptyProblem = loadProblemCode('unseen-problem');
+    const fallbackTs = emptyProblem['typescript'] ?? '// Default starter';
+    expect(fallbackTs).toBe('// Default starter');
+  });
 });
 

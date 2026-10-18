@@ -8,15 +8,17 @@ import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { setupMonaco } from '@/lib/monaco/setup';
 import { EditorToolbar, EditorLanguage } from './EditorToolbar';
+import {
+  loadProblemCode,
+  saveProblemCode,
+  resetProblemCode,
+} from '@/lib/storage/safe-storage';
 
 interface CodeEditorProps {
   problem: ProblemDef;
 }
 
 export function CodeEditor({ problem }: CodeEditorProps) {
-  const [code, setCode] = useState<string>(problem.starterCode);
-  const [language, setLanguage] = useState<EditorLanguage>('typescript');
-
   const getStarterForLang = useCallback(
     (lang: EditorLanguage): string => {
       if (lang === 'javascript') {
@@ -27,19 +29,64 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     [problem]
   );
 
-  // Local cache to preserve user written code per language across switches
-  const codeCacheRef = useRef<Record<EditorLanguage, string>>({
-    typescript: problem.starterCodes?.typescript ?? problem.starterCode,
-    javascript: problem.starterCodes?.javascript ?? problem.starterCode,
-  });
+  const getSavedOrStarterCode = useCallback(
+    (lang: EditorLanguage): string => {
+      const saved = loadProblemCode(problem.id);
+      if (saved[lang] !== undefined && saved[lang] !== null) {
+        return saved[lang]!;
+      }
+      return getStarterForLang(lang);
+    },
+    [problem.id, getStarterForLang]
+  );
 
-  // Re-synchronize code cache when switching problems
+  const [language, setLanguage] = useState<EditorLanguage>('typescript');
+  const [code, setCode] = useState<string>(() => getSavedOrStarterCode('typescript'));
+
+  const languageRef = useRef<EditorLanguage>(language);
+  languageRef.current = language;
+
+  const codeRef = useRef<string>(code);
+  codeRef.current = code;
+
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const debouncedSave = useCallback(
+    (lang: EditorLanguage, val: string) => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
+      saveTimeoutRef.current = setTimeout(() => {
+        saveProblemCode(problem.id, lang, val);
+      }, 500);
+    },
+    [problem.id]
+  );
+
+  // Clean up debounce timer on unmount
   useEffect(() => {
-    codeCacheRef.current = {
-      typescript: problem.starterCodes?.typescript ?? problem.starterCode,
-      javascript: problem.starterCodes?.javascript ?? problem.starterCode,
+    return () => {
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+      }
     };
-  }, [problem.id]);
+  }, []);
+
+  // Restore code whenever the active problem changes
+  useEffect(() => {
+    const restored = getSavedOrStarterCode(languageRef.current);
+    setCode(restored);
+    codeRef.current = restored;
+    const model = editorRef.current?.getModel();
+    if (model && !model.isDisposed()) {
+      if (model.getValue() !== restored) {
+        model.setValue(restored);
+      }
+      if (monacoRef.current) {
+        monacoRef.current.editor.setModelLanguage(model, languageRef.current);
+      }
+    }
+  }, [problem.id, getSavedOrStarterCode]);
 
   const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
@@ -106,6 +153,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const handleRun = useCallback(() => {
     if (isRunning) return;
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    saveProblemCode(problem.id, languageRef.current, codeRef.current);
     runExecution(problem, codeRef.current);
   }, [problem, isRunning, runExecution]);
 
@@ -153,47 +205,54 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     monacoRef.current = monaco;
     setActiveEditor(editor);
 
-    // Synchronize current model with latest code from ref if it mounted with initial buffer
+    // Restore saved code from localStorage for active problem + language
+    const restored = getSavedOrStarterCode(languageRef.current);
     const currentModel = editor.getModel();
-    const latestCode = codeRef.current;
-    if (currentModel && !currentModel.isDisposed() && currentModel.getValue() !== latestCode) {
-      currentModel.setValue(latestCode);
+    if (currentModel && !currentModel.isDisposed()) {
+      if (currentModel.getValue() !== restored) {
+        currentModel.setValue(restored);
+      }
+      monaco.editor.setModelLanguage(currentModel, languageRef.current);
     }
+    setCode(restored);
+    codeRef.current = restored;
 
     // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
       if (!useExecutionStore.getState().isRunning) {
+        if (saveTimeoutRef.current) {
+          clearTimeout(saveTimeoutRef.current);
+          saveTimeoutRef.current = null;
+        }
+        saveProblemCode(problem.id, languageRef.current, codeRef.current);
         runExecution(problem, codeRef.current);
       }
     });
   };
 
-  const codeRef = useRef<string>(code);
-  codeRef.current = code;
-
   const handleLanguageChange = (newLang: EditorLanguage) => {
     if (newLang === language) return;
 
-    // 1. Save current editor value into cache for the outgoing language
+    // 1. Flush any pending save and immediately save the outgoing language code
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
     const currentVal = editorRef.current?.getValue() ?? codeRef.current;
-    codeCacheRef.current[language] = currentVal;
+    saveProblemCode(problem.id, language, currentVal);
 
-    // 2. Load cached code for incoming language, or fall back to default starterCode
-    const cachedCode = codeCacheRef.current[newLang];
-    const newCode =
-      cachedCode !== undefined && cachedCode.trim().length > 0
-        ? cachedCode
-        : getStarterForLang(newLang);
+    // 2. Load cached code for incoming language from localStorage or fall back to default starterCode
+    const targetCode = getSavedOrStarterCode(newLang);
 
-    codeCacheRef.current[newLang] = newCode;
     setLanguage(newLang);
-    setCode(newCode);
-    codeRef.current = newCode;
+    languageRef.current = newLang;
+    setCode(targetCode);
+    codeRef.current = targetCode;
 
     if (editorRef.current) {
       const model = editorRef.current.getModel();
       if (model && !model.isDisposed()) {
-        model.setValue(newCode);
+        model.setValue(targetCode);
         if (monacoRef.current) {
           monacoRef.current.editor.setModelLanguage(model, newLang);
         }
@@ -208,12 +267,20 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   };
 
   const handleReset = () => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    // Clear the cached code from localStorage for the active language
+    resetProblemCode(problem.id, language);
+
+    // Immediately restore the default starterCode in the editor
     const resetCode = getStarterForLang(language);
-    codeCacheRef.current[language] = resetCode;
     setCode(resetCode);
     codeRef.current = resetCode;
+
     const currentModel = editorRef.current?.getModel();
-    if (currentModel && !currentModel.isDisposed() && currentModel.getValue() !== resetCode) {
+    if (currentModel && !currentModel.isDisposed()) {
       currentModel.setValue(resetCode);
     }
   };
@@ -252,7 +319,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             const nextVal = newVal ?? '';
             setCode(nextVal);
             codeRef.current = nextVal;
-            codeCacheRef.current[language] = nextVal;
+            debouncedSave(language, nextVal);
           }}
           keepCurrentModel={false}
           saveViewState={false}
