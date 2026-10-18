@@ -45,18 +45,18 @@
 
 **Goal:** User clicks Run and the platform safely executes their code inside a Web Worker, returning an array of frames. The raw frame output is visible in the console (no UI player yet).
 **Mode:** mvp
-**Plans:** 3 plans (03-01 [x], 03-02 [x], 03-03)
+**Plans:** 3 plans (03-01 [x], 03-02 [x], 03-03 [x])
 **Requirements:** EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05, EXEC-06, FRAME-01, FRAME-02, ERR-01
 
 **Success Criteria:**
-1. Clicking Run sends user code + problem boilerplate to a Web Worker via postMessage
-2. Worker wraps ListNode instances in a JS Proxy; any .next assignment generates a mutation frame
-3. Worker instruments user code via Babel AST: variable assignments emit pointer frames; each statement emits a line frame
-4. Executing a correct solution for LinkedList Cycle returns a frames array with at least one frame per step
-5. If user code loops infinitely, execution stops at frame 1000 and returns a StepLimitExceeded error frame
-6. If user code runs longer than 2000ms, the worker is terminated and an error is returned
-7. Runtime errors (e.g., reading .next on null) are caught by the worker and returned as an error frame with message and line number
-8. Frame schema matches the TypeScript Frame interface: step, line, event, nodes, pointers, variables, message?, error?
+1. [x] Clicking Run sends user code + problem boilerplate to a Web Worker via postMessage
+2. [x] Worker wraps ListNode instances in a JS Proxy; any .next assignment generates a mutation frame
+3. [x] Worker instruments user code via Babel AST: variable assignments emit pointer frames; each statement emits a line frame
+4. [x] Executing a correct solution for LinkedList Cycle returns a frames array with at least one frame per step
+5. [x] If user code loops infinitely, execution stops at frame 1000 and returns a StepLimitExceeded error frame
+6. [x] If user code runs longer than 2000ms, the worker is terminated and an error is returned
+7. [x] Runtime errors (e.g., reading .next on null) are caught by the worker and returned as an error frame with message and line number
+8. [x] Frame schema matches the TypeScript Frame interface: step, line, event, nodes, pointers, variables, message?, error?
 
 ---
 
