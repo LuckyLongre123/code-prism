@@ -85,6 +85,7 @@ Resume file: None
 | 26 | Fix strict equality validation bug in problem definitions and execution engine | 2026-10-18 | bf4446a | Complete | .planning/quick/261018-strict-equality-validation-fix |
 | 27 | Fix mobile theme toggle, light theme styling in Result panel, and Editor code persistence on language switch | 2026-10-18 | a953942 | Complete | .planning/quick/261018-theme-toggle-light-theme-editor-cache |
 | 28 | Fix contradictory Test Result status, Web Worker batch state leak, and middleOfLinkedList validator | 2026-10-18 | 9cf37a4 | Complete | .planning/quick/261018-fix-result-status-and-worker-state-leak |
+| 29 | Per-problem, per-language code persistence in localStorage with debounced auto-save | 2026-10-18 | 6b08b26 | Complete | .planning/quick/261018-per-problem-language-code-persistence |
 
 ---
 *Initialized: 2026-10-09*
