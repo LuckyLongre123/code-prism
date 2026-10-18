@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
 export type Theme = 'dark' | 'light';
 
@@ -23,6 +24,7 @@ export const useThemeStore = create<ThemeStore>()(
     }),
     {
       name: 'algotrace-theme-store',
+      storage: createJSONStorage(() => safeLocalStorage),
     }
   )
 );

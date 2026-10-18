@@ -38,20 +38,37 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       const reason = event?.reason;
-      const msg = typeof reason === 'string' ? reason : reason?.message || '';
+      const msg = typeof reason === 'string' ? reason : reason?.message || String(reason || '');
+      const name = reason?.name || '';
+      if (
+        name === 'Canceled' ||
+        msg.includes('InstantiationService') ||
+        msg.includes('Canceled') ||
+        msg.includes('canceled') ||
+        msg.includes('ERR Canceled') ||
+        msg.includes('domNode')
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    const handleGlobalError = (event: ErrorEvent) => {
+      const msg = event?.message || '';
       if (
         msg.includes('InstantiationService') ||
         msg.includes('Canceled') ||
-        msg.includes('domNode') ||
-        reason?.name === 'Canceled'
+        msg.includes('canceled') ||
+        msg.includes('ERR Canceled')
       ) {
         event.preventDefault();
       }
     };
 
     window.addEventListener('unhandledrejection', handleUnhandledRejection);
+    window.addEventListener('error', handleGlobalError);
     return () => {
       window.removeEventListener('unhandledrejection', handleUnhandledRejection);
+      window.removeEventListener('error', handleGlobalError);
     };
   }, []);
 
@@ -80,14 +97,18 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     prevRunTrigger.current = runTrigger;
   }, [runTrigger, handleRun]);
 
-  // Safely dispose active model before changing problems or unmounting
+  // Strict Monaco Teardown: explicitly dispose active model before disposing editor instance
   useEffect(() => {
     return () => {
       setActiveEditor(null);
       const editor = editorRef.current;
       if (editor) {
         try {
-          editor.getModel()?.dispose();
+          const model = editor.getModel();
+          if (model && !model.isDisposed()) {
+            model.dispose();
+          }
+          editor.dispose();
         } catch {
           // Safe no-op
         } finally {

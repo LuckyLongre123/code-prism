@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, RotateCcw, ArrowLeft, Bug, Loader2 } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
+import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
 interface WorkspaceErrorProps {
   error: Error & { digest?: string };
@@ -20,33 +21,29 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
     try {
       if (typeof window === 'undefined') return;
 
-      const rawCount = localStorage.getItem('workspace_crash_count');
+      const rawCount = safeLocalStorage.getItem('workspace_crash_count');
       const count = rawCount ? parseInt(rawCount, 10) : 0;
       const validCount = Number.isNaN(count) ? 0 : count;
 
       if (validCount < 3) {
         // Auto-reload logic (attempts 1 to 3)
         setRecoveryState('recovering');
-        localStorage.setItem('workspace_crash_count', String(validCount + 1));
+        safeLocalStorage.setItem('workspace_crash_count', String(validCount + 1));
         window.location.reload();
       } else {
         // Infinite loop detected (3 or more consecutive crashes without successful mount)
         setRecoveryState('redirecting');
-        localStorage.setItem('workspace_crash_count', '0');
+        safeLocalStorage.setItem('workspace_crash_count', '0');
         window.location.href = '/';
       }
-    } catch (e) {
-      console.warn('[AlgoTrace Workspace Error Boundary] Auto-reload recovery failed:', e);
+    } catch {
+      // Silently fall back to manual recovery without logging storage errors
       setRecoveryState('error');
     }
   }, [error]);
 
   const handleTryAgain = () => {
-    try {
-      localStorage.setItem('workspace_crash_count', '0');
-    } catch {
-      // Ignore storage access errors
-    }
+    safeLocalStorage.setItem('workspace_crash_count', '0');
     reset();
   };
 

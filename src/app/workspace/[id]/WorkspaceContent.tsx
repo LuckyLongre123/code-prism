@@ -11,6 +11,7 @@ import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
 import { CodeEditor } from '@/components/editor/CodeEditor';
 import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
+import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
 interface WorkspaceContentProps {
   problemId: string;
@@ -28,11 +29,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
 
   // Success Reset Mechanism: Clear crash counter when workspace mounts cleanly without error
   useEffect(() => {
-    try {
-      localStorage.setItem('workspace_crash_count', '0');
-    } catch {
-      // Ignore if localStorage is unavailable
-    }
+    safeLocalStorage.setItem('workspace_crash_count', '0');
   }, [problemId]);
 
   if (!problem) {

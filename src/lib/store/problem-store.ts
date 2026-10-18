@@ -1,7 +1,8 @@
 'use client';
 
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
 interface ProblemStore {
   solvedProblemIds: string[];
@@ -41,6 +42,7 @@ export const useProblemStore = create<ProblemStore>()(
     }),
     {
       name: 'algotrace-problem-store',
+      storage: createJSONStorage(() => safeLocalStorage),
     }
   )
 );
