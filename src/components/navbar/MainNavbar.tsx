@@ -9,6 +9,10 @@ import {
   GitFork,
   Menu,
   X,
+  Home,
+  Info,
+  Mail,
+  Settings,
 } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
 
@@ -60,9 +64,10 @@ export function MainNavbar() {
   }, []);
 
   const navLinks = [
-    { label: 'Home', href: '/' },
-    { label: 'About', href: '/#about' },
-    { label: 'Contact', href: '/#contact' },
+    { label: 'Home', href: '/', icon: Home },
+    { label: 'About', href: '/about', icon: Info },
+    { label: 'Contact', href: '/contact', icon: Mail },
+    { label: 'Settings', href: '/settings', icon: Settings },
   ];
 
   return (
@@ -83,7 +88,7 @@ export function MainNavbar() {
         </Link>
 
         {/* Center / Right Nav Links (Desktop >= sm) */}
-        <nav className="hidden sm:flex items-center gap-6" aria-label="Main Navigation">
+        <nav className="hidden sm:flex items-center gap-5 md:gap-6" aria-label="Main Navigation">
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -139,34 +144,38 @@ export function MainNavbar() {
           className="sm:hidden border-b border-border bg-panel px-4 py-3 shadow-xl animate-in slide-in-from-top duration-150"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <nav className="flex flex-col space-y-2.5" aria-label="Mobile Navigation">
+          <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
             {navLinks.map((link) => {
+              const Icon = link.icon;
               const isActive = pathname === link.href;
               return (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`text-sm font-medium transition-colors py-1 ${
-                    isActive ? 'text-accent font-semibold' : 'text-muted hover:text-foreground'
+                  className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+                    isActive
+                      ? 'bg-panel-border/80 text-accent font-semibold'
+                      : 'text-muted hover:text-foreground hover:bg-panel-hover'
                   }`}
                 >
-                  {link.label}
+                  <Icon className="h-4 w-4 shrink-0" />
+                  <span>{link.label}</span>
                 </Link>
               );
             })}
-            <div className="pt-2 border-t border-border">
+            <div className="pt-2 border-t border-border mt-1">
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleTheme();
                 }}
-                className="flex items-center gap-2 text-sm font-medium text-muted hover:text-foreground transition-colors py-1 cursor-pointer w-full"
+                className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer w-full"
               >
                 {mounted && theme === 'light' ? (
-                  <Moon className="h-4 w-4 text-foreground" />
+                  <Moon className="h-4 w-4 text-foreground shrink-0" />
                 ) : (
-                  <Sun className="h-4 w-4 text-accent" />
+                  <Sun className="h-4 w-4 text-accent shrink-0" />
                 )}
                 <span>{mounted && theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}</span>
               </button>

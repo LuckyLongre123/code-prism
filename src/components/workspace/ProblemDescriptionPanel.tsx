@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
-import { ProblemDef } from '@/types';
 import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
-import { FileText, BookOpen, History, CheckCircle2, Tag, Layers } from 'lucide-react';
+import { ProblemDef } from '@/types';
+import { BookOpen, CheckCircle2, FileText, History, Layers, Tag } from 'lucide-react';
+import { useState } from 'react';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface ProblemDescriptionPanelProps {
@@ -26,11 +26,10 @@ export function ProblemDescriptionPanel({
         <button
           type="button"
           onClick={() => setActiveTab('description')}
-          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'description'
-              ? 'border-easy text-foreground font-semibold'
-              : 'border-transparent text-muted hover:text-foreground'
-          }`}
+          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${activeTab === 'description'
+            ? 'border-easy text-foreground font-semibold'
+            : 'border-transparent text-muted hover:text-foreground'
+            }`}
         >
           <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           <span>Description</span>
@@ -135,7 +134,7 @@ export function ProblemDescriptionPanel({
                             <span className="font-semibold text-muted select-none w-14 sm:w-16 shrink-0 text-xs sm:text-[13px]">
                               Explanation:
                             </span>
-                            <div className="flex-1 font-sans text-foreground/85">
+                            <div className="flex-1 ml-1.5 font-sans text-foreground/85">
                               <MarkdownRenderer content={example.explanation} className="text-xs sm:text-[13.5px]" />
                             </div>
                           </div>
