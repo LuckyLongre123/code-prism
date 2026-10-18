@@ -1,33 +1,32 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
 import { Navbar } from '@/components/navbar/Navbar';
-import {
-  useSettingsStore,
-  PRESET_CLICK_EFFECT_COLORS,
-} from '@/lib/store/settings-store';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 import {
-  Sliders,
-  Palette,
-  MousePointerClick,
-  MousePointer,
-  Crosshair,
+  PRESET_CLICK_EFFECT_COLORS,
+  useSettingsStore,
+} from '@/lib/store/settings-store';
+import {
+  AlertTriangle,
+  Check,
   Code2,
+  Crosshair,
+  Eye,
+  HardDrive,
+  Image as ImageIcon,
+  Lock,
+  MousePointer,
+  MousePointerClick,
+  Palette,
+  RefreshCw,
+  RotateCcw,
+  ShieldAlert,
   Sparkles,
   Trash2,
-  AlertTriangle,
-  RotateCcw,
-  Check,
-  ShieldAlert,
-  X,
-  HardDrive,
-  RefreshCw,
-  Eye,
-  Lock,
   Upload,
-  Image as ImageIcon,
+  X
 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
 
 export default function SettingsPage() {
   const {
@@ -57,6 +56,7 @@ export default function SettingsPage() {
   const [customHex, setCustomHex] = useState(clickEffectColor);
   const [customCursorHex, setCustomCursorHex] = useState(cursorColor);
   const [cursorUploadError, setCursorUploadError] = useState<string | null>(null);
+  const [uploadSuccessMessage, setUploadSuccessMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -90,16 +90,18 @@ export default function SettingsPage() {
     // Strict 100KB limit (100 * 1024 bytes)
     if (file.size > 100 * 1024) {
       setCursorUploadError('File must be under 100KB.');
+      setUploadSuccessMessage(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
 
-    // Accept .png or .svg
-    const isPng = file.type === 'image/png' || file.name.toLowerCase().endsWith('.png');
-    const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg');
+    // Accept standard web image formats (PNG, JPG/JPEG, SVG)
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg', 'image/svg+xml'];
+    const validExt = /\.(png|jpe?g|svg)$/i.test(file.name);
 
-    if (!isPng && !isSvg) {
-      setCursorUploadError('Only PNG and SVG formats are supported.');
+    if (!validTypes.includes(file.type) && !validExt) {
+      setCursorUploadError('Please select a PNG, JPG, or SVG image.');
+      setUploadSuccessMessage(null);
       if (fileInputRef.current) fileInputRef.current.value = '';
       return;
     }
@@ -107,11 +109,35 @@ export default function SettingsPage() {
     setCursorUploadError(null);
     const reader = new FileReader();
     reader.onload = (loadEvt) => {
-      const dataUrl = loadEvt.target?.result as string;
-      if (dataUrl) {
-        setCustomCursorImage(dataUrl);
-        setCursorStyle('custom');
-      }
+      const rawDataUrl = loadEvt.target?.result as string;
+      if (!rawDataUrl) return;
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          // Auto-resize on canvas to 32x32 for native browser cursor support
+          const canvas = document.createElement('canvas');
+          canvas.width = 32;
+          canvas.height = 32;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(img, 0, 0, 32, 32);
+            const resizedDataUrl = canvas.toDataURL('image/png');
+            setCustomCursorImage(resizedDataUrl);
+            setCursorStyle('custom');
+            setCursorUploadError(null);
+            setUploadSuccessMessage('Image resized for cursor support (32x32)');
+          }
+        } catch {
+          setCursorUploadError('Could not process image.');
+        }
+      };
+      img.onerror = () => {
+        setCursorUploadError('Failed to load image file.');
+      };
+      img.src = rawDataUrl;
     };
     reader.readAsDataURL(file);
   };
@@ -120,6 +146,7 @@ export default function SettingsPage() {
     setCustomCursorImage(null);
     setCursorStyle('default');
     setCursorUploadError(null);
+    setUploadSuccessMessage(null);
     if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
@@ -155,10 +182,6 @@ export default function SettingsPage() {
       <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-8 sm:px-6 sm:py-14 space-y-8">
         {/* Page Header */}
         <div className="space-y-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent">
-            <Sliders className="h-3.5 w-3.5" />
-            <span>Preferences & Privacy</span>
-          </div>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-foreground">
             Settings
           </h1>
@@ -188,11 +211,10 @@ export default function SettingsPage() {
                 <MousePointerClick className="h-4 w-4 text-accent" />
                 <span className="text-sm font-semibold text-foreground">Show click animations</span>
                 <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                    clickEffectEnabled
-                      ? 'bg-easy/10 text-easy border border-easy/20'
-                      : 'bg-muted/10 text-muted border border-border'
-                  }`}
+                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${clickEffectEnabled
+                    ? 'bg-easy/10 text-easy border border-easy/20'
+                    : 'bg-muted/10 text-muted border border-border'
+                    }`}
                 >
                   {clickEffectEnabled ? 'Enabled' : 'Disabled'}
                 </span>
@@ -206,14 +228,12 @@ export default function SettingsPage() {
               type="button"
               onClick={() => setClickEffectEnabled(!clickEffectEnabled)}
               aria-label={clickEffectEnabled ? 'Disable click animation' : 'Enable click animation'}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                clickEffectEnabled ? 'bg-accent' : 'bg-border'
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${clickEffectEnabled ? 'bg-accent' : 'bg-border'
+                }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                  clickEffectEnabled ? 'translate-x-5' : 'translate-x-0'
-                }`}
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${clickEffectEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
               />
             </button>
           </div>
@@ -236,11 +256,10 @@ export default function SettingsPage() {
                       setClickEffectColor(preset.hex);
                       setCustomHex(preset.hex);
                     }}
-                    className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-accent bg-accent/5 ring-1 ring-accent'
-                        : 'border-border bg-background hover:bg-panel-hover'
-                    }`}
+                    className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${isSelected
+                      ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                      : 'border-border bg-background hover:bg-panel-hover'
+                      }`}
                   >
                     <span
                       className="h-5 w-5 rounded-full shrink-0 shadow-xs flex items-center justify-center text-white"
@@ -357,11 +376,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('default')}
-                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'default'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'default'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <MousePointer className="h-5 w-5" />
                 <span className="text-xs">Default Pointer</span>
@@ -371,11 +389,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('crosshair')}
-                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'crosshair'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'crosshair'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <Crosshair className="h-5 w-5" />
                 <span className="text-xs">Crosshair</span>
@@ -385,11 +402,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('code')}
-                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'code'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'code'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <Code2 className="h-5 w-5" />
                 <span className="text-xs">Code &lt; / &gt;</span>
@@ -400,13 +416,12 @@ export default function SettingsPage() {
                 type="button"
                 disabled={!customCursorImage}
                 onClick={() => customCursorImage && setCursorStyle('custom')}
-                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all ${
-                  !customCursorImage
-                    ? 'border-border/60 bg-background/50 text-muted/40 cursor-not-allowed'
-                    : cursorStyle === 'custom'
+                className={`flex flex-col items-center justify-center gap-2 p-3.5 rounded-lg border text-center transition-all ${!customCursorImage
+                  ? 'border-border/60 bg-background/50 text-muted/40 cursor-not-allowed'
+                  : cursorStyle === 'custom'
                     ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold cursor-pointer'
                     : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover cursor-pointer'
-                }`}
+                  }`}
               >
                 {customCursorImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -449,11 +464,10 @@ export default function SettingsPage() {
                         setCursorColor(preset.hex);
                         setCustomCursorHex(preset.hex);
                       }}
-                      className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-accent bg-accent/5 ring-1 ring-accent'
-                          : 'border-border bg-background hover:bg-panel-hover'
-                      }`}
+                      className={`flex items-center gap-2.5 rounded-lg border p-2 text-left transition-all cursor-pointer ${isSelected
+                        ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                        : 'border-border bg-background hover:bg-panel-hover'
+                        }`}
                     >
                       <span
                         className="h-5 w-5 rounded-full shrink-0 shadow-xs flex items-center justify-center text-black"
@@ -507,14 +521,14 @@ export default function SettingsPage() {
                   Upload Custom Cursor
                 </span>
                 <span className="text-xs text-muted">
-                  Supports PNG or SVG files under 100KB.
+                  Supports PNG, JPG, or SVG under 100KB.
                 </span>
               </div>
 
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".png,.svg,image/png,image/svg+xml"
+                accept="image/png, image/jpeg, image/svg+xml"
                 onChange={handleFileUpload}
                 className="hidden"
                 id="cursor-file-upload"
@@ -526,7 +540,7 @@ export default function SettingsPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-panel-hover transition-colors cursor-pointer shadow-2xs"
                 >
                   <Upload className="h-3.5 w-3.5 text-accent" />
-                  <span>Choose Image</span>
+                  <span>Upload custom image</span>
                 </label>
 
                 {customCursorImage && (
@@ -547,6 +561,14 @@ export default function SettingsPage() {
               <p className="text-xs font-medium text-red-500">{cursorUploadError}</p>
             )}
 
+            {/* Upload Success Note */}
+            {uploadSuccessMessage && (
+              <p className="text-xs font-medium text-easy flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5" />
+                <span>{uploadSuccessMessage}</span>
+              </p>
+            )}
+
             {/* Custom Image Active Preview */}
             {customCursorImage && (
               <div className="flex items-center gap-3 p-3 rounded-lg border border-easy/30 bg-easy/5">
@@ -561,10 +583,10 @@ export default function SettingsPage() {
                 <div>
                   <div className="flex items-center gap-1.5 text-xs font-semibold text-easy">
                     <Check className="h-3.5 w-3.5" />
-                    <span>Custom cursor active</span>
+                    <span>Custom image active</span>
                   </div>
                   <p className="text-[11px] text-muted">
-                    This image is dynamically applied as your active pointer.
+                    Scaled to 32x32px and applied as your active pointer.
                   </p>
                 </div>
               </div>
@@ -744,11 +766,10 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleWipeData}
                 disabled={confirmInput.trim() !== 'CLEAR' || isClearing}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-all shadow-xs ${
-                  confirmInput.trim() === 'CLEAR' && !isClearing
-                    ? 'bg-red-600 hover:bg-red-700 cursor-pointer active:scale-95'
-                    : 'bg-red-600/40 cursor-not-allowed opacity-50'
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-all shadow-xs ${confirmInput.trim() === 'CLEAR' && !isClearing
+                  ? 'bg-red-600 hover:bg-red-700 cursor-pointer active:scale-95'
+                  : 'bg-red-600/40 cursor-not-allowed opacity-50'
+                  }`}
               >
                 {isClearing ? (
                   <>

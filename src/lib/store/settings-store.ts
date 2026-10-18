@@ -47,7 +47,7 @@ export function getCursorCssValue(
   customImage: string | null
 ): string {
   if (style === 'custom' && customImage) {
-    return `url("${customImage}") 4 4, auto`;
+    return `url(${customImage}), auto`;
   }
   if (style === 'crosshair') {
     return `url("${generateCrosshairCursorSvg(color)}") 12 12, crosshair`;

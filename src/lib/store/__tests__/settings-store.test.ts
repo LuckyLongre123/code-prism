@@ -68,7 +68,7 @@ describe('SettingsStore & Visual Personalization', () => {
 
     const customData = 'data:image/png;base64,custom-test-image';
     const customCss = getCursorCssValue('custom', '#00B8A3', customData);
-    expect(customCss).toBe(`url("${customData}") 4 4, auto`);
+    expect(customCss).toBe(`url(${customData}), auto`);
   });
 
   it('resets visual preferences and cursor back to defaults on resetVisualPreferences()', () => {

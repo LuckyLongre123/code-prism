@@ -25,6 +25,15 @@ export function CustomCursorEngine() {
     // Apply dynamically to document root CSS variables consumed by body, buttons, cards, Monaco
     root.style.setProperty('--cursor-default', cursorValue);
     root.style.setProperty('--cursor-pointer', cursorValue);
+
+    // Direct cursor application for guaranteed native browser pickup
+    root.style.cursor = cursorValue;
+    document.body.style.cursor = cursorValue;
+
+    return () => {
+      root.style.cursor = '';
+      document.body.style.cursor = '';
+    };
   }, [cursorStyle, cursorColor, customCursorImage]);
 
   return null;
