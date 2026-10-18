@@ -81,7 +81,7 @@ Resume file: None
 | 22 | Fix Workspace state leaking, enforce pre-run TypeScript validation, and prevent Web Worker DataCloneError | 2026-10-18 | e4347fa | Complete | .planning/quick/261018-fix-state-leak-ts-validation-dataclone |
 | 23 | Replace circular spinner loading state in Test Result tab with LeetCode Skeleton loader | 2026-10-18 | 998e2a5 | Complete | .planning/quick/261018-leetcode-skeleton-loader |
 | 24 | Safe LocalStorage wrappers for browser Tracking Prevention and strict Monaco Editor teardown | 2026-10-18 | a818136 | Complete | .planning/quick/261018-fix-tracking-prevention-monaco-canceled |
-| 25 | Scalable Problem Generation System (Master Template, CLI Generator, and AI Instructions) | 2026-10-18 | pending | Complete | .planning/quick/261018-problem-generation-system |
+| 25 | Scalable Problem Generation System (Master Template, CLI Generator, and AI Instructions) | 2026-10-18 | 0ee5365 | Complete | .planning/quick/261018-problem-generation-system |
 
 ---
 *Initialized: 2026-10-09*
