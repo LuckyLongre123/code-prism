@@ -7,7 +7,8 @@ import { ProblemDef } from '@/types';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { setupMonaco } from '@/lib/monaco/setup';
-import { EditorToolbar, EditorLanguage } from './EditorToolbar';
+import { EditorToolbar, EditorLanguage, SaveStatus } from './EditorToolbar';
+import { Toast } from '@/components/ui/Toast';
 import {
   loadProblemCode,
   saveProblemCode,
@@ -42,6 +43,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const [language, setLanguage] = useState<EditorLanguage>('typescript');
   const [code, setCode] = useState<string>(() => getSavedOrStarterCode('typescript'));
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+  const [toastVisible, setToastVisible] = useState<boolean>(false);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const languageRef = useRef<EditorLanguage>(language);
   languageRef.current = language;
@@ -56,31 +60,73 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const triggerSaveToast = useCallback(() => {
+    setToastVisible(true);
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = setTimeout(() => {
+      setToastVisible(false);
+    }, 2000);
+  }, []);
+
+  const handleExplicitSave = useCallback(() => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
+    }
+    setSaveStatus('saving');
+    const currentVal = editorRef.current?.getValue() ?? codeRef.current;
+    codeRef.current = currentVal;
+    setCode(currentVal);
+
+    saveProblemCode(problem.id, languageRef.current, currentVal);
+    setSaveStatus('saved');
+    triggerSaveToast();
+  }, [problem.id, triggerSaveToast]);
+
   const debouncedSave = useCallback(
     (lang: EditorLanguage, val: string) => {
       if (isSwitchingRef.current || isHydratingRef.current) {
         return;
       }
+      setSaveStatus('saving');
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
       saveTimeoutRef.current = setTimeout(() => {
         if (!isSwitchingRef.current && !isHydratingRef.current) {
           saveProblemCode(problem.id, lang, val);
+          setSaveStatus('saved');
         }
       }, 500);
     },
     [problem.id]
   );
 
-  // Clean up debounce timer on unmount
+  // Clean up debounce and toast timers on unmount
   useEffect(() => {
     return () => {
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
     };
   }, []);
+
+  // Intercept Ctrl+S / Cmd+S across the window when CodeEditor is active to prevent browser HTML save dialog
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+        e.preventDefault();
+        handleExplicitSave();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleExplicitSave]);
 
   // Restore code whenever the active problem changes
   useEffect(() => {
@@ -263,6 +309,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       }
     });
 
+    // Register Ctrl+S / Cmd+S shortcut for Save Code
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+      handleExplicitSave();
+    });
+
     // Unblock saving once initial mount & restoration are fully settled
     setTimeout(() => {
       isHydratingRef.current = false;
@@ -296,6 +347,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     codeRef.current = targetCode;
     setLanguage(newLang);
     setCode(targetCode);
+    setSaveStatus('saved');
 
     // 6. Explicitly update Monaco model and language
     if (editorRef.current) {
@@ -336,6 +388,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     programmaticValueRef.current = resetCode;
     setCode(resetCode);
     codeRef.current = resetCode;
+    setSaveStatus('saved');
 
     const currentModel = editorRef.current?.getModel();
     if (currentModel && !currentModel.isDisposed()) {
@@ -366,10 +419,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         onZoomOut={handleZoomOut}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
+        saveStatus={saveStatus}
       />
 
       {/* Monaco Editor Buffer with unique key */}
       <div key={`editor-container-${problem.id}`} className="relative flex-1 overflow-hidden bg-background">
+        <Toast message="Code saved locally" isVisible={toastVisible} />
         <Editor
           key={problem.id}
           height="100%"
@@ -388,6 +443,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               return;
             }
 
+            setSaveStatus('saving');
             setCode(nextVal);
             codeRef.current = nextVal;
             debouncedSave(languageRef.current, nextVal);

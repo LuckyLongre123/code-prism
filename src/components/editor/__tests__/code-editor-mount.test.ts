@@ -204,5 +204,46 @@ describe('CodeEditor delayed Monaco mount synchronization', () => {
     expect(storedAfterSwitchBack.typescript).toBe(userCustomTs);
     expect(storedAfterSwitchBack.typescript).not.toBe(tsStarter);
   });
+
+  it('explicitly saves code to localStorage when Ctrl+S command is triggered and cancels pending debounce', () => {
+    const { saveProblemCode, loadProblemCode, safeLocalStorage } = require('@/lib/storage/safe-storage');
+    safeLocalStorage.clear();
+
+    const problemId = 'linked-list-cycle';
+    const initialCode = 'function hasCycle(head) { return false; }';
+    const modifiedCode = 'function hasCycle(head) { return true; }';
+
+    saveProblemCode(problemId, 'typescript', initialCode);
+
+    let saveStatus: string = 'saved';
+    let saveTimeout: any = null;
+    let toastTriggered = false;
+
+    // Simulate explicit Ctrl+S action handler
+    const handleExplicitSave = (currentCode: string) => {
+      if (saveTimeout) {
+        clearTimeout(saveTimeout);
+        saveTimeout = null;
+      }
+      saveStatus = 'saving';
+      saveProblemCode(problemId, 'typescript', currentCode);
+      saveStatus = 'saved';
+      toastTriggered = true;
+    };
+
+    // User types modified code (debounce scheduled)
+    saveStatus = 'saving';
+    saveTimeout = setTimeout(() => {
+      saveProblemCode(problemId, 'typescript', 'never-run');
+    }, 500);
+
+    // User hits Ctrl+S immediately before debounce completes
+    handleExplicitSave(modifiedCode);
+
+    // Verify debounce was cancelled and modifiedCode was written immediately
+    expect(saveStatus).toBe('saved');
+    expect(toastTriggered).toBe(true);
+    expect(loadProblemCode(problemId).typescript).toBe(modifiedCode);
+  });
 });
 

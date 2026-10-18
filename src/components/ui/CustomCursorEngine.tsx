@@ -30,9 +30,36 @@ export function CustomCursorEngine() {
     root.style.cursor = cursorValue;
     document.body.style.cursor = cursorValue;
 
+    // Dynamic style element to strictly force custom cursor across all Monaco editor elements
+    let styleEl = document.getElementById('algotrace-monaco-cursor') as HTMLStyleElement | null;
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'algotrace-monaco-cursor';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = `
+      .monaco-editor,
+      .monaco-editor .monaco-mouse-cursor-text,
+      .monaco-editor .margin,
+      .monaco-editor .lines-content,
+      .monaco-editor .view-line,
+      .monaco-editor .view-lines,
+      .monaco-editor .overflow-guard,
+      .monaco-editor .inputarea,
+      .monaco-editor .view-overlays,
+      .monaco-editor .cursors-layer,
+      .monaco-editor .cursor,
+      .monaco-editor-hover {
+        cursor: ${cursorValue} !important;
+      }
+    `;
+
     return () => {
       root.style.cursor = '';
       document.body.style.cursor = '';
+      if (styleEl && styleEl.parentNode) {
+        styleEl.parentNode.removeChild(styleEl);
+      }
     };
   }, [cursorStyle, cursorColor, customCursorImage]);
 

@@ -16,6 +16,8 @@ export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
   { id: 'javascript', label: 'JavaScript' },
 ];
 
+export type SaveStatus = 'saving' | 'saved';
+
 interface EditorToolbarProps {
   language: EditorLanguage;
   onLanguageChange: (lang: EditorLanguage) => void;
@@ -25,6 +27,7 @@ interface EditorToolbarProps {
   onZoomOut?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  saveStatus?: SaveStatus;
 }
 
 export function EditorToolbar({
@@ -36,6 +39,7 @@ export function EditorToolbar({
   onZoomOut,
   isFullscreen,
   onToggleFullscreen,
+  saveStatus = 'saved',
 }: EditorToolbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
@@ -129,6 +133,21 @@ export function EditorToolbar({
                 </button>
               )}
             </div>
+          )}
+        </div>
+
+        {/* Center: State-Aware Inline Save Status */}
+        <div className="flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
+          {saveStatus === 'saving' ? (
+            <span className="flex items-center gap-1.5 font-medium text-accent animate-pulse">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
+              <span>Saving...</span>
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 text-muted hover:text-foreground transition-colors">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-easy" />
+              <span>Auto-saved</span>
+            </span>
           )}
         </div>
 

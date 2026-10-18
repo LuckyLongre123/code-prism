@@ -142,6 +142,34 @@ input[type="submit"]:active:not(:disabled),
 }
 
 /* =========================================================================
+   Monaco Editor Custom Cursor Override
+   Ensure custom theme & uploaded image cursors apply seamlessly inside Monaco
+   Overriding Monaco's default browser I-beam (text) and margin cursors
+   ========================================================================= */
+.monaco-editor,
+.monaco-editor .monaco-mouse-cursor-text,
+.monaco-editor .margin,
+.monaco-editor .lines-content,
+.monaco-editor .view-line,
+.monaco-editor .view-lines,
+.monaco-editor .overflow-guard,
+.monaco-editor .inputarea,
+.monaco-editor .view-overlays,
+.monaco-editor .cursors-layer,
+.monaco-editor .cursor,
+.monaco-editor-hover {
+  cursor: var(--cursor-default) !important;
+}
+
+.monaco-editor button,
+.monaco-editor a,
+.monaco-editor [role="button"],
+.monaco-editor .action-item,
+.monaco-editor .monaco-button {
+  cursor: var(--cursor-pointer) !important;
+}
+
+/* =========================================================================
    Global LeetCode-Style Scrollbar Refactoring
    Ultra-thin 6px rounded scrollbars seamlessly matching theme
    ========================================================================= */
