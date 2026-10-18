@@ -2,7 +2,7 @@
 status: complete
 date: "2026-10-18"
 task: "Quick Task 36: Settings Page & Footer Mobile Refactor and Copy Clean-Up"
-commit: pending
+commit: 5e207b8
 ---
 
 # Quick Task 36: Settings Page & Footer Mobile Refactor and Copy Clean-Up Summary
