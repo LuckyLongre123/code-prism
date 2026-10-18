@@ -3,7 +3,10 @@ export type ErrorType =
   | 'StepLimitExceeded'
   | 'TimeLimitExceeded'
   | 'SyntaxError'
-  | 'RuntimeError';
+  | 'RuntimeError'
+  | 'ReferenceError'
+  | 'TypeError'
+  | 'RangeError';
 
 export interface TranslatedError {
   type: ErrorType;
@@ -107,7 +110,38 @@ export function translateRuntimeError(
     };
   }
 
-  // 5. General Runtime Error
+  // 5. Reference Error (Undefined variables like 'hed is not defined')
+  if (
+    error instanceof ReferenceError ||
+    (error as any)?.name === 'ReferenceError' ||
+    /is not defined/i.test(rawMessage) ||
+    rawMessage.startsWith('ReferenceError')
+  ) {
+    return {
+      type: 'ReferenceError',
+      message: rawMessage.replace(/^ReferenceError:\s*/, ''),
+      line,
+      stack: rawStack,
+      hint: 'A variable was referenced before it was declared or defined. Check variable spelling and scope.',
+    };
+  }
+
+  // 6. Type Error (Invalid calls or operations)
+  if (
+    error instanceof TypeError ||
+    (error as any)?.name === 'TypeError' ||
+    rawMessage.startsWith('TypeError')
+  ) {
+    return {
+      type: 'TypeError',
+      message: rawMessage.replace(/^TypeError:\s*/, ''),
+      line,
+      stack: rawStack,
+      hint: 'An operation was attempted on a value with an incompatible type.',
+    };
+  }
+
+  // 7. General Runtime Error
   return {
     type: 'RuntimeError',
     message: rawMessage,

@@ -131,6 +131,63 @@ function getInputVariables(input: unknown): InputVariable[] {
   return vars;
 }
 
+function renderDiffText(
+  actual: string,
+  expected: string,
+  type: 'output' | 'expected'
+) {
+  if (actual === expected) {
+    return <span>{type === 'output' ? actual : expected}</span>;
+  }
+
+  // Find common prefix
+  let prefixLen = 0;
+  while (
+    prefixLen < actual.length &&
+    prefixLen < expected.length &&
+    actual[prefixLen] === expected[prefixLen]
+  ) {
+    prefixLen++;
+  }
+
+  // Find common suffix
+  let suffixLen = 0;
+  while (
+    suffixLen < actual.length - prefixLen &&
+    suffixLen < expected.length - prefixLen &&
+    actual[actual.length - 1 - suffixLen] === expected[expected.length - 1 - suffixLen]
+  ) {
+    suffixLen++;
+  }
+
+  const prefix = actual.slice(0, prefixLen);
+  const suffix = actual.slice(actual.length - suffixLen);
+  const actualDiff = actual.slice(prefixLen, actual.length - suffixLen);
+  const expectedDiff = expected.slice(prefixLen, expected.length - suffixLen);
+
+  if (type === 'output') {
+    return (
+      <span>
+        <span>{prefix}</span>
+        {actualDiff ? (
+          <span className="text-red-400 font-semibold">{actualDiff}</span>
+        ) : null}
+        <span>{suffix}</span>
+      </span>
+    );
+  } else {
+    return (
+      <span>
+        <span>{prefix}</span>
+        {expectedDiff ? (
+          <span className="text-green-400 font-semibold">{expectedDiff}</span>
+        ) : null}
+        <span>{suffix}</span>
+      </span>
+    );
+  }
+}
+
 export function ExecutionResultCard({
   result,
   problemDef,
@@ -140,7 +197,7 @@ export function ExecutionResultCard({
 }: ExecutionResultCardProps) {
   const [selectedCaseIdx, setSelectedCaseIdx] = useState<number>(activeTestCaseIndex);
   const [isStackExpanded, setIsStackExpanded] = useState<boolean>(false);
-  const [showDiff, setShowDiff] = useState<boolean>(false);
+  const [showDiff, setShowDiff] = useState<boolean>(true);
 
   const currentCode = useExecutionStore((state) => state.currentCode);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
@@ -157,25 +214,54 @@ export function ExecutionResultCard({
   };
 
   const isExecutedCase = selectedCaseIdx === activeTestCaseIndex;
-  const batchResult = result.batchValidation?.results?.[selectedCaseIdx];
+  const batchResult =
+    result.batchValidation?.results?.find((r) => r.testCaseId === currentCase?.id) ??
+    result.batchValidation?.results?.[selectedCaseIdx];
 
-  // Extract failing code snippet from user's current code
+  // Extract failing code snippet from user's current code with accurate caret pointer
   const failedLineInfo = useMemo(() => {
     if (!result.error?.line || !currentCode) return null;
     const lines = currentCode.split('\n');
     const lineIndex = result.error.line - 1;
     if (lineIndex >= 0 && lineIndex < lines.length) {
       const lineText = lines[lineIndex];
-      // Find indentation or start of code
       const indentMatch = lineText.match(/^\s*/);
       const indentLength = indentMatch ? indentMatch[0].length : 0;
+
+      let pointerOffset = indentLength + 4;
+      const errorMsg = result.error.message || '';
+
+      // Check for undefined identifier, e.g. "hed is not defined"
+      const idMatch = errorMsg.match(/([a-zA-Z_$][a-zA-Z0-9_$]*)\s+is not defined/);
+      if (idMatch && idMatch[1]) {
+        const id = idMatch[1];
+        const foundIdx = lineText.indexOf(id);
+        if (foundIdx !== -1) {
+          pointerOffset = foundIdx;
+        }
+      } else if (errorMsg.includes('.next') && lineText.includes('.next')) {
+        pointerOffset = lineText.indexOf('.next');
+      } else if (errorMsg.includes('.val') && lineText.includes('.val')) {
+        pointerOffset = lineText.indexOf('.val');
+      }
+
       return {
         lineText,
-        pointerIndent: ' '.repeat(Math.max(4, indentLength + 4)),
+        pointerIndent: ' '.repeat(Math.max(0, pointerOffset)),
       };
     }
     return null;
-  }, [result.error?.line, currentCode]);
+  }, [result.error?.line, result.error?.message, currentCode]);
+
+  const displayErrorMessage = useMemo(() => {
+    if (!result.error) return '';
+    const msg = result.error.message || '';
+    const type = result.error.type || 'Runtime Error';
+    if (msg.startsWith(type + ':') || msg.startsWith(type)) {
+      return msg;
+    }
+    return `${type}: ${msg}`;
+  }, [result.error]);
 
   const inputVars = useMemo(() => {
     return getInputVariables(currentCase?.input);
@@ -270,14 +356,14 @@ export function ExecutionResultCard({
             {/* Failing code snippet with caret pointer */}
             {failedLineInfo && (
               <div className="py-1 text-xs text-[#f87171] leading-relaxed">
-                <div className="pl-4 whitespace-pre">{failedLineInfo.lineText}</div>
+                <div className="whitespace-pre">{failedLineInfo.lineText}</div>
                 <div className="text-red-400 whitespace-pre">{failedLineInfo.pointerIndent}^</div>
               </div>
             )}
 
             {/* Error Type and Message */}
             <div className="text-xs sm:text-sm font-semibold text-red-400">
-              {result.error.type}: {result.error.message}
+              {displayErrorMessage}
             </div>
 
             {/* Stack trace lines */}
@@ -346,13 +432,15 @@ export function ExecutionResultCard({
           3. Accepted & Wrong Answer / Limit Exceeded States (Image 1 & 3 style)
           ───────────────────────────────────────────────────────────── */}
       {status !== 'Runtime Error' && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {/* Pill-shaped Case Tabs */}
           {cases.length > 0 && (
             <div className="flex items-center gap-2 flex-wrap select-none pb-1">
               {cases.map((tc, idx) => {
                 const isSelected = selectedCaseIdx === idx;
-                const itemBatch = result.batchValidation?.results?.[idx];
+                const itemBatch =
+                  result.batchValidation?.results?.find((r) => r.testCaseId === tc.id) ??
+                  result.batchValidation?.results?.[idx];
                 const isPassed =
                   itemBatch?.passed ??
                   (idx === activeTestCaseIndex ? result.validation?.passed : undefined);
@@ -372,7 +460,9 @@ export function ExecutionResultCard({
                       <Check className="w-3.5 h-3.5 text-green-500 stroke-[3]" />
                     )}
                     {isPassed === false && (
-                      <X className="w-3.5 h-3.5 text-red-500 stroke-[3]" />
+                      <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-red-500/80 text-white">
+                        <X className="w-2.5 h-2.5 stroke-[3]" />
+                      </span>
                     )}
                     <span>Case {idx + 1}</span>
                   </button>
@@ -402,12 +492,14 @@ export function ExecutionResultCard({
           {/* Output Section */}
           <div className="space-y-1.5">
             <div className="text-xs text-[#8a8a8a]">Output</div>
-            <div
-              className={`rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin ${
-                isOutputMismatch ? 'text-red-400' : 'text-foreground'
-              }`}
-            >
-              {actualOutputString}
+            <div className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono overflow-x-auto scrollbar-thin">
+              {showDiff && isOutputMismatch
+                ? renderDiffText(actualOutputString, expectedOutputString, 'output')
+                : (
+                  <span className={isOutputMismatch ? 'text-red-400' : 'text-foreground'}>
+                    {actualOutputString}
+                  </span>
+                )}
             </div>
           </div>
 
@@ -415,7 +507,9 @@ export function ExecutionResultCard({
           <div className="space-y-1.5">
             <div className="text-xs text-[#8a8a8a]">Expected</div>
             <div className="rounded-lg bg-[#262626] p-3 text-xs sm:text-sm font-mono text-foreground overflow-x-auto scrollbar-thin">
-              {expectedOutputString}
+              {showDiff && isOutputMismatch
+                ? renderDiffText(actualOutputString, expectedOutputString, 'expected')
+                : expectedOutputString}
             </div>
           </div>
 
