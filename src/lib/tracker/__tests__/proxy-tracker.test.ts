@@ -1,13 +1,13 @@
-import { describe, it, expect } from 'bun:test';
-import { ListNode, Frame } from '@/types';
+import { Frame, ListNode } from '@/types';
+import { describe, expect, it } from 'bun:test';
+import { ExecutionTracker, MAX_FRAMES } from '../execution-tracker';
 import {
   createNodeProxy,
-  wrapLinkedList,
   isProxyNode,
-  PROXY_TAG,
   NODE_ID_KEY,
+  PROXY_TAG,
+  wrapLinkedList,
 } from '../proxy-node';
-import { ExecutionTracker, MAX_FRAMES } from '../execution-tracker';
 
 describe('ListNode Proxy & Execution Tracker', () => {
   it('creates Proxied ListNode instances that report PROXY_TAG and NODE_ID_KEY', () => {
@@ -124,5 +124,53 @@ describe('ListNode Proxy & Execution Tracker', () => {
     const lastFrame = tracker.getFrames()[tracker.getFrames().length - 1];
     expect(lastFrame.event).toBe('error');
     expect(lastFrame.error?.message).toContain('Step limit of 1000 exceeded');
+  });
+
+  it('uses runtime_node prefix for newly registered nodes and resets counter on init', () => {
+    const tracker = new ExecutionTracker();
+    tracker.init({
+      node_0: { id: 'node_0', value: 1, nextId: null },
+    });
+
+    const id1 = tracker.registerNewNode(100);
+    const id2 = tracker.registerNewNode(200);
+    expect(id1).toBe('runtime_node_0');
+    expect(id2).toBe('runtime_node_1');
+    expect(tracker.snapshotNodes()['runtime_node_0'].value).toBe(100);
+
+    // Re-init resets counter
+    tracker.init();
+    const idAfterReset = tracker.registerNewNode(300);
+    expect(idAfterReset).toBe('runtime_node_0');
+  });
+
+  it('automatically registers and proxies raw ListNode instances assigned to next or setVar', () => {
+    const tracker = new ExecutionTracker();
+    const n1 = new ListNode(1);
+    const head = wrapLinkedList(n1, tracker)!;
+
+    tracker.init({
+      node_0: { id: 'node_0', value: 1, nextId: null },
+    }, { head: 'node_0' });
+
+    // User code creates a raw ListNode: let dummy = new ListNode(99)
+    const rawDummy = new ListNode(99);
+    tracker.setVar('dummy', rawDummy, 5);
+
+    const framesAfterDummy = tracker.getFrames();
+    const lastFrame = framesAfterDummy[framesAfterDummy.length - 1];
+    expect(lastFrame.event).toBe('pointer');
+    expect(lastFrame.pointers['dummy']).toBe('runtime_node_0');
+    expect(lastFrame.nodes['runtime_node_0'].value).toBe(99);
+
+    // User connects head.next = new ListNode(42)
+    const rawNewNode = new ListNode(42);
+    head.next = rawNewNode;
+
+    const framesAfterMutation = tracker.getFrames();
+    const mutationFrame = framesAfterMutation[framesAfterMutation.length - 1];
+    expect(mutationFrame.event).toBe('mutation');
+    expect(mutationFrame.nodes['node_0'].nextId).toBe('runtime_node_1');
+    expect(mutationFrame.nodes['runtime_node_1'].value).toBe(42);
   });
 });

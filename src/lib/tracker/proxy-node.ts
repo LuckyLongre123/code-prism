@@ -16,6 +16,17 @@ export function isProxyNode(val: unknown): boolean {
 }
 
 /**
+ * Checks if a value is a raw or proxied ListNode.
+ */
+export function isListNodeLike(val: unknown): val is ListNode {
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    ('val' in val || 'next' in val)
+  );
+}
+
+/**
  * Extracts the internal node ID from a proxied or raw ListNode.
  */
 export function getNodeId(node: unknown): string | null {
@@ -52,14 +63,26 @@ export function createNodeProxy<T extends ListNode>(
     set(target, prop, value, receiver) {
       if (prop === 'next') {
         const targetId = (target as any).__id ?? nodeId;
-        const nextId = isProxyNode(value)
-          ? (value as any)[NODE_ID_KEY]
-          : value && typeof value === 'object' && '__id' in value
-          ? (value as any).__id
-          : null;
+        let nextId: string | null = null;
+        let valueToSet = value;
+
+        if (value !== null && value !== undefined) {
+          if (isProxyNode(value)) {
+            nextId = (value as any)[NODE_ID_KEY];
+          } else if (isListNodeLike(value)) {
+            const existingId = (value as any).__id;
+            if (existingId) {
+              nextId = existingId;
+            } else {
+              nextId = tracker.registerNewNode((value as any).val ?? 0);
+            }
+            valueToSet = createNodeProxy(value as any, tracker, nextId ?? undefined);
+          }
+        }
 
         // Record mutation before updating target
         tracker.recordMutation(targetId, nextId, tracker.getCurrentLine());
+        return Reflect.set(target, prop, valueToSet, receiver);
       }
       return Reflect.set(target, prop, value, receiver);
     },

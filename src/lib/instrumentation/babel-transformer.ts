@@ -36,22 +36,37 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
     return {
       visitor: {
         Program(path: any) {
-          // Detect primary entry function name if top-level
-          for (const stmt of path.node.body) {
-            if (t.isFunctionDeclaration(stmt) && stmt.id) {
-              onDetectFunction?.(stmt.id.name);
-              break;
-            } else if (t.isVariableDeclaration(stmt)) {
-              for (const decl of stmt.declarations) {
+          const checkDeclaration = (node: any): boolean => {
+            if (t.isFunctionDeclaration(node) && node.id) {
+              onDetectFunction?.(node.id.name);
+              return true;
+            }
+            if (t.isVariableDeclaration(node)) {
+              for (const decl of node.declarations) {
                 if (
                   t.isIdentifier(decl.id) &&
                   decl.init &&
                   (t.isFunction(decl.init) || t.isArrowFunctionExpression(decl.init))
                 ) {
                   onDetectFunction?.(decl.id.name);
-                  break;
+                  return true;
                 }
               }
+            }
+            return false;
+          };
+
+          // Detect primary entry function name if top-level (including exported declarations)
+          for (const stmt of path.node.body) {
+            if (t.isExportNamedDeclaration(stmt) && stmt.declaration) {
+              if (checkDeclaration(stmt.declaration)) break;
+            } else if (t.isExportDefaultDeclaration(stmt) && stmt.declaration) {
+              if (t.isFunctionDeclaration(stmt.declaration) && stmt.declaration.id) {
+                onDetectFunction?.(stmt.declaration.id.name);
+                break;
+              }
+            } else {
+              if (checkDeclaration(stmt)) break;
             }
           }
         },
@@ -179,6 +194,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
         },
 
         // Track assignments: slow = __trace.setVar('slow', slow.next, line)
+        // Also tracks compound assignments like count += 1 while preserving assignment expression behavior
         // Skip member assignments like curr.next = prev (handled by Proxy)
         AssignmentExpression(path: any) {
           if (path.node.__algoTraceVisited) return;
@@ -193,7 +209,50 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
                   t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
                   [t.stringLiteral(varName), path.node.right, t.numericLiteral(line)]
                 );
+              } else {
+                path.replaceWith(
+                  t.callExpression(
+                    t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                    [t.stringLiteral(varName), path.node, t.numericLiteral(line)]
+                  )
+                );
               }
+            }
+          }
+        },
+
+        // Track increment/decrement: ++x, --x, x++, x--
+        UpdateExpression(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (t.isIdentifier(path.node.argument)) {
+            const varName = path.node.argument.name;
+            const line = getLine(path.node);
+
+            if (path.node.prefix) {
+              // ++x or --x: evaluates to updated value
+              path.replaceWith(
+                t.callExpression(
+                  t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                  [t.stringLiteral(varName), path.node, t.numericLiteral(line)]
+                )
+              );
+            } else {
+              // x++ or x--: evaluates to original value before update
+              const tempId = path.scope.generateUidIdentifier('temp');
+              path.scope.push({ id: tempId });
+              path.replaceWith(
+                t.sequenceExpression([
+                  t.assignmentExpression('=', tempId, t.identifier(varName)),
+                  path.node,
+                  t.callExpression(
+                    t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                    [t.stringLiteral(varName), t.identifier(varName), t.numericLiteral(line)]
+                  ),
+                  tempId,
+                ])
+              );
             }
           }
         },
@@ -301,7 +360,6 @@ export function transformUserCode(
   const targetFunction = detectedName || 'solve';
 
   return `(function (__inputs, __trace) {
-  __trace.init();
 ${transformedCode}
   return ${targetFunction}(...__inputs);
 })`;

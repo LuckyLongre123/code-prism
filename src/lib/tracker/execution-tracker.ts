@@ -1,5 +1,10 @@
 import { Frame, NodeData } from '@/types';
-import { isProxyNode, NODE_ID_KEY } from './proxy-node';
+import {
+  isProxyNode,
+  isListNodeLike,
+  createNodeProxy,
+  NODE_ID_KEY,
+} from './proxy-node';
 
 export const MAX_FRAMES = 1000;
 
@@ -82,6 +87,7 @@ export class ExecutionTracker implements NodeTracker {
     this.frames = [];
     this.stepCount = 0;
     this.isStopped = false;
+    this.newNodeIdCounter = 0;
 
     // Record initial frame
     this.frames.push({
@@ -99,7 +105,7 @@ export class ExecutionTracker implements NodeTracker {
    * Registers a newly constructed node (e.g. from new ListNode()).
    */
   public registerNewNode(value: number, nextId: string | null = null): string {
-    const id = `node_${this.newNodeIdCounter++}`;
+    const id = `runtime_node_${this.newNodeIdCounter++}`;
     this.currentNodes[id] = {
       id,
       value,
@@ -144,6 +150,15 @@ export class ExecutionTracker implements NodeTracker {
       isPointer = true;
       targetNodeId = (value as any)[NODE_ID_KEY] ?? null;
       this.currentPointers[name] = targetNodeId;
+    } else if (isListNodeLike(value)) {
+      isPointer = true;
+      let nodeId = (value as any).__id;
+      if (!nodeId) {
+        nodeId = this.registerNewNode((value as any).val ?? 0);
+      }
+      targetNodeId = nodeId;
+      this.currentPointers[name] = targetNodeId;
+      value = createNodeProxy(value as any, this, targetNodeId ?? undefined);
     } else if (
       value === null &&
       (name in this.currentPointers ||

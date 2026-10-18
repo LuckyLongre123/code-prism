@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'bun:test';
+import { describe, expect, it } from 'bun:test';
 import { transformUserCode } from '../babel-transformer';
 
 describe('Babel AST Transformer', () => {
@@ -70,7 +70,7 @@ describe('Babel AST Transformer', () => {
     expect(transformed).toContain('__trace.returnVal(true');
   });
 
-  it('wraps code with dynamic function invocation and __trace.init()', () => {
+  it('wraps code with dynamic function invocation', () => {
     const code = `
       function solve(head) {
         return head;
@@ -78,18 +78,38 @@ describe('Babel AST Transformer', () => {
     `;
     const transformed = transformUserCode(code, 'solve');
     expect(transformed).toContain('function (__inputs, __trace)');
-    expect(transformed).toContain('__trace.init()');
     expect(transformed).toContain('return solve(...__inputs)');
   });
 
-  it('auto-detects function name when functionName is omitted', () => {
-    const code = `
+  it('auto-detects function name when functionName is omitted, including export function', () => {
+    const code1 = `
       function hasCycle(head) {
         return false;
       }
     `;
-    const transformed = transformUserCode(code);
-    expect(transformed).toContain('return hasCycle(...__inputs)');
+    expect(transformUserCode(code1)).toContain('return hasCycle(...__inputs)');
+
+    const code2 = `
+      export function detectCycle(head) {
+        return null;
+      }
+    `;
+    expect(transformUserCode(code2)).toContain('return detectCycle(...__inputs)');
+  });
+
+  it('tracks compound assignments and update expressions', () => {
+    const code = `
+      function countSteps() {
+        let count = 0;
+        count += 2;
+        count++;
+        ++count;
+      }
+    `;
+    const transformed = transformUserCode(code, 'countSteps');
+    expect(transformed).toContain('__trace.setVar("count", count += 2');
+    expect(transformed).toContain('__trace.setVar("count", count,');
+    expect(transformed).toContain('__trace.setVar("count", ++count');
   });
 
   it('throws a syntax error with line/column for malformed code', () => {
