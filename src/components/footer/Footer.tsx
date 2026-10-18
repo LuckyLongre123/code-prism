@@ -26,10 +26,10 @@ export function Footer() {
 
   return (
     <footer className="w-full border-t border-border bg-background text-muted transition-colors duration-200 mt-auto">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 md:gap-8">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 w-full">
+        <div className="flex flex-col items-center text-center gap-4 w-full md:flex-row md:justify-between md:text-left">
           {/* Left: Brand Logo & Tagline */}
-          <div className="space-y-2 max-w-sm">
+          <div className="flex flex-col items-center md:items-start space-y-1.5 max-w-md">
             <Link
               href="/"
               className="inline-flex items-center gap-2 group transition-opacity hover:opacity-90"
@@ -48,7 +48,7 @@ export function Footer() {
           </div>
 
           {/* Right: Quick Links & Socials */}
-          <div className="flex flex-wrap items-center gap-6 sm:gap-8 text-xs font-medium">
+          <div className="flex flex-col sm:flex-row items-center justify-center md:justify-end gap-4 sm:gap-6 md:gap-8 text-xs font-medium">
             <nav className="flex items-center gap-5 sm:gap-6" aria-label="Footer Navigation">
               <Link href="/" className="text-muted hover:text-foreground transition-colors">
                 Problems
@@ -65,7 +65,7 @@ export function Footer() {
             </nav>
 
             {/* Social / External Links */}
-            <div className="flex items-center gap-3 border-l border-border pl-6">
+            <div className="flex items-center gap-3 sm:border-l sm:border-border sm:pl-6">
               <a
                 href="https://github.com"
                 target="_blank"
@@ -95,7 +95,7 @@ export function Footer() {
         </div>
 
         {/* Bottom Bar: Copyright & Attribution */}
-        <div className="mt-8 border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-muted">
+        <div className="mt-8 border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-muted w-full">
           <p>© {currentYear} AlgoTrace. Built for developers mastering algorithms.</p>
           <p className="flex items-center gap-1">
             <span>Made with</span>
