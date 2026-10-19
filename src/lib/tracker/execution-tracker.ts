@@ -501,10 +501,25 @@ export class ExecutionTracker implements NodeTracker {
     this.totalExecutionSteps++;
     this.checkStepLimit();
 
+    let valStr = String(value);
+    if (value === null) {
+      valStr = 'null';
+    } else if (value === undefined) {
+      valStr = 'undefined';
+    } else if (isListNodeLike(value) || (typeof value === 'object' && value !== null && 'val' in value)) {
+      valStr = `ListNode(val=${(value as any).val})`;
+    } else if (typeof value === 'object') {
+      try {
+        valStr = JSON.stringify(value);
+      } catch {
+        valStr = String(value);
+      }
+    }
+
     this.maybePushFrame(
       'return',
       lineNum,
-      `Returned ${String(value)}`
+      `Returned ${valStr}`
     );
 
     return value;

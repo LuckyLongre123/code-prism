@@ -265,64 +265,88 @@ function VisualizerFlowCanvas({
           : 'relative h-full w-full'
       }`}
     >
-      {/* Top-Right Controls in Canvas: Testcase Switcher (in Fullscreen) + Fullscreen Toggle */}
-      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
-        {isFullscreen && allTestCases && allTestCases.length > 1 && (
-          <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel/90 p-0.5 shadow-sm backdrop-blur select-none">
-            {allTestCases.map((tc, idx) => {
-              const isActive = activeCaseIndex === idx;
-              const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
-              return (
-                <button
-                  key={tc.id ?? idx}
-                  type="button"
-                  onClick={() => setActiveCaseIndex(idx)}
-                  className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
-                    isActive
-                      ? 'bg-easy text-background font-semibold shadow-xs'
-                      : 'text-muted hover:text-foreground hover:bg-panel'
-                  }`}
-                  title={`Switch to ${label}`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+      {/* Fullscreen Dedicated Top Header Bar */}
+      {isFullscreen ? (
+        <header className="absolute top-0 left-0 right-0 h-11 px-3 sm:px-4 z-40 flex items-center justify-between border-b border-border/80 bg-background/90 backdrop-blur-md select-none overflow-x-auto whitespace-nowrap scrollbar-hide gap-2">
+          {/* Left: Problem Title & Debugger Badge */}
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground font-sans">
+              <span className="h-2 w-2 rounded-full bg-easy shadow-xs animate-pulse" />
+              <span>{problem.title}</span>
+            </span>
+            <span className="hidden xs:inline-flex items-center text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-panel-border/80 text-muted border border-border/60">
+              Visualizer
+            </span>
           </div>
-        )}
 
-        {/* Toggle Floating Code Panel when in Fullscreen */}
-        {isFullscreen && (
+          {/* Right: Testcase pills, Code panel toggle, and Exit button */}
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            {allTestCases && allTestCases.length > 1 && (
+              <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel/90 p-0.5 shadow-xs backdrop-blur select-none">
+                {allTestCases.map((tc, idx) => {
+                  const isActive = activeCaseIndex === idx;
+                  const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                  return (
+                    <button
+                      key={tc.id ?? idx}
+                      type="button"
+                      onClick={() => setActiveCaseIndex(idx)}
+                      className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                        isActive
+                          ? 'bg-easy text-background font-semibold shadow-xs'
+                          : 'text-muted hover:text-foreground hover:bg-panel'
+                      }`}
+                      title={`Switch to ${label}`}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Toggle Floating Code Panel */}
+            <button
+              type="button"
+              onClick={toggleFloatingCode}
+              className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+                isFloatingCodeOpen
+                  ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+                  : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+              }`}
+              title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
+              aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Code</span>
+            </button>
+
+            {/* Exit Fullscreen Button */}
+            <button
+              type="button"
+              onClick={toggleFullscreen}
+              className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-xs backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
+              title="Exit Fullscreen (Esc)"
+              aria-label="Exit Fullscreen"
+            >
+              <Minimize2 className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+      ) : (
+        /* Normal Layout: Corner Controls */
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <button
             type="button"
-            onClick={toggleFloatingCode}
-            className={`flex items-center gap-1.5 rounded-md border p-1.5 text-xs font-medium shadow-sm backdrop-blur transition-all active:scale-95 cursor-pointer ${
-              isFloatingCodeOpen
-                ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
-                : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
-            }`}
-            title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
-            aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
+            onClick={toggleFullscreen}
+            className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
+            title="Maximize Visualizer (Fullscreen)"
+            aria-label="Maximize Visualizer"
           >
-            <Code2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Code</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={toggleFullscreen}
-          className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
-          title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
-          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
-        >
-          {isFullscreen ? (
-            <Minimize2 className="h-4 w-4" />
-          ) : (
             <Maximize2 className="h-4 w-4" />
-          )}
-        </button>
-      </div>
+          </button>
+        </div>
+      )}
 
       {/* Visualized up to 20 nodes only warning banner */}
       {truncated && (
@@ -631,8 +655,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   return (
     <div className="flex h-full flex-col bg-panel">
       {/* Top Header Tabs matching LeetCode Panel Tabs */}
-      <div className="flex h-11 sm:h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0">
-        <div className="flex items-center gap-1 sm:gap-1">
+      <div className="flex h-11 sm:h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0">
+        <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('visualizer')}
@@ -679,7 +703,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         </div>
 
         {/* Right Action Icons matching LeetCode Header with Functional Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 text-muted">
+        <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
           {activeTab === 'visualizer' && (
             <div className="flex items-center gap-1.5 sm:gap-2">
               {/* Recover Accidentally Closed Debugger Button */}

@@ -76,7 +76,7 @@ export function TimeTravelPlayer() {
   if (totalSteps === 0) {
     if (isMobile) {
       return (
-        <div className="fixed bottom-2 left-2 right-2 z-30 select-none rounded-2xl border border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground animate-in fade-in">
+        <div className="fixed bottom-0 left-0 right-0 w-full z-30 select-none rounded-t-xl rounded-b-none border-t border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground animate-in fade-in">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-easy" />
             <span>{isRunning ? 'Tracing test case execution...' : 'Initializing debugger...'}</span>
@@ -103,6 +103,7 @@ export function TimeTravelPlayer() {
           height: 'auto',
         }}
         enableResizing={false}
+        cancel="button, input, select"
         bounds="parent"
         className="z-30 select-none"
       >
@@ -129,11 +130,13 @@ export function TimeTravelPlayer() {
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className="w-full select-none rounded-2xl border border-border/80 bg-panel/90 backdrop-blur-md px-4 py-2.5 shadow-2xl transition-all duration-200"
+      className={`w-full select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl transition-all duration-200 ${
+        isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
+      }`}
     >
       {/* Top Row: Action Subtitle & Window Controls (D-06, D-03) */}
-      <div className="player-dock-drag-handle flex items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-move select-none">
-        <div className="flex items-center gap-2 overflow-hidden pr-2">
+      <div className="player-dock-drag-handle flex items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-move select-none gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 pr-1">
           {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0" />}
           {currentFrame && (
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-panel-border/90 text-foreground border border-border/60 shrink-0">
@@ -145,7 +148,7 @@ export function TimeTravelPlayer() {
               <CircleDot className="h-2.5 w-2.5 fill-current" /> BP: Line {currentFrame?.line}
             </span>
           )}
-          <span className="font-mono text-xs text-muted-foreground truncate">
+          <span className="font-mono text-xs text-muted-foreground truncate max-w-[170px] xs:max-w-[220px] sm:max-w-none">
             {currentFrame?.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`}
           </span>
         </div>
@@ -332,7 +335,7 @@ export function TimeTravelPlayer() {
 
   if (isMobile) {
     return (
-      <div className="fixed bottom-2 left-2 right-2 z-30 animate-in fade-in slide-in-from-bottom-2">
+      <div className="fixed bottom-0 left-0 right-0 w-full z-30 animate-in fade-in slide-in-from-bottom-2 shadow-2xl">
         {innerContent}
       </div>
     );
@@ -350,6 +353,7 @@ export function TimeTravelPlayer() {
       maxWidth={880}
       bounds="parent"
       dragHandleClassName="player-dock-drag-handle"
+      cancel="button, input, select, [role='slider'], .timeline-scrubber"
       enableResizing={{
         top: false,
         right: true,

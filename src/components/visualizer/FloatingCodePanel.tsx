@@ -267,6 +267,79 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, window.innerWidth - 470)) : 600;
   const defaultY = isMobile ? 50 : 60;
 
+  const panelHeader = (
+    <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-move text-xs select-none gap-2">
+      <div className="flex items-center gap-2 overflow-hidden min-w-0">
+        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0" />}
+        <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
+        <span className="font-semibold text-foreground truncate">Execution Code</span>
+        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0">
+          {activeLanguage}
+        </span>
+        {activeLine && (
+          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-easy/20 text-easy border border-easy/40 font-semibold animate-in fade-in shrink-0">
+            <span className="h-1.5 w-1.5 rounded-full bg-easy animate-pulse" />
+            Line {activeLine}
+          </span>
+        )}
+        {breakpoints.length > 0 && (
+          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 shrink-0">
+            <CircleDot className="h-2.5 w-2.5 fill-current" />
+            {breakpoints.length}
+          </span>
+        )}
+      </div>
+
+      <button
+        type="button"
+        onClick={() => setIsFloatingCodeOpen(false)}
+        className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer shrink-0"
+        title="Close floating code panel"
+        aria-label="Close floating code panel"
+      >
+        <X className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+
+  const editorCanvas = (
+    <div className="flex-1 w-full h-full overflow-hidden bg-background/50">
+      <Editor
+        height="100%"
+        language={monacoLanguage}
+        value={displayCode}
+        theme={theme === 'dark' ? 'vs-dark' : 'light'}
+        onMount={handleOnMount}
+        options={{
+          readOnly: true,
+          domReadOnly: true,
+          glyphMargin: true,
+          lineNumbers: 'on',
+          lineNumbersMinChars: 3,
+          minimap: { enabled: false },
+          fontSize: 13,
+          lineHeight: 20,
+          scrollBeyondLastLine: false,
+          wordWrap: 'on',
+          automaticLayout: true,
+          folding: true,
+          renderLineHighlight: 'none',
+          fontFamily:
+            'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+        }}
+      />
+    </div>
+  );
+
+  if (isMobile) {
+    return (
+      <div className="fixed inset-x-2 top-13 z-30 flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2">
+        {panelHeader}
+        {editorCanvas}
+      </div>
+    );
+  }
+
   return (
     <Rnd
       default={{
@@ -275,77 +348,15 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         width: defaultWidth,
         height: defaultHeight,
       }}
-      minWidth={isMobile ? 240 : 280}
-      minHeight={isMobile ? 160 : 200}
+      minWidth={280}
+      minHeight={200}
       bounds="parent"
-      disableDragging={isMobile}
-      enableResizing={!isMobile}
       dragHandleClassName="floating-code-panel-header"
-      className={`z-40 flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none ${
-        isMobile ? '!fixed !inset-x-3 !top-12 !h-64' : ''
-      }`}
+      cancel="button, input, select, .monaco-editor, .monaco-scrollable-element"
+      className="z-30 flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none"
     >
-      {/* Draggable Header */}
-      <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-move text-xs select-none">
-        <div className="flex items-center gap-2 overflow-hidden">
-          <GripHorizontal className="h-4 w-4 text-muted shrink-0" />
-          <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
-          <span className="font-semibold text-foreground truncate">Execution Code</span>
-          <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60">
-            {activeLanguage}
-          </span>
-          {activeLine && (
-            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-easy/20 text-easy border border-easy/40 font-semibold animate-in fade-in">
-              <span className="h-1.5 w-1.5 rounded-full bg-easy animate-pulse" />
-              Line {activeLine}
-            </span>
-          )}
-          {breakpoints.length > 0 && (
-            <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40">
-              <CircleDot className="h-2.5 w-2.5 fill-current" />
-              {breakpoints.length}
-            </span>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsFloatingCodeOpen(false)}
-          className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer"
-          title="Close floating code panel"
-          aria-label="Close floating code panel"
-        >
-          <X className="h-3.5 w-3.5" />
-        </button>
-      </div>
-
-      {/* Read-Only Monaco Editor Canvas */}
-      <div className="flex-1 w-full h-full overflow-hidden bg-background/50">
-        <Editor
-          height="100%"
-          language={monacoLanguage}
-          value={displayCode}
-          theme={theme === 'dark' ? 'vs-dark' : 'light'}
-          onMount={handleOnMount}
-          options={{
-            readOnly: true,
-            domReadOnly: true,
-            glyphMargin: true,
-            lineNumbers: 'on',
-            lineNumbersMinChars: 3,
-            minimap: { enabled: false },
-            fontSize: 13,
-            lineHeight: 20,
-            scrollBeyondLastLine: false,
-            wordWrap: 'on',
-            automaticLayout: true,
-            folding: true,
-            renderLineHighlight: 'none',
-            fontFamily:
-              'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-          }}
-        />
-      </div>
+      {panelHeader}
+      {editorCanvas}
     </Rnd>
   );
 }

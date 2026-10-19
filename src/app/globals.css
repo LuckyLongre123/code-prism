@@ -292,3 +292,14 @@ html.dark .monaco-editor .algo-executing-line {
   transform: scale(1.2) !important;
 }
 
+/* =========================================================================
+   Hide Scrollbar Utility
+   ========================================================================= */
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
