@@ -248,12 +248,15 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const executionResult = useExecutionStore((state) => state.executionResult);
   const isRunning = useExecutionStore((state) => state.isRunning);
 
-  const [customTestCases, setCustomTestCases] = useState<TestCase[]>([]);
+  const customTestCases = useExecutionStore((state) => state.customTestCases);
+  const setCustomTestCases = useExecutionStore((state) => state.setCustomTestCases);
+  const testCaseInputOverrides = useExecutionStore((state) => state.testCaseInputOverrides);
+  const setTestCaseInputOverride = useExecutionStore((state) => state.setTestCaseInputOverride);
+  const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
+
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
 
-  // Overrides for editing inputs
-  const [testCaseInputOverrides, setTestCaseInputOverrides] = useState<Record<string, unknown>>({});
   const [variableTextOverrides, setVariableTextOverrides] = useState<Record<string, Record<string, string>>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, Record<string, string>>>({});
 
@@ -265,24 +268,26 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     toggleVisualizerCollapse,
   } = useWorkspacePanels();
 
-  // Combined list of static + dynamically added custom test cases
+  // Combined list of static + dynamically added custom test cases, with input overrides merged
   const allTestCases = useMemo<TestCase[]>(() => {
-    return [...(problem?.testCases ?? []), ...customTestCases];
-  }, [problem?.testCases, customTestCases]);
+    const baseCases = problem?.testCases ?? [];
+    const combined = [...baseCases, ...customTestCases];
+    return combined.map((tc) => {
+      if (testCaseInputOverrides[tc.id] !== undefined) {
+        return {
+          ...tc,
+          input: testCaseInputOverrides[tc.id],
+        };
+      }
+      return tc;
+    });
+  }, [problem?.testCases, customTestCases, testCaseInputOverrides]);
 
   const hasTestCases = allTestCases.length > 0;
 
   const activeTestCase = useMemo(() => {
-    const baseCase = allTestCases[activeCaseIndex] ?? allTestCases[0];
-    if (!baseCase) return undefined;
-    if (testCaseInputOverrides[baseCase.id]) {
-      return {
-        ...baseCase,
-        input: testCaseInputOverrides[baseCase.id],
-      };
-    }
-    return baseCase;
-  }, [allTestCases, activeCaseIndex, testCaseInputOverrides]);
+    return allTestCases[activeCaseIndex] ?? allTestCases[0];
+  }, [allTestCases, activeCaseIndex]);
 
   const variables = useMemo(() => {
     return getTestCaseVariables(activeTestCase?.input);
@@ -374,10 +379,16 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         : {};
     currentObj[key] = parsedVal;
 
-    setTestCaseInputOverrides((prev) => ({
-      ...prev,
-      [caseId]: currentObj,
-    }));
+    setTestCaseInputOverride(caseId, currentObj);
+
+    // If this is a custom testcase and the problem is linked-list-cycle, update expected based on pos:
+    if (caseId.startsWith('custom-') && problem?.id === 'linked-list-cycle') {
+      const posVal = key === 'pos' ? parsedVal : currentObj.pos;
+      const expectedBool = posVal !== undefined && posVal !== -1 && posVal !== '-1';
+      setCustomTestCases((prev) =>
+        prev.map((c) => (c.id === caseId ? { ...c, expected: expectedBool } : c))
+      );
+    }
   };
 
   /**
@@ -394,11 +405,17 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
     const newCaseId = `custom-${Date.now()}`;
     const newCaseIndex = allTestCases.length;
+
+    let computedExpected: unknown = activeTestCase?.expected ?? false;
+    if (problem?.id === 'linked-list-cycle') {
+      computedExpected = duplicatedInput?.pos !== undefined && duplicatedInput.pos !== -1 && duplicatedInput.pos !== '-1';
+    }
+
     const newCase: TestCase = {
       id: newCaseId,
       name: `Case ${newCaseIndex + 1}`,
       input: duplicatedInput,
-      expected: activeTestCase?.expected ?? 'Custom',
+      expected: computedExpected,
       explanation: 'User custom test case',
     };
 
@@ -408,13 +425,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   };
 
   const handleDeleteCustomCase = (caseId: string) => {
-    setCustomTestCases((prev) => prev.filter((c) => c.id !== caseId));
+    removeCustomTestCase(caseId);
     setVariableTextOverrides((prev) => {
-      const copy = { ...prev };
-      delete copy[caseId];
-      return copy;
-    });
-    setTestCaseInputOverrides((prev) => {
       const copy = { ...prev };
       delete copy[caseId];
       return copy;
@@ -424,7 +436,6 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       delete copy[caseId];
       return copy;
     });
-    setActiveCaseIndex(Math.max(0, activeCaseIndex - 1));
   };
 
   if (!hasTestCases) {

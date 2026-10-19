@@ -45,15 +45,30 @@ function getExecutionStatus(result: ExecutionPayload): StatusType {
     return 'Runtime Error';
   }
 
-  // Overall status is 'Accepted' ONLY if all test cases passed.
-  // If even one case fails, it MUST display 'Wrong Answer'.
-  const batchResults = result.batchValidation?.results;
-  const isAccepted =
-    batchResults && batchResults.length > 0
-      ? batchResults.every((r) => r.passed === true)
-      : (result.validation?.passed ?? false);
+  // Strict check on batch validation:
+  // If ANY case in results array evaluates to anything other than true, it is Wrong Answer.
+  const batchValidation = result.batchValidation;
+  if (batchValidation) {
+    if (
+      typeof batchValidation.passedCount === 'number' &&
+      typeof batchValidation.totalCount === 'number' &&
+      batchValidation.passedCount !== batchValidation.totalCount
+    ) {
+      return 'Wrong Answer';
+    }
 
-  if (isAccepted) {
+    const batchResults = batchValidation.results;
+    if (Array.isArray(batchResults) && batchResults.length > 0) {
+      const anyFailed = batchResults.some((r) => r.passed !== true);
+      if (anyFailed) {
+        return 'Wrong Answer';
+      }
+      const allPassed = batchResults.every((r) => r.passed === true);
+      return allPassed ? 'Accepted' : 'Wrong Answer';
+    }
+  }
+
+  if (result.validation && result.validation.passed === true) {
     return 'Accepted';
   }
 
@@ -304,15 +319,22 @@ export function ExecutionResultCard({
     return getInputVariables(currentCase?.input);
   }, [currentCase?.input]);
 
+  const isCasePassed =
+    batchResult !== undefined
+      ? batchResult.passed === true
+      : !result.batchValidation && isExecutedCase
+      ? result.validation?.passed === true
+      : false;
+
   const actualOutputString = useMemo(() => {
+    if (batchResult && 'actual' in batchResult && (batchResult as any).actual !== undefined) {
+      return formatValue((batchResult as any).actual);
+    }
     if (isExecutedCase) {
       if (result.error) return result.error.message;
       return formatValue(result.output);
     }
-    if (batchResult && 'actual' in batchResult && (batchResult as any).actual !== undefined) {
-      return formatValue((batchResult as any).actual);
-    }
-    if (batchResult?.passed) {
+    if (batchResult?.passed === true) {
       return formatValue(currentCase?.expected);
     }
     return batchResult?.message ?? 'Test failed';
@@ -322,7 +344,7 @@ export function ExecutionResultCard({
     return formatValue(currentCase?.expected);
   }, [currentCase?.expected]);
 
-  const isOutputMismatch = status === 'Wrong Answer' || (batchResult && !batchResult.passed);
+  const isOutputMismatch = status === 'Wrong Answer' || !isCasePassed;
 
   // Parse stack trace lines
   const stackLines = useMemo(() => {
@@ -501,8 +523,11 @@ export function ExecutionResultCard({
                   result.batchValidation?.results?.find((r) => r.testCaseId === tc.id) ??
                   result.batchValidation?.results?.[idx];
                 const isPassed =
-                  itemBatch?.passed ??
-                  (idx === activeTestCaseIndex ? result.validation?.passed : undefined);
+                  itemBatch?.passed !== undefined
+                    ? itemBatch.passed === true
+                    : !result.batchValidation && idx === activeTestCaseIndex
+                    ? result.validation?.passed === true
+                    : false;
 
                 return (
                   <button

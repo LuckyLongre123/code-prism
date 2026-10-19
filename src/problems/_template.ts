@@ -205,9 +205,9 @@ public:
         actualValues.every((val, idx) => val === expected[idx]);
 
       return {
-        passed,
+        passed: passed === true,
         actual: actualValues,
-        message: passed
+        message: passed === true
           ? 'Test passed successfully'
           : `Expected [${expected.join(', ')}], but got [${actualValues.join(', ')}]`,
       };
@@ -217,22 +217,22 @@ public:
     if (typeof expected === 'boolean') {
       const passed = typeof result === 'boolean' && result === expected;
       return {
-        passed,
+        passed: passed === true,
         actual: result,
-        message: passed
+        message: passed === true
           ? 'Test passed successfully'
-          : `Expected ${expected}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+          : `Expected ${expected}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result)}`,
       };
     }
 
     // Strict primitive equality
     const passed = typeof result === typeof expected && result === expected;
     return {
-      passed,
+      passed: passed === true,
       actual: result,
-      message: passed
+      message: passed === true
         ? 'Test passed successfully'
-        : `Expected ${String(expected)}, but got ${String(result)}`,
+        : `Expected ${String(expected)}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result)}`,
     };
   },
 };

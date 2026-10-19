@@ -153,12 +153,15 @@ public:
       };
     }
 
-    const valuesMatch = serialized.values.every((val, i) => val === expected[i]);
+    const valuesMatch =
+      serialized.values.length === expected.length &&
+      serialized.values.every((val, i) => val === expected[i]);
+    const passed = valuesMatch === true;
 
     return {
-      passed: valuesMatch,
+      passed: passed === true,
       actual: serialized.values,
-      message: valuesMatch
+      message: passed === true
         ? 'Test passed successfully'
         : `Expected [${expected.join(', ')}], but got [${serialized.values.join(', ')}]`,
     };

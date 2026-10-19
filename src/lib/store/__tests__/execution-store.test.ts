@@ -1,15 +1,18 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
 import { useExecutionStore } from '../execution-store';
 import { getProblemById } from '@/problems/registry';
+import { resetWorkerDispatchRateLimit } from '@/lib/worker/executor-client';
 
 describe('Zustand Execution Store Lifecycle', () => {
   const problem = getProblemById('linked-list-cycle')!;
 
   beforeEach(() => {
+    resetWorkerDispatchRateLimit();
     useExecutionStore.getState().resetExecution();
     useExecutionStore.getState().setActiveTab('testcase');
     useExecutionStore.getState().setCurrentCode('');
     useExecutionStore.getState().setCurrentProblem(null);
+    useExecutionStore.getState().setActiveLanguage('typescript');
   });
 
   it('initializes with clean default execution states', () => {
@@ -270,6 +273,71 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(state.executionResult?.error?.message).toBe(
         'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
       );
+    });
+  });
+
+  describe('Custom Test Cases & Input Overrides Synchronization', () => {
+    it('stores custom test cases and input overrides in Zustand store', () => {
+      const customCase = {
+        id: 'custom-case-5',
+        name: 'Case 5',
+        input: { list: [1, 2, 3], pos: -1 },
+        expected: false,
+      };
+
+      useExecutionStore.getState().setCustomTestCases([customCase]);
+      expect(useExecutionStore.getState().customTestCases).toHaveLength(1);
+
+      useExecutionStore.getState().setTestCaseInputOverride('custom-case-5', {
+        list: [1, 1, 1, 1, 1],
+        pos: -1,
+      });
+      expect(useExecutionStore.getState().testCaseInputOverrides['custom-case-5']).toEqual({
+        list: [1, 1, 1, 1, 1],
+        pos: -1,
+      });
+
+      const effective = useExecutionStore.getState().getEffectiveTestCases(problem);
+      expect(effective).toHaveLength(problem.testCases.length + 1);
+      const case5 = effective.find((c) => c.id === 'custom-case-5');
+      expect(case5?.input).toEqual({ list: [1, 1, 1, 1, 1], pos: -1 });
+    });
+
+    it('executes custom test case with overridden input and accurately reports failure when output mismatches', async () => {
+      useExecutionStore.getState().setCurrentProblem(problem);
+      const customCase = {
+        id: 'custom-5',
+        name: 'Case 5',
+        input: { list: [], pos: -1 },
+        expected: false,
+      };
+
+      useExecutionStore.getState().setCustomTestCases([customCase]);
+      useExecutionStore.getState().setTestCaseInputOverride('custom-5', {
+        list: [1, 1, 1, 1, 1],
+        pos: -1,
+      });
+
+      // User code always returns true (which is wrong for Case 5 since pos is -1)
+      const faultyCode = `
+        function hasCycle(head: ListNode | null): boolean {
+          return true;
+        }
+      `;
+
+      useExecutionStore.getState().setActiveTestCaseIndex(4); // Select Case 5
+      await useExecutionStore.getState().runExecution(problem, faultyCode);
+
+      const state = useExecutionStore.getState();
+      expect(state.executionResult).not.toBeNull();
+      expect(state.executionResult?.batchValidation).toBeDefined();
+
+      const batch = state.executionResult?.batchValidation!;
+      expect(batch.totalCount).toBe(5);
+
+      const case5Result = batch.results.find((r) => r.testCaseId === 'custom-5');
+      expect(case5Result).toBeDefined();
+      expect(case5Result?.passed).toBe(false); // expected false, output was true
     });
   });
 });

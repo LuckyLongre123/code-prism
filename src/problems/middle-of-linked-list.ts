@@ -162,12 +162,12 @@ public:
     }
     const isExactReference = expectedNode !== null && resultNode === expectedNode;
 
-    const passed = suffixMatches || (isExactReference && actualSuffix[0] === expectedSuffix[0]);
+    const passed = (suffixMatches || (isExactReference && actualSuffix[0] === expectedSuffix[0])) === true;
 
     return {
-      passed,
+      passed: passed === true,
       actual: actualSuffix,
-      message: passed
+      message: passed === true
         ? 'Test passed successfully'
         : `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got [${actualSuffix.join(', ')}]`,
     };

@@ -147,6 +147,42 @@ function sanitizeOutputForClone(val: unknown): unknown {
 }
 
 /**
+ * Strict evaluation helper to prevent any loose truthy/falsy string coercion
+ * (e.g. preventing the string "false" or number 0 or arbitrary objects from coercing to true).
+ */
+export function extractStrictBooleanPassed(val: unknown): boolean {
+  if (val === true) return true;
+  if (
+    val === false ||
+    val === 'false' ||
+    val === 0 ||
+    val === '0' ||
+    val === null ||
+    val === undefined ||
+    val === ''
+  ) {
+    return false;
+  }
+  if (typeof val === 'object' && val !== null && 'passed' in val) {
+    const p = (val as any).passed;
+    if (p === true) return true;
+    if (
+      p === false ||
+      p === 'false' ||
+      p === 0 ||
+      p === '0' ||
+      p === null ||
+      p === undefined ||
+      p === ''
+    ) {
+      return false;
+    }
+    return p === true;
+  }
+  return false;
+}
+
+/**
  * Executes user code against a problem and test cases in the sandbox environment.
  */
 export async function executeSandbox(
@@ -254,11 +290,14 @@ export async function executeSandbox(
         originalInput: activeOriginalInput,
       });
 
+      let isPassed = extractStrictBooleanPassed(activeValidation);
+
       // Engine-Level Strict Type & Equality Guard:
-      // Guarantee that null/undefined or mismatched types never loosely pass when boolean or primitive is expected
+      // Guarantee that null/undefined, strings, or mismatched types never loosely pass when boolean or primitive is expected
       const expected = activeTestCase.expected;
       if (typeof expected === 'boolean') {
         if (typeof activeOutput !== 'boolean' || activeOutput !== expected) {
+          isPassed = false;
           activeValidation = {
             passed: false,
             actual: activeOutput,
@@ -266,11 +305,25 @@ export async function executeSandbox(
           };
         }
       } else if (expected === null && activeOutput !== null) {
+        isPassed = false;
         activeValidation = {
           passed: false,
           actual: activeOutput,
           message: `Expected null, but got ${activeOutput === undefined ? 'undefined' : String(activeOutput)}`,
         };
+      } else if (typeof expected === 'number' || typeof expected === 'string') {
+        if (activeOutput !== expected) {
+          isPassed = false;
+          activeValidation = {
+            passed: false,
+            actual: activeOutput,
+            message: `Expected ${String(expected)}, but got ${String(activeOutput)}`,
+          };
+        }
+      }
+
+      if (activeValidation) {
+        activeValidation.passed = isPassed === true;
       }
     } catch (err) {
       activeValidation = {
@@ -291,11 +344,11 @@ export async function executeSandbox(
 
   for (const tc of allTestCases) {
     if (tc.id === activeTestCase.id) {
-      const passed = activeValidation?.passed ?? false;
-      if (passed) passedCount++;
+      const isPassed = activeValidation?.passed === true;
+      if (isPassed === true) passedCount++;
       batchResults.push({
         testCaseId: tc.id,
-        passed,
+        passed: isPassed === true,
         actual: sanitizeOutputForClone(activeOutput),
         message: activeValidation?.message,
       });
@@ -340,10 +393,13 @@ export async function executeSandbox(
         originalInput: tcOriginalInput,
       });
 
+      let isPassed = extractStrictBooleanPassed(tcValidation);
+
       // Strict Engine-Level Check for batch cases
       const tcExpected = tc.expected;
       if (typeof tcExpected === 'boolean') {
         if (typeof tcOutput !== 'boolean' || tcOutput !== tcExpected) {
+          isPassed = false;
           tcValidation = {
             passed: false,
             actual: tcOutput,
@@ -351,19 +407,33 @@ export async function executeSandbox(
           };
         }
       } else if (tcExpected === null && tcOutput !== null) {
+        isPassed = false;
         tcValidation = {
           passed: false,
           actual: tcOutput,
           message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
         };
+      } else if (typeof tcExpected === 'number' || typeof tcExpected === 'string') {
+        if (tcOutput !== tcExpected) {
+          isPassed = false;
+          tcValidation = {
+            passed: false,
+            actual: tcOutput,
+            message: `Expected ${String(tcExpected)}, but got ${String(tcOutput)}`,
+          };
+        }
       }
 
-      if (tcValidation.passed) passedCount++;
+      if (tcValidation) {
+        tcValidation.passed = isPassed === true;
+      }
+
+      if (isPassed === true) passedCount++;
       batchResults.push({
         testCaseId: tc.id,
-        passed: tcValidation.passed,
+        passed: isPassed === true,
         actual: sanitizeOutputForClone(tcOutput),
-        message: tcValidation.message,
+        message: tcValidation?.message,
       });
     } catch (err) {
       batchResults.push({

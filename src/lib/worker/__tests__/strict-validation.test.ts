@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { executeSandbox } from '../executor.worker';
+import { executeSandbox, extractStrictBooleanPassed } from '../executor.worker';
 import { linkedListCycle } from '@/problems/linked-list-cycle';
 import { happyNumber } from '@/problems/happy-number';
 import { middleOfLinkedList } from '@/problems/middle-of-linked-list';
@@ -119,5 +119,74 @@ describe('Strict Equality Validation (No False Positives)', () => {
     expect(response.output).toBeNull();
     expect(response.validation?.passed).toBe(false);
     expect(response.validation?.message).toContain('Expected');
+  });
+
+  it('strictly fails when function returns the string "false" or "true" instead of boolean', async () => {
+    const code = `
+      function hasCycle(head) {
+        return "false";
+      }
+    `;
+
+    const falseCase = linkedListCycle.testCases[2]; // expected: false
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: linkedListCycle,
+      activeTestCase: falseCase,
+    });
+
+    // Output must be preserved as string "false" and fail validation
+    expect(response.output).toBe('false');
+    expect(response.validation?.passed).toBe(false);
+    expect(response.validation?.message).toContain('Expected boolean false');
+  });
+
+  it('extractStrictBooleanPassed strictly rejects falsey string coercions', () => {
+    // True values
+    expect(extractStrictBooleanPassed(true)).toBe(true);
+    expect(extractStrictBooleanPassed({ passed: true })).toBe(true);
+
+    // False / Coerced values that loose Boolean() would incorrectly treat as truthy
+    expect(extractStrictBooleanPassed('false')).toBe(false);
+    expect(extractStrictBooleanPassed({ passed: 'false' })).toBe(false);
+    expect(extractStrictBooleanPassed({ passed: false })).toBe(false);
+    expect(extractStrictBooleanPassed(false)).toBe(false);
+    expect(extractStrictBooleanPassed(0)).toBe(false);
+    expect(extractStrictBooleanPassed('0')).toBe(false);
+    expect(extractStrictBooleanPassed({ passed: 0 })).toBe(false);
+    expect(extractStrictBooleanPassed(null)).toBe(false);
+    expect(extractStrictBooleanPassed(undefined)).toBe(false);
+    expect(extractStrictBooleanPassed({})).toBe(false);
+    expect(extractStrictBooleanPassed({ passed: null })).toBe(false);
+  });
+
+  it('guarantees batch validation fails when any testcase returns mismatched output', async () => {
+    // Function that passes for case 1 but fails for case 3 (always returns true)
+    const code = `
+      function hasCycle(head) {
+        return true;
+      }
+    `;
+
+    const trueCase = linkedListCycle.testCases[0]; // expected: true
+    const falseCase = linkedListCycle.testCases[2]; // expected: false
+
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: linkedListCycle,
+      activeTestCase: trueCase,
+      allTestCases: linkedListCycle.testCases,
+    });
+
+    expect(response.batchValidation).toBeDefined();
+    // Case 1 passed, but cases with expected: false must have failed
+    expect(response.batchValidation?.passedCount).not.toBe(linkedListCycle.testCases.length);
+
+    const falseResult = response.batchValidation?.results?.find(
+      (r) => r.testCaseId === falseCase.id
+    );
+    expect(falseResult?.passed).toBe(false);
   });
 });

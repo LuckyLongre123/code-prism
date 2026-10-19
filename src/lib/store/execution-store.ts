@@ -1,14 +1,14 @@
 'use client';
 
-import { create } from 'zustand';
-import { Frame, ProblemDef, TestCase } from '@/types';
-import {
-  ExecuteResponse,
-  ExecuteRequest,
-} from '@/lib/worker/executor.worker';
-import { executeCode } from '@/lib/worker/executor-client';
-import { translateRuntimeError, TranslatedError } from '@/lib/worker/error-translator';
 import { getMonaco } from '@/lib/monaco/setup';
+import { TranslatedError, translateRuntimeError } from '@/lib/worker/error-translator';
+import { executeCode } from '@/lib/worker/executor-client';
+import {
+  ExecuteRequest,
+  ExecuteResponse,
+} from '@/lib/worker/executor.worker';
+import { Frame, ProblemDef, TestCase } from '@/types';
+import { create } from 'zustand';
 
 export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
 export type ExecutionPayload = ExecuteResponse;
@@ -50,6 +50,14 @@ export interface ExecutionStore {
   executionResult: ExecuteResponse | null;
   activeTab: ExecutionActiveTab;
   activeTestCaseIndex: number;
+
+  // Custom Test Cases & Input Overrides (synchronized across Editor, Navbar, and Visualizer)
+  customTestCases: TestCase[];
+  testCaseInputOverrides: Record<string, unknown>;
+  setCustomTestCases: (cases: TestCase[] | ((prev: TestCase[]) => TestCase[])) => void;
+  setTestCaseInputOverride: (caseId: string, input: unknown) => void;
+  removeCustomTestCase: (caseId: string) => void;
+  getEffectiveTestCases: (problemDef?: ProblemDef | null) => TestCase[];
 
   // Actions
   setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
@@ -135,7 +143,18 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   currentCode: '',
   setCurrentCode: (code) => set({ currentCode: code }),
   currentProblem: null,
-  setCurrentProblem: (problem) => set({ currentProblem: problem }),
+  setCurrentProblem: (problem) =>
+    set((state) => {
+      if (state.currentProblem?.id !== problem?.id) {
+        return {
+          currentProblem: problem,
+          customTestCases: [],
+          testCaseInputOverrides: {},
+          activeTestCaseIndex: 0,
+        };
+      }
+      return { currentProblem: problem };
+    }),
   activeEditor: null,
   setActiveEditor: (editor) => set({ activeEditor: editor }),
   activeLanguage: 'typescript',
@@ -146,6 +165,46 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   executionResult: null,
   activeTab: 'testcase',
   activeTestCaseIndex: 0,
+
+  customTestCases: [],
+  testCaseInputOverrides: {},
+  setCustomTestCases: (cases) =>
+    set((state) => ({
+      customTestCases: typeof cases === 'function' ? cases(state.customTestCases) : cases,
+    })),
+  setTestCaseInputOverride: (caseId: string, input: unknown) =>
+    set((state) => ({
+      testCaseInputOverrides: {
+        ...state.testCaseInputOverrides,
+        [caseId]: input,
+      },
+    })),
+  removeCustomTestCase: (caseId: string) =>
+    set((state) => {
+      const remainingCustom = state.customTestCases.filter((c) => c.id !== caseId);
+      const remainingOverrides = { ...state.testCaseInputOverrides };
+      delete remainingOverrides[caseId];
+      return {
+        customTestCases: remainingCustom,
+        testCaseInputOverrides: remainingOverrides,
+        activeTestCaseIndex: Math.max(0, state.activeTestCaseIndex - 1),
+      };
+    }),
+  getEffectiveTestCases: (problemDef?: ProblemDef | null) => {
+    const state = get();
+    const problem = problemDef ?? state.currentProblem;
+    const baseCases = problem?.testCases ?? [];
+    const combined = [...baseCases, ...state.customTestCases];
+    return combined.map((tc) => {
+      if (state.testCaseInputOverrides[tc.id] !== undefined) {
+        return {
+          ...tc,
+          input: state.testCaseInputOverrides[tc.id],
+        };
+      }
+      return tc;
+    });
+  },
 
   setActiveTab: (tab) => {
     let normalized: ExecutionActiveTab = 'testcase';
@@ -227,7 +286,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     const activeCode = code ?? (state.currentCode || activeProblem.starterCode || '');
     const activeIdx = caseIndex ?? state.activeTestCaseIndex;
-    const allCases = testCases ?? activeProblem.testCases ?? [];
+    const effectiveCases = testCases ?? state.getEffectiveTestCases(activeProblem);
+    const allCases = effectiveCases.length > 0 ? effectiveCases : (activeProblem.testCases ?? []);
     const activeTestCase = allCases[activeIdx] ?? allCases[0] ?? {
       id: 'default',
       name: 'Case 1',
@@ -254,8 +314,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         const errorFormattedList = tsErrors
           .map(
             (e: any) =>
-              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
-                e.code ? ` (TS${e.code})` : ''
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${e.code ? ` (TS${e.code})` : ''
               }`
           )
           .join('\n');

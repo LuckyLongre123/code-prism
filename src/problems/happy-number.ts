@@ -109,15 +109,15 @@ public:
     context: ValidationContext<HappyNumberTestCaseInput, boolean>
   ): ValidationResult => {
     const expected = context.testCase.expected;
-    // Strict equality: ensure result is an actual boolean matching expected; null/undefined/falsy never passes for false
+    // Strict equality: ensure result is an actual boolean matching expected; null/undefined/falsy/strings never pass for false
     const passed = typeof result === 'boolean' && result === expected;
     const formattedActual =
-      result === null ? 'null' : result === undefined ? 'undefined' : String(result);
+      result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result);
 
     return {
-      passed,
+      passed: passed === true,
       actual: result,
-      message: passed
+      message: passed === true
         ? 'Test passed successfully'
         : `Expected ${expected}, but got ${formattedActual}`,
     };
