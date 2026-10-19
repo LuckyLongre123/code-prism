@@ -165,6 +165,7 @@ function VisualizerFlowCanvas({
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
 
@@ -192,7 +193,7 @@ function VisualizerFlowCanvas({
   }, [isFullscreen, setVisualizerFullscreen]);
 
   const { nodes, edges, truncated } = useMemo(() => {
-    if (isPlayerOpen && frames.length > 0) {
+    if (frames.length > 0) {
       const frame = frames[currentStep] || frames[0];
       const result = computeFrameGraph(frame, problem);
       return { nodes: result.nodes, edges: result.edges, truncated: false };
@@ -201,7 +202,7 @@ function VisualizerFlowCanvas({
       return { nodes: [], edges: [], truncated: false };
     }
     return computeInitialGraph(problem, activeTestCase);
-  }, [isPlayerOpen, frames, currentStep, problem, activeTestCase]);
+  }, [frames, currentStep, problem, activeTestCase]);
 
   // Re-fit view smoothly whenever test case changes or player opens/closes
   useEffect(() => {
@@ -341,6 +342,25 @@ function VisualizerFlowCanvas({
 
       {/* Floating Time-Travel Player Dock (Phase 4) */}
       {isPlayerOpen && frames.length > 0 && <TimeTravelPlayer />}
+
+      {/* Recover Accidentally Closed Debugger Canvas Button */}
+      {!isPlayerOpen && frames.length > 0 && (
+        <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 animate-in fade-in slide-in-from-bottom-2">
+          <button
+            type="button"
+            onClick={() => setIsPlayerOpen(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
+            title="Resume Debugging (Show Player)"
+            aria-label="Resume Debugging"
+          >
+            <Play className="h-3.5 w-3.5 fill-current group-hover:scale-110 transition-transform" />
+            <span>Resume Debugging</span>
+            <span className="text-[10px] font-mono opacity-70 ml-1">
+              (Step {currentStep + 1}/{frames.length})
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -363,6 +383,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
   const isVisualizerFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
   const toggleVisualizerFullscreen = useExecutionStore((state) => state.toggleVisualizerFullscreen);
+  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
+  const frames = useExecutionStore((state) => state.frames);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -372,9 +395,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
   // Workspace Panel Resizing Controls
   const {
-    isVisualizerMaximized,
     isVisualizerCollapsed,
-    toggleVisualizerMaximize,
     toggleVisualizerCollapse,
   } = useWorkspacePanels();
 
@@ -631,7 +652,22 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         {/* Right Action Icons matching LeetCode Header with Functional Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted">
           {activeTab === 'visualizer' && (
-            <div className="flex items-center gap-1 sm:gap-1.5">
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Recover Accidentally Closed Debugger Button */}
+              {frames.length > 0 && !isPlayerOpen && (
+                <button
+                  type="button"
+                  onClick={() => setIsPlayerOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
+                  title="Resume Debugging (Show Player)"
+                  aria-label="Resume Debugging"
+                >
+                  <Play className="h-3 w-3 fill-current" />
+                  <span className="hidden xs:inline">Resume Debugging</span>
+                  <span className="xs:hidden">Resume</span>
+                </button>
+              )}
+
               {/* In-Visualizer Testcase Switcher */}
               {allTestCases.length <= 4 ? (
                 <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-black/20 dark:bg-black/40 p-0.5 select-none">
@@ -672,7 +708,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                 </select>
               )}
 
-              {/* Fullscreen Canvas Toggle right next to Testcase Switcher */}
+              {/* Single Clean Fullscreen Canvas Toggle */}
               <button
                 type="button"
                 onClick={toggleVisualizerFullscreen}
@@ -688,19 +724,6 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            onClick={toggleVisualizerMaximize}
-            className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-            title={isVisualizerMaximized ? 'Restore panel size' : 'Maximize panel'}
-            aria-label={isVisualizerMaximized ? 'Restore panel size' : 'Maximize panel'}
-          >
-            {isVisualizerMaximized ? (
-              <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
-            ) : (
-              <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
-            )}
-          </button>
           <button
             type="button"
             onClick={toggleVisualizerCollapse}

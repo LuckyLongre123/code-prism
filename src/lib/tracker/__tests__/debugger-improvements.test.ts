@@ -171,14 +171,14 @@ describe('IDE-Level Debugger Enhancements', () => {
   });
 
   describe('3. In-Visualizer Testcase Switcher', () => {
-    it('changing activeTestCaseIndex resets old frames and player state immediately', () => {
-      const store = useExecutionStore.getState();
-      // Simulate state with active frames from Case 1
+    it('changing activeTestCaseIndex preserves player and fullscreen state while resetting step', () => {
+      // Simulate state with active frames and fullscreen from Case 1
       useExecutionStore.setState({
         activeTestCaseIndex: 0,
         currentStep: 5,
         isPlaying: true,
         isPlayerOpen: true,
+        visualizerFullscreen: true,
         frames: [{ step: 1, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} }],
       });
 
@@ -189,8 +189,8 @@ describe('IDE-Level Debugger Enhancements', () => {
       expect(state.activeTestCaseIndex).toBe(1);
       expect(state.currentStep).toBe(0);
       expect(state.isPlaying).toBe(false);
-      expect(state.isPlayerOpen).toBe(false);
-      expect(state.frames.length).toBe(0);
+      expect(state.isPlayerOpen).toBe(true);
+      expect(state.visualizerFullscreen).toBe(true);
     });
   });
 });

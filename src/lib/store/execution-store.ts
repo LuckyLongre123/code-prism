@@ -92,7 +92,8 @@ export interface ExecutionStore {
   ) => Promise<void>;
   runDebug: (
     problemDef?: ProblemDef,
-    code?: string
+    code?: string,
+    caseIndex?: number
   ) => Promise<void>;
   reset: () => void;
   resetExecution: () => void;
@@ -294,14 +295,24 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({ activeTab: normalized });
   },
 
-  setActiveTestCaseIndex: (index) =>
+  setActiveTestCaseIndex: (index: number) => {
+    const state = get();
+    const wasPlayerOpen = state.isPlayerOpen;
+    const wasFullscreen = state.visualizerFullscreen;
+
     set({
       activeTestCaseIndex: index,
       currentStep: 0,
       isPlaying: false,
-      isPlayerOpen: false,
-      frames: [],
-    }),
+      isPlayerOpen: wasPlayerOpen,
+      visualizerFullscreen: wasFullscreen,
+    });
+    // If debugger player dock is active, re-run debug for the newly selected case
+    // to update frame data while STRICTLY keeping the debugger dock and fullscreen state active
+    if (wasPlayerOpen && (state.currentProblem || state.currentCode)) {
+      state.runDebug(state.currentProblem ?? undefined, state.currentCode, index);
+    }
+  },
 
   setExecutionResult: (result) => set({ executionResult: result }),
 
@@ -468,7 +479,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
 
-  runDebug: async (problemDef?: ProblemDef, code?: string) => {
+  runDebug: async (problemDef?: ProblemDef, code?: string, caseIndex?: number) => {
     const state = get();
     if (state.isRunning) return;
 
@@ -532,7 +543,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     });
 
     const allCases = state.getEffectiveTestCases(activeProblem);
-    const activeCase = allCases[state.activeTestCaseIndex] ?? allCases[0];
+    const targetCaseIndex = caseIndex ?? state.activeTestCaseIndex;
+    const activeCase = allCases[targetCaseIndex] ?? allCases[0];
+
+    const shouldKeepFullscreen = state.visualizerFullscreen;
+    const shouldKeepPlayerOpen = state.isPlayerOpen;
 
     try {
       const request: ExecuteRequest = {
@@ -546,8 +561,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
-      if (response.error) {
-        // Critical error encountered (syntax/compilation/runtime): Stay in normal view and switch to Test Result tab
+      if (response.error && caseIndex === undefined) {
+        // Critical error during initial debug launch: Stay in normal view and switch to Test Result tab
         set({
           frames: response.frames ?? [],
           executionResult: response,
@@ -560,13 +575,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         return;
       }
 
-      // Success without critical errors: Automatically trigger Fullscreen state for visualizer canvas
+      // Success or execution with frames: STRICTLY keep/trigger Fullscreen and Player Open active
       set({
         frames: response.frames ?? [],
         executionResult: response,
         isRunning: false,
         activeTab: 'visualizer',
-        visualizerFullscreen: true,
+        visualizerFullscreen: shouldKeepFullscreen || true,
         isPlayerOpen: true,
         currentStep: 0,
         runMessage: null,
@@ -583,15 +598,28 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         error: translatedError,
       };
 
-      set({
-        frames: [],
-        executionResult: errorResponse,
-        isRunning: false,
-        activeTab: 'result',
-        visualizerFullscreen: false,
-        isPlayerOpen: false,
-        runMessage: null,
-      });
+      if (shouldKeepPlayerOpen) {
+        set({
+          frames: [],
+          executionResult: errorResponse,
+          isRunning: false,
+          activeTab: 'visualizer',
+          visualizerFullscreen: shouldKeepFullscreen,
+          isPlayerOpen: true,
+          currentStep: 0,
+          runMessage: null,
+        });
+      } else {
+        set({
+          frames: [],
+          executionResult: errorResponse,
+          isRunning: false,
+          activeTab: 'result',
+          visualizerFullscreen: false,
+          isPlayerOpen: false,
+          runMessage: null,
+        });
+      }
     }
   },
 

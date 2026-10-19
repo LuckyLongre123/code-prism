@@ -175,12 +175,16 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
 
+  const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
+  const activeLine = currentFrame?.line;
+
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
+  const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
 
   // Monaco Line Highlighting: Dynamically highlight the currently executing line as the scrubber/player plays
-  useEffect(() => {
+  const updateLineHighlight = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
     if (!editor || !monaco) return;
@@ -188,34 +192,53 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
-    if (!isPlayerOpen || !frames || frames.length === 0) {
+    if (!frames || frames.length === 0 || !activeLine) {
+      if (decorationsCollectionRef.current) {
+        decorationsCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
       return;
     }
 
-    const currentFrame = frames[currentStep];
-    const line = currentFrame?.line;
-
-    if (line && line > 0 && line <= model.getLineCount()) {
-      lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [
-        {
-          range: new monaco.Range(line, 1, line, 1),
-          options: {
-            isWholeLine: true,
-            className: 'algo-executing-line',
-            glyphMarginClassName: 'algo-executing-glyph',
+    if (activeLine > 0 && activeLine <= model.getLineCount()) {
+      const decorationOptions = {
+        range: new monaco.Range(activeLine, 1, activeLine, 1),
+        options: {
+          isWholeLine: true,
+          className: 'algo-executing-line',
+          glyphMarginClassName: 'algo-executing-glyph',
+          overviewRuler: {
+            color: '#00B8A3',
+            position: monaco.editor.OverviewRulerLane.Full,
           },
         },
-      ]);
-      editor.revealLineInCenterIfOutsideViewport(line);
+      };
+
+      if (typeof editor.createDecorationsCollection === 'function') {
+        if (!decorationsCollectionRef.current) {
+          decorationsCollectionRef.current = editor.createDecorationsCollection();
+        }
+        decorationsCollectionRef.current.set([decorationOptions]);
+      } else {
+        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [decorationOptions]);
+      }
+
+      editor.revealLineInCenterIfOutsideViewport(activeLine);
     } else {
+      if (decorationsCollectionRef.current) {
+        decorationsCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
     }
-  }, [isPlayerOpen, frames, currentStep]);
+  }, [frames, activeLine]);
+
+  useEffect(() => {
+    updateLineHighlight();
+  }, [updateLineHighlight]);
 
   // Suppress unhandled Monaco background cancellation / InstantiationService promises
   useEffect(() => {
@@ -312,6 +335,14 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   useEffect(() => {
     return () => {
       setActiveEditor(null);
+      if (decorationsCollectionRef.current) {
+        try {
+          decorationsCollectionRef.current.clear();
+        } catch {
+          // Safe no-op
+        }
+        decorationsCollectionRef.current = null;
+      }
       const editor = editorRef.current;
       if (editor) {
         try {
@@ -344,6 +375,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     editorRef.current = editor;
     monacoRef.current = monaco;
     setActiveEditor(editor);
+
+    // Apply active execution line highlight immediately if a session exists
+    updateLineHighlight();
 
     // Restore saved code from localStorage for active problem + language
     const restored = getSavedOrStarterCode(languageRef.current);
@@ -546,6 +580,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           options={{
             fontSize: 15,
             lineHeight: 22,
+            glyphMargin: true,
             fontFamily:
               'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
             tabSize: 2,
