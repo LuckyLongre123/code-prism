@@ -97,7 +97,7 @@ Resume file: None
 | 38 | Scalable architecture C++ language integration with editor support, autocompletion IntelliSense, persistence, and fallback | 2026-10-18 | 1970575 | Complete | .planning/quick/261018-cpp-language-support |
 | 39 | Fix false-positive validation bug, strict boolean coercion, and custom testcase execution input synchronization | 2026-10-19 | 0fd069c | Complete | .planning/quick/261018-fix-validation-false-positive |
 | 40 | Strengthen cycle testcases, fix spacebar editor conflict, and add visualizer canvas fullscreen toggle | 2026-10-19 | 26bfd09 | Complete | .planning/quick/261019-stc-strengthen-cases-spacebar-visualizer-fullscreen |
-| 41 | Upgrade Time-Travel Player to IDE debugger with line highlighting, auto-fullscreen, testcase switcher, and noise reduction | 2026-10-19 | pending | Complete | .planning/quick/261019-ide-level-debugger-improvements |
+| 41 | Upgrade Time-Travel Player to IDE debugger with line highlighting, auto-fullscreen, testcase switcher, and noise reduction | 2026-10-19 | 617544e | Complete | .planning/quick/261019-ide-level-debugger-improvements |
 
 ---
 *Initialized: 2026-10-09*
