@@ -29,8 +29,8 @@ describe('Babel AST Transformer', () => {
     `;
     const transformed = transformUserCode(code, 'testLoop');
     expect(transformed).toContain('__trace.line');
-    // Verify while loop condition includes line trace
-    expect(transformed).toMatch(/while\s*\(\s*__trace\.line\(\d+\)\s*&&\s*\(/);
+    // Verify while loop condition includes line trace via sequence expression (comma operator)
+    expect(transformed).toMatch(/while\s*\(\s*\(?__trace\.line\(\d+\)\s*,\s*\(/);
   });
 
   it('injects __trace.setVar for variable declarations and assignments', () => {

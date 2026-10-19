@@ -99,7 +99,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           }
         },
 
-        // Instrument while loops: inject __trace.line(line) into condition test (D-02)
+        // Instrument while loops: inject __trace.line(line) into condition test via sequence expression (D-02)
         WhileStatement(path: any) {
           if (path.node.__algoTraceVisited) return;
           path.node.__algoTraceVisited = true;
@@ -114,7 +114,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
             [t.numericLiteral(line)]
           );
           const wrappedCond = t.parenthesizedExpression(path.node.test);
-          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+          path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
         },
 
         // Instrument do-while loops
@@ -132,7 +132,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
             [t.numericLiteral(line)]
           );
           const wrappedCond = t.parenthesizedExpression(path.node.test);
-          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+          path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
         },
 
         // Instrument for loops
@@ -151,7 +151,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
               [t.numericLiteral(line)]
             );
             const wrappedCond = t.parenthesizedExpression(path.node.test);
-            path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+            path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
           }
         },
 
@@ -173,7 +173,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
             [t.numericLiteral(line)]
           );
           const wrappedCond = t.parenthesizedExpression(path.node.test);
-          path.node.test = t.logicalExpression('&&', lineCall, wrappedCond);
+          path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
         },
 
         // Track variable declarations: let slow = __trace.setVar('slow', head, line)

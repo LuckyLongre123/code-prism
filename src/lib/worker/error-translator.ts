@@ -53,6 +53,7 @@ export function translateRuntimeError(
     /(null|undefined) is not an object/i.test(rawMessage) ||
     /(null|undefined) has no properties/i.test(rawMessage) ||
     /can't access property.*(null|undefined)/i.test(rawMessage) ||
+    /\bis (null|undefined)/i.test(rawMessage) ||
     rawMessage.includes('NullPointerError')
   ) {
     const isNext = rawMessage.includes('next');

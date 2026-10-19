@@ -48,7 +48,21 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   private snapshotVariables(): Record<string, unknown> {
-    return { ...this.currentVariables };
+    const copy: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(this.currentVariables)) {
+      if (typeof v === 'function' || typeof v === 'symbol') {
+        continue;
+      }
+      if (isProxyNode(v) || isListNodeLike(v)) {
+        continue;
+      }
+      try {
+        copy[k] = typeof v === 'object' && v !== null ? JSON.parse(JSON.stringify(v)) : v;
+      } catch {
+        // Skip circular or non-serializable objects to prevent postMessage DataCloneError
+      }
+    }
+    return copy;
   }
 
   /**
