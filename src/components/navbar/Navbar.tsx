@@ -15,7 +15,7 @@ export { MainNavbar } from './MainNavbar';
  */
 export function Navbar() {
   const pathname = usePathname();
-  const isWorkspace = pathname?.startsWith('/workspace');
+  const isWorkspace = Boolean(pathname && /^\/workspace\/[^/]+/.test(pathname));
 
   if (isWorkspace) {
     return <WorkspaceNavbar />;

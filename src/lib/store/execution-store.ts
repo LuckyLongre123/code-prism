@@ -588,15 +588,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
-      if (response.error && caseIndex === undefined) {
-        // Critical error during initial debug launch: Stay in normal view and switch to Test Result tab
+      if (response.error) {
+        // Critical error (syntax or runtime error): NEVER open the time-travel debugger;
+        // force open the 'Test Result' tab with the error details and clean up debugger panels.
         set({
-          frames: response.frames ?? [],
+          frames: [],
           executionResult: response,
           isRunning: false,
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
+          isFloatingCodeOpen: false,
           isDebugMode: false,
           runMessage: null,
         });
@@ -627,30 +629,18 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         error: translatedError,
       };
 
-      if (shouldKeepPlayerOpen || caseIndex !== undefined) {
-        set({
-          frames: [],
-          executionResult: errorResponse,
-          isRunning: false,
-          activeTab: 'visualizer',
-          visualizerFullscreen: shouldKeepFullscreen,
-          isPlayerOpen: true,
-          isDebugMode: true,
-          currentStep: 0,
-          runMessage: null,
-        });
-      } else {
-        set({
-          frames: [],
-          executionResult: errorResponse,
-          isRunning: false,
-          activeTab: 'result',
-          visualizerFullscreen: false,
-          isPlayerOpen: false,
-          isDebugMode: false,
-          runMessage: null,
-        });
-      }
+      set({
+        frames: [],
+        executionResult: errorResponse,
+        isRunning: false,
+        activeTab: 'result',
+        visualizerFullscreen: false,
+        isPlayerOpen: false,
+        isFloatingCodeOpen: false,
+        isDebugMode: false,
+        currentStep: 0,
+        runMessage: null,
+      });
     }
   },
 
@@ -730,8 +720,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isDebugMode: false,
       isPlayerOpen: false,
+      isFloatingCodeOpen: false,
+      visualizerFullscreen: false,
+      frames: [],
       isPlaying: false,
       currentStep: 0,
+      activeTab: 'visualizer',
+      isRunning: false,
+      runMessage: null,
     });
   },
 

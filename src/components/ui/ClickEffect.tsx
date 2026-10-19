@@ -87,6 +87,9 @@ export function ClickEffect() {
     };
 
     const handlePointerDown = (e: MouseEvent | PointerEvent | TouchEvent) => {
+      // Conditionally disable ripple effect logic on mobile screens (< 768px) to prevent mobile browser lag
+      if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+
       let clientX = 0;
       let clientY = 0;
 

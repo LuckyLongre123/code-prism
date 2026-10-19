@@ -5,7 +5,7 @@ import { BaseEdge, EdgeProps } from '@xyflow/react';
  * Custom curved edge component for linked list cycle back-edges and self-loops.
  * Renders a smooth, distinct arc below or above nodes rather than crossing through node bodies.
  */
-export function CycleEdge({
+function CycleEdgeComponent({
   id,
   sourceX,
   sourceY,
@@ -37,3 +37,5 @@ export function CycleEdge({
 
   return <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />;
 }
+
+export const CycleEdge = React.memo(CycleEdgeComponent);

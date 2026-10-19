@@ -13,8 +13,9 @@ import { GitFork, Heart, Code2 } from 'lucide-react';
 export function Footer() {
   const pathname = usePathname();
 
-  // Safe conditional exclusion for full-screen workspace routes
-  if (pathname?.startsWith('/workspace')) {
+  // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id])
+  const isWorkspaceEditor = Boolean(pathname && /^\/workspace\/[^/]+/.test(pathname));
+  if (isWorkspaceEditor) {
     return null;
   }
 

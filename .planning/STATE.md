@@ -102,6 +102,7 @@ Resume file: None
 | 43 | Strict Debug Mode toggle, editor read-only and decoration cleanup on exit, and bulletproof Spacebar typing fix | 2026-10-19 | 25fe467 | Complete | .planning/quick/261019-sdt-strict-debug-mode-toggle-editor-cleanup |
 | 44 | Recoverable minimizable code panel, draggable/resizable player dock, cross-device responsiveness, and testcase switch fix | 2026-10-19 | 25fe467 | Complete | .planning/quick/261019-utt-upgrade-time-travel-debugger-ui |
 | 45 | Fix mobile responsiveness in Visualizer, Tab Bar, Fullscreen header, and Tracker Dock | 2026-10-19 | c156f44 | Complete | .planning/quick/261019-mrl-mobile-responsiveness-and-layout-fixes |
+| 46 | Mobile performance overhaul, Debugger desync fix, fixed Resume button, and compact case dropdowns | 2026-10-19 | pending | Complete | .planning/quick/261019-omp-mobile-performance-and-debugger-state-fixes |
 
 ---
 *Initialized: 2026-10-09*

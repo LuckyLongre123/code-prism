@@ -3,7 +3,7 @@ import { Handle, Position, NodeProps } from '@xyflow/react';
 import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
 
-export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
+function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
   const { val, pointers = [], isNull, isActive, activePointerColor } = data;
 
   const activeStyle = isActive
@@ -118,3 +118,5 @@ export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
     </div>
   );
 }
+
+export const LinkedListNode = React.memo(LinkedListNodeComponent);
