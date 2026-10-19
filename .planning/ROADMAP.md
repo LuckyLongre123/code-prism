@@ -71,15 +71,15 @@
 **Requirements:** PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06
 
 **Success Criteria:**
-1. After running code, a slider appears at the bottom of the visualizer spanning all frames
-2. Dragging the slider updates the React Flow canvas in real time (no lag on 500 frames)
-3. Play button auto-advances frames at 1x speed with a visible animation
-4. Pause button stops auto-advance
-5. Step Forward / Step Backward buttons move exactly one frame
-6. Jump to Start / Jump to End buttons jump to frame 0 and last frame respectively
-7. Speed selector (0.5x, 1x, 2x, 4x) changes playback rate
-8. Canvas auto-scrolls to keep the highlighted node in view when stepping or playing
-9. Ctrl+Enter triggers Run; Space toggles play/pause; Left/Right arrow keys step frames
+1. [x] After running code, a slider appears at the bottom of the visualizer spanning all frames
+2. [x] Dragging the slider updates the React Flow canvas in real time (no lag on 500 frames)
+3. [x] Play button auto-advances frames at 1x speed with a visible animation
+4. [x] Pause button stops auto-advance
+5. [x] Step Forward / Step Backward buttons move exactly one frame
+6. [x] Jump to Start / Jump to End buttons jump to frame 0 and last frame respectively
+7. [x] Speed selector (0.5x, 1x, 2x, 4x) changes playback rate
+8. [x] Canvas auto-scrolls to keep the highlighted node in view when stepping or playing
+9. [x] Ctrl+Enter triggers Run; Space toggles play/pause; Left/Right arrow keys step frames
 
 ---
 
