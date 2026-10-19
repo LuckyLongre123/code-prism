@@ -18,6 +18,7 @@ export class ExecutionTracker implements NodeTracker {
   private currentPointers: Record<string, string | null> = {};
   private currentVariables: Record<string, unknown> = {};
   private stepCount: number = 0;
+  private totalExecutionSteps: number = 0;
   private currentLine: number = 1;
   private isStopped: boolean = false;
   private newNodeIdCounter: number = 0;
@@ -27,6 +28,9 @@ export class ExecutionTracker implements NodeTracker {
   private implicitNodeOrder: string[] = [];
   private implicitGetNext?: (val: any) => any;
 
+  private readonly INSIGNIFICANT_VAR_REGEX =
+    /^(d|digit|rem|remainder|totalSum|sum|num|tmp|temp|_)$/i;
+
   constructor() {}
 
   public getCurrentLine(): number {
@@ -35,6 +39,129 @@ export class ExecutionTracker implements NodeTracker {
 
   public getFrames(): Frame[] {
     return this.frames;
+  }
+
+  /**
+   * Compares the visual graph state (nodes structure, values, next pointers and tracked pointers)
+   * between the previous snapshot and current tracker state.
+   */
+  private isVisualGraphEqual(
+    prevNodes: Record<string, NodeData>,
+    currNodes: Record<string, NodeData>,
+    prevPointers: Record<string, string | null>,
+    currPointers: Record<string, string | null>
+  ): boolean {
+    const prevPKeys = Object.keys(prevPointers);
+    const currPKeys = Object.keys(currPointers);
+    if (prevPKeys.length !== currPKeys.length) return false;
+    for (const k of currPKeys) {
+      if (currPointers[k] !== prevPointers[k]) return false;
+    }
+
+    const prevNKeys = Object.keys(prevNodes);
+    const currNKeys = Object.keys(currNodes);
+    if (prevNKeys.length !== currNKeys.length) return false;
+    for (const k of currNKeys) {
+      const pn = prevNodes[k];
+      const cn = currNodes[k];
+      if (!pn || cn.value !== pn.value || cn.nextId !== pn.nextId) return false;
+    }
+
+    return true;
+  }
+
+  /**
+   * Determines whether an updated non-pointer scalar variable represents a meaningful
+   * algorithm-level change (like count, carry, pos) rather than micro-step loop noise.
+   */
+  private isSignificantVariableUpdate(
+    name: string,
+    value: unknown,
+    prevVars: Record<string, unknown>
+  ): boolean {
+    if (this.INSIGNIFICANT_VAR_REGEX.test(name)) {
+      return false;
+    }
+    const prev = prevVars[name];
+    if (prev === value) return false;
+    if (typeof prev === 'object' && typeof value === 'object' && prev !== null && value !== null) {
+      try {
+        return JSON.stringify(prev) !== JSON.stringify(value);
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Evaluates whether a candidate frame contains meaningful visual changes or significant variable updates.
+   * Discards redundant consecutive micro-step frames where the visual graph has not changed.
+   */
+  private maybePushFrame(
+    event: Frame['event'],
+    lineNum: number,
+    message?: string,
+    error?: Frame['error'],
+    changedVarName?: string,
+    changedVarValue?: unknown
+  ): boolean {
+    // Initial, return, and error frames are always preserved
+    if (
+      this.frames.length === 0 ||
+      event === 'init' ||
+      event === 'return' ||
+      event === 'error'
+    ) {
+      this.stepCount++;
+      this.frames.push({
+        step: this.stepCount,
+        line: lineNum,
+        event,
+        nodes: this.snapshotNodes(),
+        pointers: this.snapshotPointers(),
+        variables: this.snapshotVariables(),
+        message,
+        error,
+      });
+      return true;
+    }
+
+    const lastFrame = this.frames[this.frames.length - 1];
+    const graphEqual = this.isVisualGraphEqual(
+      lastFrame.nodes,
+      this.currentNodes,
+      lastFrame.pointers,
+      this.currentPointers
+    );
+
+    let shouldEmit = !graphEqual;
+
+    if (!shouldEmit && changedVarName !== undefined) {
+      shouldEmit = this.isSignificantVariableUpdate(
+        changedVarName,
+        changedVarValue,
+        lastFrame.variables
+      );
+    }
+
+    if (!shouldEmit) {
+      // Discard duplicate consecutive frame where visual state and significant variables haven't changed
+      return false;
+    }
+
+    this.stepCount++;
+    this.frames.push({
+      step: this.stepCount,
+      line: lineNum,
+      event,
+      nodes: this.snapshotNodes(),
+      pointers: this.snapshotPointers(),
+      variables: this.snapshotVariables(),
+      message,
+      error,
+    });
+    return true;
   }
 
   /**
@@ -79,7 +206,7 @@ export class ExecutionTracker implements NodeTracker {
       throw new Error(`StepLimitExceeded: Step limit of ${MAX_FRAMES} exceeded`);
     }
 
-    if (this.frames.length >= MAX_FRAMES - 1) {
+    if (this.totalExecutionSteps >= MAX_FRAMES - 1 || this.frames.length >= MAX_FRAMES - 1) {
       this.isStopped = true;
       this.recordError(
         new Error(`Step limit of ${MAX_FRAMES} exceeded (possible infinite loop)`),
@@ -110,19 +237,16 @@ export class ExecutionTracker implements NodeTracker {
     this.currentVariables = {};
     this.frames = [];
     this.stepCount = 0;
+    this.totalExecutionSteps = 0;
     this.isStopped = false;
     this.newNodeIdCounter = 0;
 
     // Record initial frame
-    this.frames.push({
-      step: 0,
-      line: this.currentLine,
-      event: 'init',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: 'Initialized problem input',
-    });
+    this.maybePushFrame(
+      'init',
+      this.currentLine,
+      'Initialized problem input'
+    );
   }
 
   /**
@@ -143,6 +267,7 @@ export class ExecutionTracker implements NodeTracker {
     this.currentVariables = {};
     this.frames = [];
     this.stepCount = 0;
+    this.totalExecutionSteps = 0;
     this.isStopped = false;
     this.newNodeIdCounter = 0;
 
@@ -160,15 +285,11 @@ export class ExecutionTracker implements NodeTracker {
       n: initialId,
     };
 
-    this.frames.push({
-      step: 0,
-      line: this.currentLine,
-      event: 'init',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: `Initialized implicit list with ${initialValue}`,
-    });
+    this.maybePushFrame(
+      'init',
+      this.currentLine,
+      `Initialized implicit list with ${initialValue}`
+    );
   }
 
   /**
@@ -271,18 +392,9 @@ export class ExecutionTracker implements NodeTracker {
    */
   public line(lineNum: number): boolean {
     this.currentLine = lineNum;
+    this.totalExecutionSteps++;
     this.checkStepLimit();
-    this.stepCount++;
-
-    this.frames.push({
-      step: this.stepCount,
-      line: lineNum,
-      event: 'line',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-    });
-
+    // Micro-step statement lines without graph changes are filtered from scrubber frames
     return true;
   }
 
@@ -292,6 +404,7 @@ export class ExecutionTracker implements NodeTracker {
    */
   public setVar(name: string, value: unknown, lineNum: number): unknown {
     this.currentLine = lineNum;
+    this.totalExecutionSteps++;
     this.checkStepLimit();
 
     let isPointer = false;
@@ -331,19 +444,16 @@ export class ExecutionTracker implements NodeTracker {
       this.currentVariables[name] = value;
     }
 
-    this.stepCount++;
-
-    this.frames.push({
-      step: this.stepCount,
-      line: lineNum,
-      event: isPointer ? 'pointer' : 'line',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: isPointer
+    this.maybePushFrame(
+      isPointer ? 'pointer' : 'line',
+      lineNum,
+      isPointer
         ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`
         : `Variable ${name} set to ${String(value)}`,
-    });
+      undefined,
+      isPointer ? undefined : name,
+      isPointer ? undefined : value
+    );
 
     return value;
   }
@@ -360,6 +470,7 @@ export class ExecutionTracker implements NodeTracker {
       this.currentLine = lineNum;
     }
 
+    this.totalExecutionSteps++;
     this.checkStepLimit();
 
     if (this.currentNodes[targetId]) {
@@ -375,17 +486,11 @@ export class ExecutionTracker implements NodeTracker {
       };
     }
 
-    this.stepCount++;
-
-    this.frames.push({
-      step: this.stepCount,
-      line: this.currentLine,
-      event: 'mutation',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: `Node ${targetId}.next changed to ${nextId ?? 'null'}`,
-    });
+    this.maybePushFrame(
+      'mutation',
+      this.currentLine,
+      `Node ${targetId}.next changed to ${nextId ?? 'null'}`
+    );
   }
 
   /**
@@ -393,18 +498,14 @@ export class ExecutionTracker implements NodeTracker {
    */
   public returnVal(value: unknown, lineNum: number): unknown {
     this.currentLine = lineNum;
+    this.totalExecutionSteps++;
     this.checkStepLimit();
-    this.stepCount++;
 
-    this.frames.push({
-      step: this.stepCount,
-      line: lineNum,
-      event: 'return',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: `Returned ${String(value)}`,
-    });
+    this.maybePushFrame(
+      'return',
+      lineNum,
+      `Returned ${String(value)}`
+    );
 
     return value;
   }
@@ -417,21 +518,17 @@ export class ExecutionTracker implements NodeTracker {
     const stack = typeof error === 'string' ? undefined : error.stack;
     const line = lineNum ?? this.currentLine;
 
-    this.stepCount++;
+    this.totalExecutionSteps++;
 
-    this.frames.push({
-      step: this.stepCount,
+    this.maybePushFrame(
+      'error',
       line,
-      event: 'error',
-      nodes: this.snapshotNodes(),
-      pointers: this.snapshotPointers(),
-      variables: this.snapshotVariables(),
-      message: `Error: ${message}`,
-      error: {
+      `Error: ${message}`,
+      {
         message,
         line,
         stack,
-      },
-    });
+      }
+    );
   }
 }

@@ -237,3 +237,30 @@ input[type="submit"]:active:not(:disabled),
   box-sizing: border-box !important;
   will-change: transform, opacity !important;
 }
+
+/* =========================================================================
+   Monaco Editor Time-Travel Debugger Executing Line Highlight
+   ========================================================================= */
+.algo-executing-line {
+  background-color: rgba(0, 184, 163, 0.14) !important;
+  border-left: 3px solid #00B8A3 !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 10px rgba(0, 184, 163, 0.08);
+}
+
+.dark .algo-executing-line,
+html.dark .algo-executing-line {
+  background-color: rgba(0, 184, 163, 0.22) !important;
+  border-left: 3px solid #00B8A3 !important;
+  box-shadow: inset 0 0 12px rgba(0, 184, 163, 0.14);
+}
+
+.algo-executing-glyph {
+  background-color: #00B8A3;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 50%;
+  margin-left: 5px;
+  margin-top: 8px;
+}
+

@@ -170,8 +170,52 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const setActiveEditor = useExecutionStore((state) => state.setActiveEditor);
   const setActiveLanguage = useExecutionStore((state) => state.setActiveLanguage);
 
+  // Time-Travel Player Scrubber Sync (IDE-Level Line Highlighting)
+  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
+  const lineDecorationsRef = useRef<string[]>([]);
+
+  // Monaco Line Highlighting: Dynamically highlight the currently executing line as the scrubber/player plays
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+
+    const model = editor.getModel();
+    if (!model || model.isDisposed()) return;
+
+    if (!isPlayerOpen || !frames || frames.length === 0) {
+      if (lineDecorationsRef.current.length > 0) {
+        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+      }
+      return;
+    }
+
+    const currentFrame = frames[currentStep];
+    const line = currentFrame?.line;
+
+    if (line && line > 0 && line <= model.getLineCount()) {
+      lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [
+        {
+          range: new monaco.Range(line, 1, line, 1),
+          options: {
+            isWholeLine: true,
+            className: 'algo-executing-line',
+            glyphMarginClassName: 'algo-executing-glyph',
+          },
+        },
+      ]);
+      editor.revealLineInCenterIfOutsideViewport(line);
+    } else {
+      if (lineDecorationsRef.current.length > 0) {
+        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+      }
+    }
+  }, [isPlayerOpen, frames, currentStep]);
 
   // Suppress unhandled Monaco background cancellation / InstantiationService promises
   useEffect(() => {
@@ -279,6 +323,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         } catch {
           // Safe no-op
         } finally {
+          lineDecorationsRef.current = [];
           editorRef.current = null;
           monacoRef.current = null;
         }

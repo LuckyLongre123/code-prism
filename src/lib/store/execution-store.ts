@@ -33,6 +33,9 @@ export interface ExecutionStore {
   editorFullscreen: boolean;
   setEditorFullscreen: (fullscreen: boolean) => void;
   toggleEditorFullscreen: () => void;
+  visualizerFullscreen: boolean;
+  setVisualizerFullscreen: (fullscreen: boolean) => void;
+  toggleVisualizerFullscreen: () => void;
 
   // Code & Problem contextual state
   currentCode: string;
@@ -208,6 +211,10 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setEditorFullscreen: (fullscreen) => set({ editorFullscreen: fullscreen }),
   toggleEditorFullscreen: () =>
     set((state) => ({ editorFullscreen: !state.editorFullscreen })),
+  visualizerFullscreen: false,
+  setVisualizerFullscreen: (fullscreen) => set({ visualizerFullscreen: fullscreen }),
+  toggleVisualizerFullscreen: () =>
+    set((state) => ({ visualizerFullscreen: !state.visualizerFullscreen })),
 
   currentCode: '',
   setCurrentCode: (code) => set({ currentCode: code }),
@@ -287,7 +294,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({ activeTab: normalized });
   },
 
-  setActiveTestCaseIndex: (index) => set({ activeTestCaseIndex: index }),
+  setActiveTestCaseIndex: (index) =>
+    set({
+      activeTestCaseIndex: index,
+      currentStep: 0,
+      isPlaying: false,
+      isPlayerOpen: false,
+      frames: [],
+    }),
 
   setExecutionResult: (result) => set({ executionResult: result }),
 
@@ -462,12 +476,57 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const activeCode = code ?? state.currentCode;
     if (!activeProblem) return;
 
-    // Direct Debug Activation Mandate (D-01):
-    // Visualizer tab opens, player dock opens, step resets to 0
+    // Pre-run TypeScript Validation: Check for active TypeScript errors before debug execution
+    const monaco = getMonaco();
+    if (monaco?.editor) {
+      const activeEditor = state.activeEditor;
+      const model = activeEditor?.getModel();
+      const markers = model
+        ? monaco.editor.getModelMarkers({ resource: model.uri })
+        : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
+
+      // Filter for critical TS errors (MarkerSeverity.Error is 8)
+      const tsErrors = markers.filter(
+        (m: any) => m.severity === 8 || (m.severity as any) === 'Error'
+      );
+
+      if (tsErrors.length > 0) {
+        const firstError = tsErrors[0];
+        const errorFormattedList = tsErrors
+          .map(
+            (e: any) =>
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
+                e.code ? ` (TS${e.code})` : ''
+              }`
+          )
+          .join('\n');
+
+        const compileError: TranslatedError = {
+          type: 'CompilationError',
+          message: errorFormattedList,
+          line: firstError.startLineNumber,
+          hint: 'Fix TypeScript compilation errors before debugging your solution.',
+        };
+
+        set({
+          frames: [],
+          isRunning: false,
+          activeTab: 'result',
+          visualizerFullscreen: false,
+          isPlayerOpen: false,
+          executionResult: {
+            type: 'EXECUTION_RESULT',
+            frames: [],
+            output: null,
+            executionTimeMs: 0,
+            error: compileError,
+          },
+        });
+        return;
+      }
+    }
+
     set({
-      activeTab: 'visualizer',
-      isPlayerOpen: true,
-      currentStep: 0,
       isRunning: true,
       runMessage: 'Tracing pointers...',
     });
@@ -487,10 +546,28 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
+      if (response.error) {
+        // Critical error encountered (syntax/compilation/runtime): Stay in normal view and switch to Test Result tab
+        set({
+          frames: response.frames ?? [],
+          executionResult: response,
+          isRunning: false,
+          activeTab: 'result',
+          visualizerFullscreen: false,
+          isPlayerOpen: false,
+          runMessage: null,
+        });
+        return;
+      }
+
+      // Success without critical errors: Automatically trigger Fullscreen state for visualizer canvas
       set({
         frames: response.frames ?? [],
         executionResult: response,
         isRunning: false,
+        activeTab: 'visualizer',
+        visualizerFullscreen: true,
+        isPlayerOpen: true,
         currentStep: 0,
         runMessage: null,
       });
@@ -510,6 +587,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         executionResult: errorResponse,
         isRunning: false,
+        activeTab: 'result',
+        visualizerFullscreen: false,
+        isPlayerOpen: false,
         runMessage: null,
       });
     }
@@ -604,6 +684,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       playbackSpeed: 1,
       isPlayerOpen: false,
       autoFollow: true,
+      visualizerFullscreen: false,
     }),
 
   resetExecution: () => get().reset(),

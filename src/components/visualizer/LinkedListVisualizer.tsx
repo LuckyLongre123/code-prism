@@ -149,11 +149,17 @@ const EDGE_TYPES: EdgeTypes = {
 function VisualizerFlowCanvas({
   problem,
   activeTestCase,
+  allTestCases,
 }: {
   problem: ProblemDef;
   activeTestCase?: TestCase;
+  allTestCases?: TestCase[];
 }) {
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const setVisualizerFullscreen = useExecutionStore((state) => state.setVisualizerFullscreen);
+  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
+
   const theme = useThemeStore((state) => state.theme);
   const { fitView } = useReactFlow();
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -166,13 +172,11 @@ function VisualizerFlowCanvas({
   const { onMoveStart } = useSmartViewport(containerRef);
 
   const toggleFullscreen = () => {
-    setIsFullscreen((prev) => {
-      const next = !prev;
-      setTimeout(() => {
-        fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
-      }, 50);
-      return next;
-    });
+    const next = !isFullscreen;
+    setVisualizerFullscreen(next);
+    setTimeout(() => {
+      fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+    }, 50);
   };
 
   // Escape key handler to exit fullscreen
@@ -180,12 +184,12 @@ function VisualizerFlowCanvas({
     if (!isFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsFullscreen(false);
+        setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen]);
+  }, [isFullscreen, setVisualizerFullscreen]);
 
   const { nodes, edges, truncated } = useMemo(() => {
     if (isPlayerOpen && frames.length > 0) {
@@ -255,20 +259,46 @@ function VisualizerFlowCanvas({
           : 'relative h-full w-full'
       }`}
     >
-      {/* Fullscreen / Maximize Canvas Toggle in Top-Right Corner */}
-      <button
-        type="button"
-        onClick={toggleFullscreen}
-        className="absolute top-2.5 right-2.5 z-20 flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
-        title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
-        aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
-      >
-        {isFullscreen ? (
-          <Minimize2 className="h-4 w-4" />
-        ) : (
-          <Maximize2 className="h-4 w-4" />
+      {/* Top-Right Controls in Canvas: Testcase Switcher (in Fullscreen) + Fullscreen Toggle */}
+      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+        {isFullscreen && allTestCases && allTestCases.length > 1 && (
+          <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel/90 p-0.5 shadow-sm backdrop-blur select-none">
+            {allTestCases.map((tc, idx) => {
+              const isActive = activeCaseIndex === idx;
+              const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+              return (
+                <button
+                  key={tc.id ?? idx}
+                  type="button"
+                  onClick={() => setActiveCaseIndex(idx)}
+                  className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                    isActive
+                      ? 'bg-easy text-background font-semibold shadow-xs'
+                      : 'text-muted hover:text-foreground hover:bg-panel'
+                  }`}
+                  title={`Switch to ${label}`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         )}
-      </button>
+
+        <button
+          type="button"
+          onClick={toggleFullscreen}
+          className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
+          title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
+          aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
+        >
+          {isFullscreen ? (
+            <Minimize2 className="h-4 w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4" />
+          )}
+        </button>
+      </div>
 
       {/* Visualized up to 20 nodes only warning banner */}
       {truncated && (
@@ -331,6 +361,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const testCaseInputOverrides = useExecutionStore((state) => state.testCaseInputOverrides);
   const setTestCaseInputOverride = useExecutionStore((state) => state.setTestCaseInputOverride);
   const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
+  const isVisualizerFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const toggleVisualizerFullscreen = useExecutionStore((state) => state.toggleVisualizerFullscreen);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -599,9 +631,62 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         {/* Right Action Icons matching LeetCode Header with Functional Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted">
           {activeTab === 'visualizer' && (
-            <span className="text-xs sm:text-xs text-muted hidden sm:inline-block mr-1 font-mono">
-              {activeTestCase ? (activeTestCase.id.startsWith('custom-') ? activeTestCase.name : `Case ${activeCaseIndex + 1}`) : ''}
-            </span>
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {/* In-Visualizer Testcase Switcher */}
+              {allTestCases.length <= 4 ? (
+                <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-black/20 dark:bg-black/40 p-0.5 select-none">
+                  {allTestCases.map((tc, idx) => {
+                    const isActive = activeCaseIndex === idx;
+                    const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                    return (
+                      <button
+                        key={tc.id ?? idx}
+                        type="button"
+                        onClick={() => setActiveCaseIndex(idx)}
+                        className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                          isActive
+                            ? 'bg-easy text-background font-semibold shadow-xs'
+                            : 'text-muted hover:text-foreground hover:bg-panel'
+                        }`}
+                        title={`Switch to ${label}`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <select
+                  value={activeCaseIndex}
+                  onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
+                  className="bg-black/20 dark:bg-black/40 border border-border/80 text-foreground text-xs font-mono rounded px-2 py-1 cursor-pointer focus:outline-none focus:border-easy"
+                >
+                  {allTestCases.map((tc, idx) => {
+                    const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                    return (
+                      <option key={tc.id ?? idx} value={idx}>
+                        {label}
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
+
+              {/* Fullscreen Canvas Toggle right next to Testcase Switcher */}
+              <button
+                type="button"
+                onClick={toggleVisualizerFullscreen}
+                className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
+                title={isVisualizerFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
+                aria-label={isVisualizerFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
+              >
+                {isVisualizerFullscreen ? (
+                  <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+                ) : (
+                  <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+                )}
+              </button>
+            </div>
           )}
           <button
             type="button"
@@ -637,12 +722,13 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         <div className="flex-1 overflow-hidden">
           {activeTab === 'visualizer' && (
             <ReactFlowProvider>
-            <VisualizerFlowCanvas
-              problem={problem}
-              activeTestCase={activeTestCase}
-            />
-          </ReactFlowProvider>
-        )}
+              <VisualizerFlowCanvas
+                problem={problem}
+                activeTestCase={activeTestCase}
+                allTestCases={allTestCases}
+              />
+            </ReactFlowProvider>
+          )}
 
         {(activeTab === 'testcase' || activeTab === ('testcases' as any)) && (
           <div className="flex h-full flex-col overflow-y-auto p-2.5 sm:p-4 text-xs sm:text-sm font-mono text-foreground">
