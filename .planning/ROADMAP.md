@@ -64,6 +64,10 @@
 
 **Goal:** User can play, pause, step, and scrub through the execution frame history using a slider and control buttons. React Flow updates live as the user scrubs.
 **Mode:** mvp
+**Plans:** 3 plans
+- Plan 04-01: Zustand player store slice & Frame-to-ReactFlow graph derivation engine (Wave 1)
+- Plan 04-02: Floating TimeTravelPlayer dock, TimelineScrubber, & 60fps RAF playback engine (Wave 2)
+- Plan 04-03: Debug button dual-mode trigger, context-aware hotkeys, & smart canvas camera tracking (Wave 3)
 **Requirements:** PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06
 
 **Success Criteria:**
