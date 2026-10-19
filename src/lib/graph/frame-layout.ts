@@ -67,18 +67,22 @@ export function getActiveNodeId(frame: Frame | undefined): string | null {
  */
 export function computeFrameGraph(
   frame: Frame | undefined,
-  _problem?: ProblemDef
+  problem?: ProblemDef
 ): GraphLayoutResult {
   if (!frame) {
     return { nodes: [], edges: [] };
   }
+
+  const isImplicit =
+    problem?.category === 'Implicit Linked Lists' ||
+    problem?.visualizerType === 'implicit-array';
 
   const nodeMap = frame.nodes || {};
   const nodeKeys = Object.keys(nodeMap);
 
   // Fallback for empty list (head is null)
   if (nodeKeys.length === 0) {
-    if (frame.pointers && 'head' in frame.pointers) {
+    if (!isImplicit && frame.pointers && 'head' in frame.pointers) {
       const nullPointers = Object.entries(frame.pointers)
         .filter(([, id]) => id === null)
         .map(([p]) => p);
@@ -170,23 +174,25 @@ export function computeFrameGraph(
   // 3. Build edges & handle cycle detection
   orderedNodes.forEach((node) => {
     if (!node.nextId) {
-      // Connects to null node
-      edges.push({
-        id: `e-${node.id}-null`,
-        source: node.id,
-        target: 'node-null',
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
-        animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
-          width: 14,
-          height: 14,
-        },
-      });
+      if (!isImplicit) {
+        // Connects to null node for standard explicit linked lists
+        edges.push({
+          id: `e-${node.id}-null`,
+          source: node.id,
+          target: 'node-null',
+          sourceHandle: 'source-right',
+          targetHandle: 'target-left',
+          type: 'smoothstep',
+          animated: false,
+          style: { stroke: '#8A8A8A', strokeWidth: 2 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: '#8A8A8A',
+            width: 14,
+            height: 14,
+          },
+        });
+      }
       return;
     }
 
@@ -233,8 +239,8 @@ export function computeFrameGraph(
     }
   });
 
-  // 4. If list has a null terminal, add explicit null node
-  if (hasNullTerminal) {
+  // 4. If list has a null terminal (and is not an implicit sequence), add explicit null node
+  if (hasNullTerminal && !isImplicit) {
     const nullPointers = frame.pointers
       ? Object.entries(frame.pointers)
           .filter(([, id]) => id === null)

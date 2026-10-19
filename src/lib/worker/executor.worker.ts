@@ -54,6 +54,7 @@ export interface ExecuteResponse {
 function createFastTracker(): ExecutionTracker {
   return {
     init: () => {},
+    initImplicit: () => {},
     line: () => true,
     setVar: (_name: string, val: unknown) => val,
     recordMutation: () => {},
@@ -263,7 +264,7 @@ export async function executeSandbox(
       activeOriginalInput = proxiedHead;
       activeOutput = runner([proxiedHead], tracker);
     } else {
-      tracker.init({}, { initialValue: null });
+      tracker.initImplicit(problemInput.initialValue, problemInput.getNext);
       activeOriginalInput = problemInput.initialValue;
       activeOutput = runner([problemInput.initialValue], tracker);
     }
@@ -384,6 +385,7 @@ export async function executeSandbox(
         tcOriginalInput = proxiedHead;
         tcOutput = runner([proxiedHead], fastTracker);
       } else {
+        fastTracker.initImplicit(tcInput.initialValue, tcInput.getNext);
         tcOriginalInput = tcInput.initialValue;
         tcOutput = runner([tcInput.initialValue], fastTracker);
       }

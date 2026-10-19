@@ -199,14 +199,23 @@ function VisualizerFlowCanvas({
     return computeInitialGraph(problem, activeTestCase);
   }, [isPlayerOpen, frames, currentStep, problem, activeTestCase]);
 
-  // Re-fit view smoothly whenever test case or player opens
+  // Re-fit view smoothly whenever test case changes or player opens/closes
   useEffect(() => {
-    if (isPlayerOpen && frames.length > 0) return;
     const timer = setTimeout(() => {
       fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 250 });
     }, 50);
     return () => clearTimeout(timer);
-  }, [activeTestCase, isPlayerOpen, frames.length, fitView]);
+  }, [activeTestCase, isPlayerOpen, fitView]);
+
+  // Canvas Auto-Layout: When node count changes in the current frame (e.g. dynamic nodes discovered in implicit lists),
+  // recalculate viewport and invoke fitView so new nodes do not render off-screen or at (0,0)
+  const prevNodeCountRef = React.useRef(nodes.length);
+  useEffect(() => {
+    if (nodes.length !== prevNodeCountRef.current) {
+      prevNodeCountRef.current = nodes.length;
+      fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+    }
+  }, [nodes.length, fitView]);
 
   // Dynamically call fitView on container / window resize so graph never renders off-screen
   useEffect(() => {

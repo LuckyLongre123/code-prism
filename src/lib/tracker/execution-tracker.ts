@@ -22,6 +22,11 @@ export class ExecutionTracker implements NodeTracker {
   private isStopped: boolean = false;
   private newNodeIdCounter: number = 0;
 
+  private isImplicitMode: boolean = false;
+  private implicitValueToNodeId: Map<number, string> = new Map();
+  private implicitNodeOrder: string[] = [];
+  private implicitGetNext?: (val: any) => any;
+
   constructor() {}
 
   public getCurrentLine(): number {
@@ -91,6 +96,11 @@ export class ExecutionTracker implements NodeTracker {
     initialNodes: Record<string, NodeData> = {},
     initialPointers: Record<string, string | null> = {}
   ): void {
+    this.isImplicitMode = false;
+    this.implicitGetNext = undefined;
+    this.implicitValueToNodeId = new Map();
+    this.implicitNodeOrder = [];
+
     this.currentNodes = {};
     for (const [id, node] of Object.entries(initialNodes)) {
       this.currentNodes[id] = { ...node };
@@ -113,6 +123,133 @@ export class ExecutionTracker implements NodeTracker {
       variables: this.snapshotVariables(),
       message: 'Initialized problem input',
     });
+  }
+
+  /**
+   * Initializes tracker in implicit linked list mode (e.g. Happy Number).
+   * Dynamically tracks numerical sequence values as graph nodes.
+   */
+  public initImplicit(
+    initialValue: number,
+    getNext?: (val: any) => any
+  ): void {
+    this.isImplicitMode = true;
+    this.implicitGetNext = getNext;
+    this.implicitValueToNodeId = new Map();
+    this.implicitNodeOrder = [];
+
+    this.currentNodes = {};
+    this.currentPointers = {};
+    this.currentVariables = {};
+    this.frames = [];
+    this.stepCount = 0;
+    this.isStopped = false;
+    this.newNodeIdCounter = 0;
+
+    const initialId = 'node_0';
+    this.currentNodes[initialId] = {
+      id: initialId,
+      value: initialValue,
+      nextId: null,
+    };
+    this.implicitValueToNodeId.set(initialValue, initialId);
+    this.implicitNodeOrder.push(initialId);
+
+    this.currentPointers = {
+      head: initialId,
+      n: initialId,
+    };
+
+    this.frames.push({
+      step: 0,
+      line: this.currentLine,
+      event: 'init',
+      nodes: this.snapshotNodes(),
+      pointers: this.snapshotPointers(),
+      variables: this.snapshotVariables(),
+      message: `Initialized implicit list with ${initialValue}`,
+    });
+  }
+
+  /**
+   * Discovers and registers nodes dynamically in implicit mode.
+   * If getNext is available, seamlessly fills in intermediate sequence nodes.
+   */
+  public registerOrGetImplicitNode(value: number): string {
+    // If there is an existing chain and implicitGetNext, bridge intermediate transitions
+    if (this.implicitGetNext && this.implicitNodeOrder.length > 0) {
+      let currentTailId = this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
+      let currentTailVal = this.currentNodes[currentTailId]?.value;
+      let safetyHopCount = 0;
+
+      while (
+        currentTailVal !== undefined &&
+        currentTailVal !== value &&
+        safetyHopCount < 25
+      ) {
+        const nextVal = this.implicitGetNext(currentTailVal);
+        safetyHopCount++;
+
+        if (this.implicitValueToNodeId.has(nextVal)) {
+          // Reconnected to an existing node (cycle or target)
+          const existingTargetId = this.implicitValueToNodeId.get(nextVal)!;
+          if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
+            this.currentNodes[currentTailId] = {
+              ...this.currentNodes[currentTailId],
+              nextId: existingTargetId,
+            };
+          }
+          currentTailId = existingTargetId;
+          currentTailVal = nextVal;
+          if (nextVal === value) break;
+          // Reconnected to a cycle without matching value, break to prevent infinite loop
+          break;
+        }
+
+        const newId = `node_${this.implicitNodeOrder.length}`;
+        this.currentNodes[newId] = {
+          id: newId,
+          value: nextVal,
+          nextId: null,
+        };
+        if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
+          this.currentNodes[currentTailId] = {
+            ...this.currentNodes[currentTailId],
+            nextId: newId,
+          };
+        }
+        this.implicitValueToNodeId.set(nextVal, newId);
+        this.implicitNodeOrder.push(newId);
+
+        currentTailId = newId;
+        currentTailVal = nextVal;
+        if (nextVal === value) break;
+      }
+    }
+
+    if (this.implicitValueToNodeId.has(value)) {
+      return this.implicitValueToNodeId.get(value)!;
+    }
+
+    // Direct creation fallback
+    const newId = `node_${this.implicitNodeOrder.length}`;
+    this.currentNodes[newId] = {
+      id: newId,
+      value,
+      nextId: null,
+    };
+    if (this.implicitNodeOrder.length > 0) {
+      const lastId = this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
+      if (this.currentNodes[lastId] && !this.currentNodes[lastId].nextId) {
+        this.currentNodes[lastId] = {
+          ...this.currentNodes[lastId],
+          nextId: newId,
+        };
+      }
+    }
+    this.implicitValueToNodeId.set(value, newId);
+    this.implicitNodeOrder.push(newId);
+    return newId;
   }
 
   /**
@@ -160,7 +297,17 @@ export class ExecutionTracker implements NodeTracker {
     let isPointer = false;
     let targetNodeId: string | null = null;
 
-    if (isProxyNode(value)) {
+    if (this.isImplicitMode && typeof value === 'number') {
+      const isPointerVar = /^(head|slow|fast|curr|prev|tail|n|ptr|hare|tortoise|runner|node|p[0-9]*|val|cur)$/i.test(name);
+      if (isPointerVar) {
+        targetNodeId = this.registerOrGetImplicitNode(value);
+        this.currentPointers[name] = targetNodeId;
+        this.currentVariables[name] = value;
+        isPointer = true;
+      } else {
+        this.currentVariables[name] = value;
+      }
+    } else if (isProxyNode(value)) {
       isPointer = true;
       targetNodeId = (value as any)[NODE_ID_KEY] ?? null;
       this.currentPointers[name] = targetNodeId;
