@@ -333,6 +333,29 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       }
     });
 
+    // Register Ctrl+Shift+Enter / Cmd+Shift+Enter shortcut for Debug Code (EDIT-03)
+    editor.addCommand(
+      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+      () => {
+        if (!useExecutionStore.getState().isRunning) {
+          try {
+            useExecutionStore.getState().triggerDebug();
+          } catch (err: any) {
+            if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+              const remaining = err.secondsRemaining ?? 3;
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(
+                  new CustomEvent('algotrace:rate-limit', {
+                    detail: { secondsRemaining: remaining },
+                  })
+                );
+              }
+            }
+          }
+        }
+      }
+    );
+
     // Register Ctrl+S / Cmd+S shortcut for Save Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       handleExplicitSave();

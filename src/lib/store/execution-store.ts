@@ -77,6 +77,7 @@ export interface ExecutionStore {
   toggleAutoFollow: () => void;
 
   // Actions
+  triggerDebug: () => void;
   setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
   setActiveTestCaseIndex: (index: number) => void;
   setExecutionResult: (result: ExecuteResponse | null) => void;
@@ -85,6 +86,10 @@ export interface ExecutionStore {
     code?: string,
     testCases?: TestCase[],
     activeTestCaseIndex?: number
+  ) => Promise<void>;
+  runDebug: (
+    problemDef?: ProblemDef,
+    code?: string
   ) => Promise<void>;
   reset: () => void;
   resetExecution: () => void;
@@ -149,6 +154,53 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       runTimestamps: [...valid, now],
       runTrigger: s.runTrigger + 1,
     }));
+  },
+  triggerDebug: () => {
+    const state = get();
+    // Intercept C++ execution gracefully before Web Worker dispatch
+    if (state.activeLanguage === 'cpp') {
+      set({
+        frames: [],
+        isRunning: false,
+        activeTab: 'result',
+        executionResult: {
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          output: null,
+          executionTimeMs: 0,
+          error: {
+            type: 'CompilationError',
+            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+          },
+        },
+      });
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(
+          new CustomEvent('algotrace:cpp-notice', {
+            detail: {
+              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+            },
+          })
+        );
+      }
+      return;
+    }
+
+    const now = Date.now();
+    const valid = state.runTimestamps.filter((t) => now - t < 5000);
+    if (valid.length >= 2) {
+      const oldest = valid[0];
+      const remainingMs = 5000 - (now - oldest);
+      const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
+      set({ runTimestamps: valid });
+      throw new RateLimitError(secondsRemaining);
+    }
+    set((s) => ({
+      runTimestamps: [...valid, now],
+    }));
+
+    get().runDebug(state.currentProblem ?? undefined, state.currentCode);
   },
   runMessage: null,
   setRunMessage: (msg) => set({ runMessage: msg }),
@@ -398,6 +450,67 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         executionResult: errorResponse,
         isRunning: false,
+      });
+    }
+  },
+
+  runDebug: async (problemDef?: ProblemDef, code?: string) => {
+    const state = get();
+    if (state.isRunning) return;
+
+    const activeProblem = problemDef ?? state.currentProblem;
+    const activeCode = code ?? state.currentCode;
+    if (!activeProblem) return;
+
+    // Direct Debug Activation Mandate (D-01):
+    // Visualizer tab opens, player dock opens, step resets to 0
+    set({
+      activeTab: 'visualizer',
+      isPlayerOpen: true,
+      currentStep: 0,
+      isRunning: true,
+      runMessage: 'Tracing pointers...',
+    });
+
+    const allCases = state.getEffectiveTestCases(activeProblem);
+    const activeCase = allCases[state.activeTestCaseIndex] ?? allCases[0];
+
+    try {
+      const request: ExecuteRequest = {
+        type: 'EXECUTE',
+        code: activeCode,
+        problemId: activeProblem.id,
+        problemDef: activeProblem,
+        activeTestCase: activeCase,
+        allTestCases: allCases,
+      };
+
+      const response = await executeCode(request);
+
+      set({
+        frames: response.frames ?? [],
+        executionResult: response,
+        isRunning: false,
+        currentStep: 0,
+        runMessage: null,
+      });
+
+      console.log('[AlgoTrace Debug Execution Frames]:', response.frames);
+    } catch (err: unknown) {
+      const translatedError = translateRuntimeError(err);
+      const errorResponse: ExecuteResponse = {
+        type: 'EXECUTION_RESULT',
+        frames: [],
+        output: null,
+        executionTimeMs: 0,
+        error: translatedError,
+      };
+
+      set({
+        frames: [],
+        executionResult: errorResponse,
+        isRunning: false,
+        runMessage: null,
       });
     }
   },

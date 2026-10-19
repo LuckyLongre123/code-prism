@@ -4,11 +4,23 @@ import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
 
 export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
-  const { val, pointers = [], isNull } = data;
+  const { val, pointers = [], isNull, isActive, activePointerColor } = data;
+
+  const activeStyle = isActive
+    ? {
+        borderColor: activePointerColor || '#22c55e',
+        boxShadow: `0 0 16px ${activePointerColor || '#22c55e'}55`,
+      }
+    : undefined;
 
   if (isNull) {
     return (
-      <div className="relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-background/40 text-muted select-none shadow-2xs">
+      <div
+        style={activeStyle}
+        className={`relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-background/40 text-muted select-none shadow-2xs transition-all ${
+          isActive ? 'ring-2 ring-offset-2 ring-offset-background' : ''
+        }`}
+      >
         {/* Floating Pointer Badges above null node */}
         {pointers.length > 0 && (
           <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">
@@ -33,8 +45,15 @@ export function LinkedListNode({ data }: NodeProps<CustomFlowNode>) {
     );
   }
 
+  const activeClasses = isActive
+    ? 'ring-2 ring-offset-2 ring-offset-background scale-105 z-10'
+    : 'hover:border-easy/60';
+
   return (
-    <div className="relative flex h-12 w-16 items-center justify-center rounded-lg border border-border bg-panel text-foreground shadow-sm transition-all hover:border-easy/60">
+    <div
+      style={activeStyle}
+      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border border-border bg-panel text-foreground shadow-sm transition-all duration-200 ${activeClasses}`}
+    >
       {/* Floating Pointer Badges above the node */}
       {pointers.length > 0 && (
         <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">

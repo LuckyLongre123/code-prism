@@ -36,6 +36,7 @@ export function WorkspaceNavbar() {
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
+  const triggerDebug = useExecutionStore((state) => state.triggerDebug);
   const runMessage = useExecutionStore((state) => state.runMessage);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const runExecution = useExecutionStore((state) => state.runExecution);
@@ -186,6 +187,19 @@ export function WorkspaceNavbar() {
     }
   };
 
+  const handleDebugClick = () => {
+    if (isRunning || cooldown > 0) return;
+    try {
+      triggerDebug();
+    } catch (err: any) {
+      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+        const remaining = err.secondsRemaining ?? 3;
+        setCooldown(remaining);
+        setShowWarningToast(true);
+      }
+    }
+  };
+
   return (
     <header className="sticky top-0 z-50 h-12 w-full max-w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
       <div className="flex h-full w-full items-center justify-between px-2 sm:px-5">
@@ -292,18 +306,22 @@ export function WorkspaceNavbar() {
             )}
           </button>
 
-          {/* Debug Button directly next to Run button on all viewports */}
+          {/* Debug Button directly next to Run button on all viewports (Phase 4) */}
           <button
             type="button"
-            aria-label="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
-            title="Interactive Visual Debugger (Phase 3 Sandbox Engine)"
-            className="inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/40 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-medium text-muted hover:text-foreground transition-all active:scale-95 shadow-2xs cursor-pointer"
+            disabled={isRunning || cooldown > 0}
+            onClick={handleDebugClick}
+            aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
+            title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
+            className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
+              isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+            }`}
           >
-            <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium" />
+            <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
             <span>Debug</span>
-            <span className="hidden sm:inline-block rounded bg-background px-1 py-0.2 text-[9px] font-mono text-muted/70 border border-border/40">
-              v2
-            </span>
+            <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
+              Ctrl+⇧+↵
+            </kbd>
           </button>
 
           {/* Theme Toggle (Visible on all viewports, mobile and desktop) */}

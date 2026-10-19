@@ -17,6 +17,8 @@ import { useThemeStore } from '@/lib/store/theme-store';
 import { computeInitialGraph } from '@/lib/graph/layout';
 import { computeFrameGraph } from '@/lib/graph/frame-layout';
 import { TimeTravelPlayer } from '../player/TimeTravelPlayer';
+import { useSmartViewport } from '../player/useSmartViewport';
+import { useKeyboardShortcuts } from '../player/useKeyboardShortcuts';
 import { useWorkspacePanels } from '../workspace/WorkspacePanelContext';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
@@ -159,6 +161,9 @@ function VisualizerFlowCanvas({
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
 
+  // Smart Viewport camera tracking (PLAY-07, D-12, D-13)
+  const { onMoveStart } = useSmartViewport(containerRef);
+
   const { nodes, edges, truncated } = useMemo(() => {
     if (isPlayerOpen && frames.length > 0) {
       const frame = frames[currentStep] || frames[0];
@@ -232,6 +237,7 @@ function VisualizerFlowCanvas({
         nodesConnectable={false}
         elementsSelectable={true}
         panOnDrag={true}
+        onMoveStart={onMoveStart}
         zoomOnPinch={true}
         zoomOnDoubleClick={true}
         preventScrolling={false}
@@ -256,6 +262,9 @@ function VisualizerFlowCanvas({
 }
 
 export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
+  // Global context-aware hotkeys: Space (play/pause), Arrows (step), Ctrl+Shift+Enter (debug)
+  useKeyboardShortcuts();
+
   const activeTab = useExecutionStore((state) => state.activeTab);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
   const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
