@@ -1,0 +1,97 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import { useExecutionStore } from '@/lib/store/execution-store';
+import { Frame } from '@/types';
+
+interface MilestoneTick {
+  step: number;
+  percent: number;
+  event: Frame['event'];
+  color: string;
+  label: string;
+}
+
+export function TimelineScrubber() {
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+  const setCurrentStep = useExecutionStore((state) => state.setCurrentStep);
+
+  const totalSteps = frames.length;
+  const maxStep = Math.max(0, totalSteps - 1);
+
+  // Compute color-coded milestone tick pips on track (D-11)
+  const milestoneTicks = useMemo<MilestoneTick[]>(() => {
+    if (totalSteps <= 1) return [];
+
+    const ticks: MilestoneTick[] = [];
+    frames.forEach((frame, idx) => {
+      let color = '';
+      if (frame.event === 'mutation') {
+        color = '#f59e0b'; // Amber
+      } else if (frame.event === 'return') {
+        color = '#3b82f6'; // Blue
+      } else if (frame.event === 'error') {
+        color = '#ef4444'; // Red
+      }
+
+      if (color) {
+        ticks.push({
+          step: idx,
+          percent: (idx / maxStep) * 100,
+          event: frame.event,
+          color,
+          label: frame.message || `${frame.event} at step ${idx}`,
+        });
+      }
+    });
+
+    return ticks;
+  }, [frames, totalSteps, maxStep]);
+
+  const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    // Direct O(1) synchronous update to Zustand store (D-10)
+    setCurrentStep(Number(e.target.value));
+  };
+
+  return (
+    <div className="relative flex w-full flex-col select-none py-1.5">
+      <div className="relative flex w-full items-center">
+        {/* Color-coded milestone event ticks overlaid on scrubber track (D-11) */}
+        {milestoneTicks.map((tick) => (
+          <button
+            key={`tick-${tick.step}-${tick.event}`}
+            type="button"
+            onClick={() => setCurrentStep(tick.step)}
+            title={`Step ${tick.step}: ${tick.event} — ${tick.label}`}
+            className="group absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex h-3 w-3 items-center justify-center cursor-pointer focus:outline-none"
+            style={{ left: `${tick.percent}%` }}
+          >
+            <span
+              className="h-2 w-2 rounded-full transition-transform group-hover:scale-150 shadow-xs"
+              style={{ backgroundColor: tick.color }}
+            />
+            {/* Tooltip on hover */}
+            <span className="pointer-events-none absolute bottom-4 hidden rounded bg-popover px-2 py-0.5 font-mono text-[10px] text-popover-foreground whitespace-nowrap shadow-md group-hover:block border border-border z-30">
+              Step {tick.step}: {tick.event}
+            </span>
+          </button>
+        ))}
+
+        {/* Continuous Range Slider Input */}
+        <input
+          type="range"
+          min={0}
+          max={maxStep}
+          value={currentStep}
+          onChange={handleSliderChange}
+          aria-label="Execution step scrubber"
+          aria-valuemin={0}
+          aria-valuemax={maxStep}
+          aria-valuenow={currentStep}
+          className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 accent-easy transition-all focus:outline-none"
+        />
+      </div>
+    </div>
+  );
+}

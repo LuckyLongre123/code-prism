@@ -15,6 +15,8 @@ import '@xyflow/react/dist/style.css';
 import { ProblemDef, TestCase } from '@/types';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { computeInitialGraph } from '@/lib/graph/layout';
+import { computeFrameGraph } from '@/lib/graph/frame-layout';
+import { TimeTravelPlayer } from '../player/TimeTravelPlayer';
 import { useWorkspacePanels } from '../workspace/WorkspacePanelContext';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
@@ -153,20 +155,30 @@ function VisualizerFlowCanvas({
   const { fitView } = useReactFlow();
   const containerRef = React.useRef<HTMLDivElement>(null);
 
+  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+
   const { nodes, edges, truncated } = useMemo(() => {
+    if (isPlayerOpen && frames.length > 0) {
+      const frame = frames[currentStep] || frames[0];
+      const result = computeFrameGraph(frame, problem);
+      return { nodes: result.nodes, edges: result.edges, truncated: false };
+    }
     if (!activeTestCase) {
       return { nodes: [], edges: [], truncated: false };
     }
     return computeInitialGraph(problem, activeTestCase);
-  }, [problem, activeTestCase]);
+  }, [isPlayerOpen, frames, currentStep, problem, activeTestCase]);
 
-  // Re-fit view smoothly whenever test case or graph changes
+  // Re-fit view smoothly whenever test case or player opens
   useEffect(() => {
+    if (isPlayerOpen && frames.length > 0) return;
     const timer = setTimeout(() => {
       fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 250 });
     }, 50);
     return () => clearTimeout(timer);
-  }, [activeTestCase, nodes, fitView]);
+  }, [activeTestCase, isPlayerOpen, frames.length, fitView]);
 
   // Dynamically call fitView on container / window resize so graph never renders off-screen
   useEffect(() => {
@@ -236,6 +248,9 @@ function VisualizerFlowCanvas({
           className="!absolute !bottom-2 !right-2 !left-auto !top-auto !m-0 !bg-panel !border-border !fill-foreground !shadow-md [&>button]:!bg-panel [&>button]:!border-border [&>button]:!fill-foreground [&>button:hover]:!bg-panel-hover scale-90 sm:scale-100 origin-bottom-right"
         />
       </ReactFlow>
+
+      {/* Floating Time-Travel Player Dock (Phase 4) */}
+      {isPlayerOpen && frames.length > 0 && <TimeTravelPlayer />}
     </div>
   );
 }
