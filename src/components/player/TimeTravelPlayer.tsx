@@ -55,6 +55,7 @@ export function TimeTravelPlayer() {
   const jumpToPreviousBreakpoint = useExecutionStore((state) => state.jumpToPreviousBreakpoint);
   const togglePlay = useExecutionStore((state) => state.togglePlay);
   const setPlaybackSpeed = useExecutionStore((state) => state.setPlaybackSpeed);
+  const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const toggleAutoFollow = useExecutionStore((state) => state.toggleAutoFollow);
 
@@ -83,10 +84,10 @@ export function TimeTravelPlayer() {
           </div>
           <button
             type="button"
-            onClick={stopDebugging}
+            onClick={() => setIsTrackerOpen(false)}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-panel-border transition-colors cursor-pointer"
-            title="Stop Debugging"
-            aria-label="Stop Debugging"
+            title="Hide Tracker Dock"
+            aria-label="Hide Tracker Dock"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -114,10 +115,10 @@ export function TimeTravelPlayer() {
           </div>
           <button
             type="button"
-            onClick={stopDebugging}
+            onClick={() => setIsTrackerOpen(false)}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-panel-border transition-colors cursor-pointer"
-            title="Stop Debugging"
-            aria-label="Stop Debugging"
+            title="Hide Tracker Dock"
+            aria-label="Hide Tracker Dock"
           >
             <X className="h-3.5 w-3.5" />
           </button>
@@ -165,10 +166,10 @@ export function TimeTravelPlayer() {
           </button>
           <button
             type="button"
-            onClick={stopDebugging}
+            onClick={() => setIsTrackerOpen(false)}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-panel-border transition-colors cursor-pointer"
-            title="Stop Debugging and Close Dock"
-            aria-label="Stop Debugging and Close Dock"
+            title="Hide Tracker Dock"
+            aria-label="Hide Tracker Dock"
           >
             <X className="h-3.5 w-3.5" />
           </button>

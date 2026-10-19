@@ -71,7 +71,7 @@ export function MainNavbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 h-11 sm:h-12 w-full max-w-full border-b border-border bg-panel/95 backdrop-blur-xs transition-colors duration-200">
+    <header className="sticky top-0 z-40 h-11 sm:h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
       <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-3 sm:px-6">
         {/* Left Side: Brand Logo */}
         <Link

@@ -192,7 +192,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     if (editorRef.current) {
       editorRef.current.updateOptions({ readOnly: isDebugMode });
     }
-    if (!isDebugMode || !isPlayerOpen) {
+    if (!isDebugMode) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
@@ -200,7 +200,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         lineDecorationsRef.current = editorRef.current.deltaDecorations(lineDecorationsRef.current, []);
       }
     }
-  }, [isDebugMode, isPlayerOpen]);
+  }, [isDebugMode]);
 
   // Monaco Line Highlighting: Dynamically highlight the currently executing line as the scrubber/player plays
   const updateLineHighlight = useCallback(() => {
@@ -211,7 +211,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
-    if (!isDebugMode || !isPlayerOpen || !frames || frames.length === 0 || !activeLine) {
+    if (!isDebugMode || !frames || frames.length === 0 || !activeLine) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }

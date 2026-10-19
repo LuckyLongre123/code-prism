@@ -446,6 +446,27 @@ describe('Zustand Execution Store Lifecycle', () => {
       await useExecutionStore.getState().runExecution(problem, solution);
       expect(useExecutionStore.getState().isDebugMode).toBe(false);
       expect(useExecutionStore.getState().isPlayerOpen).toBe(false);
+      expect(useExecutionStore.getState().isTrackerOpen).toBe(false);
+    });
+
+    it('closing tracker dock via setIsTrackerOpen(false) or setIsPlayerOpen(false) hides dock but STRICTLY keeps isDebugMode true', () => {
+      useExecutionStore.setState({ isDebugMode: true, isTrackerOpen: true, isPlayerOpen: true });
+      expect(useExecutionStore.getState().isDebugMode).toBe(true);
+      expect(useExecutionStore.getState().isTrackerOpen).toBe(true);
+
+      // Close the dock via 'X' action
+      useExecutionStore.getState().setIsTrackerOpen(false);
+
+      const state = useExecutionStore.getState();
+      expect(state.isTrackerOpen).toBe(false);
+      expect(state.isPlayerOpen).toBe(false);
+      // Debugging must NOT stop when dock is closed
+      expect(state.isDebugMode).toBe(true);
+
+      // Restore the dock
+      useExecutionStore.getState().setIsTrackerOpen(true);
+      expect(useExecutionStore.getState().isTrackerOpen).toBe(true);
+      expect(useExecutionStore.getState().isDebugMode).toBe(true);
     });
   });
 });

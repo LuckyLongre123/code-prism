@@ -67,6 +67,7 @@ export interface ExecutionStore {
   isPlaying: boolean;
   playbackSpeed: number; // 0.5, 1, 2, 4
   isPlayerOpen: boolean;
+  isTrackerOpen: boolean;
   isDebugMode: boolean;
   autoFollow: boolean;
   setCurrentStep: (step: number) => void;
@@ -78,6 +79,7 @@ export interface ExecutionStore {
   setIsPlaying: (isPlaying: boolean) => void;
   setPlaybackSpeed: (speed: number) => void;
   setIsPlayerOpen: (isOpen: boolean) => void;
+  setIsTrackerOpen: (isOpen: boolean) => void;
   stopDebugging: () => void;
   toggleAutoFollow: () => void;
 
@@ -311,7 +313,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   setActiveTestCaseIndex: (index: number) => {
     const state = get();
-    const wasPlayerOpen = state.isPlayerOpen;
+    const wasTrackerOpen = state.isTrackerOpen || state.isPlayerOpen;
     const wasDebugMode = state.isDebugMode;
     const wasFullscreen = state.visualizerFullscreen;
 
@@ -319,13 +321,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       activeTestCaseIndex: index,
       currentStep: 0,
       isPlaying: false,
-      isPlayerOpen: wasPlayerOpen || wasDebugMode,
+      isPlayerOpen: wasTrackerOpen,
+      isTrackerOpen: wasTrackerOpen,
       isDebugMode: wasDebugMode,
       visualizerFullscreen: wasFullscreen,
     });
     // If debugger player dock or debug mode is active, seamlessly re-run debug for the newly selected case
-    // to update frame data while STRICTLY keeping isDebugMode = true, the debugger dock, and fullscreen state active
-    if ((wasPlayerOpen || wasDebugMode) && (state.currentProblem || state.currentCode)) {
+    // to update frame data while STRICTLY keeping isDebugMode = true, the tracker dock state, and fullscreen state active
+    if (wasDebugMode && (state.currentProblem || state.currentCode)) {
       state.runDebug(state.currentProblem ?? undefined, state.currentCode, index).catch((err) => {
         console.warn('[AlgoTrace Debug Case Switch]:', err);
       });
@@ -394,6 +397,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isDebugMode: false,
       isPlayerOpen: false,
+      isTrackerOpen: false,
     });
 
     const activeProblem = problemDef ?? state.currentProblem;
@@ -562,19 +566,20 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
+    const shouldKeepFullscreen = state.visualizerFullscreen;
+    const shouldKeepTrackerOpen = state.isTrackerOpen || state.isPlayerOpen;
+
     set({
       isRunning: true,
       runMessage: 'Tracing pointers...',
       isDebugMode: true,
-      isPlayerOpen: caseIndex !== undefined ? true : state.isPlayerOpen,
+      isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
+      isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
     });
 
     const allCases = state.getEffectiveTestCases(activeProblem);
     const targetCaseIndex = caseIndex ?? state.activeTestCaseIndex;
     const activeCase = allCases[targetCaseIndex] ?? allCases[0];
-
-    const shouldKeepFullscreen = state.visualizerFullscreen;
-    const shouldKeepPlayerOpen = state.isPlayerOpen;
 
     try {
       const request: ExecuteRequest = {
@@ -598,6 +603,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
+          isTrackerOpen: false,
           isFloatingCodeOpen: false,
           isDebugMode: false,
           runMessage: null,
@@ -612,7 +618,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isRunning: false,
         activeTab: 'visualizer',
         visualizerFullscreen: shouldKeepFullscreen || true,
-        isPlayerOpen: true,
+        isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
+        isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isDebugMode: true,
         currentStep: 0,
         runMessage: null,
@@ -636,6 +643,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         activeTab: 'result',
         visualizerFullscreen: false,
         isPlayerOpen: false,
+        isTrackerOpen: false,
         isFloatingCodeOpen: false,
         isDebugMode: false,
         currentStep: 0,
@@ -649,6 +657,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   isPlaying: false,
   playbackSpeed: 1,
   isPlayerOpen: false,
+  isTrackerOpen: false,
   isDebugMode: false,
   autoFollow: true,
 
@@ -713,12 +722,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   },
 
   setIsPlayerOpen: (isOpen: boolean) => {
-    set({ isPlayerOpen: isOpen, isDebugMode: isOpen ? get().isDebugMode : false });
+    set({ isPlayerOpen: isOpen, isTrackerOpen: isOpen });
+  },
+
+  setIsTrackerOpen: (isOpen: boolean) => {
+    set({ isTrackerOpen: isOpen, isPlayerOpen: isOpen });
   },
 
   stopDebugging: () => {
     set({
       isDebugMode: false,
+      isTrackerOpen: false,
       isPlayerOpen: false,
       isFloatingCodeOpen: false,
       visualizerFullscreen: false,
@@ -791,6 +805,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isPlaying: false,
       playbackSpeed: 1,
       isPlayerOpen: false,
+      isTrackerOpen: false,
       autoFollow: true,
       visualizerFullscreen: false,
     }),

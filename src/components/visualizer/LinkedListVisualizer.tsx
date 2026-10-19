@@ -166,8 +166,10 @@ function VisualizerFlowCanvas({
   const { fitView } = useReactFlow();
   const containerRef = React.useRef<HTMLDivElement>(null);
 
+  const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
   const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
@@ -337,8 +339,8 @@ function VisualizerFlowCanvas({
             type="button"
             onClick={toggleFullscreen}
             className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
-            title="Maximize Visualizer (Fullscreen)"
-            aria-label="Maximize Visualizer"
+            title="Fullscreen Canvas"
+            aria-label="Fullscreen Canvas"
           >
             <Maximize2 className="h-4 w-4" />
           </button>
@@ -387,16 +389,39 @@ function VisualizerFlowCanvas({
       {/* Draggable & Resizable Floating Code Panel (Fullscreen Mode) */}
       <FloatingCodePanel problem={problem} />
 
-      {/* Floating Time-Travel Player Dock (Phase 4) */}
-      {(isPlayerOpen || isDebugMode) && <TimeTravelPlayer />}
+      {/* Floating Time-Travel Player Dock */}
+      {(isTrackerOpen || isPlayerOpen) && (isDebugMode || frames.length > 0) && <TimeTravelPlayer />}
 
-      {/* Recover Closed Debugger Floating Button (Fixed positioning for guaranteed mobile accessibility) */}
-      {!isPlayerOpen && !isDebugMode && frames.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-50 animate-in fade-in slide-in-from-bottom-3">
+      {/* Floating "Show Tracker" button when debugging is active but dock is closed */}
+      {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
+        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"
             onClick={() => {
-              setIsPlayerOpen(true);
+              setIsTrackerOpen(true);
+            }}
+            className="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-full border border-easy/60 bg-panel/95 hover:bg-panel text-easy shadow-2xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
+            title="Show Time-Travel Tracker Dock"
+            aria-label="Show Tracker"
+          >
+            <Play className="h-3.5 w-3.5 fill-current text-easy group-hover:scale-110 transition-transform" />
+            <span>Show Tracker</span>
+            {frames.length > 0 && (
+              <span className="text-[10px] font-mono opacity-80 rounded bg-easy/15 px-1 py-0.2 text-easy">
+                {currentStep + 1}/{frames.length}
+              </span>
+            )}
+          </button>
+        </div>
+      )}
+
+      {/* Recover Closed Debugger Floating Button (when debugging is completely stopped but frames exist) */}
+      {!isDebugMode && !isTrackerOpen && !isPlayerOpen && frames.length > 0 && (
+        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-3">
+          <button
+            type="button"
+            onClick={() => {
+              setIsTrackerOpen(true);
               useExecutionStore.setState({ isDebugMode: true });
             }}
             className="flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-easy/60 bg-panel/95 hover:bg-panel text-easy shadow-2xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
@@ -433,8 +458,11 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
   const isVisualizerFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
   const toggleVisualizerFullscreen = useExecutionStore((state) => state.toggleVisualizerFullscreen);
+  const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
@@ -447,6 +475,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const {
     isVisualizerCollapsed,
     toggleVisualizerCollapse,
+    isVisualizerMaximized,
+    toggleVisualizerMaximize,
   } = useWorkspacePanels();
 
   // Combined list of static + dynamically added custom test cases, with input overrides merged
@@ -703,73 +733,106 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
           {activeTab === 'visualizer' && (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Recover Accidentally Closed Debugger Button */}
-              {frames.length > 0 && !isPlayerOpen && (
+              {/* Show Tracker / Resume Debugging Button */}
+              {!isTrackerOpen && !isPlayerOpen && (
                 <button
                   type="button"
                   onClick={() => {
-                    setIsPlayerOpen(true);
-                    useExecutionStore.setState({ isDebugMode: true });
+                    setIsTrackerOpen(true);
+                    if (!isDebugMode) {
+                      useExecutionStore.setState({ isDebugMode: true });
+                    }
                   }}
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
-                  title="Resume Debugging (Show Player)"
-                  aria-label="Resume Debugging"
+                  title={isDebugMode ? "Show Tracker Dock" : "Resume Debugging (Show Player)"}
+                  aria-label={isDebugMode ? "Show Tracker" : "Resume Debugging"}
                 >
                   <Play className="h-3 w-3 fill-current" />
-                  <span className="hidden xs:inline">Resume Debugging</span>
-                  <span className="xs:hidden">Resume</span>
+                  <span className="hidden xs:inline">{isDebugMode ? "Show Tracker" : "Resume Debugging"}</span>
+                  <span className="xs:hidden">{isDebugMode ? "Tracker" : "Resume"}</span>
                 </button>
               )}
 
               {/* In-Visualizer Testcase Switcher */}
-              {allTestCases.length <= 4 ? (
-                <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-black/20 dark:bg-black/40 p-0.5 select-none">
-                  {allTestCases.map((tc, idx) => {
-                    const isActive = activeCaseIndex === idx;
-                    const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
-                    return (
-                      <button
-                        key={tc.id ?? idx}
-                        type="button"
-                        onClick={() => setActiveCaseIndex(idx)}
-                        className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
-                          isActive
-                            ? 'bg-easy text-background font-semibold shadow-xs'
-                            : 'text-muted hover:text-foreground hover:bg-panel'
-                        }`}
-                        title={`Switch to ${label}`}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <select
-                  value={activeCaseIndex}
-                  onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
-                  className="bg-black/20 dark:bg-black/40 border border-border/80 text-foreground text-xs font-mono rounded px-2 py-1 cursor-pointer focus:outline-none focus:border-easy"
-                >
-                  {allTestCases.map((tc, idx) => {
-                    const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
-                    return (
-                      <option key={tc.id ?? idx} value={idx}>
-                        {label}
-                      </option>
-                    );
-                  })}
-                </select>
+              {allTestCases.length > 0 && (
+                <>
+                  {/* Mobile Compact Dropdown (flex md:hidden) */}
+                  <div className="flex md:hidden relative items-center">
+                    <select
+                      value={activeCaseIndex}
+                      onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
+                      className="h-7 appearance-none rounded-md border border-border/80 bg-black/20 dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
+                      aria-label="Select test case"
+                    >
+                      {allTestCases.map((tc, idx) => {
+                        const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                        return (
+                          <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+                            {label}
+                          </option>
+                        );
+                      })}
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-muted" />
+                  </div>
+
+                  {/* Desktop / Tablet View (hidden md:flex) */}
+                  <div className="hidden md:flex items-center">
+                    {allTestCases.length <= 4 ? (
+                      <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-black/20 dark:bg-black/40 p-0.5 select-none">
+                        {allTestCases.map((tc, idx) => {
+                          const isActive = activeCaseIndex === idx;
+                          const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                          return (
+                            <button
+                              key={tc.id ?? idx}
+                              type="button"
+                              onClick={() => setActiveCaseIndex(idx)}
+                              className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                                isActive
+                                  ? 'bg-easy text-background font-semibold shadow-xs'
+                                  : 'text-muted hover:text-foreground hover:bg-panel'
+                              }`}
+                              title={`Switch to ${label}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="relative inline-flex items-center">
+                        <select
+                          value={activeCaseIndex}
+                          onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
+                          className="h-7 appearance-none rounded-md border border-border/80 bg-black/20 dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
+                          aria-label="Select test case"
+                        >
+                          {allTestCases.map((tc, idx) => {
+                            const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                            return (
+                              <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+                                {label}
+                              </option>
+                            );
+                          })}
+                        </select>
+                        <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-muted" />
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
 
-              {/* Single Clean Fullscreen Canvas Toggle */}
+              {/* Tab Bar Header: Maximize Panel within Split-Pane Layout (react-resizable-panels) */}
               <button
                 type="button"
-                onClick={toggleVisualizerFullscreen}
+                onClick={toggleVisualizerMaximize}
                 className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-                title={isVisualizerFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
-                aria-label={isVisualizerFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
+                title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel (Split View)'}
+                aria-label={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
               >
-                {isVisualizerFullscreen ? (
+                {isVisualizerMaximized ? (
                   <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
                 ) : (
                   <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
