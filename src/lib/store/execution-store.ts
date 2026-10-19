@@ -59,6 +59,23 @@ export interface ExecutionStore {
   removeCustomTestCase: (caseId: string) => void;
   getEffectiveTestCases: (problemDef?: ProblemDef | null) => TestCase[];
 
+  // Time-Travel Player state & actions (Phase 4)
+  currentStep: number;
+  isPlaying: boolean;
+  playbackSpeed: number; // 0.5, 1, 2, 4
+  isPlayerOpen: boolean;
+  autoFollow: boolean;
+  setCurrentStep: (step: number) => void;
+  stepForward: () => void;
+  stepBackward: () => void;
+  jumpToStart: () => void;
+  jumpToEnd: () => void;
+  togglePlay: () => void;
+  setIsPlaying: (isPlaying: boolean) => void;
+  setPlaybackSpeed: (speed: number) => void;
+  setIsPlayerOpen: (isOpen: boolean) => void;
+  toggleAutoFollow: () => void;
+
   // Actions
   setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
   setActiveTestCaseIndex: (index: number) => void;
@@ -385,6 +402,81 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
 
+  // Time-Travel Player slice defaults & actions
+  currentStep: 0,
+  isPlaying: false,
+  playbackSpeed: 1,
+  isPlayerOpen: false,
+  autoFollow: true,
+
+  setCurrentStep: (step: number) => {
+    const frames = get().frames;
+    const maxStep = Math.max(0, frames.length - 1);
+    const clamped = Math.max(0, Math.min(step, maxStep));
+    set({ currentStep: clamped });
+  },
+
+  stepForward: () => {
+    const { currentStep, frames, isPlaying } = get();
+    const maxStep = Math.max(0, frames.length - 1);
+    if (currentStep >= maxStep) {
+      if (isPlaying) set({ isPlaying: false });
+      return;
+    }
+    const nextStep = currentStep + 1;
+    const shouldPause = nextStep >= maxStep;
+    set({
+      currentStep: nextStep,
+      isPlaying: shouldPause ? false : isPlaying,
+    });
+  },
+
+  stepBackward: () => {
+    const { currentStep } = get();
+    const prevStep = Math.max(0, currentStep - 1);
+    set({ currentStep: prevStep });
+  },
+
+  jumpToStart: () => {
+    set({ currentStep: 0 });
+  },
+
+  jumpToEnd: () => {
+    const maxStep = Math.max(0, get().frames.length - 1);
+    set({ currentStep: maxStep, isPlaying: false });
+  },
+
+  togglePlay: () => {
+    const { isPlaying, currentStep, frames } = get();
+    const maxStep = Math.max(0, frames.length - 1);
+    if (!isPlaying) {
+      if (currentStep >= maxStep && maxStep > 0) {
+        set({ currentStep: 0, isPlaying: true });
+      } else {
+        set({ isPlaying: true });
+      }
+    } else {
+      set({ isPlaying: false });
+    }
+  },
+
+  setIsPlaying: (isPlaying: boolean) => {
+    set({ isPlaying });
+  },
+
+  setPlaybackSpeed: (speed: number) => {
+    const valid = [0.5, 1, 2, 4];
+    set({ playbackSpeed: valid.includes(speed) ? speed : 1 });
+  },
+
+  setIsPlayerOpen: (isOpen: boolean) => {
+    set({ isPlayerOpen: isOpen });
+  },
+
+  toggleAutoFollow: () => {
+    set((state) => ({ autoFollow: !state.autoFollow }));
+  },
+
   reset: () =>
     set({
       frames: [],
@@ -394,6 +486,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       activeTab: 'testcase',
       runMessage: null,
       runTimestamps: [],
+      currentStep: 0,
+      isPlaying: false,
+      playbackSpeed: 1,
+      isPlayerOpen: false,
+      autoFollow: true,
     }),
 
   resetExecution: () => get().reset(),

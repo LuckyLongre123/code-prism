@@ -1,0 +1,257 @@
+import { Edge, MarkerType } from '@xyflow/react';
+import { Frame, ProblemDef, NodeData } from '@/types';
+import { CustomFlowNode, GraphLayoutResult } from './layout';
+
+export function getPointerThemeColor(name: string): string {
+  const normalized = name.toLowerCase();
+  if (normalized === 'head' || normalized === 'curr' || normalized === 'slow') {
+    return '#22c55e'; // easy green
+  }
+  if (normalized === 'fast') {
+    return '#FFA116'; // amber
+  }
+  if (normalized === 'prev') {
+    return '#3b82f6'; // lc-blue
+  }
+  return '#22c55e';
+}
+
+/**
+ * Identifies the active node for the current frame to support
+ * glowing highlights and smart viewport camera tracking.
+ */
+export function getActiveNodeId(frame: Frame | undefined): string | null {
+  if (!frame) return null;
+
+  // 1. Inspect message for direct node id or pointer references
+  if (frame.message) {
+    const nodeMatch = frame.message.match(/\b(node[_-][a-zA-Z0-9_-]+)\b/);
+    if (nodeMatch && frame.nodes && frame.nodes[nodeMatch[1]]) {
+      return nodeMatch[1];
+    }
+
+    const pointerMatch = frame.message.match(/Pointer\s+([a-zA-Z0-9_]+)/i);
+    if (pointerMatch && frame.pointers) {
+      const ptr = pointerMatch[1];
+      const targetId = frame.pointers[ptr];
+      if (targetId && frame.nodes && frame.nodes[targetId]) {
+        return targetId;
+      }
+    }
+  }
+
+  // 2. Check active pointers in priority order: fast, curr, slow, head
+  if (frame.pointers) {
+    const priority = ['fast', 'curr', 'slow', 'head'];
+    for (const p of priority) {
+      const targetId = frame.pointers[p];
+      if (targetId && frame.nodes && frame.nodes[targetId]) {
+        return targetId;
+      }
+    }
+
+    for (const [, targetId] of Object.entries(frame.pointers)) {
+      if (targetId && frame.nodes && frame.nodes[targetId]) {
+        return targetId;
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Computes React Flow nodes and edges in O(1) from an immutable Frame snapshot.
+ * Preserves horizontal linked-list arrangement, maps pointers to node badges,
+ * highlights active nodes, and routes cyclic back-edges.
+ */
+export function computeFrameGraph(
+  frame: Frame | undefined,
+  _problem?: ProblemDef
+): GraphLayoutResult {
+  if (!frame) {
+    return { nodes: [], edges: [] };
+  }
+
+  const nodeMap = frame.nodes || {};
+  const nodeKeys = Object.keys(nodeMap);
+
+  // Fallback for empty list (head is null)
+  if (nodeKeys.length === 0) {
+    if (frame.pointers && 'head' in frame.pointers) {
+      const nullPointers = Object.entries(frame.pointers)
+        .filter(([, id]) => id === null)
+        .map(([p]) => p);
+
+      return {
+        nodes: [
+          {
+            id: 'node-null',
+            type: 'linkedListNode',
+            position: { x: 40, y: 80 },
+            data: {
+              val: 'null',
+              pointers: nullPointers.length > 0 ? nullPointers : ['head'],
+              isNull: true,
+            },
+          },
+        ],
+        edges: [],
+      };
+    }
+    return { nodes: [], edges: [] };
+  }
+
+  // 1. Order nodes starting from head traversal if possible
+  const orderedNodes: NodeData[] = [];
+  const visitedSet = new Set<string>();
+
+  const headId = frame.pointers?.head;
+  const startId = headId && nodeMap[headId] ? headId : nodeKeys[0];
+
+  let currId: string | null = startId;
+  while (currId && nodeMap[currId] && !visitedSet.has(currId)) {
+    visitedSet.add(currId);
+    orderedNodes.push(nodeMap[currId]);
+    currId = nodeMap[currId].nextId;
+  }
+
+  // Append remaining disconnected or auxiliary nodes
+  for (const key of nodeKeys) {
+    if (!visitedSet.has(key)) {
+      visitedSet.add(key);
+      orderedNodes.push(nodeMap[key]);
+    }
+  }
+
+  const nodeIndexMap = new Map<string, number>();
+  orderedNodes.forEach((node, idx) => {
+    nodeIndexMap.set(node.id, idx);
+  });
+
+  const activeNodeId = getActiveNodeId(frame);
+  const nodes: CustomFlowNode[] = [];
+  const edges: Edge[] = [];
+  let hasNullTerminal = false;
+
+  // 2. Build custom React Flow nodes
+  orderedNodes.forEach((node, idx) => {
+    const matchingPointers: string[] = [];
+    if (frame.pointers) {
+      for (const [pName, targetId] of Object.entries(frame.pointers)) {
+        if (targetId === node.id) {
+          matchingPointers.push(pName);
+        }
+      }
+    }
+
+    const isActive = node.id === activeNodeId;
+    const activePointerColor = isActive
+      ? getPointerThemeColor(matchingPointers[0] || 'curr')
+      : undefined;
+
+    nodes.push({
+      id: node.id,
+      type: 'linkedListNode',
+      position: { x: idx * 150 + 40, y: 80 },
+      data: {
+        val: node.value,
+        pointers: matchingPointers,
+        isActive,
+        activePointerColor,
+      },
+    });
+
+    if (node.nextId === null) {
+      hasNullTerminal = true;
+    }
+  });
+
+  // 3. Build edges & handle cycle detection
+  orderedNodes.forEach((node) => {
+    if (!node.nextId) {
+      // Connects to null node
+      edges.push({
+        id: `e-${node.id}-null`,
+        source: node.id,
+        target: 'node-null',
+        sourceHandle: 'source-right',
+        targetHandle: 'target-left',
+        type: 'smoothstep',
+        animated: false,
+        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#8A8A8A',
+          width: 14,
+          height: 14,
+        },
+      });
+      return;
+    }
+
+    const targetIndex = nodeIndexMap.get(node.nextId);
+    const sourceIndex = nodeIndexMap.get(node.id)!;
+
+    if (targetIndex !== undefined && targetIndex <= sourceIndex) {
+      // Cycle back-edge
+      const isSelfLoop = targetIndex === sourceIndex;
+      edges.push({
+        id: `e-cycle-${node.id}-${node.nextId}`,
+        source: node.id,
+        target: node.nextId,
+        sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
+        targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
+        type: 'cycleEdge',
+        animated: true,
+        style: { stroke: '#FFA116', strokeWidth: 2.5 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#FFA116',
+          width: 16,
+          height: 16,
+        },
+      });
+    } else if (targetIndex !== undefined) {
+      // Linear forward edge
+      edges.push({
+        id: `e-${node.id}-${node.nextId}`,
+        source: node.id,
+        target: node.nextId,
+        sourceHandle: 'source-right',
+        targetHandle: 'target-left',
+        type: 'smoothstep',
+        animated: false,
+        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: '#8A8A8A',
+          width: 14,
+          height: 14,
+        },
+      });
+    }
+  });
+
+  // 4. If list has a null terminal, add explicit null node
+  if (hasNullTerminal) {
+    const nullPointers = frame.pointers
+      ? Object.entries(frame.pointers)
+          .filter(([, id]) => id === null)
+          .map(([p]) => p)
+      : [];
+
+    nodes.push({
+      id: 'node-null',
+      type: 'linkedListNode',
+      position: { x: orderedNodes.length * 150 + 40, y: 80 },
+      data: {
+        val: 'null',
+        pointers: nullPointers,
+        isNull: true,
+      },
+    });
+  }
+
+  return { nodes, edges };
+}

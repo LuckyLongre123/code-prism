@@ -7,6 +7,8 @@ export interface LinkedListNodeData extends Record<string, unknown> {
   val: number | string;
   pointers: string[];
   isNull?: boolean;
+  isActive?: boolean;
+  activePointerColor?: string;
 }
 
 export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;
