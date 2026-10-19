@@ -98,9 +98,9 @@ Resume file: None
 | 39 | Fix false-positive validation bug, strict boolean coercion, and custom testcase execution input synchronization | 2026-10-19 | 0fd069c | Complete | .planning/quick/261018-fix-validation-false-positive |
 | 40 | Strengthen cycle testcases, fix spacebar editor conflict, and add visualizer canvas fullscreen toggle | 2026-10-19 | 26bfd09 | Complete | .planning/quick/261019-stc-strengthen-cases-spacebar-visualizer-fullscreen |
 | 41 | Upgrade Time-Travel Player to IDE debugger with line highlighting, auto-fullscreen, testcase switcher, and noise reduction | 2026-10-19 | 617544e | Complete | .planning/quick/261019-ide-level-debugger-improvements |
-| 42 | Draggable floating code panel in fullscreen visualizer (react-rnd), interactive Monaco breakpoints, and checkpoint navigation | 2026-10-19 | pending | Complete | .planning/quick/261019-fcp-floating-code-panel-and-breakpoints |
-| 43 | Strict Debug Mode toggle, editor read-only and decoration cleanup on exit, and bulletproof Spacebar typing fix | 2026-10-19 | pending | Complete | .planning/quick/261019-sdt-strict-debug-mode-toggle-editor-cleanup |
-| 44 | Recoverable minimizable code panel, draggable/resizable player dock, cross-device responsiveness, and testcase switch fix | 2026-10-19 | pending | Complete | .planning/quick/261019-utt-upgrade-time-travel-debugger-ui |
+| 42 | Draggable floating code panel in fullscreen visualizer (react-rnd), interactive Monaco breakpoints, and checkpoint navigation | 2026-10-19 | 25fe467 | Complete | .planning/quick/261019-fcp-floating-code-panel-and-breakpoints |
+| 43 | Strict Debug Mode toggle, editor read-only and decoration cleanup on exit, and bulletproof Spacebar typing fix | 2026-10-19 | 25fe467 | Complete | .planning/quick/261019-sdt-strict-debug-mode-toggle-editor-cleanup |
+| 44 | Recoverable minimizable code panel, draggable/resizable player dock, cross-device responsiveness, and testcase switch fix | 2026-10-19 | 25fe467 | Complete | .planning/quick/261019-utt-upgrade-time-travel-debugger-ui |
 
 ---
 *Initialized: 2026-10-09*
