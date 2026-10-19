@@ -271,3 +271,24 @@ html.dark .monaco-editor .algo-executing-line {
   box-shadow: 0 0 8px #00B8A3 !important;
 }
 
+/* =========================================================================
+   Monaco Editor Interactive Breakpoint Glyph
+   ========================================================================= */
+.algo-breakpoint-glyph,
+.monaco-editor .algo-breakpoint-glyph {
+  background-color: #EF4444 !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  margin-left: 3px !important;
+  margin-top: 5px !important;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.75), 0 0 2px #FFFFFF !important;
+  cursor: pointer !important;
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.algo-breakpoint-glyph:hover,
+.monaco-editor .algo-breakpoint-glyph:hover {
+  transform: scale(1.2) !important;
+}
+

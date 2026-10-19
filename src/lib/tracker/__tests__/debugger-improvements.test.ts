@@ -178,6 +178,7 @@ describe('IDE-Level Debugger Enhancements', () => {
         currentStep: 5,
         isPlaying: true,
         isPlayerOpen: true,
+        isDebugMode: true,
         visualizerFullscreen: true,
         frames: [{ step: 1, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} }],
       });
@@ -190,6 +191,7 @@ describe('IDE-Level Debugger Enhancements', () => {
       expect(state.currentStep).toBe(0);
       expect(state.isPlaying).toBe(false);
       expect(state.isPlayerOpen).toBe(true);
+      expect(state.isDebugMode).toBe(true);
       expect(state.visualizerFullscreen).toBe(true);
     });
   });

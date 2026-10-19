@@ -170,10 +170,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const setActiveEditor = useExecutionStore((state) => state.setActiveEditor);
   const setActiveLanguage = useExecutionStore((state) => state.setActiveLanguage);
 
-  // Time-Travel Player Scrubber Sync (IDE-Level Line Highlighting)
+  // Time-Travel Player Scrubber Sync & Interactive Breakpoints
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
+  const breakpoints = useExecutionStore((state) => state.breakpoints);
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
@@ -182,6 +184,23 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const monacoRef = useRef<Monaco | null>(null);
   const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
+  const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const breakpointDecorationsRef = useRef<string[]>([]);
+
+  // Dynamically toggle readOnly and clear active line deltaDecorations when exiting debug mode
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.updateOptions({ readOnly: isDebugMode });
+    }
+    if (!isDebugMode || !isPlayerOpen) {
+      if (decorationsCollectionRef.current) {
+        decorationsCollectionRef.current.clear();
+      }
+      if (editorRef.current && lineDecorationsRef.current.length > 0) {
+        lineDecorationsRef.current = editorRef.current.deltaDecorations(lineDecorationsRef.current, []);
+      }
+    }
+  }, [isDebugMode, isPlayerOpen]);
 
   // Monaco Line Highlighting: Dynamically highlight the currently executing line as the scrubber/player plays
   const updateLineHighlight = useCallback(() => {
@@ -192,7 +211,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
-    if (!frames || frames.length === 0 || !activeLine) {
+    if (!isDebugMode || !isPlayerOpen || !frames || frames.length === 0 || !activeLine) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
@@ -203,12 +222,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     }
 
     if (activeLine > 0 && activeLine <= model.getLineCount()) {
+      const isBreakpoint = breakpoints.includes(activeLine);
       const decorationOptions = {
         range: new monaco.Range(activeLine, 1, activeLine, 1),
         options: {
           isWholeLine: true,
           className: 'algo-executing-line',
-          glyphMarginClassName: 'algo-executing-glyph',
+          glyphMarginClassName: isBreakpoint ? undefined : 'algo-executing-glyph',
           overviewRuler: {
             color: '#00B8A3',
             position: monaco.editor.OverviewRulerLane.Full,
@@ -234,11 +254,53 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
     }
-  }, [frames, activeLine]);
+  }, [frames, activeLine, breakpoints]);
+
+  // Monaco Breakpoints: Render red circular glyph margin indicators for set breakpoints
+  const updateBreakpointDecorations = useCallback(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+
+    const model = editor.getModel();
+    if (!model || model.isDisposed()) return;
+
+    const totalLines = model.getLineCount();
+    const validBreakpoints = breakpoints.filter((l) => l > 0 && l <= totalLines);
+
+    const decorations = validBreakpoints.map((line) => ({
+      range: new monaco.Range(line, 1, line, 1),
+      options: {
+        isWholeLine: false,
+        glyphMarginClassName: 'algo-breakpoint-glyph',
+        glyphMarginHoverMessage: { value: `Breakpoint (Line ${line})` },
+        overviewRuler: {
+          color: '#EF4444',
+          position: monaco.editor.OverviewRulerLane.Left,
+        },
+      },
+    }));
+
+    if (typeof editor.createDecorationsCollection === 'function') {
+      if (!breakpointCollectionRef.current) {
+        breakpointCollectionRef.current = editor.createDecorationsCollection();
+      }
+      breakpointCollectionRef.current.set(decorations);
+    } else {
+      breakpointDecorationsRef.current = editor.deltaDecorations(
+        breakpointDecorationsRef.current,
+        decorations
+      );
+    }
+  }, [breakpoints]);
 
   useEffect(() => {
     updateLineHighlight();
   }, [updateLineHighlight]);
+
+  useEffect(() => {
+    updateBreakpointDecorations();
+  }, [updateBreakpointDecorations]);
 
   // Suppress unhandled Monaco background cancellation / InstantiationService promises
   useEffect(() => {
@@ -343,6 +405,14 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         }
         decorationsCollectionRef.current = null;
       }
+      if (breakpointCollectionRef.current) {
+        try {
+          breakpointCollectionRef.current.clear();
+        } catch {
+          // Safe no-op
+        }
+        breakpointCollectionRef.current = null;
+      }
       const editor = editorRef.current;
       if (editor) {
         try {
@@ -355,6 +425,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           // Safe no-op
         } finally {
           lineDecorationsRef.current = [];
+          breakpointDecorationsRef.current = [];
           editorRef.current = null;
           monacoRef.current = null;
         }
@@ -376,8 +447,26 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     monacoRef.current = monaco;
     setActiveEditor(editor);
 
-    // Apply active execution line highlight immediately if a session exists
+    // Interactive Breakpoints: Listen to clicks in the glyph margin and line numbers gutter
+    editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
+      const targetType = e.target.type;
+      const isGlyphGutter =
+        targetType === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
+        targetType === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
+        (targetType as any) === 2 ||
+        (targetType as any) === 3;
+
+      if (isGlyphGutter) {
+        const line = e.target.position?.lineNumber;
+        if (line) {
+          useExecutionStore.getState().toggleBreakpoint(line);
+        }
+      }
+    });
+
+    // Apply active execution line highlight and breakpoints immediately on mount
     updateLineHighlight();
+    updateBreakpointDecorations();
 
     // Restore saved code from localStorage for active problem + language
     const restored = getSavedOrStarterCode(languageRef.current);
@@ -578,6 +667,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           keepCurrentModel={false}
           saveViewState={false}
           options={{
+            readOnly: isDebugMode,
             fontSize: 15,
             lineHeight: 22,
             glyphMargin: true,

@@ -38,10 +38,12 @@ import {
   AlertCircle,
   Loader2,
   Play,
+  Code2,
 } from 'lucide-react';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import { TestResultSkeleton } from './TestResultSkeleton';
+import { FloatingCodePanel } from './FloatingCodePanel';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
@@ -165,7 +167,10 @@ function VisualizerFlowCanvas({
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
+  const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
+  const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
 
@@ -286,6 +291,24 @@ function VisualizerFlowCanvas({
           </div>
         )}
 
+        {/* Toggle Floating Code Panel when in Fullscreen */}
+        {isFullscreen && (
+          <button
+            type="button"
+            onClick={toggleFloatingCode}
+            className={`flex items-center gap-1.5 rounded-md border p-1.5 text-xs font-medium shadow-sm backdrop-blur transition-all active:scale-95 cursor-pointer ${
+              isFloatingCodeOpen
+                ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+                : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+            }`}
+            title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
+            aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
+          >
+            <Code2 className="h-4 w-4" />
+            <span className="hidden sm:inline">Code</span>
+          </button>
+        )}
+
         <button
           type="button"
           onClick={toggleFullscreen}
@@ -340,15 +363,21 @@ function VisualizerFlowCanvas({
         />
       </ReactFlow>
 
+      {/* Draggable & Resizable Floating Code Panel (Fullscreen Mode) */}
+      <FloatingCodePanel problem={problem} />
+
       {/* Floating Time-Travel Player Dock (Phase 4) */}
-      {isPlayerOpen && frames.length > 0 && <TimeTravelPlayer />}
+      {(isPlayerOpen || isDebugMode) && <TimeTravelPlayer />}
 
       {/* Recover Accidentally Closed Debugger Canvas Button */}
-      {!isPlayerOpen && frames.length > 0 && (
+      {!isPlayerOpen && !isDebugMode && frames.length > 0 && (
         <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"
-            onClick={() => setIsPlayerOpen(true)}
+            onClick={() => {
+              setIsPlayerOpen(true);
+              useExecutionStore.setState({ isDebugMode: true });
+            }}
             className="flex items-center gap-2 px-4 py-2 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
             title="Resume Debugging (Show Player)"
             aria-label="Resume Debugging"
@@ -657,7 +686,10 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
               {frames.length > 0 && !isPlayerOpen && (
                 <button
                   type="button"
-                  onClick={() => setIsPlayerOpen(true)}
+                  onClick={() => {
+                    setIsPlayerOpen(true);
+                    useExecutionStore.setState({ isDebugMode: true });
+                  }}
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
                   title="Resume Debugging (Show Player)"
                   aria-label="Resume Debugging"

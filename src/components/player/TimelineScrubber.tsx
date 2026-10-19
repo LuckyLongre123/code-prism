@@ -16,6 +16,7 @@ export function TimelineScrubber() {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const setCurrentStep = useExecutionStore((state) => state.setCurrentStep);
+  const breakpoints = useExecutionStore((state) => state.breakpoints);
 
   const totalSteps = frames.length;
   const maxStep = Math.max(0, totalSteps - 1);
@@ -49,6 +50,25 @@ export function TimelineScrubber() {
     return ticks;
   }, [frames, totalSteps, maxStep]);
 
+  // Compute active breakpoint checkpoint markers on the timeline track
+  const breakpointTicks = useMemo(() => {
+    if (totalSteps <= 1 || breakpoints.length === 0) return [];
+
+    const ticks: { step: number; percent: number; line: number; message?: string }[] = [];
+    frames.forEach((frame, idx) => {
+      if (frame.line && breakpoints.includes(frame.line)) {
+        ticks.push({
+          step: idx,
+          percent: (idx / maxStep) * 100,
+          line: frame.line,
+          message: frame.message,
+        });
+      }
+    });
+
+    return ticks;
+  }, [frames, breakpoints, totalSteps, maxStep]);
+
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     // Direct O(1) synchronous update to Zustand store (D-10)
     setCurrentStep(Number(e.target.value));
@@ -74,6 +94,27 @@ export function TimelineScrubber() {
             {/* Tooltip on hover */}
             <span className="pointer-events-none absolute bottom-4 hidden rounded bg-popover px-2 py-0.5 font-mono text-[10px] text-popover-foreground whitespace-nowrap shadow-md group-hover:block border border-border z-30">
               Step {tick.step}: {tick.event}
+            </span>
+          </button>
+        ))}
+
+        {/* User Breakpoint Checkpoint Markers */}
+        {breakpointTicks.map((bp) => (
+          <button
+            key={`bp-${bp.step}-${bp.line}`}
+            type="button"
+            onClick={() => setCurrentStep(bp.step)}
+            title={`Breakpoint at Line ${bp.line} (Step ${bp.step} of ${maxStep})`}
+            className="group absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 flex h-3.5 w-3.5 items-center justify-center cursor-pointer focus:outline-none"
+            style={{ left: `${bp.percent}%` }}
+          >
+            <span
+              className="h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-panel transition-transform group-hover:scale-150 shadow-md"
+              style={{ backgroundColor: '#EF4444' }}
+            />
+            {/* Tooltip on hover */}
+            <span className="pointer-events-none absolute bottom-4 hidden rounded bg-popover px-2 py-0.5 font-mono text-[10px] text-popover-foreground whitespace-nowrap shadow-md group-hover:block border border-border z-30">
+              Breakpoint Line {bp.line} · Step {bp.step}
             </span>
           </button>
         ))}

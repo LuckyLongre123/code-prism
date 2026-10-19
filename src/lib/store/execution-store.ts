@@ -67,6 +67,7 @@ export interface ExecutionStore {
   isPlaying: boolean;
   playbackSpeed: number; // 0.5, 1, 2, 4
   isPlayerOpen: boolean;
+  isDebugMode: boolean;
   autoFollow: boolean;
   setCurrentStep: (step: number) => void;
   stepForward: () => void;
@@ -77,7 +78,19 @@ export interface ExecutionStore {
   setIsPlaying: (isPlaying: boolean) => void;
   setPlaybackSpeed: (speed: number) => void;
   setIsPlayerOpen: (isOpen: boolean) => void;
+  stopDebugging: () => void;
   toggleAutoFollow: () => void;
+
+  // Interactive Breakpoints & Floating Code Context
+  breakpoints: number[];
+  toggleBreakpoint: (line: number) => void;
+  setBreakpoints: (lines: number[]) => void;
+  clearBreakpoints: () => void;
+  jumpToNextBreakpoint: () => void;
+  jumpToPreviousBreakpoint: () => void;
+  isFloatingCodeOpen: boolean;
+  setIsFloatingCodeOpen: (open: boolean) => void;
+  toggleFloatingCode: () => void;
 
   // Actions
   triggerDebug: () => void;
@@ -228,6 +241,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           customTestCases: [],
           testCaseInputOverrides: {},
           activeTestCaseIndex: 0,
+          breakpoints: [],
         };
       }
       return { currentProblem: problem };
@@ -298,19 +312,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setActiveTestCaseIndex: (index: number) => {
     const state = get();
     const wasPlayerOpen = state.isPlayerOpen;
+    const wasDebugMode = state.isDebugMode;
     const wasFullscreen = state.visualizerFullscreen;
 
     set({
       activeTestCaseIndex: index,
       currentStep: 0,
       isPlaying: false,
-      isPlayerOpen: wasPlayerOpen,
+      isPlayerOpen: wasPlayerOpen || wasDebugMode,
+      isDebugMode: wasDebugMode,
       visualizerFullscreen: wasFullscreen,
     });
-    // If debugger player dock is active, re-run debug for the newly selected case
-    // to update frame data while STRICTLY keeping the debugger dock and fullscreen state active
-    if (wasPlayerOpen && (state.currentProblem || state.currentCode)) {
-      state.runDebug(state.currentProblem ?? undefined, state.currentCode, index);
+    // If debugger player dock or debug mode is active, seamlessly re-run debug for the newly selected case
+    // to update frame data while STRICTLY keeping isDebugMode = true, the debugger dock, and fullscreen state active
+    if ((wasPlayerOpen || wasDebugMode) && (state.currentProblem || state.currentCode)) {
+      state.runDebug(state.currentProblem ?? undefined, state.currentCode, index).catch((err) => {
+        console.warn('[AlgoTrace Debug Case Switch]:', err);
+      });
     }
   },
 
@@ -371,6 +389,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
       set({ runTimestamps: [...valid, now] });
     }
+
+    // Standard Run execution exits debug mode and closes player dock
+    set({
+      isDebugMode: false,
+      isPlayerOpen: false,
+    });
 
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) {
@@ -481,7 +505,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   runDebug: async (problemDef?: ProblemDef, code?: string, caseIndex?: number) => {
     const state = get();
-    if (state.isRunning) return;
+    if (state.isRunning && caseIndex === undefined) return;
 
     const activeProblem = problemDef ?? state.currentProblem;
     const activeCode = code ?? state.currentCode;
@@ -525,6 +549,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
+          isDebugMode: false,
           executionResult: {
             type: 'EXECUTION_RESULT',
             frames: [],
@@ -540,6 +565,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       runMessage: 'Tracing pointers...',
+      isDebugMode: true,
+      isPlayerOpen: caseIndex !== undefined ? true : state.isPlayerOpen,
     });
 
     const allCases = state.getEffectiveTestCases(activeProblem);
@@ -570,12 +597,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
+          isDebugMode: false,
           runMessage: null,
         });
         return;
       }
 
-      // Success or execution with frames: STRICTLY keep/trigger Fullscreen and Player Open active
+      // Success or execution with frames: STRICTLY keep/trigger Fullscreen, Player Open, and Debug Mode active
       set({
         frames: response.frames ?? [],
         executionResult: response,
@@ -583,6 +611,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         activeTab: 'visualizer',
         visualizerFullscreen: shouldKeepFullscreen || true,
         isPlayerOpen: true,
+        isDebugMode: true,
         currentStep: 0,
         runMessage: null,
       });
@@ -598,7 +627,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         error: translatedError,
       };
 
-      if (shouldKeepPlayerOpen) {
+      if (shouldKeepPlayerOpen || caseIndex !== undefined) {
         set({
           frames: [],
           executionResult: errorResponse,
@@ -606,6 +635,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           activeTab: 'visualizer',
           visualizerFullscreen: shouldKeepFullscreen,
           isPlayerOpen: true,
+          isDebugMode: true,
           currentStep: 0,
           runMessage: null,
         });
@@ -617,6 +647,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
+          isDebugMode: false,
           runMessage: null,
         });
       }
@@ -628,6 +659,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   isPlaying: false,
   playbackSpeed: 1,
   isPlayerOpen: false,
+  isDebugMode: false,
   autoFollow: true,
 
   setCurrentStep: (step: number) => {
@@ -691,17 +723,69 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   },
 
   setIsPlayerOpen: (isOpen: boolean) => {
-    set({ isPlayerOpen: isOpen });
+    set({ isPlayerOpen: isOpen, isDebugMode: isOpen ? get().isDebugMode : false });
+  },
+
+  stopDebugging: () => {
+    set({
+      isDebugMode: false,
+      isPlayerOpen: false,
+      isPlaying: false,
+      currentStep: 0,
+    });
   },
 
   toggleAutoFollow: () => {
     set((state) => ({ autoFollow: !state.autoFollow }));
   },
 
+  // Interactive Breakpoints & Floating Code Actions
+  breakpoints: [],
+  toggleBreakpoint: (line: number) =>
+    set((state) => {
+      const exists = state.breakpoints.includes(line);
+      const next = exists
+        ? state.breakpoints.filter((l) => l !== line)
+        : [...state.breakpoints, line].sort((a, b) => a - b);
+      return { breakpoints: next };
+    }),
+  setBreakpoints: (lines: number[]) =>
+    set({
+      breakpoints: Array.from(new Set(lines)).sort((a, b) => a - b),
+    }),
+  clearBreakpoints: () => set({ breakpoints: [] }),
+  jumpToNextBreakpoint: () => {
+    const { currentStep, frames, breakpoints } = get();
+    if (breakpoints.length === 0 || frames.length === 0) return;
+    for (let step = currentStep + 1; step < frames.length; step++) {
+      const frameLine = frames[step]?.line;
+      if (frameLine && breakpoints.includes(frameLine)) {
+        set({ currentStep: step });
+        return;
+      }
+    }
+  },
+  jumpToPreviousBreakpoint: () => {
+    const { currentStep, frames, breakpoints } = get();
+    if (breakpoints.length === 0 || frames.length === 0) return;
+    for (let step = currentStep - 1; step >= 0; step--) {
+      const frameLine = frames[step]?.line;
+      if (frameLine && breakpoints.includes(frameLine)) {
+        set({ currentStep: step });
+        return;
+      }
+    }
+  },
+  isFloatingCodeOpen: true,
+  setIsFloatingCodeOpen: (open: boolean) => set({ isFloatingCodeOpen: open }),
+  toggleFloatingCode: () =>
+    set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
+
   reset: () =>
     set({
       frames: [],
       isRunning: false,
+      isDebugMode: false,
       executionResult: null,
       activeTestCaseIndex: 0,
       activeTab: 'testcase',

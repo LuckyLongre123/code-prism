@@ -71,8 +71,15 @@ export function isEditableElement(target: any): boolean {
 export function useKeyboardShortcuts() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Check if user is typing inside code editor or an input element,
-      // or if document.activeElement belongs to Monaco / input / textarea
+      // 1. Bulletproof check: Never intercept keystrokes if focused inside a TEXTAREA or INPUT
+      // (Monaco Editor captures all user keystrokes through its internal hidden <textarea class="inputarea">)
+      if (typeof document !== 'undefined') {
+        const activeTag = document.activeElement?.tagName;
+        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') {
+          return;
+        }
+      }
+
       const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
       if (isEditableElement(e.target) || isEditableElement(activeEl)) {
         return;
@@ -108,8 +115,19 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // Space: Play / Pause
+      // Space: Play / Pause (Guaranteed to never fire if typing in Monaco or any input)
       if (e.code === 'Space' || e.key === ' ') {
+        if (
+          typeof document !== 'undefined' &&
+          (document.activeElement?.tagName === 'TEXTAREA' ||
+            document.activeElement?.tagName === 'INPUT' ||
+            (document.activeElement as HTMLElement)?.isContentEditable ||
+            document.activeElement?.closest('.monaco-editor') ||
+            isEditableElement(e.target) ||
+            isEditableElement(document.activeElement))
+        ) {
+          return;
+        }
         e.preventDefault();
         state.togglePlay();
         return;
@@ -140,6 +158,13 @@ export function useKeyboardShortcuts() {
       if (e.key === 'End') {
         e.preventDefault();
         state.jumpToEnd();
+        return;
+      }
+
+      // 'c' or 'C': Toggle Floating Code Panel when in Fullscreen
+      if ((e.key === 'c' || e.key === 'C') && state.visualizerFullscreen) {
+        e.preventDefault();
+        state.toggleFloatingCode();
         return;
       }
     };

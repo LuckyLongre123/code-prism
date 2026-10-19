@@ -17,6 +17,7 @@ import {
   MoreVertical,
   Loader2,
   Clock,
+  Square,
 } from 'lucide-react';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
@@ -37,6 +38,8 @@ export function WorkspaceNavbar() {
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const triggerDebug = useExecutionStore((state) => state.triggerDebug);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const runMessage = useExecutionStore((state) => state.runMessage);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const runExecution = useExecutionStore((state) => state.runExecution);
@@ -306,23 +309,38 @@ export function WorkspaceNavbar() {
             )}
           </button>
 
-          {/* Debug Button directly next to Run button on all viewports (Phase 4) */}
-          <button
-            type="button"
-            disabled={isRunning || cooldown > 0}
-            onClick={handleDebugClick}
-            aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
-            title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
-            className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-              isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
-            }`}
-          >
-            <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
-            <span>Debug</span>
-            <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
-              Ctrl+⇧+↵
-            </kbd>
-          </button>
+          {/* Debug Button / Stop Debugging Toggle Button */}
+          {isDebugMode ? (
+            <button
+              id="stop-debugging-btn"
+              type="button"
+              onClick={stopDebugging}
+              aria-label="Stop Debugging and Exit Debug Mode"
+              title="Stop Debugging and Exit Debug Mode"
+              className="inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-rose-400 hover:text-rose-300 transition-all active:scale-95 shadow-2xs group cursor-pointer"
+            >
+              <Square className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-rose-400 text-rose-400 group-hover:scale-110 transition-transform" />
+              <span>Stop Debug</span>
+            </button>
+          ) : (
+            <button
+              id="start-debugging-btn"
+              type="button"
+              disabled={isRunning || cooldown > 0}
+              onClick={handleDebugClick}
+              aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
+              title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
+              className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
+                isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+              }`}
+            >
+              <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
+              <span>Debug</span>
+              <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
+                Ctrl+⇧+↵
+              </kbd>
+            </button>
+          )}
 
           {/* Theme Toggle (Visible on all viewports, mobile and desktop) */}
           <button

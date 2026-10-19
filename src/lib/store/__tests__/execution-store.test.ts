@@ -340,5 +340,114 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(case5Result?.passed).toBe(false); // expected false, output was true
     });
   });
+
+  describe('Breakpoint Management & Navigation', () => {
+    it('toggles breakpoints and maintains sorted order', () => {
+      const { toggleBreakpoint, clearBreakpoints } = useExecutionStore.getState();
+      clearBreakpoints();
+
+      toggleBreakpoint(15);
+      expect(useExecutionStore.getState().breakpoints).toEqual([15]);
+
+      toggleBreakpoint(5);
+      expect(useExecutionStore.getState().breakpoints).toEqual([5, 15]);
+
+      toggleBreakpoint(10);
+      expect(useExecutionStore.getState().breakpoints).toEqual([5, 10, 15]);
+
+      // Toggling 10 again removes it
+      toggleBreakpoint(10);
+      expect(useExecutionStore.getState().breakpoints).toEqual([5, 15]);
+
+      clearBreakpoints();
+      expect(useExecutionStore.getState().breakpoints).toEqual([]);
+    });
+
+    it('jumps to next and previous breakpoints based on frame execution line numbers', () => {
+      const mockFrames = [
+        { step: 0, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} },
+        { step: 1, line: 5, event: 'pointer_move', nodes: {}, pointers: {}, variables: {} },
+        { step: 2, line: 8, event: 'var_change', nodes: {}, pointers: {}, variables: {} },
+        { step: 3, line: 5, event: 'pointer_move', nodes: {}, pointers: {}, variables: {} },
+        { step: 4, line: 12, event: 'return', nodes: {}, pointers: {}, variables: {} },
+      ];
+
+      useExecutionStore.setState({
+        frames: mockFrames as any,
+        currentStep: 0,
+        breakpoints: [5],
+      });
+
+      // From step 0, next breakpoint is at step 1 (line 5)
+      useExecutionStore.getState().jumpToNextBreakpoint();
+      expect(useExecutionStore.getState().currentStep).toBe(1);
+
+      // From step 1, next breakpoint is at step 3 (line 5)
+      useExecutionStore.getState().jumpToNextBreakpoint();
+      expect(useExecutionStore.getState().currentStep).toBe(3);
+
+      // From step 3, previous breakpoint is at step 1
+      useExecutionStore.getState().jumpToPreviousBreakpoint();
+      expect(useExecutionStore.getState().currentStep).toBe(1);
+
+      // From step 1, there are no earlier breakpoints, so currentStep safely remains 1
+      useExecutionStore.getState().jumpToPreviousBreakpoint();
+      expect(useExecutionStore.getState().currentStep).toBe(1);
+    });
+
+    it('toggles floating code panel state', () => {
+      expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(true);
+
+      useExecutionStore.getState().toggleFloatingCode();
+      expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
+
+      useExecutionStore.getState().setIsFloatingCodeOpen(true);
+      expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(true);
+    });
+  });
+
+  describe('Strict Debug Mode & Exit Debugging State Machine', () => {
+    it('sets isDebugMode to true and opens player on runDebug, and completely resets on stopDebugging()', async () => {
+      expect(useExecutionStore.getState().isDebugMode).toBe(false);
+
+      const solution = `
+        function hasCycle(head: ListNode | null): boolean {
+          return false;
+        }
+      `;
+
+      await useExecutionStore.getState().runDebug(problem, solution);
+
+      const debugState = useExecutionStore.getState();
+      expect(debugState.isDebugMode).toBe(true);
+      expect(debugState.isPlayerOpen).toBe(true);
+      expect(debugState.frames.length).toBeGreaterThan(0);
+
+      // Stop debugging
+      debugState.stopDebugging();
+
+      const stoppedState = useExecutionStore.getState();
+      expect(stoppedState.isDebugMode).toBe(false);
+      expect(stoppedState.isPlayerOpen).toBe(false);
+      expect(stoppedState.isPlaying).toBe(false);
+      expect(stoppedState.currentStep).toBe(0);
+    });
+
+    it('exits isDebugMode when normal runExecution is launched', async () => {
+      useExecutionStore.setState({ isDebugMode: true, isPlayerOpen: true });
+      expect(useExecutionStore.getState().isDebugMode).toBe(true);
+
+      const solution = `
+        function hasCycle(head: ListNode | null): boolean {
+          return false;
+        }
+      `;
+
+      await useExecutionStore.getState().runExecution(problem, solution);
+      expect(useExecutionStore.getState().isDebugMode).toBe(false);
+      expect(useExecutionStore.getState().isPlayerOpen).toBe(false);
+    });
+  });
 });
+
 
