@@ -153,6 +153,7 @@ function VisualizerFlowCanvas({
   problem: ProblemDef;
   activeTestCase?: TestCase;
 }) {
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const theme = useThemeStore((state) => state.theme);
   const { fitView } = useReactFlow();
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -163,6 +164,28 @@ function VisualizerFlowCanvas({
 
   // Smart Viewport camera tracking (PLAY-07, D-12, D-13)
   const { onMoveStart } = useSmartViewport(containerRef);
+
+  const toggleFullscreen = () => {
+    setIsFullscreen((prev) => {
+      const next = !prev;
+      setTimeout(() => {
+        fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+      }, 50);
+      return next;
+    });
+  };
+
+  // Escape key handler to exit fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
 
   const { nodes, edges, truncated } = useMemo(() => {
     if (isPlayerOpen && frames.length > 0) {
@@ -215,7 +238,29 @@ function VisualizerFlowCanvas({
   const isDark = theme === 'dark';
 
   return (
-    <div ref={containerRef} className="relative h-full w-full bg-background overflow-hidden">
+    <div
+      ref={containerRef}
+      className={`overflow-hidden bg-background ${
+        isFullscreen
+          ? 'fixed inset-0 z-50 w-screen h-screen'
+          : 'relative h-full w-full'
+      }`}
+    >
+      {/* Fullscreen / Maximize Canvas Toggle in Top-Right Corner */}
+      <button
+        type="button"
+        onClick={toggleFullscreen}
+        className="absolute top-2.5 right-2.5 z-20 flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
+        title={isFullscreen ? 'Exit Fullscreen (Esc)' : 'Maximize Visualizer (Fullscreen)'}
+        aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Visualizer'}
+      >
+        {isFullscreen ? (
+          <Minimize2 className="h-4 w-4" />
+        ) : (
+          <Maximize2 className="h-4 w-4" />
+        )}
+      </button>
+
       {/* Visualized up to 20 nodes only warning banner */}
       {truncated && (
         <div className="absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 sm:gap-2 rounded-md bg-amber-500/10 border border-amber-500/30 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-amber-500 shadow-sm backdrop-blur">

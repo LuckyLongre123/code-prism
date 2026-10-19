@@ -132,6 +132,13 @@ public:
       expected: false,
       explanation: 'An empty list has no nodes and no cycle.',
     },
+    {
+      id: 'cycle-5',
+      name: 'No Cycle: Multi-node linear list',
+      input: { list: [1, 2, 3], pos: -1 },
+      expected: false,
+      explanation: 'Linear list with multiple nodes pointing to null has no cycle.',
+    },
   ],
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',

@@ -43,6 +43,34 @@ describe('Keyboard Shortcuts & Focus Isolation (T-04-03, EDIT-06)', () => {
     };
     expect(isEditableElement(editorLine)).toBe(true);
 
+    // Monaco hidden inputarea textarea (where spacebar typing occurs)
+    const monacoInputArea = {
+      tagName: 'TEXTAREA',
+      className: 'inputarea monaco-mouse-cursor-text',
+    };
+    expect(isEditableElement(monacoInputArea)).toBe(true);
+
+    // Div with role="textbox" directly
+    const roleTextbox = {
+      tagName: 'DIV',
+      role: 'textbox',
+    };
+    expect(isEditableElement(roleTextbox)).toBe(true);
+
+    // Element with getAttribute('role') === 'textbox'
+    const ariaTextbox = {
+      tagName: 'DIV',
+      getAttribute: (attr: string) => attr === 'role' ? 'textbox' : null,
+    };
+    expect(isEditableElement(ariaTextbox)).toBe(true);
+
+    // Child inside .inputarea
+    const inputAreaChild = {
+      tagName: 'SPAN',
+      closest: (selector: string) => selector === '.inputarea' ? {} : null,
+    };
+    expect(isEditableElement(inputAreaChild)).toBe(true);
+
     // Non-editable body / canvas element
     const canvasDiv = {
       tagName: 'DIV',

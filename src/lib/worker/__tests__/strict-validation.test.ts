@@ -189,4 +189,44 @@ describe('Strict Equality Validation (No False Positives)', () => {
     );
     expect(falseResult?.passed).toBe(false);
   });
+
+  it('catches flawed 1-step cycle detection logic that previously produced false-positive passes', async () => {
+    // Flawed algorithm where fast only advances by 1 step instead of 2:
+    // With 1 step, slow and fast both advance to node 2 on step 1 and match immediately, returning true!
+    const flawedCode = `
+      function hasCycle(head) {
+        let slow = head;
+        let fast = head;
+        while (fast && fast.next) {
+          slow = slow.next;
+          fast = fast.next; // Flawed: moves by 1 step
+          if (slow === fast) return true;
+        }
+        return false;
+      }
+    `;
+
+    const cycle5 = linkedListCycle.testCases.find((tc) => tc.id === 'cycle-5')!;
+    expect(cycle5).toBeDefined();
+    expect(cycle5.expected).toBe(false);
+
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code: flawedCode,
+      problemDef: linkedListCycle,
+      activeTestCase: cycle5,
+      allTestCases: linkedListCycle.testCases,
+    });
+
+    // For cycle-5 (linear list [1, 2, 3], pos: -1), flawed logic returns true on step 1!
+    // Since expected is false, validation must fail with Wrong Answer!
+    expect(response.output).toBe(true);
+    expect(response.validation?.passed).toBe(false);
+    expect(response.batchValidation?.passedCount).toBeLessThan(response.batchValidation?.totalCount!);
+    expect(response.batchValidation?.passedCount).toBe(4);
+    expect(response.batchValidation?.totalCount).toBe(5);
+
+    const cycle5Result = response.batchValidation?.results?.find((r) => r.testCaseId === 'cycle-5');
+    expect(cycle5Result?.passed).toBe(false);
+  });
 });

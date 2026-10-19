@@ -38,9 +38,9 @@ describe('Web Worker Sandbox Executor', () => {
     expect(initialFrame.pointers['head']).toBe('node_0');
     expect(Object.keys(initialFrame.nodes).length).toBe(4); // [3, 2, 0, -4]
 
-    // Verify batch validation passed all 4 cycle testcases
-    expect(response.batchValidation?.passedCount).toBe(4);
-    expect(response.batchValidation?.totalCount).toBe(4);
+    // Verify batch validation passed all cycle testcases
+    expect(response.batchValidation?.passedCount).toBe(linkedListCycle.testCases.length);
+    expect(response.batchValidation?.totalCount).toBe(linkedListCycle.testCases.length);
   });
 
   it('translates null pointer dereference into friendly NullPointerError with line number', async () => {

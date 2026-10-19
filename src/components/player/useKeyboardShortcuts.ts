@@ -5,7 +5,7 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 
 /**
  * Checks if a keyboard event originated from an input, textarea,
- * contenteditable area, or inside the Monaco editor.
+ * contenteditable area, or inside the Monaco editor DOM.
  * Guarantees zero focus hijacking while typing (T-04-03, D-15).
  */
 export function isEditableElement(target: any): boolean {
@@ -20,9 +20,32 @@ export function isEditableElement(target: any): boolean {
     return true;
   }
 
+  // Check role='textbox' directly on element
+  const role = typeof target.getAttribute === 'function' ? target.getAttribute('role') : target.role;
+  if (role === 'textbox') {
+    return true;
+  }
+
+  // Check class name on target directly (e.g. Monaco's textarea has class 'inputarea')
+  const className =
+    typeof target.className === 'string'
+      ? target.className
+      : typeof target.getAttribute === 'function'
+        ? target.getAttribute('class') || ''
+        : '';
+  if (
+    className.includes('monaco-editor') ||
+    className.includes('inputarea') ||
+    className.includes('monaco-mouse-cursor-text')
+  ) {
+    return true;
+  }
+
+  // Check closest ancestor matching Monaco containers or textbox roles
   if (typeof target.closest === 'function') {
     if (
       target.closest('.monaco-editor') ||
+      target.closest('.inputarea') ||
       target.closest('.monaco-mouse-cursor-text') ||
       target.closest('[role="textbox"]')
     ) {
@@ -48,8 +71,10 @@ export function isEditableElement(target: any): boolean {
 export function useKeyboardShortcuts() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Check if user is typing inside code editor or an input element
-      if (isEditableElement(e.target)) {
+      // 1. Check if user is typing inside code editor or an input element,
+      // or if document.activeElement belongs to Monaco / input / textarea
+      const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+      if (isEditableElement(e.target) || isEditableElement(activeEl)) {
         return;
       }
 

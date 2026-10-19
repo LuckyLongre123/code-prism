@@ -325,7 +325,7 @@ describe('Zustand Execution Store Lifecycle', () => {
         }
       `;
 
-      useExecutionStore.getState().setActiveTestCaseIndex(4); // Select Case 5
+      useExecutionStore.getState().setActiveTestCaseIndex(problem.testCases.length); // Select Custom Case
       await useExecutionStore.getState().runExecution(problem, faultyCode);
 
       const state = useExecutionStore.getState();
@@ -333,7 +333,7 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(state.executionResult?.batchValidation).toBeDefined();
 
       const batch = state.executionResult?.batchValidation!;
-      expect(batch.totalCount).toBe(5);
+      expect(batch.totalCount).toBe(problem.testCases.length + 1);
 
       const case5Result = batch.results.find((r) => r.testCaseId === 'custom-5');
       expect(case5Result).toBeDefined();
