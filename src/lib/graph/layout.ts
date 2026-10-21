@@ -295,10 +295,123 @@ export function computeInitialGraph(
     return { nodes, edges, truncated: isTruncated };
   }
 
-  // 2. Implicit Linked List handling (e.g. Happy Number sequence)
+  // 2. Implicit Linked List handling (Happy Number sequence or Find Duplicate array)
   if (problemInput.type === 'implicit') {
     const nodes: CustomFlowNode[] = [];
     const edges: Edge[] = [];
+
+    // Branch A: Array-backed implicit graph (Find the Duplicate Number, D-02, D-03)
+    if (Array.isArray(problemInput.initialValue)) {
+      const nums = problemInput.initialValue as number[];
+      const isTruncated = nums.length > MAX_VISUALIZED_NODES;
+      const count = Math.min(nums.length, MAX_VISUALIZED_NODES);
+
+      // Follow cycle path starting from index 0
+      const orderedIndices: number[] = [];
+      const visitedIndices = new Map<number, number>();
+      let curr = 0;
+      let cycleStartIndex = -1;
+      let cycleEndIndex = -1;
+
+      while (curr < count && !visitedIndices.has(curr) && orderedIndices.length < count) {
+        visitedIndices.set(curr, orderedIndices.length);
+        orderedIndices.push(curr);
+        const nextIdx = nums[curr];
+        if (typeof nextIdx === 'number' && nextIdx >= 0 && nextIdx < count) {
+          if (visitedIndices.has(nextIdx)) {
+            cycleStartIndex = visitedIndices.get(nextIdx)!;
+            cycleEndIndex = orderedIndices.length - 1;
+            break;
+          }
+          curr = nextIdx;
+        } else {
+          break;
+        }
+      }
+
+      // Append any unvisited indices
+      for (let i = 0; i < count; i++) {
+        if (!visitedIndices.has(i)) {
+          orderedIndices.push(i);
+        }
+      }
+
+      const cycleInfo: CycleGeometry = cycleStartIndex >= 0 ? {
+        hasCycle: true,
+        leadInCount: cycleStartIndex,
+        cycleCount: cycleEndIndex - cycleStartIndex + 1,
+        cycleStartIndex,
+        cycleEndIndex,
+      } : {
+        hasCycle: false,
+        leadInCount: orderedIndices.length,
+        cycleCount: 0,
+        cycleStartIndex: -1,
+        cycleEndIndex: -1,
+      };
+
+      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 120);
+
+      orderedIndices.forEach((idx, i) => {
+        nodes.push({
+          id: `node-${idx}`,
+          type: 'linkedListNode',
+          position: positions[i] ?? { x: i * 120 + 40, y: 80 },
+          data: {
+            val: nums[idx],
+            pointers: idx === 0 ? ['head'] : [],
+          },
+        });
+      });
+
+      // Construct edges: each node idx points to nums[idx]
+      orderedIndices.forEach((idx) => {
+        const targetIdx = nums[idx];
+        if (typeof targetIdx === 'number' && targetIdx >= 0 && targetIdx < count) {
+          const isCycleEdge = cycleStartIndex >= 0 && idx === orderedIndices[cycleEndIndex] && targetIdx === orderedIndices[cycleStartIndex];
+          if (isCycleEdge) {
+            const isSelfLoop = cycleStartIndex === cycleEndIndex;
+            const isTwoNode = cycleEndIndex - cycleStartIndex + 1 === 2;
+            edges.push({
+              id: `e-cycle-${idx}-${targetIdx}`,
+              source: `node-${idx}`,
+              target: `node-${targetIdx}`,
+              sourceHandle: isSelfLoop ? 'source-top' : isTwoNode ? 'source-left' : 'source-top',
+              targetHandle: isSelfLoop ? 'target-top' : isTwoNode ? 'target-left' : 'target-left',
+              type: 'cycleEdge',
+              animated: true,
+              style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: '#FFA116',
+                width: 16,
+                height: 16,
+              },
+            });
+          } else {
+            edges.push({
+              id: `e-${idx}-${targetIdx}`,
+              source: `node-${idx}`,
+              target: `node-${targetIdx}`,
+              sourceHandle: 'source-right',
+              targetHandle: 'target-left',
+              type: 'smoothstep',
+              style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: '#38bdf8',
+                width: 14,
+                height: 14,
+              },
+            });
+          }
+        }
+      });
+
+      return { nodes, edges, truncated: isTruncated };
+    }
+
+    // Branch B: Scalar sequence implicit graph (Happy Number, D-01)
     let currentVal = problemInput.initialValue;
     const visitedVals = new Map<number, number>();
 
@@ -318,7 +431,7 @@ export function computeInitialGraph(
           targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
           type: 'cycleEdge',
           animated: true,
-          style: { stroke: '#FFA116', strokeWidth: 2.5 },
+          style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: '#FFA116',
@@ -350,10 +463,12 @@ export function computeInitialGraph(
           sourceHandle: 'source-right',
           targetHandle: 'target-left',
           type: 'smoothstep',
-          style: { stroke: '#8A8A8A', strokeWidth: 2 },
+          style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: '#8A8A8A',
+            color: '#38bdf8',
+            width: 14,
+            height: 14,
           },
         });
       }

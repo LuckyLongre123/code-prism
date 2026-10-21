@@ -24,6 +24,8 @@ export class ExecutionTracker implements NodeTracker {
   private newNodeIdCounter: number = 0;
 
   private isImplicitMode: boolean = false;
+  private isImplicitArrayMode: boolean = false;
+  private hasIllegalMutation: boolean = false;
   private implicitValueToNodeId: Map<number, string> = new Map();
   private implicitNodeOrder: string[] = [];
   private implicitGetNext?: (val: any) => any;
@@ -293,6 +295,64 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
+   * Initializes tracker in implicit array mode (Find the Duplicate Number #287).
+   * Graph nodes represent array indices 0..n with value nums[i],
+   * and directed edges connect index i to nums[i] (D-02).
+   */
+  public initImplicitArray(nums: number[]): void {
+    this.isImplicitMode = true;
+    this.isImplicitArrayMode = true;
+    this.implicitGetNext = undefined;
+    this.implicitValueToNodeId = new Map();
+    this.implicitNodeOrder = [];
+
+    this.currentNodes = {};
+    this.currentPointers = {};
+    this.currentVariables = {};
+    this.frames = [];
+    this.stepCount = 0;
+    this.totalExecutionSteps = 0;
+    this.isStopped = false;
+    this.newNodeIdCounter = 0;
+    this.hasIllegalMutation = false;
+
+    for (let i = 0; i < nums.length; i++) {
+      const nodeId = `node_${i}`;
+      const targetIndex = nums[i];
+      const nextId = targetIndex >= 0 && targetIndex < nums.length ? `node_${targetIndex}` : null;
+      this.currentNodes[nodeId] = {
+        id: nodeId,
+        value: nums[i],
+        nextId,
+      };
+      this.implicitValueToNodeId.set(i, nodeId);
+      this.implicitNodeOrder.push(nodeId);
+    }
+
+    this.currentPointers = {
+      head: 'node_0',
+    };
+
+    this.maybePushFrame(
+      'init',
+      this.currentLine,
+      `Initialized array graph with ${nums.length} index nodes`
+    );
+  }
+
+  public recordIllegalArrayMutation(): void {
+    this.hasIllegalMutation = true;
+  }
+
+  public hasIllegalArrayMutation(): boolean {
+    return this.hasIllegalMutation;
+  }
+
+  public recordImplicitAccess(_index: number, _val: number): void {
+    // Implicit access hook
+  }
+
+  /**
    * Discovers and registers nodes dynamically in implicit mode.
    * If getNext is available, seamlessly fills in intermediate sequence nodes.
    */
@@ -413,10 +473,21 @@ export class ExecutionTracker implements NodeTracker {
     if (this.isImplicitMode && typeof value === 'number') {
       const isPointerVar = /^(head|slow|fast|curr|prev|tail|n|ptr|hare|tortoise|runner|node|p[0-9]*|val|cur)$/i.test(name);
       if (isPointerVar) {
-        targetNodeId = this.registerOrGetImplicitNode(value);
-        this.currentPointers[name] = targetNodeId;
-        this.currentVariables[name] = value;
-        isPointer = true;
+        if (this.isImplicitArrayMode) {
+          targetNodeId = `node_${value}`;
+          if (this.currentNodes[targetNodeId]) {
+            this.currentPointers[name] = targetNodeId;
+            this.currentVariables[name] = value;
+            isPointer = true;
+          } else {
+            this.currentVariables[name] = value;
+          }
+        } else {
+          targetNodeId = this.registerOrGetImplicitNode(value);
+          this.currentPointers[name] = targetNodeId;
+          this.currentVariables[name] = value;
+          isPointer = true;
+        }
       } else {
         this.currentVariables[name] = value;
       }

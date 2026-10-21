@@ -3,6 +3,7 @@ import type { ExecutionTracker } from './execution-tracker';
 
 export const PROXY_TAG = Symbol('isProxyNode');
 export const NODE_ID_KEY = Symbol('nodeId');
+export const ARRAY_PROXY_TAG = Symbol('isArrayProxy');
 
 /**
  * Checks if a value is a proxied ListNode.
@@ -12,6 +13,17 @@ export function isProxyNode(val: unknown): boolean {
     typeof val === 'object' &&
     val !== null &&
     (val as any)[PROXY_TAG] === true
+  );
+}
+
+/**
+ * Checks if a value is a proxied array.
+ */
+export function isArrayProxy(val: unknown): boolean {
+  return (
+    typeof val === 'object' &&
+    val !== null &&
+    (val as any)[ARRAY_PROXY_TAG] === true
   );
 }
 
@@ -178,3 +190,35 @@ export function wrapLinkedList(
 
   return entries[0]?.proxy ?? null;
 }
+
+/**
+ * Wraps a numeric array in a runtime Proxy to intercept element reads (e.g. nums[slow])
+ * and record implicit node hops, while detecting in-place array mutations.
+ */
+export function wrapArrayProxy(
+  arr: number[],
+  tracker: ExecutionTracker
+): number[] {
+  if (!Array.isArray(arr)) return arr;
+
+  return new Proxy(arr, {
+    get(target, prop, receiver) {
+      if (prop === ARRAY_PROXY_TAG) return true;
+      if (typeof prop === 'string' && /^[0-9]+$/.test(prop)) {
+        const index = Number(prop);
+        if (index >= 0 && index < target.length) {
+          tracker.recordImplicitAccess(index, target[index]);
+          return target[index];
+        }
+      }
+      return Reflect.get(target, prop, receiver);
+    },
+    set(target, prop, value, receiver) {
+      if (typeof prop === 'string' && /^[0-9]+$/.test(prop)) {
+        tracker.recordIllegalArrayMutation();
+      }
+      return Reflect.set(target, prop, value, receiver);
+    },
+  });
+}
+

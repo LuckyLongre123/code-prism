@@ -221,7 +221,9 @@ export function computeFrameGraph(
         targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-left',
         type: 'cycleEdge',
         animated: true,
-        style: { stroke: '#FFA116', strokeWidth: 2.5 },
+        style: isImplicit
+          ? { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' }
+          : { stroke: '#FFA116', strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: '#FFA116',
@@ -239,10 +241,12 @@ export function computeFrameGraph(
         targetHandle: 'target-left',
         type: 'smoothstep',
         animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        style: isImplicit
+          ? { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' }
+          : { stroke: '#8A8A8A', strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
+          color: isImplicit ? '#38bdf8' : '#8A8A8A',
           width: 14,
           height: 14,
         },

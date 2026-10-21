@@ -10,6 +10,7 @@ import { transformUserCode } from '@/lib/instrumentation/babel-transformer';
 import {
   ExecutionTracker,
   wrapLinkedList,
+  wrapArrayProxy,
   NODE_ID_KEY,
 } from '@/lib/tracker';
 import {
@@ -56,6 +57,10 @@ function createFastTracker(): ExecutionTracker {
   return {
     init: () => {},
     initImplicit: () => {},
+    initImplicitArray: () => {},
+    recordIllegalArrayMutation: () => {},
+    hasIllegalArrayMutation: () => false,
+    recordImplicitAccess: () => {},
     line: () => true,
     setVar: (_name: string, val: unknown) => val,
     recordMutation: () => {},
@@ -278,9 +283,16 @@ export async function executeSandbox(
         tcOriginalInput = proxiedHead;
         tcOutput = runner([proxiedHead], tracker);
       } else {
-        tracker.initImplicit(tcInput.initialValue, tcInput.getNext);
-        tcOriginalInput = tcInput.initialValue;
-        tcOutput = runner([tcInput.initialValue], tracker);
+        if (Array.isArray(tcInput.initialValue)) {
+          tracker.initImplicitArray(tcInput.initialValue);
+          const proxiedArray = wrapArrayProxy(tcInput.initialValue, tracker);
+          tcOriginalInput = freshTcInput.nums ?? freshTcInput;
+          tcOutput = runner([proxiedArray, tcInput.getNext], tracker);
+        } else {
+          tracker.initImplicit(tcInput.initialValue, tcInput.getNext);
+          tcOriginalInput = tcInput.initialValue;
+          tcOutput = runner([tcInput.initialValue, tcInput.getNext], tracker);
+        }
       }
     } catch (err: any) {
       const errorLine = tracker.getCurrentLine();
@@ -313,6 +325,16 @@ export async function executeSandbox(
         });
 
         let isPassed = extractStrictBooleanPassed(tcValidation);
+
+        // Check for illegal array mutations in read-only problems (D-07)
+        if (tracker.hasIllegalArrayMutation()) {
+          isPassed = false;
+          tcValidation = {
+            passed: false,
+            actual: tcOutput,
+            message: 'Illegal array mutation: The input array must be treated as read-only.',
+          };
+        }
 
         // Engine-Level Strict Type & Equality Guard:
         const expected = tc.expected;
