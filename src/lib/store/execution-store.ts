@@ -429,6 +429,31 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       expected: null,
     };
 
+    // Check input schema constraints if problem defines validateInput
+    if (activeProblem.validateInput && activeTestCase) {
+      const inputValidation = activeProblem.validateInput(activeTestCase.input);
+      if (!inputValidation.isValid) {
+        set({
+          frames: [],
+          isRunning: false,
+          activeTab: 'testcase',
+          isDebugMode: false,
+          executionResult: {
+            type: 'EXECUTION_RESULT',
+            frames: [],
+            output: null,
+            executionTimeMs: 0,
+            error: {
+              type: 'ValidationError',
+              message: inputValidation.error ?? 'Invalid testcase input for this problem.',
+              hint: 'Update testcase input values to satisfy the problem constraints before running.',
+            },
+          },
+        });
+        return;
+      }
+    }
+
     // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers()
     const monaco = getMonaco();
     if (monaco?.editor) {
@@ -603,6 +628,35 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const allCases = state.getEffectiveTestCases(activeProblem);
     const targetCaseIndex = caseIndex ?? state.activeTestCaseIndex;
     const activeCase = allCases[targetCaseIndex] ?? allCases[0];
+
+    // Check input schema constraints if problem defines validateInput
+    if (activeProblem.validateInput && activeCase) {
+      const inputValidation = activeProblem.validateInput(activeCase.input);
+      if (!inputValidation.isValid) {
+        set({
+          frames: [],
+          isRunning: false,
+          activeTab: 'testcase',
+          visualizerFullscreen: false,
+          isDebugMode: false,
+          isPlayerOpen: false,
+          isTrackerOpen: false,
+          runMessage: null,
+          executionResult: {
+            type: 'EXECUTION_RESULT',
+            frames: [],
+            output: null,
+            executionTimeMs: 0,
+            error: {
+              type: 'ValidationError',
+              message: inputValidation.error ?? 'Invalid testcase input for this problem.',
+              hint: 'Update testcase input values to satisfy the problem constraints before debugging.',
+            },
+          },
+        });
+        return;
+      }
+    }
 
     try {
       const request: ExecuteRequest = {

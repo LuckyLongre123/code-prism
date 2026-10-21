@@ -31,9 +31,10 @@ describe('8-Problem Pedagogical Library Contract (PROB-04, CFG-02, D-18)', () =>
       // Multi-language starter code templates (D-15)
       expect(problem.starterCode.length).toBeGreaterThan(0);
       expect(problem.starterCodes).toBeDefined();
-      expect(problem.starterCodes?.typescript.length).toBeGreaterThan(0);
-      expect(problem.starterCodes?.javascript.length).toBeGreaterThan(0);
-      expect(problem.starterCodes?.cpp.length).toBeGreaterThan(0);
+      const starterCodes = problem.starterCodes!;
+      expect(starterCodes.typescript!.length).toBeGreaterThan(0);
+      expect(starterCodes.javascript!.length).toBeGreaterThan(0);
+      expect(starterCodes.cpp!.length).toBeGreaterThan(0);
 
       // validateInput constraint handler (D-26)
       expect(typeof problem.validateInput).toBe('function');

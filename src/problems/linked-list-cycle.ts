@@ -4,6 +4,7 @@ import {
   LinkedListTestCaseInput,
   ValidationContext,
   ValidationResult,
+  InputValidationResult,
 } from '@/types';
 import { createLinkedList } from '@/lib/data-structures/linked-list';
 

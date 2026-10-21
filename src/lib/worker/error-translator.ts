@@ -8,7 +8,8 @@ export type ErrorType =
   | 'ReferenceError'
   | 'TypeError'
   | 'RangeError'
-  | 'RateLimitError';
+  | 'RateLimitError'
+  | 'ValidationError';
 
 export interface TranslatedError {
   type: ErrorType;

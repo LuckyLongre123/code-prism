@@ -12,7 +12,9 @@ import {
   X,
   GripHorizontal,
   CircleDot,
+  Variable,
 } from 'lucide-react';
+import { LocalVariablesPanel } from '@/components/player/LocalVariablesPanel';
 
 interface FloatingCodePanelProps {
   problem: ProblemDef;
@@ -29,6 +31,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const breakpoints = useExecutionStore((state) => state.breakpoints);
   const toggleBreakpoint = useExecutionStore((state) => state.toggleBreakpoint);
   const theme = useThemeStore((state) => state.theme);
+  const [activeTab, setActiveTab] = React.useState<'code' | 'variables'>('code');
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -271,8 +274,32 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-move text-xs select-none gap-2">
       <div className="flex items-center gap-2 overflow-hidden min-w-0">
         {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0" />}
-        <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
-        <span className="font-semibold text-foreground truncate">Execution Code</span>
+        <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60">
+          <button
+            type="button"
+            onClick={() => setActiveTab('code')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              activeTab === 'code'
+                ? 'bg-panel text-foreground shadow-sm font-semibold'
+                : 'text-muted hover:text-foreground'
+            }`}
+          >
+            <Code2 className="h-3 w-3 text-easy" />
+            <span>Code</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('variables')}
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              activeTab === 'variables'
+                ? 'bg-panel text-foreground shadow-sm font-semibold'
+                : 'text-muted hover:text-foreground'
+            }`}
+          >
+            <Variable className="h-3 w-3 text-medium" />
+            <span>Variables</span>
+          </button>
+        </div>
         <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0">
           {activeLanguage}
         </span>
@@ -331,11 +358,20 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     </div>
   );
 
+  const panelContent =
+    activeTab === 'code' ? (
+      editorCanvas
+    ) : (
+      <div className="flex-1 w-full h-full overflow-y-auto bg-background/50">
+        <LocalVariablesPanel />
+      </div>
+    );
+
   if (isMobile) {
     return (
       <div className="fixed inset-x-2 top-13 z-30 flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2">
         {panelHeader}
-        {editorCanvas}
+        {panelContent}
       </div>
     );
   }
@@ -356,7 +392,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
       className="z-30 flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none"
     >
       {panelHeader}
-      {editorCanvas}
+      {panelContent}
     </Rnd>
   );
 }

@@ -470,6 +470,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
   const [variableTextOverrides, setVariableTextOverrides] = useState<Record<string, Record<string, string>>>({});
   const [validationErrors, setValidationErrors] = useState<Record<string, Record<string, string>>>({});
+  const [constraintErrors, setConstraintErrors] = useState<Record<string, string | null>>({});
 
   // Workspace Panel Resizing Controls
   const {
@@ -499,6 +500,17 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const activeTestCase = useMemo(() => {
     return allTestCases[activeCaseIndex] ?? allTestCases[0];
   }, [allTestCases, activeCaseIndex]);
+
+  const activeConstraintError = useMemo(() => {
+    if (activeTestCase && constraintErrors[activeTestCase.id] !== undefined) {
+      return constraintErrors[activeTestCase.id];
+    }
+    if (problem?.validateInput && activeTestCase?.input) {
+      const res = problem.validateInput(activeTestCase.input as any);
+      return res.isValid ? null : (res.error ?? 'Invalid testcase input');
+    }
+    return null;
+  }, [activeTestCase, constraintErrors, problem]);
 
   const variables = useMemo(() => {
     return getTestCaseVariables(activeTestCase?.input);
@@ -591,6 +603,15 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     currentObj[key] = parsedVal;
 
     setTestCaseInputOverride(caseId, currentObj);
+
+    // Validate input against problem schema constraints
+    if (problem?.validateInput) {
+      const valResult = problem.validateInput(currentObj as any);
+      setConstraintErrors((prev) => ({
+        ...prev,
+        [caseId]: valResult.isValid ? null : (valResult.error ?? 'Invalid input'),
+      }));
+    }
 
     // If this is a custom testcase and the problem is linked-list-cycle, update expected based on pos:
     if (caseId.startsWith('custom-') && problem?.id === 'linked-list-cycle') {
@@ -1007,6 +1028,14 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                         );
                       })}
                     </div>
+
+                    {/* Inline Constraint Validation Warning Banner (D-26) */}
+                    {activeConstraintError && (
+                      <div className="mt-3 flex items-center gap-2 rounded-lg border border-hard/30 bg-hard/10 px-3.5 py-2.5 text-xs text-hard animate-in fade-in slide-in-from-top-1 select-none">
+                        <AlertTriangle className="h-4 w-4 shrink-0 text-hard" />
+                        <span className="font-sans font-medium">{activeConstraintError}</span>
+                      </div>
+                    )}
 
                     {/* LeetCode Footer: </> Source (?) */}
                     <div className="mt-5 sm:mt-8 flex items-center justify-between text-sm sm:text-sm text-muted font-sans select-none">

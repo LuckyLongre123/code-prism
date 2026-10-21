@@ -10,7 +10,7 @@ import {
 import { createLinkedList } from '@/lib/data-structures/linked-list';
 import { getNodeId } from '@/lib/tracker/proxy-node';
 
-export const linkedListCycleII: ProblemDef<LinkedListTestCaseInput, ListNode | null> = {
+export const linkedListCycleII: ProblemDef<LinkedListTestCaseInput, ListNode | string | null> = {
   id: 'linked-list-cycle-ii',
   title: 'Start of LinkedList Cycle',
   dataStructureCategory: 'LinkedList',
@@ -110,28 +110,28 @@ public:
       id: 'cycle-ii-1',
       name: 'Example 1: Cycle at index 1',
       input: { list: [3, 2, 0, -4], pos: 1 },
-      expected: null,
+      expected: 'tail connects to node index 1',
       explanation: 'Cycle starts at node index 1 with value 2.',
     },
     {
       id: 'cycle-ii-2',
       name: 'Example 2: Cycle at head (index 0)',
       input: { list: [1, 2], pos: 0 },
-      expected: null,
+      expected: 'tail connects to node index 0',
       explanation: 'Cycle starts at head node index 0 with value 1.',
     },
     {
       id: 'cycle-ii-3',
       name: 'Example 3: Single node without cycle',
       input: { list: [1], pos: -1 },
-      expected: null,
+      expected: 'no cycle',
       explanation: 'No cycle present in single-node list.',
     },
     {
       id: 'cycle-ii-4',
       name: 'Edge Case: Self loop on single node',
       input: { list: [1], pos: 0 },
-      expected: null,
+      expected: 'tail connects to node index 0',
       explanation: 'Single node points directly to itself (cycle at index 0).',
     },
   ],
@@ -141,10 +141,10 @@ public:
   }),
   validate: (
     result: unknown,
-    context: ValidationContext<LinkedListTestCaseInput, ListNode | null>
+    context: ValidationContext<LinkedListTestCaseInput, ListNode | string | null>
   ): ValidationResult => {
     const originalHead = context.originalInput as ListNode | null;
-    const pos = context.testCase.input.pos;
+    const pos = typeof context.testCase.input.pos === 'number' ? context.testCase.input.pos : -1;
 
     // Determine expected node from original input linked list
     let expectedNode: ListNode | null = null;
@@ -187,7 +187,11 @@ public:
 
     return {
       passed: isMatch,
-      actual: `node index ${pos} (val: ${actualVal})`,
+      actual: isMatch
+        ? `tail connects to node index ${pos}`
+        : resultNodeId === null
+        ? `cloned node (val: ${actualVal})`
+        : `node index ${pos} (val: ${actualVal})`,
       message: isMatch
         ? 'Test passed successfully'
         : resultNodeId === null
