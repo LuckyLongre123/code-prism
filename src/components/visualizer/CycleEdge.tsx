@@ -19,9 +19,9 @@ function CycleEdgeComponent({
   let path = '';
 
   if (isSelfLoop) {
-    // Loop arched above the node
+    // Loop arched above the node from source-top to target-top (VIZ-04, D-10)
     const loopRadius = 24;
-    path = `M ${sourceX - 8} ${sourceY} C ${sourceX - loopRadius * 1.5} ${sourceY - loopRadius * 2}, ${sourceX + loopRadius * 1.5} ${sourceY - loopRadius * 2}, ${sourceX + 8} ${sourceY}`;
+    path = `M ${sourceX - 8} ${sourceY} C ${sourceX - loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + 8} ${sourceY}`;
   } else {
     // Arc curving downward below the horizontal line of nodes
     const dx = Math.abs(sourceX - targetX);

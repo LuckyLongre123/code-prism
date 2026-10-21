@@ -159,4 +159,23 @@ public:
         : `Expected ${expected}, but got ${formattedActual}`,
     };
   },
+  validateInput: (input: LinkedListTestCaseInput): InputValidationResult => {
+    if (!input || !Array.isArray(input.list)) {
+      return { isValid: false, error: 'Input must include a "list" array' };
+    }
+    if (input.list.length > 20) {
+      return {
+        isValid: false,
+        error: 'List size exceeds maximum visualization limit of 20 nodes',
+      };
+    }
+    const pos = input.pos !== undefined ? Number(input.pos) : -1;
+    if (isNaN(pos) || pos < -1 || pos >= input.list.length) {
+      return {
+        isValid: false,
+        error: `pos must be between -1 and ${Math.max(-1, input.list.length - 1)}`,
+      };
+    }
+    return { isValid: true };
+  },
 };

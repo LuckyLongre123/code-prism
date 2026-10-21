@@ -145,6 +145,11 @@ export interface ValidationResult {
   actual?: unknown;
 }
 
+export interface InputValidationResult {
+  isValid: boolean;
+  error?: string;
+}
+
 /**
  * Problem Example model for UI problem description.
  */
@@ -181,6 +186,8 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   /** Constructs the standardized ProblemInput (explicit or implicit) from test case input */
   buildInput: (testCaseInput: TInput) => ProblemInput;
   validate: (result: unknown, context: ValidationContext<TInput, TExpected>) => ValidationResult;
+  /** Validates user custom test case input against problem constraints */
+  validateInput?: (input: TInput) => InputValidationResult;
 }
 
 /**

@@ -1,6 +1,11 @@
 import { Edge, MarkerType } from '@xyflow/react';
 import { Frame, ProblemDef, NodeData } from '@/types';
-import { CustomFlowNode, GraphLayoutResult } from './layout';
+import {
+  CustomFlowNode,
+  GraphLayoutResult,
+  detectCycleInOrderedList,
+  computeNodePositions,
+} from './layout';
 
 export function getPointerThemeColor(name: string): string {
   const normalized = name.toLowerCase();
@@ -133,6 +138,9 @@ export function computeFrameGraph(
     nodeIndexMap.set(node.id, idx);
   });
 
+  const cycleInfo = detectCycleInOrderedList(orderedNodes, nodeIndexMap);
+  const positions = computeNodePositions(orderedNodes.length, cycleInfo, 150);
+
   const activeNodeId = getActiveNodeId(frame);
   const nodes: CustomFlowNode[] = [];
   const edges: Edge[] = [];
@@ -154,10 +162,12 @@ export function computeFrameGraph(
       ? getPointerThemeColor(matchingPointers[0] || 'curr')
       : undefined;
 
+    const pos = positions[idx] ?? { x: idx * 150 + 40, y: 80 };
+
     nodes.push({
       id: node.id,
       type: 'linkedListNode',
-      position: { x: idx * 150 + 40, y: 80 },
+      position: pos,
       data: {
         val: node.value,
         pointers: matchingPointers,
@@ -202,12 +212,13 @@ export function computeFrameGraph(
     if (targetIndex !== undefined && targetIndex <= sourceIndex) {
       // Cycle back-edge
       const isSelfLoop = targetIndex === sourceIndex;
+      const isTwoNodeCycle = sourceIndex - targetIndex + 1 === 2;
       edges.push({
         id: `e-cycle-${node.id}-${node.nextId}`,
         source: node.id,
         target: node.nextId,
-        sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-        targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
+        sourceHandle: isSelfLoop ? 'source-top' : isTwoNodeCycle ? 'source-left' : 'source-top',
+        targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-left',
         type: 'cycleEdge',
         animated: true,
         style: { stroke: '#FFA116', strokeWidth: 2.5 },
