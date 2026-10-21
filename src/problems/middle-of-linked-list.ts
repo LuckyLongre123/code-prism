@@ -5,6 +5,7 @@ import {
   LinkedListTestCaseInput,
   ValidationContext,
   ValidationResult,
+  InputValidationResult,
 } from '@/types';
 import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
 
@@ -117,6 +118,13 @@ public:
       expected: [1],
       explanation: 'Only 1 node in the list; middle is the head node itself.',
     },
+    {
+      id: 'middle-4',
+      name: 'Two Nodes: Return second node',
+      input: { list: [1, 2] },
+      expected: [2],
+      explanation: 'For two nodes [1, 2], the second middle node is 2.',
+    },
   ],
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
@@ -171,5 +179,14 @@ public:
         ? 'Test passed successfully'
         : `Expected middle node starting suffix [${expectedSuffix.join(', ')}], but got [${actualSuffix.join(', ')}]`,
     };
+  },
+  validateInput: (input: LinkedListTestCaseInput): InputValidationResult => {
+    if (!input || !Array.isArray(input.list)) {
+      return { isValid: false, error: 'Input must include a "list" array' };
+    }
+    if (input.list.length < 1 || input.list.length > 20) {
+      return { isValid: false, error: 'List length must be between 1 and 20 for visualization' };
+    }
+    return { isValid: true };
   },
 };

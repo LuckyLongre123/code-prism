@@ -3,6 +3,7 @@ import {
   ProblemInput,
   ValidationContext,
   ValidationResult,
+  InputValidationResult,
 } from '@/types';
 
 export interface HappyNumberTestCaseInput {
@@ -121,5 +122,14 @@ public:
         ? 'Test passed successfully'
         : `Expected ${expected}, but got ${formattedActual}`,
     };
+  },
+  validateInput: (input: HappyNumberTestCaseInput): InputValidationResult => {
+    if (!input || typeof input.n !== 'number' || !Number.isInteger(input.n) || input.n < 1) {
+      return { isValid: false, error: 'Input n must be a positive integer >= 1' };
+    }
+    if (input.n > 2147483647) {
+      return { isValid: false, error: 'Input n cannot exceed 2^31 - 1' };
+    }
+    return { isValid: true };
   },
 };

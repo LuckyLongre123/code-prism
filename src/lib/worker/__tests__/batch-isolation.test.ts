@@ -36,13 +36,13 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
       hasCycle: false,
     });
 
-    // Batch validation must have all 3 test cases passed with isolated inputs
+    // Batch validation must have all test cases passed with isolated inputs
     expect(response.batchValidation).toBeDefined();
-    expect(response.batchValidation?.totalCount).toBe(3);
-    expect(response.batchValidation?.passedCount).toBe(3);
+    expect(response.batchValidation?.totalCount).toBe(middleOfLinkedList.testCases.length);
+    expect(response.batchValidation?.passedCount).toBe(middleOfLinkedList.testCases.length);
 
     const results = response.batchValidation?.results ?? [];
-    expect(results).toHaveLength(3);
+    expect(results).toHaveLength(middleOfLinkedList.testCases.length);
     expect(results.every((r) => r.passed === true)).toBe(true);
 
     // Case 1 actual

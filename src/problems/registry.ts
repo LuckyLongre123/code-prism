@@ -1,19 +1,28 @@
 import { ProblemDef, DataStructureCategory } from '@/types';
-import { linkedListCycle } from './linked-list-cycle';
+import { reverseLinkedList } from './reverse-linked-list';
 import { middleOfLinkedList } from './middle-of-linked-list';
+import { palindromeLinkedList } from './palindrome-linked-list';
+import { linkedListCycle } from './linked-list-cycle';
+import { linkedListCycleII } from './linked-list-cycle-ii';
 import { reorderList } from './reorder-list';
 import { happyNumber } from './happy-number';
+import { findTheDuplicateNumber } from './find-the-duplicate-number';
 
 /**
  * Registry of all available AlgoTrace problems across all data structures.
+ * Problems are sequenced in curated pedagogical progression order (D-18).
  * Adding a new problem only requires creating a ProblemDef config file
- * and adding it to this array.
+ * and adding it to this array (CFG-03).
  */
 export const problemsList: ProblemDef[] = [
-  linkedListCycle,
+  reverseLinkedList,
   middleOfLinkedList,
+  palindromeLinkedList,
+  linkedListCycle,
+  linkedListCycleII,
   reorderList,
   happyNumber,
+  findTheDuplicateNumber,
 ];
 
 const problemMap = new Map<string, ProblemDef>(
@@ -21,7 +30,7 @@ const problemMap = new Map<string, ProblemDef>(
 );
 
 /**
- * Returns all registered problems.
+ * Returns all registered problems in pedagogical progression order.
  */
 export function getAllProblems(): ProblemDef[] {
   return problemsList;
@@ -45,8 +54,12 @@ export function getProblemsByDataStructure(
 }
 
 export {
-  linkedListCycle,
+  reverseLinkedList,
   middleOfLinkedList,
+  palindromeLinkedList,
+  linkedListCycle,
+  linkedListCycleII,
   reorderList,
   happyNumber,
+  findTheDuplicateNumber,
 };
