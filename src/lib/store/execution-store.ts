@@ -49,6 +49,7 @@ export interface ExecutionStore {
 
   // Sandbox Execution Engine state
   frames: Frame[];
+  framesMap: Record<string, Frame[]>;
   isRunning: boolean;
   executionResult: ExecuteResponse | null;
   activeTab: ExecutionActiveTab;
@@ -254,6 +255,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setActiveLanguage: (lang) => set({ activeLanguage: lang }),
 
   frames: [],
+  framesMap: {},
   isRunning: false,
   executionResult: null,
   activeTab: 'testcase',
@@ -317,22 +319,32 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const wasDebugMode = state.isDebugMode;
     const wasFullscreen = state.visualizerFullscreen;
 
+    const effectiveCases = state.getEffectiveTestCases(state.currentProblem);
+    const targetCase = effectiveCases[index] ?? state.currentProblem?.testCases?.[index];
+    const targetCaseId = targetCase?.id;
+
+    // Immediately swap active frames from framesMap if available (zero re-runs, zero rate limit)
+    let newFrames: Frame[] = [];
+    if (targetCaseId && state.framesMap && state.framesMap[targetCaseId]) {
+      newFrames = state.framesMap[targetCaseId];
+    } else if (state.framesMap && Object.values(state.framesMap)[index]) {
+      newFrames = Object.values(state.framesMap)[index];
+    } else if (!wasDebugMode && state.frames.length === 0) {
+      newFrames = [];
+    } else {
+      newFrames = state.frames;
+    }
+
     set({
       activeTestCaseIndex: index,
       currentStep: 0,
+      frames: newFrames,
       isPlaying: false,
       isPlayerOpen: wasTrackerOpen,
       isTrackerOpen: wasTrackerOpen,
       isDebugMode: wasDebugMode,
       visualizerFullscreen: wasFullscreen,
     });
-    // If debugger player dock or debug mode is active, seamlessly re-run debug for the newly selected case
-    // to update frame data while STRICTLY keeping isDebugMode = true, the tracker dock state, and fullscreen state active
-    if (wasDebugMode && (state.currentProblem || state.currentCode)) {
-      state.runDebug(state.currentProblem ?? undefined, state.currentCode, index).catch((err) => {
-        console.warn('[AlgoTrace Debug Case Switch]:', err);
-      });
-    }
   },
 
   setExecutionResult: (result) => set({ executionResult: result }),
@@ -482,18 +494,26 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
+      const targetCase = allCases[activeIdx];
+      const caseFrames =
+        (targetCase && response.framesMap?.[targetCase.id]) ??
+        response.frames ??
+        [];
+
       set({
-        frames: response.frames ?? [],
+        frames: caseFrames,
+        framesMap: response.framesMap ?? {},
         executionResult: response,
         isRunning: false,
       });
 
-      console.log('[AlgoTrace Execution Frames]:', response.frames);
+      console.log('[AlgoTrace Execution Frames]:', caseFrames);
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         executionTimeMs: 0,
         error: translatedError,
@@ -501,6 +521,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       set({
         frames: [],
+        framesMap: {},
         executionResult: errorResponse,
         isRunning: false,
       });
@@ -549,6 +570,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
         set({
           frames: [],
+          framesMap: {},
           isRunning: false,
           activeTab: 'result',
           visualizerFullscreen: false,
@@ -557,6 +579,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           executionResult: {
             type: 'EXECUTION_RESULT',
             frames: [],
+            framesMap: {},
             output: null,
             executionTimeMs: 0,
             error: compileError,
@@ -593,11 +616,21 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
-      if (response.error) {
-        // Critical error (syntax or runtime error): NEVER open the time-travel debugger;
+      // Check for fatal errors that prevent debugging (Compilation, Syntax, TLE, RateLimit)
+      const isFatal =
+        response.error?.type === 'CompilationError' ||
+        response.error?.type === 'SyntaxError' ||
+        response.error?.type === 'TimeLimitExceeded' ||
+        response.error?.type === 'RateLimitError' ||
+        ((!response.frames || response.frames.length === 0) &&
+         (!response.framesMap || Object.values(response.framesMap).every((f) => f.length === 0)));
+
+      if (isFatal) {
+        // Critical error (syntax or compile error): NEVER open the time-travel debugger;
         // force open the 'Test Result' tab with the error details and clean up debugger panels.
         set({
           frames: [],
+          framesMap: {},
           executionResult: response,
           isRunning: false,
           activeTab: 'result',
@@ -611,9 +644,16 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         return;
       }
 
-      // Success or execution with frames: STRICTLY keep/trigger Fullscreen, Player Open, and Debug Mode active
+      // Success or execution with frames (including per-case runtime errors):
+      // STRICTLY keep/trigger Fullscreen, Player Open, and Debug Mode active
+      const caseFrames =
+        (activeCase && response.framesMap?.[activeCase.id]) ??
+        response.frames ??
+        [];
+
       set({
-        frames: response.frames ?? [],
+        frames: caseFrames,
+        framesMap: response.framesMap ?? {},
         executionResult: response,
         isRunning: false,
         activeTab: 'visualizer',
@@ -625,12 +665,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         runMessage: null,
       });
 
-      console.log('[AlgoTrace Debug Execution Frames]:', response.frames);
+      console.log('[AlgoTrace Debug Execution Frames]:', caseFrames);
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         executionTimeMs: 0,
         error: translatedError,
@@ -638,6 +679,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       set({
         frames: [],
+        framesMap: {},
         executionResult: errorResponse,
         isRunning: false,
         activeTab: 'result',
@@ -737,6 +779,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFloatingCodeOpen: false,
       visualizerFullscreen: false,
       frames: [],
+      framesMap: {},
       isPlaying: false,
       currentStep: 0,
       activeTab: 'visualizer',
@@ -795,6 +838,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   reset: () =>
     set({
       frames: [],
+      framesMap: {},
       isRunning: false,
       isDebugMode: false,
       executionResult: null,

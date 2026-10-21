@@ -200,7 +200,7 @@ function VisualizerFlowCanvas({
   }, [isFullscreen, setVisualizerFullscreen]);
 
   const { nodes, edges, truncated } = useMemo(() => {
-    if (frames.length > 0) {
+    if (frames && frames.length > 0) {
       const frame = frames[currentStep] || frames[0];
       const result = computeFrameGraph(frame, problem);
       return { nodes: result.nodes, edges: result.edges, truncated: false };
@@ -211,13 +211,13 @@ function VisualizerFlowCanvas({
     return computeInitialGraph(problem, activeTestCase);
   }, [frames, currentStep, problem, activeTestCase]);
 
-  // Re-fit view smoothly whenever test case changes or player opens/closes
+  // Re-fit view smoothly whenever test case changes, active index changes, frames update, or player opens/closes
   useEffect(() => {
     const timer = setTimeout(() => {
       fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 250 });
     }, 50);
     return () => clearTimeout(timer);
-  }, [activeTestCase, isPlayerOpen, fitView]);
+  }, [activeTestCase?.id, activeCaseIndex, frames, isPlayerOpen, fitView]);
 
   // Canvas Auto-Layout: When node count changes in the current frame (e.g. dynamic nodes discovered in implicit lists),
   // recalculate viewport and invoke fitView so new nodes do not render off-screen or at (0,0)
@@ -356,6 +356,7 @@ function VisualizerFlowCanvas({
       )}
 
       <ReactFlow
+        key={`flow-canvas-${activeTestCase?.id ?? activeCaseIndex}`}
         nodes={nodes}
         edges={edges}
         nodeTypes={NODE_TYPES}

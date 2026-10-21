@@ -138,24 +138,47 @@ describe('IDE-Level Debugger Enhancements', () => {
       expect(updated.frames.length).toBeGreaterThan(0);
     });
 
-    it('leaves visualizerFullscreen: false and switches to activeTab: "result" on execution failure', async () => {
+    it('leaves visualizerFullscreen: false and switches to activeTab: "result" on fatal syntax/compilation error', async () => {
       const store = useExecutionStore.getState();
       store.setCurrentProblem(linkedListCycle);
-      // Syntax/runtime error code
-      const brokenCode = `
+      // Syntax error code that prevents compilation
+      const syntaxErrorCode = `
         function hasCycle(head) {
-          throw new Error('Fatal algorithm crash');
+          return head === ; // Syntax Error
         }
       `;
-      store.setCurrentCode(brokenCode);
+      store.setCurrentCode(syntaxErrorCode);
 
-      await store.runDebug(linkedListCycle, brokenCode);
+      await store.runDebug(linkedListCycle, syntaxErrorCode);
 
       const updated = useExecutionStore.getState();
       expect(updated.visualizerFullscreen).toBe(false);
       expect(updated.activeTab).toBe('result');
       expect(updated.isPlayerOpen).toBe(false);
+      expect(updated.isDebugMode).toBe(false);
       expect(updated.executionResult?.error).toBeDefined();
+    });
+
+    it('captures runtime error in error frame and keeps debug mode active for stepping', async () => {
+      const store = useExecutionStore.getState();
+      store.setCurrentProblem(linkedListCycle);
+      const runtimeErrorCode = `
+        function hasCycle(head) {
+          let dummy = null;
+          return dummy.next; // NullPointerError
+        }
+      `;
+      store.setCurrentCode(runtimeErrorCode);
+
+      await store.runDebug(linkedListCycle, runtimeErrorCode);
+
+      const updated = useExecutionStore.getState();
+      expect(updated.isDebugMode).toBe(true);
+      expect(updated.activeTab).toBe('visualizer');
+      expect(updated.frames.length).toBeGreaterThan(0);
+      const lastFrame = updated.frames[updated.frames.length - 1];
+      expect(lastFrame.event).toBe('error');
+      expect(lastFrame.error?.message).toContain('NullPointerError');
     });
 
     it('toggleVisualizerFullscreen toggles between fullscreen and normal state', () => {

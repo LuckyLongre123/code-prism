@@ -102,6 +102,7 @@ export async function executeCode(
       resolve({
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         error: timeoutError,
         executionTimeMs: MAX_EXECUTION_TIME,
@@ -123,6 +124,7 @@ export async function executeCode(
       resolve({
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         error: translateRuntimeError(err.message || 'Worker thread error'),
         executionTimeMs: 0,
@@ -146,6 +148,7 @@ export async function executeCode(
       resolve({
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         error: {
           type: 'RateLimitError',
@@ -167,6 +170,7 @@ export async function executeCode(
       resolve({
         type: 'EXECUTION_RESULT',
         frames: [],
+        framesMap: {},
         output: null,
         error: translateRuntimeError(err),
         executionTimeMs: 0,

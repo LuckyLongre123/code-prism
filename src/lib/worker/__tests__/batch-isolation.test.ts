@@ -127,4 +127,77 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
     expect(results[1].passed).toBe(false);
     expect(results.every((r) => r.passed === true)).toBe(false);
   });
+
+  it('generates full framesMap containing frames for every test case in batch execution', async () => {
+    const code = `
+      function middleNode(head) {
+        let slow = head;
+        let fast = head;
+        while (fast && fast.next) {
+          slow = slow.next;
+          fast = fast.next.next;
+        }
+        return slow;
+      }
+    `;
+
+    const allCases = middleOfLinkedList.testCases;
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: middleOfLinkedList,
+      activeTestCase: allCases[0],
+      allTestCases: allCases,
+    });
+
+    expect(response.framesMap).toBeDefined();
+    for (const tc of allCases) {
+      const tcFrames = response.framesMap?.[tc.id];
+      expect(tcFrames).toBeDefined();
+      expect(Array.isArray(tcFrames)).toBe(true);
+      expect(tcFrames!.length).toBeGreaterThan(0);
+      expect(tcFrames![0].event).toBe('init');
+    }
+  });
+
+  it('captures runtime error on specific testcase as an error frame in framesMap while completing other cases', async () => {
+    // Code that crashes only on lists of even length (Case 2: [1,2,3,4,5,6])
+    const code = `
+      function middleNode(head) {
+        let curr = head;
+        let count = 0;
+        while (curr) {
+          count++;
+          curr = curr.next;
+        }
+        if (count === 6) {
+          let dummy = null;
+          return dummy.next; // Throws NullPointerError on 6-element list
+        }
+        return head;
+      }
+    `;
+
+    const allCases = middleOfLinkedList.testCases;
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: middleOfLinkedList,
+      activeTestCase: allCases[0], // Case 1 has 5 nodes -> no crash
+      allTestCases: allCases,
+    });
+
+    expect(response.framesMap).toBeDefined();
+    // Case 1 frames exist without error frame
+    const case1Frames = response.framesMap?.[allCases[0].id] ?? [];
+    expect(case1Frames.length).toBeGreaterThan(0);
+    expect(case1Frames.some((f) => f.event === 'error')).toBe(false);
+
+    // Case 2 frames exist and contain error frame
+    const case2Frames = response.framesMap?.[allCases[1].id] ?? [];
+    expect(case2Frames.length).toBeGreaterThan(0);
+    const errorFrame = case2Frames.find((f) => f.event === 'error');
+    expect(errorFrame).toBeDefined();
+    expect(errorFrame?.error?.message).toContain('NullPointerError');
+  });
 });

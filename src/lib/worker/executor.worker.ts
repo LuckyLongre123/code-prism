@@ -37,6 +37,7 @@ export interface BatchTestCaseResult {
 export interface ExecuteResponse {
   type: 'EXECUTION_RESULT';
   frames: Frame[];
+  framesMap?: Record<string, Frame[]>;
   output: unknown;
   validation?: ValidationResult;
   batchValidation?: {
@@ -202,6 +203,7 @@ export async function executeSandbox(
     return {
       type: 'EXECUTION_RESULT',
       frames: [],
+      framesMap: {},
       output: null,
       executionTimeMs: Math.round(performance.now() - startTime),
       error: translated,
@@ -217,6 +219,7 @@ export async function executeSandbox(
     return {
       type: 'EXECUTION_RESULT',
       frames: [],
+      framesMap: {},
       output: null,
       executionTimeMs: Math.round(performance.now() - startTime),
       error: translated,
@@ -232,226 +235,171 @@ export async function executeSandbox(
     return {
       type: 'EXECUTION_RESULT',
       frames: [],
+      framesMap: {},
       output: null,
       executionTimeMs: Math.round(performance.now() - startTime),
       error: translated,
     };
   }
 
-  // Step 3: Execute active test case with full frame recording
-  const tracker = new ExecutionTracker();
-  let activeOutput: unknown = null;
-  let activeOriginalInput: unknown = activeTestCase.input;
-  let runtimeError: TranslatedError | null = null;
-
-  try {
-    // Generate completely fresh, independent input clone so objects are never mutated across runs
-    const freshActiveInput =
-      typeof activeTestCase.input === 'object' && activeTestCase.input !== null
-        ? JSON.parse(JSON.stringify(activeTestCase.input))
-        : activeTestCase.input;
-    const problemInput = problemDef.buildInput(freshActiveInput);
-
-    if (problemInput.type === 'explicit') {
-      const rawHead = problemInput.head;
-      const initialNodes = buildInitialNodesMap(rawHead);
-      const proxiedHead = wrapLinkedList(rawHead, tracker);
-      const initialPointers: Record<string, string | null> = proxiedHead
-        ? { head: (proxiedHead as any)[NODE_ID_KEY] ?? 'node_0' }
-        : { head: null };
-
-      tracker.init(initialNodes, initialPointers);
-      activeOriginalInput = proxiedHead;
-      activeOutput = runner([proxiedHead], tracker);
-    } else {
-      tracker.initImplicit(problemInput.initialValue, problemInput.getNext);
-      activeOriginalInput = problemInput.initialValue;
-      activeOutput = runner([problemInput.initialValue], tracker);
-    }
-  } catch (err: any) {
-    runtimeError = translateRuntimeError(err, tracker.getCurrentLine());
-  }
-
-  // Check if tracker caught an error frame (e.g. StepLimitExceeded)
-  const frames = tracker.getFrames();
-  const errorFrame = frames.find((f) => f.event === 'error');
-  if (errorFrame && !runtimeError) {
-    runtimeError = translateRuntimeError(
-      errorFrame.error?.message ?? 'Runtime error',
-      errorFrame.line
-    );
-  }
-
-  // Validate active test case output
-  let activeValidation: ValidationResult | undefined;
-  if (!runtimeError) {
-    try {
-      activeValidation = problemDef.validate(activeOutput, {
-        testCase: activeTestCase,
-        originalInput: activeOriginalInput,
-      });
-
-      let isPassed = extractStrictBooleanPassed(activeValidation);
-
-      // Engine-Level Strict Type & Equality Guard:
-      // Guarantee that null/undefined, strings, or mismatched types never loosely pass when boolean or primitive is expected
-      const expected = activeTestCase.expected;
-      if (typeof expected === 'boolean') {
-        if (typeof activeOutput !== 'boolean' || activeOutput !== expected) {
-          isPassed = false;
-          activeValidation = {
-            passed: false,
-            actual: activeOutput,
-            message: `Expected boolean ${expected}, but got ${activeOutput === null ? 'null' : activeOutput === undefined ? 'undefined' : typeof activeOutput + ' (' + String(activeOutput) + ')'}`,
-          };
-        }
-      } else if (expected === null && activeOutput !== null) {
-        isPassed = false;
-        activeValidation = {
-          passed: false,
-          actual: activeOutput,
-          message: `Expected null, but got ${activeOutput === undefined ? 'undefined' : String(activeOutput)}`,
-        };
-      } else if (typeof expected === 'number' || typeof expected === 'string') {
-        if (activeOutput !== expected) {
-          isPassed = false;
-          activeValidation = {
-            passed: false,
-            actual: activeOutput,
-            message: `Expected ${String(expected)}, but got ${String(activeOutput)}`,
-          };
-        }
-      }
-
-      if (activeValidation) {
-        activeValidation.passed = isPassed === true;
-      }
-    } catch (err) {
-      activeValidation = {
-        passed: false,
-        message: `Validation failed: ${String(err)}`,
-      };
-    }
-  } else {
-    activeValidation = {
-      passed: false,
-      message: runtimeError.message,
-    };
-  }
-
-  // Step 4: Batch test case validation (D-06)
+  // Step 3: Batch execute all test cases with full frame recording into framesMap
+  const framesMap: Record<string, Frame[]> = {};
   const batchResults: BatchTestCaseResult[] = [];
   let passedCount = 0;
 
+  let activeOutput: unknown = null;
+  let activeValidation: ValidationResult | undefined = undefined;
+  let activeRuntimeError: TranslatedError | null = null;
+  let activeFrames: Frame[] = [];
+
   for (const tc of allTestCases) {
-    if (tc.id === activeTestCase.id) {
-      const isPassed = activeValidation?.passed === true;
-      if (isPassed === true) passedCount++;
-      batchResults.push({
-        testCaseId: tc.id,
-        passed: isPassed === true,
-        actual: sanitizeOutputForClone(activeOutput),
-        message: activeValidation?.message,
-      });
-      continue;
-    }
+    const tracker = new ExecutionTracker();
+    let tcOutput: unknown = null;
+    let tcOriginalInput: unknown = tc.input;
+    let tcRuntimeError: TranslatedError | null = null;
 
-    if (runtimeError) {
-      batchResults.push({
-        testCaseId: tc.id,
-        passed: false,
-        actual: null,
-        message: runtimeError.message,
-      });
-      continue;
-    }
-
-    // Execute secondary test cases with fast tracker
     try {
-      const fastTracker = createFastTracker();
-      // Ensure buildInput is called to generate a completely fresh, independent Linked List graph
-      // (new ListNode instances) for EVERY single test case in the batch loop.
-      // Deep clone tc.input to guarantee inputs are never mutated and shared across testcase runs.
+      // Generate completely fresh, independent input clone so objects are never mutated across runs
       const freshTcInput =
         typeof tc.input === 'object' && tc.input !== null
           ? JSON.parse(JSON.stringify(tc.input))
           : tc.input;
       const tcInput = problemDef.buildInput(freshTcInput);
-      let tcOutput: unknown;
-      let tcOriginalInput: unknown = freshTcInput;
 
       if (tcInput.type === 'explicit') {
-        const proxiedHead = wrapLinkedList(tcInput.head, fastTracker);
+        const rawHead = tcInput.head;
+        const initialNodes = buildInitialNodesMap(rawHead);
+        const proxiedHead = wrapLinkedList(rawHead, tracker);
+        const initialPointers: Record<string, string | null> = proxiedHead
+          ? { head: (proxiedHead as any)[NODE_ID_KEY] ?? 'node_0' }
+          : { head: null };
+
+        tracker.init(initialNodes, initialPointers);
         tcOriginalInput = proxiedHead;
-        tcOutput = runner([proxiedHead], fastTracker);
+        tcOutput = runner([proxiedHead], tracker);
       } else {
-        fastTracker.initImplicit(tcInput.initialValue, tcInput.getNext);
+        tracker.initImplicit(tcInput.initialValue, tcInput.getNext);
         tcOriginalInput = tcInput.initialValue;
-        tcOutput = runner([tcInput.initialValue], fastTracker);
+        tcOutput = runner([tcInput.initialValue], tracker);
       }
+    } catch (err: any) {
+      const errorLine = tracker.getCurrentLine();
+      tcRuntimeError = translateRuntimeError(err, errorLine);
+      const currentFrames = tracker.getFrames();
+      if (!currentFrames.some((f) => f.event === 'error')) {
+        tracker.recordError(tcRuntimeError.message, errorLine);
+      }
+    }
 
-      let tcValidation = problemDef.validate(tcOutput, {
-        testCase: tc,
-        originalInput: tcOriginalInput,
-      });
+    // Check if tracker caught an error frame (e.g. StepLimitExceeded)
+    const caseFrames = tracker.getFrames();
+    const errorFrame = caseFrames.find((f) => f.event === 'error');
+    if (errorFrame && !tcRuntimeError) {
+      tcRuntimeError = translateRuntimeError(
+        errorFrame.error?.message ?? 'Runtime error',
+        errorFrame.line
+      );
+    }
 
-      let isPassed = extractStrictBooleanPassed(tcValidation);
+    framesMap[tc.id] = caseFrames;
 
-      // Strict Engine-Level Check for batch cases
-      const tcExpected = tc.expected;
-      if (typeof tcExpected === 'boolean') {
-        if (typeof tcOutput !== 'boolean' || tcOutput !== tcExpected) {
+    // Validate output
+    let tcValidation: ValidationResult | undefined;
+    if (!tcRuntimeError) {
+      try {
+        tcValidation = problemDef.validate(tcOutput, {
+          testCase: tc,
+          originalInput: tcOriginalInput,
+        });
+
+        let isPassed = extractStrictBooleanPassed(tcValidation);
+
+        // Engine-Level Strict Type & Equality Guard:
+        const expected = tc.expected;
+        if (typeof expected === 'boolean') {
+          if (typeof tcOutput !== 'boolean' || tcOutput !== expected) {
+            isPassed = false;
+            tcValidation = {
+              passed: false,
+              actual: tcOutput,
+              message: `Expected boolean ${expected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput + ' (' + String(tcOutput) + ')'}`,
+            };
+          }
+        } else if (expected === null && tcOutput !== null) {
           isPassed = false;
           tcValidation = {
             passed: false,
             actual: tcOutput,
-            message: `Expected boolean ${tcExpected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput}`,
+            message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
           };
+        } else if (typeof expected === 'number' || typeof expected === 'string') {
+          if (tcOutput !== expected) {
+            isPassed = false;
+            tcValidation = {
+              passed: false,
+              actual: tcOutput,
+              message: `Expected ${String(expected)}, but got ${String(tcOutput)}`,
+            };
+          }
         }
-      } else if (tcExpected === null && tcOutput !== null) {
-        isPassed = false;
+
+        if (tcValidation) {
+          tcValidation.passed = isPassed === true;
+        }
+
+        if (isPassed === true) passedCount++;
+        batchResults.push({
+          testCaseId: tc.id,
+          passed: isPassed === true,
+          actual: sanitizeOutputForClone(tcOutput),
+          message: tcValidation?.message,
+        });
+      } catch (err) {
         tcValidation = {
           passed: false,
-          actual: tcOutput,
-          message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
+          message: `Validation failed: ${String(err)}`,
         };
-      } else if (typeof tcExpected === 'number' || typeof tcExpected === 'string') {
-        if (tcOutput !== tcExpected) {
-          isPassed = false;
-          tcValidation = {
-            passed: false,
-            actual: tcOutput,
-            message: `Expected ${String(tcExpected)}, but got ${String(tcOutput)}`,
-          };
-        }
+        batchResults.push({
+          testCaseId: tc.id,
+          passed: false,
+          actual: sanitizeOutputForClone(tcOutput),
+          message: tcValidation.message,
+        });
       }
-
-      if (tcValidation) {
-        tcValidation.passed = isPassed === true;
-      }
-
-      if (isPassed === true) passedCount++;
-      batchResults.push({
-        testCaseId: tc.id,
-        passed: isPassed === true,
-        actual: sanitizeOutputForClone(tcOutput),
-        message: tcValidation?.message,
-      });
-    } catch (err) {
+    } else {
+      tcValidation = {
+        passed: false,
+        message: tcRuntimeError.message,
+      };
       batchResults.push({
         testCaseId: tc.id,
         passed: false,
         actual: null,
-        message: String(err),
+        message: tcRuntimeError.message,
       });
     }
+
+    if (tc.id === activeTestCase.id) {
+      activeOutput = tcOutput;
+      activeValidation = tcValidation;
+      activeRuntimeError = tcRuntimeError;
+      activeFrames = caseFrames;
+    }
+  }
+
+  // Fallback if activeTestCase.id was not found in loop
+  if (activeFrames.length === 0 && allTestCases.length > 0) {
+    const firstCase = allTestCases[0];
+    activeFrames = framesMap[firstCase.id] ?? [];
+    activeOutput = batchResults[0]?.actual ?? null;
   }
 
   const executionTimeMs = Math.round(performance.now() - startTime);
 
   return safeSanitizePayload({
     type: 'EXECUTION_RESULT',
-    frames,
+    frames: activeFrames,
+    framesMap,
     output: sanitizeOutputForClone(activeOutput),
     validation: activeValidation,
     batchValidation: {
@@ -460,60 +408,73 @@ export async function executeSandbox(
       results: batchResults,
     },
     executionTimeMs,
-    error: runtimeError,
+    error: activeRuntimeError,
   });
 }
 
 export function safeSanitizePayload<T>(payload: T): T {
-  const seen = new WeakSet();
+  const seenAncestors = new Set<unknown>();
 
-  const replacer = (_key: string, value: unknown): unknown => {
-    if (typeof value === 'function') {
-      return `[Function${value.name ? `: ${value.name}` : ''}]`;
+  function sanitize(val: unknown): unknown {
+    if (val === null || val === undefined) return val;
+    if (typeof val === 'function') {
+      return `[Function${val.name ? `: ${val.name}` : ''}]`;
     }
-    if (typeof value === 'symbol') {
-      return value.toString();
+    if (typeof val === 'symbol') {
+      return val.toString();
     }
-    if (typeof value === 'bigint') {
-      return `${value.toString()}n`;
+    if (typeof val === 'bigint') {
+      return `${val.toString()}n`;
     }
-    if (typeof value === 'undefined') {
-      return null;
+    if (typeof val !== 'object') {
+      return val;
     }
-    if (typeof value === 'object' && value !== null) {
-      if (seen.has(value)) {
-        return '[Circular]';
-      }
-      seen.add(value);
 
-      // Check if it is a ListNode or Proxy with val / next
-      if ('val' in (value as any) && 'next' in (value as any)) {
-        const values: number[] = [];
-        const nodeSeen = new Set<unknown>();
-        let curr: any = value;
-        let hasCycle = false;
-        while (curr && typeof curr === 'object' && 'val' in curr) {
-          if (nodeSeen.has(curr)) {
-            hasCycle = true;
-            break;
-          }
-          nodeSeen.add(curr);
-          values.push(curr.val);
-          curr = curr.next;
+    if (seenAncestors.has(val)) {
+      return '[Circular]';
+    }
+
+    // Check if it is a ListNode or Proxy with val / next
+    if ('val' in (val as any) && 'next' in (val as any)) {
+      const values: number[] = [];
+      const nodeSeen = new Set<unknown>();
+      let curr: any = val;
+      let hasCycle = false;
+      while (curr && typeof curr === 'object' && 'val' in curr) {
+        if (nodeSeen.has(curr)) {
+          hasCycle = true;
+          break;
         }
-        return {
-          __type: 'ListNode',
-          values,
-          hasCycle,
-        };
+        nodeSeen.add(curr);
+        values.push(curr.val);
+        curr = curr.next;
       }
+      return {
+        __type: 'ListNode',
+        values,
+        hasCycle,
+      };
     }
-    return value;
-  };
+
+    seenAncestors.add(val);
+
+    try {
+      if (Array.isArray(val)) {
+        return val.map((item) => sanitize(item));
+      }
+
+      const copy: Record<string, unknown> = {};
+      for (const [k, v] of Object.entries(val)) {
+        copy[k] = sanitize(v);
+      }
+      return copy;
+    } finally {
+      seenAncestors.delete(val);
+    }
+  }
 
   try {
-    const jsonString = JSON.stringify(payload, replacer);
-    return JSON.parse(jsonString);
+    return sanitize(payload) as T;
   } catch (err) {
     console.warn('[AlgoTrace Worker] Failed deep payload sanitization, fallback to basic clone:', err);
     return payload;
@@ -533,6 +494,7 @@ if (typeof self !== 'undefined' && 'addEventListener' in self) {
         const errorResponse = safeSanitizePayload({
           type: 'EXECUTION_RESULT',
           frames: [],
+          framesMap: {},
           output: null,
           executionTimeMs: 0,
           error: translated,

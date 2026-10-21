@@ -470,6 +470,43 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().isTrackerOpen).toBe(true);
       expect(useExecutionStore.getState().isDebugMode).toBe(true);
     });
+
+    it('swaps active frames instantly from framesMap on setActiveTestCaseIndex without re-running worker or triggering rate limiter', async () => {
+      const solution = `
+        function hasCycle(head: ListNode | null): boolean {
+          return false;
+        }
+      `;
+
+      await useExecutionStore.getState().runDebug(problem, solution, 0);
+
+      const stateAfterDebug = useExecutionStore.getState();
+      expect(stateAfterDebug.isDebugMode).toBe(true);
+      expect(Object.keys(stateAfterDebug.framesMap).length).toBeGreaterThan(1);
+
+      const case0Frames = stateAfterDebug.frames;
+      expect(case0Frames.length).toBeGreaterThan(0);
+
+      // Rapidly switch between cases multiple times within milliseconds
+      // (Under the old code this would have triggered the 2-runs-per-5s rate limit and worker re-runs)
+      useExecutionStore.getState().setActiveTestCaseIndex(1);
+      const stateCase1 = useExecutionStore.getState();
+      expect(stateCase1.activeTestCaseIndex).toBe(1);
+      expect(stateCase1.currentStep).toBe(0);
+      expect(stateCase1.isDebugMode).toBe(true);
+
+      useExecutionStore.getState().setActiveTestCaseIndex(2);
+      const stateCase2 = useExecutionStore.getState();
+      expect(stateCase2.activeTestCaseIndex).toBe(2);
+      expect(stateCase2.currentStep).toBe(0);
+      expect(stateCase2.isDebugMode).toBe(true);
+
+      useExecutionStore.getState().setActiveTestCaseIndex(0);
+      const stateCase0Again = useExecutionStore.getState();
+      expect(stateCase0Again.activeTestCaseIndex).toBe(0);
+      expect(stateCase0Again.frames).toEqual(case0Frames);
+      expect(stateCase0Again.isDebugMode).toBe(true);
+    });
   });
 });
 
