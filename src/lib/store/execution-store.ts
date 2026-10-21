@@ -742,6 +742,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       activeTab: 'visualizer',
       isRunning: false,
       runMessage: null,
+      executionResult: null,
     });
   },
 

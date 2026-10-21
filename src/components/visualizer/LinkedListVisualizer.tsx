@@ -415,21 +415,20 @@ function VisualizerFlowCanvas({
         </div>
       )}
 
-      {/* Recover Closed Debugger Floating Button (when debugging is completely stopped but frames exist) */}
-      {!isDebugMode && !isTrackerOpen && !isPlayerOpen && frames.length > 0 && (
+      {/* Recover Closed Tracker Dock (only when actively debugging and dock was dismissed) */}
+      {isDebugMode && !isTrackerOpen && !isPlayerOpen && frames.length > 0 && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-3">
           <button
             type="button"
             onClick={() => {
               setIsTrackerOpen(true);
-              useExecutionStore.setState({ isDebugMode: true });
             }}
             className="flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-easy/60 bg-panel/95 hover:bg-panel text-easy shadow-2xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
-            title="Resume Debugging (Show Player)"
-            aria-label="Resume Debugging"
+            title="Show Tracker Dock"
+            aria-label="Show Tracker Dock"
           >
             <Play className="h-3.5 w-3.5 fill-current group-hover:scale-110 transition-transform text-easy" />
-            <span>Resume Debugger</span>
+            <span>Show Tracker</span>
             <span className="text-[10px] font-mono opacity-80 rounded bg-easy/15 px-1 py-0.2 text-easy">
               {currentStep + 1}/{frames.length}
             </span>
@@ -733,23 +732,20 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
           {activeTab === 'visualizer' && (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Show Tracker / Resume Debugging Button */}
-              {!isTrackerOpen && !isPlayerOpen && (
+              {/* Show Tracker Button (only when actively debugging and dock is dismissed) */}
+              {isDebugMode && !isTrackerOpen && (
                 <button
                   type="button"
                   onClick={() => {
                     setIsTrackerOpen(true);
-                    if (!isDebugMode) {
-                      useExecutionStore.setState({ isDebugMode: true });
-                    }
                   }}
                   className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
-                  title={isDebugMode ? "Show Tracker Dock" : "Resume Debugging (Show Player)"}
-                  aria-label={isDebugMode ? "Show Tracker" : "Resume Debugging"}
+                  title="Show Tracker Dock"
+                  aria-label="Show Tracker"
                 >
                   <Play className="h-3 w-3 fill-current" />
-                  <span className="hidden xs:inline">{isDebugMode ? "Show Tracker" : "Resume Debugging"}</span>
-                  <span className="xs:hidden">{isDebugMode ? "Tracker" : "Resume"}</span>
+                  <span className="hidden xs:inline">Show Tracker</span>
+                  <span className="xs:hidden">Tracker</span>
                 </button>
               )}
 
@@ -824,22 +820,24 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                 </>
               )}
 
-              {/* Tab Bar Header: Maximize Panel within Split-Pane Layout (react-resizable-panels) */}
-              <button
-                type="button"
-                onClick={toggleVisualizerMaximize}
-                className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-                title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel (Split View)'}
-                aria-label={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
-              >
-                {isVisualizerMaximized ? (
-                  <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
-                ) : (
-                  <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
-                )}
-              </button>
             </div>
           )}
+
+          {/* Universal Panel Maximize within Split-Pane Layout (react-resizable-panels) across ALL tabs */}
+          <button
+            type="button"
+            onClick={toggleVisualizerMaximize}
+            className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
+            title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel (Split View)'}
+            aria-label={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
+          >
+            {isVisualizerMaximized ? (
+              <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+            ) : (
+              <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={toggleVisualizerCollapse}
@@ -874,7 +872,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             {isSourceMode ? (
               /* Raw Source Text View with Line Numbers */
               <div className="flex flex-1 flex-col justify-between">
-                <div className="flex-1 flex flex-col rounded-lg border border-border/80 bg-black/25 dark:bg-[#1A1A1A] p-2.5 sm:p-3.5 font-mono text-xs sm:text-sm overflow-hidden max-w-2xl min-h-[140px]">
+                <div className="flex-1 flex flex-col rounded-lg border border-border/80 bg-background dark:bg-[#1A1A1A] p-2.5 sm:p-3.5 font-mono text-xs sm:text-sm overflow-hidden max-w-2xl min-h-[140px]">
                   <div className="flex-1 flex overflow-y-auto">
                     {/* Line Numbers Gutter */}
                     <div className="pr-2.5 pl-1 select-none text-right font-mono text-xs sm:text-sm text-muted/50 border-r border-border/40">
@@ -935,8 +933,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                           }}
                           className={`inline-flex items-center rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer ${
                             isActive
-                              ? 'bg-[#323232] text-foreground shadow-xs'
-                              : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                              ? 'bg-panel-border/90 dark:bg-[#323232] border border-border/80 dark:border-transparent text-foreground font-semibold shadow-xs'
+                              : 'text-muted hover:text-foreground hover:bg-panel-hover border border-transparent'
                           }`}
                         >
                           <span>{isCustom ? tc.name : `Case ${idx + 1}`}</span>
@@ -962,7 +960,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                   <button
                     type="button"
                     onClick={handleAddCase}
-                    className="rounded-lg px-3 py-1.5 sm:px-3 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex items-center justify-center text-muted hover:text-foreground hover:bg-panel-hover"
+                    className="rounded-lg px-3 py-1.5 sm:px-3 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex items-center justify-center text-muted hover:text-foreground hover:bg-panel-hover border border-transparent"
                     title="Add Custom Testcase (Duplicates active case)"
                   >
                     <Plus className="h-4 w-4 sm:h-4 sm:w-4" />
@@ -981,12 +979,12 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                               {variable.name}
                             </label>
                             <div
-                              className={`w-full min-w-0 rounded-lg bg-black/25 dark:bg-[#1A1A1A] border transition-all ${
+                              className={`w-full min-w-0 rounded-lg bg-background dark:bg-[#1A1A1A] border transition-all ${
                                 variableError
                                   ? 'border-hard ring-1 ring-hard/30'
                                   : focusedIndex === idx
                                     ? 'border-lc-blue ring-1 ring-lc-blue/30'
-                                    : 'border-border/60 hover:border-border'
+                                    : 'border-border/80 dark:border-border/60 hover:border-border'
                               }`}
                             >
                               <input

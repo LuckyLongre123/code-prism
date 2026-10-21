@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useSettingsStore, DEFAULT_CLICK_EFFECT_COLOR, DEFAULT_CLICK_EFFECT_SIZE } from '@/lib/store/settings-store';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 function hexToRgba(hex: string, alpha: number): string {
   let c = hex.replace('#', '').trim();
@@ -87,8 +88,14 @@ export function ClickEffect() {
     };
 
     const handlePointerDown = (e: MouseEvent | PointerEvent | TouchEvent) => {
-      // Conditionally disable ripple effect logic on mobile screens (< 768px) to prevent mobile browser lag
-      if (typeof window !== 'undefined' && window.innerWidth < 768) return;
+      // Only suppress ripple on small screens (< 768px) when actively inside Fullscreen visualizer debugger mode or touching the graph canvas to prevent scrubbing lag
+      if (typeof window !== 'undefined' && window.innerWidth < 768) {
+        const isFullscreen = useExecutionStore.getState().visualizerFullscreen;
+        const target = (e.target as HTMLElement | null);
+        if (isFullscreen || target?.closest?.('.react-flow')) {
+          return;
+        }
+      }
 
       let clientX = 0;
       let clientY = 0;

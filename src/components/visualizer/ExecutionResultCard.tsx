@@ -514,66 +514,46 @@ export function ExecutionResultCard({
           ───────────────────────────────────────────────────────────── */}
       {status !== 'Runtime Error' && status !== 'Compilation Error' && (
         <div className="space-y-5">
-          {/* Compact Dropdown Case Selector */}
+          {/* Clean Pill-shaped Case Tabs */}
           {cases.length > 0 && (
-            <div className="flex items-center gap-2.5 select-none pb-1 flex-wrap">
-              <div className="relative inline-flex items-center">
-                <select
-                  value={selectedCaseIdx}
-                  onChange={(e) => handleCaseClick(Number(e.target.value))}
-                  className="h-8 rounded-lg border border-border bg-panel-border/60 pl-3 pr-8 text-xs font-mono font-medium text-foreground shadow-2xs hover:bg-panel-border transition-colors cursor-pointer appearance-none focus:outline-none focus:border-easy"
-                  aria-label="Select test case"
-                >
-                  {cases.map((tc, idx) => {
-                    const itemBatch =
-                      result.batchValidation?.results?.find((r) => r.testCaseId === tc.id) ??
-                      result.batchValidation?.results?.[idx];
-                    const isPassed =
-                      itemBatch?.passed !== undefined
-                        ? itemBatch.passed === true
-                        : !result.batchValidation && idx === activeTestCaseIndex
-                        ? result.validation?.passed === true
-                        : undefined;
-                    const statusPrefix = isPassed === true ? '✓ ' : isPassed === false ? '✗ ' : '';
-                    const label = tc.id?.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
-                    return (
-                      <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
-                        {statusPrefix}{label} {isPassed === true ? '(Passed)' : isPassed === false ? '(Failed)' : ''}
-                      </option>
-                    );
-                  })}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-muted" />
-              </div>
-
-              {/* Status indicator badge for active selection */}
-              {(() => {
+            <div className="flex items-center gap-2 flex-wrap select-none pb-1">
+              {cases.map((tc, idx) => {
+                const isSelected = selectedCaseIdx === idx;
                 const itemBatch =
-                  result.batchValidation?.results?.find((r) => r.testCaseId === currentCase?.id) ??
-                  result.batchValidation?.results?.[selectedCaseIdx];
+                  result.batchValidation?.results?.find((r) => r.testCaseId === tc.id) ??
+                  result.batchValidation?.results?.[idx];
                 const isPassed =
                   itemBatch?.passed !== undefined
                     ? itemBatch.passed === true
-                    : !result.batchValidation && selectedCaseIdx === activeTestCaseIndex
+                    : !result.batchValidation && idx === activeTestCaseIndex
                     ? result.validation?.passed === true
-                    : undefined;
+                    : false;
 
-                if (isPassed === true) {
-                  return (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-green-500 bg-green-500/10 border border-green-500/30 px-2 py-0.5 rounded-md">
-                      <Check className="w-3 h-3 stroke-[3]" /> Passed
-                    </span>
-                  );
-                }
-                if (isPassed === false) {
-                  return (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-red-400 bg-red-500/10 border border-red-500/30 px-2 py-0.5 rounded-md">
-                      <X className="w-3 h-3 stroke-[3]" /> Failed
-                    </span>
-                  );
-                }
-                return null;
-              })()}
+                const label = tc.id?.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+
+                return (
+                  <button
+                    key={tc.id ?? idx}
+                    type="button"
+                    onClick={() => handleCaseClick(idx)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-1.5 text-xs sm:text-xs font-medium transition-all active:scale-95 cursor-pointer ${
+                      isSelected
+                        ? 'bg-panel-border/80 border border-border text-foreground font-semibold shadow-xs'
+                        : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                    }`}
+                  >
+                    {isPassed === true && (
+                      <Check className="w-3.5 h-3.5 text-green-500 stroke-[3]" />
+                    )}
+                    {isPassed === false && (
+                      <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-red-500/80 text-white">
+                        <X className="w-2.5 h-2.5 stroke-[3]" />
+                      </span>
+                    )}
+                    <span>{label}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
 

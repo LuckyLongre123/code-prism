@@ -431,6 +431,8 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(stoppedState.isPlayerOpen).toBe(false);
       expect(stoppedState.isPlaying).toBe(false);
       expect(stoppedState.currentStep).toBe(0);
+      expect(stoppedState.frames).toEqual([]);
+      expect(stoppedState.executionResult).toBeNull();
     });
 
     it('exits isDebugMode when normal runExecution is launched', async () => {
