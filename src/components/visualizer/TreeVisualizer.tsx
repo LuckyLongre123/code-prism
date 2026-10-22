@@ -1,0 +1,319 @@
+'use client';
+
+import React, { useMemo } from 'react';
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  ReactFlowProvider,
+  Node,
+  Edge,
+  MarkerType,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+import { ProblemDef } from '@/types';
+import { useExecutionStore } from '@/lib/store/execution-store';
+import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
+import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
+import { FloatingCodePanel } from './FloatingCodePanel';
+import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
+import { ExecutionResultCard } from './ExecutionResultCard';
+import {
+  Code,
+  Sliders,
+  Play,
+  Maximize2,
+  Minimize2,
+  ChevronDown,
+  ChevronUp,
+  Network,
+} from 'lucide-react';
+
+export interface TreeVisualizerProps {
+  problem: ProblemDef;
+}
+
+export function TreeVisualizer({ problem }: TreeVisualizerProps) {
+  useKeyboardShortcuts();
+
+  const activeTab = useExecutionStore((state) => state.activeTab);
+  const setActiveTab = useExecutionStore((state) => state.setActiveTab);
+  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
+  const executionResult = useExecutionStore((state) => state.executionResult);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
+  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+  const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+
+  const {
+    isVisualizerCollapsed,
+    toggleVisualizerCollapse,
+    isVisualizerMaximized,
+    toggleVisualizerMaximize,
+  } = useWorkspacePanels();
+
+  const allTestCases = problem.testCases || [];
+  const activeTestCase = allTestCases[activeCaseIndex] || allTestCases[0];
+
+  const currentFrame = frames && frames.length > 0 ? frames[currentStep] : null;
+
+  // Build tree nodes and edges for React Flow
+  const { flowNodes, flowEdges } = useMemo(() => {
+    const nodes: Node[] = [];
+    const edges: Edge[] = [];
+
+    // Parse array representation from testcase or frame
+    let treeArray: (number | null)[] = [];
+    const input = activeTestCase?.input;
+    if (Array.isArray(input)) {
+      treeArray = input;
+    } else if (typeof input === 'object' && input !== null && 'root' in input) {
+      treeArray = Array.isArray((input as any).root) ? (input as any).root : [];
+    } else {
+      treeArray = [3, 9, 20, null, null, 15, 7];
+    }
+
+    if (treeArray.length === 0 || treeArray[0] === null) {
+      return { flowNodes: nodes, flowEdges: edges };
+    }
+
+    // Level-order positioning
+    const queue: { idx: number; x: number; y: number; offset: number }[] = [
+      { idx: 0, x: 300, y: 50, offset: 120 },
+    ];
+
+    while (queue.length > 0) {
+      const { idx, x, y, offset } = queue.shift()!;
+      if (idx >= treeArray.length || treeArray[idx] === null) continue;
+
+      const val = treeArray[idx];
+      const nodeId = `tree-node-${idx}`;
+
+      nodes.push({
+        id: nodeId,
+        position: { x, y },
+        data: { label: String(val) },
+        style: {
+          width: 44,
+          height: 44,
+          borderRadius: '50%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontWeight: 'bold',
+          fontSize: '13px',
+          fontFamily: 'monospace',
+          background: '#0ea5e9',
+          color: '#ffffff',
+          border: '2px solid #38bdf8',
+          boxShadow: '0 4px 12px rgba(14, 165, 233, 0.3)',
+        },
+      });
+
+      // Left child
+      const leftIdx = 2 * idx + 1;
+      if (leftIdx < treeArray.length && treeArray[leftIdx] !== null) {
+        const leftId = `tree-node-${leftIdx}`;
+        queue.push({ idx: leftIdx, x: x - offset, y: y + 80, offset: offset / 2 });
+        edges.push({
+          id: `e-${nodeId}-${leftId}`,
+          source: nodeId,
+          target: leftId,
+          style: { stroke: '#38bdf8', strokeWidth: 2 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+        });
+      }
+
+      // Right child
+      const rightIdx = 2 * idx + 2;
+      if (rightIdx < treeArray.length && treeArray[rightIdx] !== null) {
+        const rightId = `tree-node-${rightIdx}`;
+        queue.push({ idx: rightIdx, x: x + offset, y: y + 80, offset: offset / 2 });
+        edges.push({
+          id: `e-${nodeId}-${rightId}`,
+          source: nodeId,
+          target: rightId,
+          style: { stroke: '#38bdf8', strokeWidth: 2 },
+          markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+        });
+      }
+    }
+
+    return { flowNodes: nodes, flowEdges: edges };
+  }, [activeTestCase]);
+
+  return (
+    <div
+      className={`relative flex h-full w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
+        isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen bg-background' : ''
+      }`}
+    >
+      {/* Visualizer Header Tabs */}
+      <div className="flex h-10 w-full items-center justify-between border-b border-border bg-panel-header px-2 sm:px-3 text-xs">
+        <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar py-1">
+          <button
+            type="button"
+            onClick={() => setActiveTab('visualizer')}
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
+              activeTab === 'visualizer'
+                ? 'bg-panel text-foreground shadow-xs border border-border/80 font-semibold'
+                : 'text-muted hover:text-foreground hover:bg-panel/50'
+            }`}
+          >
+            <Network className="h-3.5 w-3.5 text-sky-400" />
+            <span>Tree Visualizer</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('testcase')}
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
+              activeTab === 'testcase'
+                ? 'bg-panel text-foreground shadow-xs border border-border/80 font-semibold'
+                : 'text-muted hover:text-foreground hover:bg-panel/50'
+            }`}
+          >
+            <Sliders className="h-3.5 w-3.5 text-medium" />
+            <span>Testcase</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('result')}
+            className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all active:scale-95 cursor-pointer ${
+              activeTab === 'result'
+                ? 'bg-panel text-foreground shadow-xs border border-border/80 font-semibold'
+                : 'text-muted hover:text-foreground hover:bg-panel/50'
+            }`}
+          >
+            <Code className="h-3.5 w-3.5 text-hard" />
+            <span>Result</span>
+          </button>
+        </div>
+
+        {/* Action Controls */}
+        <div className="flex items-center gap-1 text-muted">
+          {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
+            <button
+              type="button"
+              onClick={() => setIsTrackerOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 transition-all cursor-pointer mr-1"
+            >
+              <Play className="h-3 w-3 fill-current" />
+              <span>Tracker</span>
+            </button>
+          )}
+
+          {allTestCases.length > 0 && (
+            <div className="hidden sm:flex items-center gap-0.5 rounded-md border border-border/80 bg-background/50 p-0.5 mr-2">
+              {allTestCases.map((tc, idx) => (
+                <button
+                  key={tc.id || idx}
+                  type="button"
+                  onClick={() => setActiveCaseIndex(idx)}
+                  className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
+                    activeCaseIndex === idx
+                      ? 'bg-easy text-background font-semibold shadow-xs'
+                      : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  Case {idx + 1}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={toggleVisualizerMaximize}
+            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all cursor-pointer"
+            title={isVisualizerMaximized ? 'Restore Height' : 'Maximize Split'}
+          >
+            {isVisualizerMaximized ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleVisualizerCollapse}
+            className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all cursor-pointer"
+            title={isVisualizerCollapsed ? 'Expand' : 'Collapse'}
+          >
+            {isVisualizerCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Main Tab Content */}
+      {!isVisualizerCollapsed && (
+        <div className="flex-1 overflow-hidden relative">
+          {activeTab === 'visualizer' && (
+            <ReactFlowProvider>
+              <div className="h-full w-full">
+                <ReactFlow
+                  nodes={flowNodes}
+                  edges={flowEdges}
+                  fitView
+                  minZoom={0.2}
+                  maxZoom={2}
+                  proOptions={{ hideAttribution: true }}
+                >
+                  <Background gap={16} size={1} />
+                  <Controls
+                    showInteractive={false}
+                    position="bottom-right"
+                    className="!bg-panel !border-border !fill-foreground"
+                  />
+                </ReactFlow>
+              </div>
+            </ReactFlowProvider>
+          )}
+
+          {activeTab === 'testcase' && (
+            <div className="p-6 font-mono text-xs sm:text-sm text-foreground overflow-auto">
+              <div className="space-y-4 max-w-xl">
+                <div>
+                  <span className="text-muted block mb-1">Tree Input (Level-Order):</span>
+                  <pre className="p-3 rounded-lg border border-border bg-background">
+                    {JSON.stringify(activeTestCase?.input, null, 2)}
+                  </pre>
+                </div>
+                <div>
+                  <span className="text-muted block mb-1">Expected Output:</span>
+                  <pre className="p-3 rounded-lg border border-border bg-background text-easy">
+                    {JSON.stringify(activeTestCase?.expected, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'result' && (
+            <div className="p-6 overflow-auto">
+              {executionResult ? (
+                <ExecutionResultCard
+                  result={executionResult}
+                  problemDef={problem}
+                  activeTestCaseIndex={activeCaseIndex}
+                  testCases={allTestCases}
+                  onSelectTestCase={setActiveCaseIndex}
+                />
+              ) : (
+                <div className="flex h-32 items-center justify-center text-xs text-muted font-mono">
+                  Click &apos;Run&apos; or &apos;Debug&apos; to view execution results.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Floating Code Panel & Time Travel Dock */}
+      <FloatingCodePanel problem={problem} />
+      {(isTrackerOpen || isPlayerOpen) && (isDebugMode || frames.length > 0) && <TimeTravelPlayer />}
+    </div>
+  );
+}
