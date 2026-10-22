@@ -15,8 +15,8 @@ import {
 import {
   createLinkedList,
   linkedListToArray,
-  getNodeId,
 } from '@/lib/data-structures/linked-list';
+import { getNodeId } from '@/lib/tracker/proxy-node';
 
 export type ParamType = 'ListNode' | 'CyclicListNode' | 'number' | 'number[]';
 export type ReturnType =
