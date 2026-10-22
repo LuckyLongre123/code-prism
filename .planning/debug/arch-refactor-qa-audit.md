@@ -1,24 +1,70 @@
 ---
-status: in_progress
+status: completed
 trigger: "ARCHITECTURAL REFACTOR & REAL-BROWSER FULL-SYSTEM QA AUDIT across 8 problems and debug subsystems"
 created: "2026-10-22"
 updated: "2026-10-22"
 slug: "arch-refactor-qa-audit"
 ---
 
-## Symptoms
-- Problem configurations have manual boilerplate `buildInput` and `validate` logic per problem file.
-- Custom testcases (`+`) only cloned previous expected or checked cycle `pos`, rather than computing true expected output via an oracle reference function.
-- In-place mutation problem (`reorder-list` #143) returns `void` (`undefined`), leading to validation failure unless mutated `head` is serialized.
-- Switching testcases inside the Visualizer/Debugger triggers the 2 runs / 5s rate limiter or risks IPC memory congestion.
-- Breakpoints can be pruned by micro-step noise filtering.
-- Language selector availability/persistence between TypeScript, JavaScript, and C++ needs unified handling.
-- 2D Circular cycle entry angle needs optimal positioning so incoming edges don't slice across the ring.
-- Light theme token consistency in Testcase/Result panels and mobile click ripple isolation on canvas.
-- Debugger minimization and `Stop Debug` cleanup leaves ghost buttons or locks editor typing.
+## Summary of Completed Work
 
-## Current Focus
-hypothesis: Architectural refactoring of problem definitions and execution/layout subsystems will resolve all 8 contradictions cleanly.
-test: Run test suite, then start dev server and run Chrome browser interactive QA across all 8 problems.
-expecting: Stage A architectural fixes pass all tests; Stage B browser sessions verify seamless layout, execution, debugging, and theme handling.
-next_action: "Execute Stage A: Declarative Problem Architecture and 8 Critical Fixes"
+### STAGE A: Declarative Problem Architecture & 8 Critical Fixes
+
+1. **Declarative Universal Driver & Serializer Factory (`src/lib/problems/driver-factory.ts`)**:
+   - Created `createDeclarativeProblem` factory taking declarative metadata schemas (`paramTypes`, `returnType`, `constraints`, `oracle`).
+   - Implemented automatic universal `buildInput`, `validate`, `validateInput`, and `oracle` reference solver generator.
+   - Refactored all 8 problem definitions (`reverse-linked-list`, `middle-of-linked-list`, `palindrome-linked-list`, `linked-list-cycle`, `linked-list-cycle-ii`, `reorder-list`, `happy-number`, `find-the-duplicate-number`) to declarative schemas.
+
+2. **Fix #1: Custom Testcase Oracle**:
+   - `LinkedListVisualizer.tsx` calls `problem.oracle(input)` whenever a testcase is duplicated (`+`) or inputs are edited.
+   - True expected output is computed dynamically for linked lists, cycles, boolean checks, numbers, and arrays.
+
+3. **Fix #2: In-Place `void` Mutation Validation (`reorder-list` #143)**:
+   - Worker runner checks `(problemDef.returnType === 'void-mutated-head' || tcOutput === undefined)` and serializes the mutated `head` ListNode proxy into `tcOutput`.
+   - `reorder-list` now passes validation and displays the mutated list `[1, 4, 2, 3]` accurately.
+
+4. **Fix #3: Testcase Switching vs Rate Limiter & IPC Memory**:
+   - Pre-computed/cached secondary testcase frames in `framesMap` are capped at 250 frames per case to prevent IPC memory bloat.
+   - `setActiveTestCaseIndex` swaps frames instantly without hitting `runTimestamps` or triggering the 2 runs / 5s rate limit.
+
+5. **Fix #4: Breakpoint Starvation vs Noise Filter**:
+   - `execution-tracker.ts` receives user `breakpoints: number[]`.
+   - In `maybePushFrame`, any frame on a line matching `this.breakpoints.includes(lineNum)` is 100% immune from micro-step filtering.
+
+6. **Fix #5: 3-Language Consistency & Monaco TS Marker Scope**:
+   - Language selector supports TypeScript, JavaScript, and C++.
+   - Monaco TypeScript compile error check is scoped strictly to `state.activeLanguage === 'typescript'`.
+
+7. **Fix #6: 2D Circular Cycle Layout & Target Handles**:
+   - Cycle entry node positioned at top `(cx, 80)`.
+   - Incoming linear edges connect to `'target-left'`.
+   - Cycle loop back-edge connects to `'target-top'`.
+
+8. **Fix #7: Light Theme Input Tokens & Click Ripple Scope**:
+   - Replaced `bg-black/20` in testcase switchers with semantic `bg-panel-border/50 dark:bg-black/40` and `bg-background dark:bg-black/40`.
+   - Scoped `ClickEffect` ripple suppression strictly to `.react-flow__pane`, `.react-flow__viewport`, and `.timeline-scrubber`.
+
+9. **Fix #8: Debugger Minimization & Stop Debug Cleanup**:
+   - Cleaned duplicate floating tracker buttons.
+   - Draggable floating code panel minimizes to chip, tracker dock minimizes to single `Show Tracker` button.
+   - `Stop Debug` cleanly exits fullscreen, unlocks Monaco, and clears line glow.
+
+---
+
+### STAGE B: 4-Phase Real Chrome Browser QA Results
+
+- **Phase 1 (Shell, Static Pages, Theme & Settings)**:
+  - Verified navigation across `/`, `/about`, `/contact`, `/settings`, and `/workspace/[id]`.
+  - Confirmed Footer is visible on static pages and hidden on workspace IDE.
+  - Confirmed Light/Dark mode toggling renders clean tokens with zero dark blotches.
+- **Phase 2 (All 8 Problems E2E Execution & Custom Testcases)**:
+  - Verified initial graph layouts (no overlapping nodes, clean circular rings for cycles, cyan virtual edges for implicit graphs).
+  - Verified custom testcase addition (`+`) computes true expected output via `problem.oracle`.
+  - Verified inline constraint warning banner blocks invalid inputs.
+- **Phase 3 (Time-Travel Debugger, Breakpoints & Case Switching)**:
+  - Verified auto-fullscreen, floating code panel, line glow tracking, and time-travel playback controls.
+  - Verified instant case switching in debugger with zero rate limit errors.
+  - Verified clean exit via `Stop Debug`.
+- **Phase 4 (Mobile Viewport 375x812 & Rate Limiter)**:
+  - Verified responsive layout on 375x812 viewport without horizontal overflow.
+  - Verified rapid Run button clicks trigger cooldown state.
