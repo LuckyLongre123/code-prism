@@ -18,12 +18,15 @@ import {
   TranslatedError,
 } from './error-translator';
 import { getProblemById } from '@/problems/registry';
+import { createUniversalProblemDef } from '@/lib/engine/driver-factory';
+import { ProblemEngineConfig } from '@/lib/db/models/Problem';
 
 export interface ExecuteRequest {
   type: 'EXECUTE';
   code: string;
   problemId?: string;
   problemDef?: ProblemDef;
+  engineConfig?: ProblemEngineConfig;
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
   breakpoints?: number[];
@@ -198,9 +201,22 @@ export async function executeSandbox(
 ): Promise<ExecuteResponse> {
   const startTime = performance.now();
   const { code, activeTestCase, allTestCases = [activeTestCase] } = request;
-  const problemDef =
-    request.problemDef ??
-    (request.problemId ? getProblemById(request.problemId) : undefined);
+  let problemDef = request.problemDef;
+  if (!problemDef && request.engineConfig) {
+    problemDef = createUniversalProblemDef(
+      request.problemId || 'custom',
+      request.problemId || 'Problem',
+      'Medium',
+      'Universal',
+      '',
+      { typescript: request.code, javascript: request.code, cpp: '' },
+      (request.allTestCases as any) || [request.activeTestCase as any],
+      request.engineConfig
+    );
+  }
+  if (!problemDef && request.problemId) {
+    problemDef = getProblemById(request.problemId);
+  }
 
   if (!problemDef) {
     const translated = translateRuntimeError(

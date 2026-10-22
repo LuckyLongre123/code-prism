@@ -194,6 +194,8 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   returnType?: 'ListNode' | 'ListNodeRef' | 'boolean' | 'number' | 'void-mutated-head';
   /** Declarative reference solver oracle to compute true expected output for any testcase */
   oracle?: (input: TInput) => TExpected;
+  /** Function name invoked inside execution wrapper */
+  fnName?: string;
 }
 
 /**
