@@ -325,9 +325,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Immediately swap active frames from framesMap if available (zero re-runs, zero rate limit)
     let newFrames: Frame[] = [];
-    if (targetCaseId && state.framesMap && state.framesMap[targetCaseId]) {
+    if (targetCaseId && state.framesMap && state.framesMap[targetCaseId] && state.framesMap[targetCaseId].length > 0) {
       newFrames = state.framesMap[targetCaseId];
-    } else if (state.framesMap && Object.values(state.framesMap)[index]) {
+    } else if (state.framesMap && Object.values(state.framesMap)[index]?.length > 0) {
       newFrames = Object.values(state.framesMap)[index];
     } else if (!wasDebugMode && state.frames.length === 0) {
       newFrames = [];
@@ -345,6 +345,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isDebugMode: wasDebugMode,
       visualizerFullscreen: wasFullscreen,
     });
+
+    // If in debug mode and target case has no cached frames (e.g. freshly added custom testcase),
+    // trigger internal runDebug directly without invoking user rate limiter
+    if (wasDebugMode && newFrames.length === 0 && targetCase && state.currentProblem) {
+      state.runDebug(state.currentProblem, state.currentCode, index);
+    }
   },
 
   setExecutionResult: (result) => set({ executionResult: result }),
@@ -454,9 +460,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
-    // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers()
+    // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers() ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
-    if (monaco?.editor) {
+    if (state.activeLanguage === 'typescript' && monaco?.editor) {
       const activeEditor = state.activeEditor;
       const model = activeEditor?.getModel();
       const markers = model
@@ -515,6 +521,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         problemDef: activeProblem,
         activeTestCase,
         allTestCases: allCases,
+        breakpoints: state.breakpoints,
       };
 
       const response = await executeCode(request);
@@ -561,9 +568,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const activeCode = code ?? state.currentCode;
     if (!activeProblem) return;
 
-    // Pre-run TypeScript Validation: Check for active TypeScript errors before debug execution
+    // Pre-run TypeScript Validation: Check for active TypeScript errors before debug execution ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
-    if (monaco?.editor) {
+    if (state.activeLanguage === 'typescript' && monaco?.editor) {
       const activeEditor = state.activeEditor;
       const model = activeEditor?.getModel();
       const markers = model
@@ -666,6 +673,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         problemDef: activeProblem,
         activeTestCase: activeCase,
         allTestCases: allCases,
+        breakpoints: state.breakpoints,
       };
 
       const response = await executeCode(request);

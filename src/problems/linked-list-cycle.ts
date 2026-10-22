@@ -141,6 +141,12 @@ public:
       explanation: 'Linear list with multiple nodes pointing to null has no cycle.',
     },
   ],
+  paramTypes: ['CyclicListNode'],
+  returnType: 'boolean',
+  oracle: (input: LinkedListTestCaseInput): boolean => {
+    if (!Array.isArray(input.list) || input.list.length === 0) return false;
+    return typeof input.pos === 'number' && input.pos >= 0 && input.pos < input.list.length;
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList(input.list, input.pos),

@@ -88,13 +88,14 @@ export function ClickEffect() {
     };
 
     const handlePointerDown = (e: MouseEvent | PointerEvent | TouchEvent) => {
-      // Only suppress ripple on small screens (< 768px) when actively inside Fullscreen visualizer debugger mode or touching the graph canvas to prevent scrubbing lag
-      if (typeof window !== 'undefined' && window.innerWidth < 768) {
-        const isFullscreen = useExecutionStore.getState().visualizerFullscreen;
-        const target = (e.target as HTMLElement | null);
-        if (isFullscreen || target?.closest?.('.react-flow')) {
-          return;
-        }
+      // Only suppress ripple when interacting directly on the canvas surface or timeline scrubber to prevent scrubbing lag
+      const target = (e.target as HTMLElement | null);
+      if (
+        target?.closest?.('.react-flow__pane') ||
+        target?.closest?.('.react-flow__viewport') ||
+        target?.closest?.('.timeline-scrubber')
+      ) {
+        return;
       }
 
       let clientX = 0;

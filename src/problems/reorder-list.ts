@@ -135,6 +135,26 @@ public:
       explanation: 'A two-node list [1, 2] reordered is [1, 2].',
     },
   ],
+  paramTypes: ['ListNode'],
+  returnType: 'void-mutated-head',
+  oracle: (input: LinkedListTestCaseInput): number[] => {
+    if (!Array.isArray(input.list)) return [];
+    const arr = [...input.list];
+    const n = arr.length;
+    const result: number[] = [];
+    let l = 0, r = n - 1;
+    while (l <= r) {
+      if (l === r) {
+        result.push(arr[l]);
+        break;
+      }
+      result.push(arr[l]);
+      result.push(arr[r]);
+      l++;
+      r--;
+    }
+    return result;
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList(input.list),

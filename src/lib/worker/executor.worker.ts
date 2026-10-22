@@ -26,6 +26,7 @@ export interface ExecuteRequest {
   problemDef?: ProblemDef;
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
+  breakpoints?: number[];
 }
 
 export interface BatchTestCaseResult {
@@ -258,7 +259,7 @@ export async function executeSandbox(
   let activeFrames: Frame[] = [];
 
   for (const tc of allTestCases) {
-    const tracker = new ExecutionTracker();
+    const tracker = new ExecutionTracker(request.breakpoints);
     let tcOutput: unknown = null;
     let tcOriginalInput: unknown = tc.input;
     let tcRuntimeError: TranslatedError | null = null;
@@ -282,6 +283,15 @@ export async function executeSandbox(
         tracker.init(initialNodes, initialPointers);
         tcOriginalInput = proxiedHead;
         tcOutput = runner([proxiedHead], tracker);
+
+        // Fix #2: In-place void mutation validation (e.g. Reorder List #143)
+        if (
+          (problemDef as any).returnType === 'void-mutated-head' ||
+          (problemDef.visualizerType === 'mutation' && tcOutput === undefined) ||
+          (problemDef.category === 'Mutation/Reordering' && tcOutput === undefined)
+        ) {
+          tcOutput = proxiedHead;
+        }
       } else {
         if (Array.isArray(tcInput.initialValue)) {
           tracker.initImplicitArray(tcInput.initialValue);
@@ -313,7 +323,9 @@ export async function executeSandbox(
       );
     }
 
-    framesMap[tc.id] = caseFrames;
+    // Fix #3: Cap secondary test cases in framesMap to 250 frames max to prevent IPC memory bloat
+    const isPrimaryCase = tc.id === activeTestCase.id;
+    framesMap[tc.id] = isPrimaryCase ? caseFrames : caseFrames.slice(0, 250);
 
     // Validate output
     let tcValidation: ValidationResult | undefined;

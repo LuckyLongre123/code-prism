@@ -96,6 +96,24 @@ public:
       explanation: '9 is the duplicate element.',
     },
   ],
+  paramTypes: ['number[]'],
+  returnType: 'number',
+  oracle: (input: FindTheDuplicateNumberTestCaseInput): number => {
+    const nums = input.nums;
+    if (!Array.isArray(nums) || nums.length < 2) return 0;
+    let slow = nums[0];
+    let fast = nums[0];
+    do {
+      slow = nums[slow];
+      fast = nums[nums[fast]];
+    } while (slow !== fast);
+    slow = nums[0];
+    while (slow !== fast) {
+      slow = nums[slow];
+      fast = nums[fast];
+    }
+    return slow;
+  },
   buildInput: (input: FindTheDuplicateNumberTestCaseInput): ProblemInput => ({
     type: 'implicit',
     getNext: (i: number) => input.nums[i],

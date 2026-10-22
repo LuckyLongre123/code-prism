@@ -135,6 +135,15 @@ public:
       explanation: 'Single node points directly to itself (cycle at index 0).',
     },
   ],
+  paramTypes: ['CyclicListNode'],
+  returnType: 'ListNodeRef',
+  oracle: (input: LinkedListTestCaseInput): string => {
+    if (!Array.isArray(input.list) || input.list.length === 0) return 'no cycle';
+    const pos = typeof input.pos === 'number' ? input.pos : -1;
+    return pos >= 0 && pos < input.list.length
+      ? `tail connects to node index ${pos}`
+      : 'no cycle';
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList(input.list, input.pos),

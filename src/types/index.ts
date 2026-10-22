@@ -188,6 +188,12 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   validate: (result: unknown, context: ValidationContext<TInput, TExpected>) => ValidationResult;
   /** Validates user custom test case input against problem constraints */
   validateInput?: (input: TInput) => InputValidationResult;
+  /** Declarative parameter types metadata (e.g. ['ListNode'], ['CyclicListNode'], ['number'], ['number[]']) */
+  paramTypes?: ('ListNode' | 'CyclicListNode' | 'number' | 'number[]')[];
+  /** Declarative return type metadata */
+  returnType?: 'ListNode' | 'ListNodeRef' | 'boolean' | 'number' | 'void-mutated-head';
+  /** Declarative reference solver oracle to compute true expected output for any testcase */
+  oracle?: (input: TInput) => TExpected;
 }
 
 /**

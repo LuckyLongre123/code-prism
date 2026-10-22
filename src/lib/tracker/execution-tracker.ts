@@ -32,8 +32,15 @@ export class ExecutionTracker implements NodeTracker {
 
   private readonly INSIGNIFICANT_VAR_REGEX =
     /^(d|digit|rem|remainder|totalSum|sum|num|tmp|temp|_)$/i;
+  private breakpoints: number[] = [];
 
-  constructor() {}
+  constructor(breakpoints: number[] = []) {
+    this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
+  }
+
+  public setBreakpoints(breakpoints: number[]): void {
+    this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
+  }
 
   public getCurrentLine(): number {
     return this.currentLine;
@@ -108,12 +115,13 @@ export class ExecutionTracker implements NodeTracker {
     changedVarName?: string,
     changedVarValue?: unknown
   ): boolean {
-    // Initial, return, and error frames are always preserved
+    // Initial, return, error frames, and any line matching user breakpoints are ALWAYS preserved
     if (
       this.frames.length === 0 ||
       event === 'init' ||
       event === 'return' ||
-      event === 'error'
+      event === 'error' ||
+      (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum))
     ) {
       this.stepCount++;
       this.frames.push({
@@ -145,6 +153,10 @@ export class ExecutionTracker implements NodeTracker {
         changedVarValue,
         lastFrame.variables
       );
+    }
+
+    if (!shouldEmit && this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
+      shouldEmit = true;
     }
 
     if (!shouldEmit) {

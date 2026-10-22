@@ -415,27 +415,6 @@ function VisualizerFlowCanvas({
           </button>
         </div>
       )}
-
-      {/* Recover Closed Tracker Dock (only when actively debugging and dock was dismissed) */}
-      {isDebugMode && !isTrackerOpen && !isPlayerOpen && frames.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-3">
-          <button
-            type="button"
-            onClick={() => {
-              setIsTrackerOpen(true);
-            }}
-            className="flex items-center gap-2 px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-full border border-easy/60 bg-panel/95 hover:bg-panel text-easy shadow-2xl backdrop-blur-md text-xs font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group"
-            title="Show Tracker Dock"
-            aria-label="Show Tracker Dock"
-          >
-            <Play className="h-3.5 w-3.5 fill-current group-hover:scale-110 transition-transform text-easy" />
-            <span>Show Tracker</span>
-            <span className="text-[10px] font-mono opacity-80 rounded bg-easy/15 px-1 py-0.2 text-easy">
-              {currentStep + 1}/{frames.length}
-            </span>
-          </button>
-        </div>
-      )}
     </div>
   );
 }
@@ -613,19 +592,31 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       }));
     }
 
-    // If this is a custom testcase and the problem is linked-list-cycle, update expected based on pos:
-    if (caseId.startsWith('custom-') && problem?.id === 'linked-list-cycle') {
-      const posVal = key === 'pos' ? parsedVal : currentObj.pos;
-      const expectedBool = posVal !== undefined && posVal !== -1 && posVal !== '-1';
-      setCustomTestCases((prev) =>
-        prev.map((c) => (c.id === caseId ? { ...c, expected: expectedBool } : c))
-      );
+    // If this is a custom testcase, update expected output using problem.oracle:
+    if (caseId.startsWith('custom-')) {
+      if (problem?.oracle) {
+        try {
+          const updatedExpected = problem.oracle(currentObj as any);
+          setCustomTestCases((prev) =>
+            prev.map((c) => (c.id === caseId ? { ...c, expected: updatedExpected } : c))
+          );
+        } catch {
+          // Incomplete input while typing, preserve previous expected
+        }
+      } else if (problem?.id === 'linked-list-cycle') {
+        const posVal = key === 'pos' ? parsedVal : currentObj.pos;
+        const expectedBool = posVal !== undefined && posVal !== -1 && posVal !== '-1';
+        setCustomTestCases((prev) =>
+          prev.map((c) => (c.id === caseId ? { ...c, expected: expectedBool } : c))
+        );
+      }
     }
   };
 
   /**
    * Streamlined Custom Testcase Addition:
-   * Duplicates active case (or default template) directly into a new Case X tab.
+   * Duplicates active case (or default template) directly into a new Case X tab,
+   * computing the true expected output using the problem's reference oracle.
    */
   const handleAddCase = () => {
     const currentInput = activeTestCase?.input;
@@ -639,7 +630,13 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     const newCaseIndex = allTestCases.length;
 
     let computedExpected: unknown = activeTestCase?.expected ?? false;
-    if (problem?.id === 'linked-list-cycle') {
+    if (problem?.oracle) {
+      try {
+        computedExpected = problem.oracle(duplicatedInput);
+      } catch {
+        computedExpected = activeTestCase?.expected ?? false;
+      }
+    } else if (problem?.id === 'linked-list-cycle') {
       computedExpected = duplicatedInput?.pos !== undefined && duplicatedInput.pos !== -1 && duplicatedInput.pos !== '-1';
     }
 
@@ -779,7 +776,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                     <select
                       value={activeCaseIndex}
                       onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
-                      className="h-7 appearance-none rounded-md border border-border/80 bg-black/20 dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
+                      className="h-7 appearance-none rounded-md border border-border/80 bg-background dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
                       aria-label="Select test case"
                     >
                       {allTestCases.map((tc, idx) => {
@@ -797,7 +794,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                   {/* Desktop / Tablet View (hidden md:flex) */}
                   <div className="hidden md:flex items-center">
                     {allTestCases.length <= 4 ? (
-                      <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-black/20 dark:bg-black/40 p-0.5 select-none">
+                      <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel-border/50 dark:bg-black/40 p-0.5 select-none">
                         {allTestCases.map((tc, idx) => {
                           const isActive = activeCaseIndex === idx;
                           const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
@@ -823,7 +820,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                         <select
                           value={activeCaseIndex}
                           onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
-                          className="h-7 appearance-none rounded-md border border-border/80 bg-black/20 dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
+                          className="h-7 appearance-none rounded-md border border-border/80 bg-background dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
                           aria-label="Select test case"
                         >
                           {allTestCases.map((tc, idx) => {

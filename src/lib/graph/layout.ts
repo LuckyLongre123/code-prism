@@ -247,7 +247,7 @@ export function computeInitialGraph(
         source: `node-${cycleSourceIdx}`,
         target: `node-${cycleTargetIdx}`,
         sourceHandle: isSelfLoop ? 'source-top' : isTwoNodeCycle ? 'source-left' : 'source-top',
-        targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-left',
+        targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-top',
         type: 'cycleEdge',
         animated: true,
         style: { stroke: '#FFA116', strokeWidth: 2.5 },

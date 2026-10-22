@@ -132,6 +132,11 @@ public:
       explanation: 'Single node reversed is identical.',
     },
   ],
+  paramTypes: ['ListNode'],
+  returnType: 'ListNode',
+  oracle: (input: LinkedListTestCaseInput): number[] => {
+    return Array.isArray(input.list) ? [...input.list].reverse() : [];
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList(input.list),

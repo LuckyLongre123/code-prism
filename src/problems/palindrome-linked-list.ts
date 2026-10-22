@@ -131,6 +131,16 @@ public:
       explanation: '[1,2,3,2,1] is symmetric around center node 3.',
     },
   ],
+  paramTypes: ['ListNode'],
+  returnType: 'boolean',
+  oracle: (input: LinkedListTestCaseInput): boolean => {
+    if (!Array.isArray(input.list)) return false;
+    const a = input.list;
+    for (let i = 0, j = a.length - 1; i < j; i++, j--) {
+      if (a[i] !== a[j]) return false;
+    }
+    return true;
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList(input.list),

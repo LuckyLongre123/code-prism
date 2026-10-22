@@ -126,6 +126,13 @@ public:
       explanation: 'For two nodes [1, 2], the second middle node is 2.',
     },
   ],
+  paramTypes: ['ListNode'],
+  returnType: 'ListNode',
+  oracle: (input: LinkedListTestCaseInput): number[] => {
+    if (!Array.isArray(input.list) || input.list.length === 0) return [];
+    const mid = Math.floor(input.list.length / 2);
+    return input.list.slice(mid);
+  },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
     type: 'explicit',
     head: createLinkedList([...input.list]),

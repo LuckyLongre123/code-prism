@@ -100,6 +100,18 @@ public:
       explanation: '7 converges to 1.',
     },
   ],
+  paramTypes: ['number'],
+  returnType: 'boolean',
+  oracle: (input: HappyNumberTestCaseInput): boolean => {
+    let n = typeof input.n === 'number' ? input.n : (input as any);
+    if (typeof n !== 'number' || n < 1) return false;
+    const seen = new Set<number>();
+    while (n !== 1 && !seen.has(n)) {
+      seen.add(n);
+      n = getSumOfSquares(n);
+    }
+    return n === 1;
+  },
   buildInput: (input: HappyNumberTestCaseInput): ProblemInput => ({
     type: 'implicit',
     getNext: getSumOfSquares,
