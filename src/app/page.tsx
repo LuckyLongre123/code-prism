@@ -127,15 +127,15 @@ export default function ProblemLibraryPage() {
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-8 flex flex-col gap-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-8 flex flex-col gap-3.5 sm:gap-6">
         {/* Header Hero Section */}
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <div className="flex flex-col gap-1.5 sm:gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
+              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Problem Catalogue
               </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-3 py-0.5 text-xs font-semibold text-accent shadow-xs">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold text-accent shadow-xs">
                 <Sparkles className="h-3 w-3" />
                 <span>{allProblems.length} Problems</span>
               </span>
@@ -153,7 +153,7 @@ export default function ProblemLibraryPage() {
             </div>
           </div>
 
-          <p className="text-xs text-muted sm:text-sm max-w-3xl leading-relaxed">
+          <p className="text-xs text-muted leading-relaxed sm:text-sm max-w-3xl">
             Select any problem to debug your code in a Web Worker sandbox, inspect live memory-heap allocations,
             catch orphaned pointers, and step through executions frame by frame.
           </p>

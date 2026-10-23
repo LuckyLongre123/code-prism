@@ -236,7 +236,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
         </div>
 
         {/* Mobile Card View (< 640px) */}
-        <div className="divide-y divide-border sm:hidden">
+        <div className="divide-y divide-border/60 sm:hidden">
           {paginatedProblems.map((problem) => {
             const solved = isSolved(problem.id);
             const isTargetNavigating = isPending && navigatingId === problem.id;
@@ -245,15 +245,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
             return (
               <div
                 key={problem.id}
-                className="flex flex-col gap-2.5 p-3.5 bg-panel transition-colors hover:bg-panel-hover"
+                className="flex flex-col gap-2 p-3 bg-panel/50 transition-colors hover:bg-panel-hover"
               >
-                <div className="flex items-start justify-between gap-2.5">
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
+                {/* Top Row: Status, #, Title, and Difficulty */}
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
                     <button
                       type="button"
                       onClick={() => toggleSolved(problem.id)}
                       aria-label={solved ? `${problem.title} is Solved` : `${problem.title} is Unsolved`}
-                      className="cursor-pointer shrink-0"
+                      className="cursor-pointer shrink-0 p-0.5"
                     >
                       {solved ? (
                         <CheckCircle2 className="h-4 w-4 text-easy" />
@@ -262,7 +263,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       )}
                     </button>
                     {problemNum && (
-                      <span className="text-xs font-mono text-muted shrink-0">
+                      <span className="text-xs font-mono font-medium text-muted shrink-0">
                         #{problemNum}
                       </span>
                     )}
@@ -282,32 +283,33 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-muted">
-                  <span className="inline-flex items-center rounded-md bg-panel-border px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-muted">
+                {/* Bottom Row: Category on left, Solve CTA on right */}
+                <div className="flex items-center justify-between text-xs text-muted pt-0.5">
+                  <span className="inline-flex items-center rounded-md bg-panel-border/80 px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-muted">
                     {problem.category}
                   </span>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={(e) => handleNavigate(problem.id, e)}
-                  disabled={isTargetNavigating}
-                  className={`mt-1 flex h-8 sm:h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-panel-border px-4 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer ${
-                    isTargetNavigating ? 'opacity-60 cursor-wait' : ''
-                  }`}
-                >
-                  {isTargetNavigating ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin text-accent" />
-                      <span>Loading...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Solve Problem</span>
-                      <ArrowRight className="h-3.5 w-3.5 text-muted" />
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleNavigate(problem.id, e)}
+                    disabled={isTargetNavigating}
+                    className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer shadow-xs ${
+                      isTargetNavigating ? 'opacity-60 cursor-wait' : ''
+                    }`}
+                  >
+                    {isTargetNavigating ? (
+                      <>
+                        <Loader2 className="h-3 w-3 animate-spin text-accent" />
+                        <span>Loading...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Solve</span>
+                        <ArrowRight className="h-3 w-3 text-muted" />
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             );
           })}
@@ -315,17 +317,17 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
       </div>
 
       {/* Pagination Footer */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-2 py-2 text-xs text-muted">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between px-1 sm:px-2 py-2 text-xs text-muted">
         {/* Left: Range and Page Size */}
-        <div className="flex items-center gap-3">
-          <span>
+        <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
+          <span className="text-[11px] sm:text-xs">
             Showing <strong className="text-foreground font-semibold">{startIdx}</strong>–
             <strong className="text-foreground font-semibold">{endIdx}</strong> of{' '}
             <strong className="text-foreground font-semibold">{problems.length}</strong> problems
           </span>
 
-          <div className="flex items-center gap-1.5 border-l border-border pl-3">
-            <span>Per page:</span>
+          <div className="flex items-center gap-1 sm:border-l sm:border-border sm:pl-3">
+            <span className="text-[11px] text-muted hidden xs:inline">Per page:</span>
             {[25, 50, 100].map((size) => (
               <button
                 key={size}
@@ -334,9 +336,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                   setPageSize(size);
                   setCurrentPage(1);
                 }}
-                className={`rounded-md px-2 py-0.5 text-xs font-medium cursor-pointer transition-colors ${
+                className={`rounded-md px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
                   pageSize === size
-                    ? 'bg-panel-border text-foreground font-bold'
+                    ? 'bg-panel-border text-foreground font-bold shadow-2xs'
                     : 'text-muted hover:text-foreground'
                 }`}
               >
@@ -349,9 +351,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 setPageSize(-1);
                 setCurrentPage(1);
               }}
-              className={`rounded-md px-2 py-0.5 text-xs font-medium cursor-pointer transition-colors ${
+              className={`rounded-md px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
                 pageSize === -1
-                  ? 'bg-panel-border text-foreground font-bold'
+                  ? 'bg-panel-border text-foreground font-bold shadow-2xs'
                   : 'text-muted hover:text-foreground'
               }`}
             >
@@ -362,7 +364,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
         {/* Right: Page Buttons */}
         {pageSize !== -1 && totalPages > 1 && (
-          <div className="flex items-center gap-1 self-center sm:self-auto">
+          <div className="flex items-center justify-center gap-1 pt-1 sm:pt-0 border-t border-border/40 sm:border-t-0">
             <button
               type="button"
               onClick={() => handlePageChange(1)}
@@ -382,7 +384,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <span className="px-2 font-mono text-xs text-foreground font-medium">
+            <span className="px-2 font-mono text-[11px] sm:text-xs text-foreground font-medium">
               Page {safeCurrentPage} of {totalPages}
             </span>
 

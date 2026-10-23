@@ -104,6 +104,7 @@ Resume file: HANDOFF_PHASE_3_TO_4.md
 | 47 | Decouple dock close from debug exit, differentiate expand buttons, fix mobile dropdown, and sticky navbar | 2026-10-19 | c22ac49 | Complete | .planning/quick/261019-tdd-time-travel-dock-expand-buttons-and-sticky-navbar |
 | 48 | Fix mobile click effect scope, complete debugger reset state, restore pill-based case selection, fix light theme inputs, and add universal panel maximize | 2026-10-21 | 3c3a15a | Complete | .planning/quick/261021-mfe-mobile-click-debugger-reset-pills-theme-maximize |
 | 49 | Batch frame generation in worker, instant debug case switching, fatal vs runtime error guards, and canvas reactivity fix | 2026-10-21 | 35bfa28 | Complete | .planning/quick/261021-batch-frame-execution-and-canvas-reactivity |
+| 50 | UI/UX redesign of Home Page Problem Catalogue with DSA pillars, subtopic pills, difficulty dots, status toggle, and pagination | 2026-10-23 | 30ab41a | Complete | .planning/quick/261023-ui-redesign-problem-catalogue |
 
 ---
 *Initialized: 2026-10-09*

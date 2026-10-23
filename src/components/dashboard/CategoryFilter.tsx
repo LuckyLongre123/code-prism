@@ -89,10 +89,10 @@ export function CategoryFilter({
   const subCategories = currentPillar.categories;
 
   return (
-    <div className="flex flex-col gap-4 w-full">
-      {/* 1. Main DSA Pillars Segmented Bar */}
+    <div className="flex flex-col gap-3 sm:gap-4 w-full">
+      {/* 1. Main DSA Pillars Segmented Bar (Smooth Edge-to-Edge Touch Scrolling on Mobile) */}
       <div className="relative w-full">
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1.5 scrollbar-thin scrollbar-thumb-panel-border scrollbar-track-transparent">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x overscroll-x-contain">
           {DSA_PILLARS.map((pillar) => {
             const isActive = selectedPillar === pillar.id;
             const count = pillarCounts[pillar.id] ?? 0;
@@ -105,7 +105,7 @@ export function CategoryFilter({
                   onSelectPillar(pillar.id);
                   onSelectCategory('All');
                 }}
-                className={`group inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
+                className={`group inline-flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                   isActive
                     ? 'bg-panel-border text-foreground font-semibold border-accent/40 shadow-xs'
                     : 'bg-panel/60 text-muted border-border hover:bg-panel hover:text-foreground'
@@ -114,7 +114,7 @@ export function CategoryFilter({
                 <span className={isActive ? 'text-accent' : 'text-muted group-hover:text-foreground transition-colors'}>
                   {getPillarIcon(pillar.icon)}
                 </span>
-                <span>{pillar.label}</span>
+                <span className="whitespace-nowrap">{pillar.label}</span>
                 <span
                   className={`inline-flex items-center justify-center rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums ${
                     isActive
@@ -131,17 +131,17 @@ export function CategoryFilter({
       </div>
 
       {/* 2. Secondary Filter Controls & Search */}
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between p-3.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
+      <div className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-center lg:justify-between p-2.5 sm:p-3.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
         {/* Left Side: Sub-Topics (if applicable), Difficulty, and Status */}
-        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* Sub-Topics Pill/Dropdown (when a specific pillar with subcategories is active) */}
           {subCategories.length > 1 && (
-            <div className="flex items-center gap-1.5 bg-background/80 rounded-lg p-1 border border-border text-xs">
-              <span className="text-[11px] font-medium text-muted pl-1.5 pr-0.5">Topic:</span>
+            <div className="flex items-center gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs max-w-full overflow-x-auto scrollbar-none pb-0.5">
+              <span className="text-[10px] sm:text-[11px] font-medium text-muted pl-1 pr-0.5 shrink-0">Topic:</span>
               <button
                 type="button"
                 onClick={() => onSelectCategory('All')}
-                className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
                   selectedCategory === 'All'
                     ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                     : 'text-muted hover:text-foreground'
@@ -154,10 +154,10 @@ export function CategoryFilter({
                   key={cat}
                   type="button"
                   onClick={() => onSelectCategory(cat)}
-                  className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     selectedCategory === cat
                       ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                      : 'text-muted hover:text-foreground'
+                    : 'text-muted hover:text-foreground'
                   }`}
                 >
                   {cat}
@@ -167,7 +167,7 @@ export function CategoryFilter({
           )}
 
           {/* Difficulty Segmented Filter */}
-          <div className="flex items-center gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
             {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => {
               const isSelected = selectedDifficulty === diff;
               const count = difficultyCounts[diff] ?? 0;
@@ -177,7 +177,7 @@ export function CategoryFilter({
                   key={diff}
                   type="button"
                   onClick={() => onSelectDifficulty(diff)}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                       : 'text-muted hover:text-foreground'
@@ -187,14 +187,14 @@ export function CategoryFilter({
                   {diff === 'Medium' && <span className="h-1.5 w-1.5 rounded-full bg-medium" />}
                   {diff === 'Hard' && <span className="h-1.5 w-1.5 rounded-full bg-hard" />}
                   <span>{diff}</span>
-                  <span className="text-[10px] text-muted opacity-75 tabular-nums">({count})</span>
+                  <span className="text-[10px] text-muted opacity-70 tabular-nums">({count})</span>
                 </button>
               );
             })}
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
+          <div className="flex items-center gap-0.5 sm:gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
             {(['All', 'Solved', 'Unsolved'] as const).map((status) => {
               const isSelected = selectedStatus === status;
               return (
@@ -202,7 +202,7 @@ export function CategoryFilter({
                   key={status}
                   type="button"
                   onClick={() => onSelectStatus(status)}
-                  className={`rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                  className={`rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                       : 'text-muted hover:text-foreground'
@@ -219,17 +219,17 @@ export function CategoryFilter({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground bg-panel-border/50 hover:bg-panel-border transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted hover:text-foreground bg-panel-border/50 hover:bg-panel-border transition-colors cursor-pointer"
               title="Reset all active filters"
             >
               <RotateCcw className="h-3 w-3" />
-              <span>Reset</span>
+              <span className="hidden sm:inline">Reset</span>
             </button>
           )}
         </div>
 
         {/* Right Side: Prominent Search Input & Result Counter */}
-        <div className="flex items-center gap-3 w-full lg:w-auto shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
           <div className="relative flex-1 lg:w-72">
             <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
               <Search className="h-4 w-4" />
@@ -253,7 +253,7 @@ export function CategoryFilter({
             )}
           </div>
 
-          <div className="hidden sm:inline-flex items-center whitespace-nowrap text-xs text-muted font-medium bg-background px-2.5 py-1.5 rounded-lg border border-border tabular-nums">
+          <div className="inline-flex items-center whitespace-nowrap text-xs text-muted font-medium bg-background px-2.5 py-1.5 rounded-lg border border-border tabular-nums shrink-0">
             {totalFilteredCount} of {totalCount}
           </div>
         </div>
