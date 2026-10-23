@@ -39,7 +39,10 @@ export class UniversalEngineDriver {
    * Deserializes raw JSON testcase input into live typed arguments according to paramTypes.
    */
   public deserializeInput(rawInput: unknown): DeserializedInputResult {
-    const { paramTypes } = this.config;
+    const paramTypes =
+      this.config.paramTypes ||
+      this.config.params?.map((p) => p.type) ||
+      ['ListNode'];
     const args: unknown[] = [];
     let primaryStructure: unknown = null;
     let problemInput: ProblemInput = { type: 'explicit', head: null };
@@ -132,7 +135,10 @@ export class UniversalEngineDriver {
    * Serializes output value into generic JSON representation based on returnType.
    */
   public serializeOutput(output: unknown, mutatedPrimary?: unknown): unknown {
-    const { returnType } = this.config;
+    const returnType =
+      this.config.returnType ||
+      this.config.returnContract?.type ||
+      'ListNode';
 
     // Handle in-place mutation problems where function returns void / undefined
     if (returnType === 'void-mutate' || returnType === 'void-mutated-head') {
@@ -177,7 +183,10 @@ export class UniversalEngineDriver {
    * Universal Validator: strictly validates actual execution output against expected DB output.
    */
   public validate(actualOutput: unknown, expectedOutput: unknown, mutatedPrimary?: unknown): ValidationResult {
-    const { returnType } = this.config;
+    const returnType =
+      this.config.returnType ||
+      this.config.returnContract?.type ||
+      'ListNode';
 
     // 1. In-place mutation (e.g. reorder-list, sort array)
     if (returnType === 'void-mutate' || returnType === 'void-mutated-head') {

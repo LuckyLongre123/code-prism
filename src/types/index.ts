@@ -20,6 +20,14 @@ export interface NodeData {
   id: string;
   value: number;
   nextId: string | null;
+  prevId?: string | null;
+  randomId?: string | null;
+  leftId?: string | null;
+  rightId?: string | null;
+  isOrphaned?: boolean;
+  isOutOfBounds?: boolean;
+  invalidValueMessage?: string;
+  [key: string]: unknown;
 }
 
 /**
@@ -59,6 +67,30 @@ export interface Frame {
     line?: number;
     stack?: string;
   };
+  /** Details of pointer/edge mutation in this step for visual edge flash */
+  mutatedEdge?: {
+    sourceId: string;
+    property: string;
+    oldTargetId: string | null;
+    newTargetId: string | null;
+    timestamp?: number;
+  };
+  /** Tracked heap arrays with read/write access indices for 1D/2D visualizers */
+  heapArrays?: Record<
+    string,
+    {
+      values: unknown[];
+      lastReadIndex?: number;
+      lastMutatedIndex?: number;
+      isOutOfBounds?: boolean;
+    }
+  >;
+  /** Tracked recursive function call stack */
+  callStack?: {
+    fnName: string;
+    args: unknown[];
+    line: number;
+  }[];
 }
 
 /**
@@ -196,6 +228,18 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   oracle?: (input: TInput) => TExpected;
   /** Function name invoked inside execution wrapper */
   fnName?: string;
+  /** Master Question Number (1..303) */
+  questionNumber?: number;
+  /** Slug alias */
+  slug?: string;
+  /** Declarative Engine Config */
+  engineConfig?: any;
+  /** Declarative Tracker Config */
+  trackerConfig?: any;
+  /** Declarative Visualizer Config */
+  visualizerConfig?: any;
+  /** Declarative Constraint Rules */
+  rules?: any;
 }
 
 /**

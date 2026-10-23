@@ -4,7 +4,7 @@ import { getCachedProblems } from '@/lib/db/repository';
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const topic = searchParams.get('topic');
+    const category = searchParams.get('category') || searchParams.get('topic');
     const difficulty = searchParams.get('difficulty');
     const search = searchParams.get('search');
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
@@ -13,8 +13,13 @@ export async function GET(request: NextRequest) {
     let problems = await getCachedProblems();
 
     // Filters
-    if (topic && topic !== 'All') {
-      problems = problems.filter((p) => p.topic.toLowerCase() === topic.toLowerCase());
+    if (category && category !== 'All') {
+      const catLower = category.toLowerCase();
+      problems = problems.filter(
+        (p) =>
+          (p.category && p.category.toLowerCase() === catLower) ||
+          (p.topic && p.topic.toLowerCase() === catLower)
+      );
     }
 
     if (difficulty && difficulty !== 'All') {
@@ -39,11 +44,19 @@ export async function GET(request: NextRequest) {
       limit,
       totalPages: Math.ceil(total / limit),
       data: paginated.map((p) => ({
+        questionNumber: p.questionNumber || p.order || 1,
         slug: p.slug,
         title: p.title,
+        leetcodeId: p.leetcodeId,
+        sourceTag: p.sourceTag || 'LeetCode',
         difficulty: p.difficulty,
-        topic: p.topic,
-        visualizerType: p.engineConfig.visualizerInstructions.type,
+        category: p.category || p.topic,
+        topic: p.topic || p.category,
+        subTopic: p.subTopic,
+        visualizerType:
+          p.visualizerConfig?.type ||
+          p.engineConfig?.visualizerInstructions?.type ||
+          'code-only',
         testCaseCount: p.testCases.length,
       })),
     });
