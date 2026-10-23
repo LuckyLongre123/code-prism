@@ -19,8 +19,9 @@ export interface VisualizerFactoryProps {
  * Dynamically mounts the appropriate canvas engine based on DB visualizerInstructions.type.
  */
 export function VisualizerFactory({ problem }: VisualizerFactoryProps) {
-  // Read instructions from engineConfig or problemDef fallback
+  // Read instructions from engineConfig, visualizerConfig, or problemDef fallback
   const instructions =
+    (problem as any).visualizerConfig ??
     (problem as any).engineConfig?.visualizerInstructions ??
     (problem as any).visualizerInstructions;
 
@@ -31,18 +32,24 @@ export function VisualizerFactory({ problem }: VisualizerFactoryProps) {
 
   switch (visualizerType) {
     case 'linked-list':
+    case 'implicit-graph':
     case 'mutation':
     case 'implicit-array':
       return <LinkedListVisualizer problem={problem} />;
 
+    case 'array-1d':
     case '1d-array':
     case 'array':
       return <ArrayVisualizer problem={problem} />;
 
+    case 'tree-hierarchy':
     case 'binary-tree':
     case 'tree':
       return <TreeVisualizer problem={problem} />;
 
+    case 'matrix-2d':
+    case 'graph-network':
+    case 'stack-recursion':
     case 'code-only':
     default:
       return <CodeOnlyVisualizer problem={problem} />;

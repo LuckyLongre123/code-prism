@@ -62,11 +62,133 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : null;
 
   // Build tree nodes and edges for React Flow
+  // Build tree nodes and edges for React Flow
   const { flowNodes, flowEdges } = useMemo(() => {
     const nodes: Node[] = [];
     const edges: Edge[] = [];
 
-    // Parse array representation from testcase or frame
+    // 1. If frame.nodes contains live TreeNodes, render dynamically from live heap
+    if (currentFrame?.nodes && Object.keys(currentFrame.nodes).length > 0) {
+      const nodeMap = currentFrame.nodes;
+      const isTreeNodeMap = Object.values(nodeMap).some(
+        (n) => n.leftId !== undefined || n.rightId !== undefined
+      );
+
+      if (isTreeNodeMap) {
+        const rootId =
+          (currentFrame.pointers?.root as string) || Object.keys(nodeMap)[0];
+        const visited = new Set<string>();
+
+        // BFS traversal for reachable tree
+        const queue: { id: string; x: number; y: number; offset: number }[] = [
+          { id: rootId, x: 300, y: 50, offset: 120 },
+        ];
+
+        while (queue.length > 0) {
+          const { id, x, y, offset } = queue.shift()!;
+          if (!id || !nodeMap[id] || visited.has(id)) continue;
+          visited.add(id);
+
+          const node = nodeMap[id];
+          const isOrphaned = Boolean(node.isOrphaned);
+
+          nodes.push({
+            id: node.id,
+            position: { x, y },
+            data: { label: String(node.value) },
+            style: {
+              width: 44,
+              height: 44,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontWeight: 'bold',
+              fontSize: '13px',
+              fontFamily: 'monospace',
+              background: isOrphaned ? '#451a03' : '#0ea5e9',
+              color: isOrphaned ? '#fde68a' : '#ffffff',
+              border: isOrphaned ? '2px dashed #f59e0b' : '2px solid #38bdf8',
+              boxShadow: isOrphaned
+                ? '0 4px 12px rgba(245, 158, 11, 0.3)'
+                : '0 4px 12px rgba(14, 165, 233, 0.3)',
+            },
+          });
+
+          if (node.leftId && nodeMap[node.leftId as string]) {
+            const leftId = node.leftId as string;
+            queue.push({
+              id: leftId,
+              x: x - offset,
+              y: y + 80,
+              offset: Math.max(30, offset / 2),
+            });
+            edges.push({
+              id: `e-${node.id}-${leftId}`,
+              source: node.id,
+              target: leftId,
+              style: { stroke: isOrphaned ? '#f59e0b' : '#38bdf8', strokeWidth: 2 },
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: isOrphaned ? '#f59e0b' : '#38bdf8',
+              },
+            });
+          }
+
+          if (node.rightId && nodeMap[node.rightId as string]) {
+            const rightId = node.rightId as string;
+            queue.push({
+              id: rightId,
+              x: x + offset,
+              y: y + 80,
+              offset: Math.max(30, offset / 2),
+            });
+            edges.push({
+              id: `e-${node.id}-${rightId}`,
+              source: node.id,
+              target: rightId,
+              style: { stroke: isOrphaned ? '#f59e0b' : '#38bdf8', strokeWidth: 2 },
+              markerEnd: {
+                type: MarkerType.ArrowClosed,
+                color: isOrphaned ? '#f59e0b' : '#38bdf8',
+              },
+            });
+          }
+        }
+
+        // Render remaining disconnected/orphaned tree nodes
+        let orphanedX = 50;
+        for (const [id, node] of Object.entries(nodeMap)) {
+          if (!visited.has(id)) {
+            nodes.push({
+              id: node.id,
+              position: { x: orphanedX, y: 320 },
+              data: { label: String(node.value) },
+              style: {
+                width: 44,
+                height: 44,
+                borderRadius: '50%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                fontSize: '13px',
+                fontFamily: 'monospace',
+                background: '#451a03',
+                color: '#fde68a',
+                border: '2px dashed #f59e0b',
+                boxShadow: '0 4px 12px rgba(245, 158, 11, 0.3)',
+              },
+            });
+            orphanedX += 80;
+          }
+        }
+
+        return { flowNodes: nodes, flowEdges: edges };
+      }
+    }
+
+    // 2. Parse array representation from testcase fallback
     let treeArray: (number | null)[] = [];
     const input = activeTestCase?.input;
     if (Array.isArray(input)) {
@@ -118,7 +240,12 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
       const leftIdx = 2 * idx + 1;
       if (leftIdx < treeArray.length && treeArray[leftIdx] !== null) {
         const leftId = `tree-node-${leftIdx}`;
-        queue.push({ idx: leftIdx, x: x - offset, y: y + 80, offset: offset / 2 });
+        queue.push({
+          idx: leftIdx,
+          x: x - offset,
+          y: y + 80,
+          offset: Math.max(30, offset / 2),
+        });
         edges.push({
           id: `e-${nodeId}-${leftId}`,
           source: nodeId,
@@ -132,7 +259,12 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
       const rightIdx = 2 * idx + 2;
       if (rightIdx < treeArray.length && treeArray[rightIdx] !== null) {
         const rightId = `tree-node-${rightIdx}`;
-        queue.push({ idx: rightIdx, x: x + offset, y: y + 80, offset: offset / 2 });
+        queue.push({
+          idx: rightIdx,
+          x: x + offset,
+          y: y + 80,
+          offset: Math.max(30, offset / 2),
+        });
         edges.push({
           id: `e-${nodeId}-${rightId}`,
           source: nodeId,
@@ -144,7 +276,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
     }
 
     return { flowNodes: nodes, flowEdges: edges };
-  }, [activeTestCase]);
+  }, [currentFrame, activeTestCase]);
 
   return (
     <div

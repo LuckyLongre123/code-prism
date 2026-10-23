@@ -59,16 +59,50 @@ describe('Universal VisualizerFactory Routing', () => {
     expect(element.type.name).toBe('TreeVisualizer');
   });
 
-  it('routes to CodeOnlyVisualizer for code-only or unknown types', () => {
+  it('routes to array-1d and 1d-array when type is array-1d', () => {
     const problem = {
       ...baseProblem,
-      engineConfig: {
-        visualizerInstructions: { type: 'code-only' },
-      },
+      visualizerConfig: { type: 'array-1d' },
     } as any;
 
     const element = VisualizerFactory({ problem });
     expect(element).toBeDefined();
-    expect(element.type.name).toBe('CodeOnlyVisualizer');
+    expect(element.type.name).toBe('ArrayVisualizer');
+  });
+
+  it('routes to tree-hierarchy when type is tree-hierarchy', () => {
+    const problem = {
+      ...baseProblem,
+      visualizerConfig: { type: 'tree-hierarchy' },
+    } as any;
+
+    const element = VisualizerFactory({ problem });
+    expect(element).toBeDefined();
+    expect(element.type.name).toBe('TreeVisualizer');
+  });
+
+  it('routes to implicit-graph when type is implicit-graph', () => {
+    const problem = {
+      ...baseProblem,
+      visualizerConfig: { type: 'implicit-graph' },
+    } as any;
+
+    const element = VisualizerFactory({ problem });
+    expect(element).toBeDefined();
+    expect(element.type.name).toBe('LinkedListVisualizer');
+  });
+
+  it('routes to CodeOnlyVisualizer for code-only, matrix-2d, graph-network, or stack-recursion', () => {
+    const pMatrix = { ...baseProblem, visualizerConfig: { type: 'matrix-2d' } } as any;
+    expect(VisualizerFactory({ problem: pMatrix }).type.name).toBe('CodeOnlyVisualizer');
+
+    const pGraph = { ...baseProblem, visualizerConfig: { type: 'graph-network' } } as any;
+    expect(VisualizerFactory({ problem: pGraph }).type.name).toBe('CodeOnlyVisualizer');
+
+    const pStack = { ...baseProblem, visualizerConfig: { type: 'stack-recursion' } } as any;
+    expect(VisualizerFactory({ problem: pStack }).type.name).toBe('CodeOnlyVisualizer');
+
+    const pCode = { ...baseProblem, visualizerConfig: { type: 'code-only' } } as any;
+    expect(VisualizerFactory({ problem: pCode }).type.name).toBe('CodeOnlyVisualizer');
   });
 });

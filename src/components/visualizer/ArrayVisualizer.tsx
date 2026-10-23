@@ -80,22 +80,60 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   }, [currentFrame, activeTestCase]);
 
   // Extract pointer variables that point to array indices (e.g. left: 0, right: 3, mid: 1)
-  const pointersOnIndices = useMemo(() => {
+  const { pointersOnIndices, negativeOobPointers, overflowOobPointers } = useMemo(() => {
     const map = new Map<number, string[]>();
-    if (!currentFrame?.variables) return map;
+    const negativeOob: { name: string; val: number }[] = [];
+    const overflowOob: { name: string; val: number }[] = [];
+
+    if (!currentFrame?.variables) {
+      return { pointersOnIndices: map, negativeOobPointers: negativeOob, overflowOobPointers: overflowOob };
+    }
 
     for (const [k, v] of Object.entries(currentFrame.variables)) {
-      if (typeof v === 'number' && v >= 0 && v < arrayData.values.length) {
-        // Exclude common non-pointer scalars
-        if (!['len', 'length', 'count', 'size', 'sum'].includes(k.toLowerCase())) {
-          const list = map.get(v) || [];
-          list.push(k);
-          map.set(v, list);
+      if (typeof v === 'number') {
+        if (!['len', 'length', 'count', 'size', 'sum', 'target'].includes(k.toLowerCase())) {
+          if (v < 0) {
+            negativeOob.push({ name: k, val: v });
+          } else if (v >= arrayData.values.length) {
+            overflowOob.push({ name: k, val: v });
+          } else {
+            const list = map.get(v) || [];
+            list.push(k);
+            map.set(v, list);
+          }
         }
       }
     }
-    return map;
+    return { pointersOnIndices: map, negativeOobPointers: negativeOob, overflowOobPointers: overflowOob };
   }, [currentFrame, arrayData.values.length]);
+
+  // Sliding window / binary search range highlight
+  const windowRange = useMemo<[number, number] | null>(() => {
+    if (!currentFrame?.variables) return null;
+    const vars = currentFrame.variables;
+    const pair =
+      (problem as any).trackerConfig?.pointerHeuristics?.windowRangePair ||
+      (problem as any).visualizerConfig?.windowRangePair;
+
+    if (pair && typeof vars[pair[0]] === 'number' && typeof vars[pair[1]] === 'number') {
+      return [vars[pair[0]] as number, vars[pair[1]] as number];
+    }
+    if (typeof vars.left === 'number' && typeof vars.right === 'number') {
+      return [vars.left as number, vars.right as number];
+    }
+    if (typeof vars.start === 'number' && typeof vars.end === 'number') {
+      return [vars.start as number, vars.end as number];
+    }
+    return null;
+  }, [currentFrame, problem]);
+
+  const getBadgeColor = (pName: string): string => {
+    const n = pName.toLowerCase();
+    if (n === 'left' || n === 'slow' || n === 'i') return 'bg-emerald-500 text-black';
+    if (n === 'right' || n === 'fast' || n === 'j') return 'bg-amber-500 text-black';
+    if (n === 'mid' || n === 'curr') return 'bg-sky-500 text-black';
+    return 'bg-purple-500 text-white';
+  };
 
   return (
     <div
@@ -219,9 +257,36 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                 </span>
 
                 <div className="flex items-end gap-1.5 sm:gap-2 p-4 rounded-xl border border-border/80 bg-background/60 shadow-inner overflow-x-auto max-w-full">
+                  {/* Out of Bounds Left Ghost Cell */}
+                  {negativeOobPointers.length > 0 && (
+                    <div className="flex flex-col items-center gap-1.5 min-w-[48px] sm:min-w-[56px] opacity-90 animate-pulse">
+                      <div className="h-6 flex items-center justify-center">
+                        <div className="flex items-center gap-1">
+                          {negativeOobPointers.map((p) => (
+                            <span
+                              key={p.name}
+                              className="rounded px-1.5 py-0.5 text-[10px] font-mono font-bold bg-red-500 text-white shadow-xs"
+                            >
+                              {p.name}={p.val}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-lg border-2 border-dashed border-red-500/80 bg-red-950/30 text-red-400 text-xs font-mono font-bold">
+                        OOB
+                      </div>
+                      <span className="text-[10px] font-mono text-red-400 font-medium">[-1]</span>
+                    </div>
+                  )}
+
+                  {/* Regular Array Cells */}
                   {arrayData.values.map((val: any, idx: number) => {
                     const pointers = pointersOnIndices.get(idx) || [];
                     const isPointed = pointers.length > 0;
+                    const inWindow =
+                      windowRange !== null &&
+                      idx >= windowRange[0] &&
+                      idx <= windowRange[1];
 
                     return (
                       <div key={idx} className="flex flex-col items-center gap-1.5 min-w-[48px] sm:min-w-[56px]">
@@ -232,7 +297,9 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                               {pointers.map((p) => (
                                 <span
                                   key={p}
-                                  className="rounded px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-500 text-black shadow-xs animate-bounce"
+                                  className={`rounded px-1.5 py-0.5 text-[10px] font-mono font-bold shadow-xs animate-bounce ${getBadgeColor(
+                                    p
+                                  )}`}
                                 >
                                   {p}
                                 </span>
@@ -246,6 +313,8 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                           className={`flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-lg border text-sm sm:text-base font-mono font-bold transition-all ${
                             isPointed
                               ? 'border-amber-400 bg-amber-400/20 text-amber-300 ring-2 ring-amber-400/40 shadow-md scale-105'
+                              : inWindow
+                              ? 'border-sky-400/90 bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/50'
                               : 'border-border/80 bg-panel text-foreground hover:border-easy'
                           }`}
                         >
@@ -259,6 +328,30 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                       </div>
                     );
                   })}
+
+                  {/* Out of Bounds Right Ghost Cell */}
+                  {overflowOobPointers.length > 0 && (
+                    <div className="flex flex-col items-center gap-1.5 min-w-[48px] sm:min-w-[56px] opacity-90 animate-pulse">
+                      <div className="h-6 flex items-center justify-center">
+                        <div className="flex items-center gap-1">
+                          {overflowOobPointers.map((p) => (
+                            <span
+                              key={p.name}
+                              className="rounded px-1.5 py-0.5 text-[10px] font-mono font-bold bg-red-500 text-white shadow-xs"
+                            >
+                              {p.name}={p.val}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                      <div className="flex h-12 sm:h-14 w-12 sm:w-14 items-center justify-center rounded-lg border-2 border-dashed border-red-500/80 bg-red-950/30 text-red-400 text-xs font-mono font-bold">
+                        OOB
+                      </div>
+                      <span className="text-[10px] font-mono text-red-400 font-medium">
+                        [{arrayData.values.length}]
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 

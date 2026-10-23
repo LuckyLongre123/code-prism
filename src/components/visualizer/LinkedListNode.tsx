@@ -4,7 +4,15 @@ import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
 
 function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
-  const { val, pointers = [], isNull, isActive, activePointerColor } = data;
+  const {
+    val,
+    pointers = [],
+    isNull,
+    isActive,
+    activePointerColor,
+    isOrphaned,
+    invalidValueMessage,
+  } = data;
 
   const activeStyle = isActive
     ? {
@@ -45,6 +53,10 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
     );
   }
 
+  const orphanedClasses = isOrphaned
+    ? 'border-dashed border-amber-500/80 bg-amber-950/20 text-amber-200'
+    : 'border-border bg-panel text-foreground';
+
   const activeClasses = isActive
     ? 'ring-2 ring-offset-2 ring-offset-background scale-105 z-10'
     : 'hover:border-easy/60';
@@ -52,8 +64,22 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
   return (
     <div
       style={activeStyle}
-      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border border-border bg-panel text-foreground shadow-sm transition-all duration-200 ${activeClasses}`}
+      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border shadow-sm transition-all duration-200 ${orphanedClasses} ${activeClasses}`}
     >
+      {/* Orphaned Badge */}
+      {isOrphaned && (
+        <span className="absolute -top-3.5 right-0 rounded bg-amber-500/20 px-1 py-0.2 text-[9px] font-mono font-medium text-amber-400 border border-amber-500/40">
+          unreachable
+        </span>
+      )}
+
+      {/* Invalid .next Assignment Error Badge */}
+      {invalidValueMessage && (
+        <div className="absolute -bottom-6 flex items-center gap-1 rounded bg-red-950/90 border border-red-500/60 px-1.5 py-0.5 text-[10px] font-mono text-red-300 shadow-md whitespace-nowrap z-30 animate-pulse">
+          {invalidValueMessage}
+        </div>
+      )}
+
       {/* Floating Pointer Badges above the node */}
       {pointers.length > 0 && (
         <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">
@@ -88,7 +114,7 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
       />
 
       {/* Centered Node Monospace Value */}
-      <span className="font-mono text-sm font-semibold tracking-tight text-foreground select-none">
+      <span className="font-mono text-sm font-semibold tracking-tight select-none">
         {val}
       </span>
 

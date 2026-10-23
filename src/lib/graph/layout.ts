@@ -9,6 +9,8 @@ export interface LinkedListNodeData extends Record<string, unknown> {
   isNull?: boolean;
   isActive?: boolean;
   activePointerColor?: string;
+  isOrphaned?: boolean;
+  invalidValueMessage?: string;
 }
 
 export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;

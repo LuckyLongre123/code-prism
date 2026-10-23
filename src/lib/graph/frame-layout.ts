@@ -133,21 +133,37 @@ export function computeFrameGraph(
     }
   }
 
+  const reachableNodes: NodeData[] = [];
+  const orphanedNodes: NodeData[] = [];
+
+  orderedNodes.forEach((node) => {
+    if (node.isOrphaned) {
+      orphanedNodes.push(node);
+    } else {
+      reachableNodes.push(node);
+    }
+  });
+
   const nodeIndexMap = new Map<string, number>();
   orderedNodes.forEach((node, idx) => {
     nodeIndexMap.set(node.id, idx);
   });
 
-  const cycleInfo = detectCycleInOrderedList(orderedNodes, nodeIndexMap);
-  const positions = computeNodePositions(orderedNodes.length, cycleInfo, 150);
+  const reachableIndexMap = new Map<string, number>();
+  reachableNodes.forEach((node, idx) => {
+    reachableIndexMap.set(node.id, idx);
+  });
+
+  const cycleInfo = detectCycleInOrderedList(reachableNodes, reachableIndexMap);
+  const reachablePositions = computeNodePositions(reachableNodes.length, cycleInfo, 150);
 
   const activeNodeId = getActiveNodeId(frame);
   const nodes: CustomFlowNode[] = [];
   const edges: Edge[] = [];
   let hasNullTerminal = false;
 
-  // 2. Build custom React Flow nodes
-  orderedNodes.forEach((node, idx) => {
+  // 2. Build custom React Flow nodes for reachable nodes (y = 80 or cycle ring)
+  reachableNodes.forEach((node, idx) => {
     const matchingPointers: string[] = [];
     if (frame.pointers) {
       for (const [pName, targetId] of Object.entries(frame.pointers)) {
@@ -162,7 +178,7 @@ export function computeFrameGraph(
       ? getPointerThemeColor(matchingPointers[0] || 'curr')
       : undefined;
 
-    const pos = positions[idx] ?? { x: idx * 150 + 40, y: 80 };
+    const pos = reachablePositions[idx] ?? { x: idx * 150 + 40, y: 80 };
 
     nodes.push({
       id: node.id,
@@ -173,6 +189,8 @@ export function computeFrameGraph(
         pointers: matchingPointers,
         isActive,
         activePointerColor,
+        isOrphaned: false,
+        invalidValueMessage: node.invalidValueMessage,
       },
     });
 
@@ -181,10 +199,50 @@ export function computeFrameGraph(
     }
   });
 
-  // 3. Build edges & handle cycle detection
+  // 3. Build custom React Flow nodes for orphaned nodes in dedicated swimlane (y = 260)
+  orphanedNodes.forEach((node, idx) => {
+    const matchingPointers: string[] = [];
+    if (frame.pointers) {
+      for (const [pName, targetId] of Object.entries(frame.pointers)) {
+        if (targetId === node.id) {
+          matchingPointers.push(pName);
+        }
+      }
+    }
+
+    const isActive = node.id === activeNodeId;
+    const activePointerColor = isActive
+      ? getPointerThemeColor(matchingPointers[0] || 'curr')
+      : undefined;
+
+    const pos = { x: idx * 150 + 40, y: 260 };
+
+    nodes.push({
+      id: node.id,
+      type: 'linkedListNode',
+      position: pos,
+      data: {
+        val: node.value,
+        pointers: matchingPointers,
+        isActive,
+        activePointerColor,
+        isOrphaned: true,
+        invalidValueMessage: node.invalidValueMessage,
+      },
+    });
+  });
+
+  // 4. Build edges & handle cycle detection + mutatedEdge flash
   orderedNodes.forEach((node) => {
+    const isMutatedEdge = Boolean(
+      frame.mutatedEdge &&
+        frame.mutatedEdge.sourceId === node.id &&
+        (frame.mutatedEdge.property === 'next' ||
+          frame.mutatedEdge.newTargetId === node.nextId)
+    );
+
     if (!node.nextId) {
-      if (!isImplicit) {
+      if (!isImplicit && !node.isOrphaned) {
         // Connects to null node for standard explicit linked lists
         edges.push({
           id: `e-${node.id}-null`,
@@ -217,16 +275,26 @@ export function computeFrameGraph(
         id: `e-cycle-${node.id}-${node.nextId}`,
         source: node.id,
         target: node.nextId,
-        sourceHandle: isSelfLoop ? 'source-top' : isTwoNodeCycle ? 'source-left' : 'source-top',
-        targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-left',
+        sourceHandle: isSelfLoop
+          ? 'source-top'
+          : isTwoNodeCycle
+          ? 'source-left'
+          : 'source-top',
+        targetHandle: isSelfLoop
+          ? 'target-top'
+          : isTwoNodeCycle
+          ? 'target-left'
+          : 'target-left',
         type: 'cycleEdge',
         animated: true,
-        style: isImplicit
+        style: isMutatedEdge
+          ? { stroke: '#10B981', strokeWidth: 3.5 }
+          : isImplicit
           ? { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' }
           : { stroke: '#FFA116', strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#FFA116',
+          color: isMutatedEdge ? '#10B981' : '#FFA116',
           width: 16,
           height: 16,
         },
@@ -240,13 +308,23 @@ export function computeFrameGraph(
         sourceHandle: 'source-right',
         targetHandle: 'target-left',
         type: 'smoothstep',
-        animated: false,
-        style: isImplicit
+        animated: isMutatedEdge,
+        style: isMutatedEdge
+          ? { stroke: '#10B981', strokeWidth: 3.5 }
+          : isImplicit
           ? { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' }
+          : node.isOrphaned
+          ? { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' }
           : { stroke: '#8A8A8A', strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isImplicit ? '#38bdf8' : '#8A8A8A',
+          color: isMutatedEdge
+            ? '#10B981'
+            : isImplicit
+            ? '#38bdf8'
+            : node.isOrphaned
+            ? '#f59e0b'
+            : '#8A8A8A',
           width: 14,
           height: 14,
         },
