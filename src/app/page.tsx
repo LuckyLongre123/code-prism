@@ -1,47 +1,125 @@
 'use client';
 
-import { CategoryFilter, CategoryFilterType } from '@/components/dashboard/CategoryFilter';
+import React, { useMemo, useState } from 'react';
+import { CategoryFilter } from '@/components/dashboard/CategoryFilter';
 import { ProblemTable } from '@/components/dashboard/ProblemTable';
 import { Navbar } from '@/components/navbar/Navbar';
 import { getAllProblems } from '@/problems/registry';
-import { Category } from '@/types';
-import { useMemo, useState } from 'react';
+import { Difficulty } from '@/types';
+import { DSA_PILLARS, getPillarForCategory } from '@/lib/constants/dsa-pillars';
+import { useProblemStore } from '@/lib/store/problem-store';
+import { Sparkles, Code2, Database, ShieldAlert } from 'lucide-react';
 
 export default function ProblemLibraryPage() {
-  const [selectedCategory, setSelectedCategory] = useState<CategoryFilterType>('All Problems');
+  const allProblems = useMemo(() => getAllProblems(), []);
+  const isSolved = useProblemStore((state) => state.isSolved);
+
+  // Filter States
+  const [selectedPillar, setSelectedPillar] = useState<string>('all');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
+  const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const allProblems = useMemo(() => getAllProblems(), []);
-
-  const categories = useMemo(() => {
-    const set = new Set<string>();
-    for (const p of allProblems) {
-      if (p.category) set.add(p.category);
+  // 1. Pillar counts (across all problems)
+  const pillarCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: allProblems.length };
+    for (const pillar of DSA_PILLARS) {
+      if (pillar.id === 'all') continue;
+      counts[pillar.id] = allProblems.filter((p) =>
+        pillar.categories.includes(p.category)
+      ).length;
     }
-    return ['All Problems', ...Array.from(set)] as CategoryFilterType[];
+    return counts;
   }, [allProblems]);
 
-  const filteredProblems = useMemo(() => {
-    return allProblems.filter((problem) => {
-      // Category match
-      const matchesCategory =
-        selectedCategory === 'All Problems' || problem.category === (selectedCategory as Category);
-
-      // Search match
-      const query = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        query === '' ||
-        problem.title.toLowerCase().includes(query) ||
-        problem.category.toLowerCase().includes(query) ||
-        problem.difficulty.toLowerCase().includes(query) ||
-        (problem.id && problem.id.toLowerCase().includes(query));
-
-      return matchesCategory && matchesSearch;
+  // 2. Difficulty counts within current pillar / category filter
+  const difficultyCounts = useMemo(() => {
+    const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
+    const scopeProblems = allProblems.filter((p) => {
+      if (selectedPillar !== 'all' && currentPillar) {
+        if (!currentPillar.categories.includes(p.category)) return false;
+      }
+      if (selectedCategory !== 'All' && p.category !== selectedCategory) {
+        return false;
+      }
+      return true;
     });
-  }, [allProblems, selectedCategory, searchQuery]);
+
+    return {
+      All: scopeProblems.length,
+      Easy: scopeProblems.filter((p) => p.difficulty === 'Easy').length,
+      Medium: scopeProblems.filter((p) => p.difficulty === 'Medium').length,
+      Hard: scopeProblems.filter((p) => p.difficulty === 'Hard').length,
+    };
+  }, [allProblems, selectedPillar, selectedCategory]);
+
+  // 3. Filtered problems
+  const filteredProblems = useMemo(() => {
+    const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
+    const query = searchQuery.toLowerCase().trim();
+
+    return allProblems.filter((problem) => {
+      // 1. Pillar match
+      if (selectedPillar !== 'all' && currentPillar) {
+        if (!currentPillar.categories.includes(problem.category)) return false;
+      }
+
+      // 2. Sub-Category match
+      if (selectedCategory !== 'All' && problem.category !== selectedCategory) {
+        return false;
+      }
+
+      // 3. Difficulty match
+      if (selectedDifficulty !== 'All' && problem.difficulty !== selectedDifficulty) {
+        return false;
+      }
+
+      // 4. Status match
+      if (selectedStatus === 'Solved' && !isSolved(problem.id)) {
+        return false;
+      }
+      if (selectedStatus === 'Unsolved' && isSolved(problem.id)) {
+        return false;
+      }
+
+      // 5. Search match
+      if (query !== '') {
+        const titleMatch = problem.title.toLowerCase().includes(query);
+        const categoryMatch = problem.category.toLowerCase().includes(query);
+        const idMatch = problem.id.toLowerCase().includes(query);
+        const diffMatch = problem.difficulty.toLowerCase().includes(query);
+        const numMatch = problem.questionNumber ? String(problem.questionNumber).includes(query) : false;
+
+        if (!titleMatch && !categoryMatch && !idMatch && !diffMatch && !numMatch) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+  }, [
+    allProblems,
+    selectedPillar,
+    selectedCategory,
+    selectedDifficulty,
+    selectedStatus,
+    searchQuery,
+    isSolved,
+  ]);
+
+  const hasActiveFilters =
+    selectedPillar !== 'all' ||
+    selectedCategory !== 'All' ||
+    selectedDifficulty !== 'All' ||
+    selectedStatus !== 'All' ||
+    searchQuery.trim() !== '';
 
   const handleResetFilters = () => {
-    setSelectedCategory('All Problems');
+    setSelectedPillar('all');
+    setSelectedCategory('All');
+    setSelectedDifficulty('All');
+    setSelectedStatus('All');
     setSearchQuery('');
   };
 
@@ -49,34 +127,59 @@ export default function ProblemLibraryPage() {
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-10">
-        {/* Header section */}
-        <div className="mb-6 flex flex-col gap-1.5">
-          <div className="flex items-center justify-between">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-              Problem Catalogue
-            </h1>
-            <span className="rounded-full bg-panel-border px-3 py-1 text-xs font-semibold text-muted">
-              {allProblems.length} Problems
-            </span>
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-8 flex flex-col gap-6">
+        {/* Header Hero Section */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Problem Catalogue
+              </h1>
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-3 py-0.5 text-xs font-semibold text-accent shadow-xs">
+                <Sparkles className="h-3 w-3" />
+                <span>{allProblems.length} Problems</span>
+              </span>
+            </div>
+
+            <div className="hidden sm:flex items-center gap-2 text-xs text-muted">
+              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-1 rounded-md font-medium">
+                <Database className="h-3 w-3 text-easy" />
+                <span>Memory Heap Live</span>
+              </span>
+              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-1 rounded-md font-medium">
+                <ShieldAlert className="h-3 w-3 text-hard" />
+                <span>Buggy Code Sandboxed</span>
+              </span>
+            </div>
           </div>
-          <p className="text-xs text-muted sm:text-sm">
-            Select any problem below to inspect dynamic memory allocations, time-travel debug your code, and step through pointer mutations.
+
+          <p className="text-xs text-muted sm:text-sm max-w-3xl leading-relaxed">
+            Select any problem to debug your code in a Web Worker sandbox, inspect live memory-heap allocations,
+            catch orphaned pointers, and step through executions frame by frame.
           </p>
         </div>
 
-        {/* Filter controls */}
-        <div className="mb-6">
-          <CategoryFilter
-            categories={categories}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-          />
-        </div>
+        {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search) */}
+        <CategoryFilter
+          selectedPillar={selectedPillar}
+          onSelectPillar={setSelectedPillar}
+          selectedCategory={selectedCategory}
+          onSelectCategory={setSelectedCategory}
+          selectedDifficulty={selectedDifficulty}
+          onSelectDifficulty={setSelectedDifficulty}
+          selectedStatus={selectedStatus}
+          onSelectStatus={setSelectedStatus}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          pillarCounts={pillarCounts}
+          difficultyCounts={difficultyCounts}
+          onResetFilters={handleResetFilters}
+          hasActiveFilters={hasActiveFilters}
+          totalFilteredCount={filteredProblems.length}
+          totalCount={allProblems.length}
+        />
 
-        {/* Problem Set Table */}
+        {/* Problem Set Table with Pagination */}
         <ProblemTable
           problems={filteredProblems}
           onResetFilters={handleResetFilters}
