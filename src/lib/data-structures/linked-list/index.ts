@@ -13,7 +13,11 @@ export function createLinkedList(
     return null;
   }
 
-  const nodes: ListNode[] = values.map((val) => new ListNode(val));
+  const nodes: ListNode[] = values.map((val, idx) => {
+    const node = new ListNode(val);
+    (node as any).__id = `node_${idx}`;
+    return node;
+  });
 
   for (let i = 0; i < nodes.length - 1; i++) {
     nodes[i].next = nodes[i + 1];
@@ -124,3 +128,70 @@ export function getNodeAt(
 }
 
 export { ListNode };
+
+/**
+ * Random ListNode (LeetCode 138 - Copy List with Random Pointer)
+ */
+export class RandomListNode {
+  val: number;
+  next: RandomListNode | null;
+  random: RandomListNode | null;
+
+  constructor(
+    val?: number,
+    next?: RandomListNode | null,
+    random?: RandomListNode | null
+  ) {
+    this.val = val === undefined ? 0 : val;
+    this.next = next === undefined ? null : next;
+    this.random = random === undefined ? null : random;
+  }
+}
+
+/**
+ * Builds a linked list with random pointers from an array of [val, randomIndex] tuples.
+ */
+export function createRandomLinkedList(
+  data: [number, number | null][]
+): RandomListNode | null {
+  if (!data || data.length === 0) return null;
+  const nodes = data.map(([val]) => new RandomListNode(val));
+  for (let i = 0; i < nodes.length; i++) {
+    if (i < nodes.length - 1) {
+      nodes[i].next = nodes[i + 1];
+    }
+    const randomIndex = data[i][1];
+    if (
+      randomIndex !== null &&
+      randomIndex !== undefined &&
+      randomIndex >= 0 &&
+      randomIndex < nodes.length
+    ) {
+      nodes[i].random = nodes[randomIndex];
+    }
+  }
+  return nodes[0];
+}
+
+/**
+ * Serializes a random linked list into [[val, randomIndex], ...].
+ */
+export function randomLinkedListToArray(
+  head: RandomListNode | null
+): [number, number | null][] {
+  if (!head) return [];
+  const nodes: RandomListNode[] = [];
+  const nodeToIndex = new Map<RandomListNode, number>();
+  let curr: RandomListNode | null = head;
+  while (curr && !nodeToIndex.has(curr)) {
+    nodeToIndex.set(curr, nodes.length);
+    nodes.push(curr);
+    curr = curr.next;
+  }
+  return nodes.map((node) => [
+    node.val,
+    node.random && nodeToIndex.has(node.random)
+      ? nodeToIndex.get(node.random)!
+      : null,
+  ]);
+}

@@ -9,6 +9,10 @@ import {
 import {
   createLinkedList,
   linkedListToArray,
+  getNodeAt,
+  RandomListNode,
+  createRandomLinkedList,
+  randomLinkedListToArray,
 } from '@/lib/data-structures/linked-list';
 import {
   TreeNode,
@@ -16,12 +20,21 @@ import {
   binaryTreeToArray,
 } from '@/lib/data-structures/tree';
 import { getNodeId } from '@/lib/tracker/proxy-node';
-import { ProblemEngineConfig, UniversalTestCase } from '@/lib/db/models/Problem';
+import {
+  ProblemEngineConfig,
+  UniversalTestCase,
+  EngineParam,
+  ReturnContract,
+  ConstraintRules,
+  ProblemConstraints,
+} from '@/lib/db/models/Problem';
 
 export interface DeserializedInputResult {
   args: unknown[];
   primaryStructure: unknown;
   problemInput: ProblemInput;
+  initialArgsSnapshot?: string;
+  mutatedTargetRef?: { target: unknown };
 }
 
 /**
@@ -30,124 +43,246 @@ export interface DeserializedInputResult {
  */
 export class UniversalEngineDriver {
   private config: ProblemEngineConfig;
+  private constraints?: ProblemConstraints;
 
-  constructor(config: ProblemEngineConfig) {
+  constructor(config: ProblemEngineConfig, constraints?: ProblemConstraints) {
     this.config = config;
+    this.constraints = constraints || config.constraints;
   }
 
   /**
-   * Deserializes raw JSON testcase input into live typed arguments according to paramTypes.
+   * Deserializes raw JSON testcase input into live typed arguments according to declarative engineConfig.
    */
   public deserializeInput(rawInput: unknown): DeserializedInputResult {
-    const paramTypes =
-      this.config.paramTypes ||
-      this.config.params?.map((p) => p.type) ||
-      ['ListNode'];
-    const args: unknown[] = [];
-    let primaryStructure: unknown = null;
-    let problemInput: ProblemInput = { type: 'explicit', head: null };
+    const params: EngineParam[] =
+      this.config.params && this.config.params.length > 0
+        ? this.config.params
+        : this.config.paramTypes
+        ? this.config.paramTypes.map((type, idx) => ({
+            name: `arg${idx}`,
+            type,
+          }))
+        : [{ name: 'head', type: 'ListNode' }];
 
-    // Normalize rawInput: can be a dictionary of named params, an array of arguments, or a single primitive
-    const paramValues: unknown[] = [];
-    if (paramTypes.length === 1) {
+    // Normalize rawInput into key-value map
+    const rawMap: Record<string, unknown> = {};
+
+    if (
+      typeof rawInput === 'object' &&
+      rawInput !== null &&
+      !Array.isArray(rawInput)
+    ) {
+      const obj = rawInput as Record<string, unknown>;
+      // Check legacy wrappers: { values: [...], pos: 1 } or { list: [...], pos: 1 }
       if (
-        typeof rawInput === 'object' &&
-        rawInput !== null &&
-        !Array.isArray(rawInput) &&
-        !('values' in rawInput && 'pos' in rawInput)
+        ('values' in obj || 'list' in obj) &&
+        params.length > 0 &&
+        (params[0].type === 'ListNode' || params[0].type === 'CyclicListNode')
       ) {
-        // e.g. { head: [1,2,3] } or { n: 19 }
-        const values = Object.values(rawInput as Record<string, unknown>);
-        paramValues.push(values.length > 0 ? values[0] : rawInput);
+        rawMap[params[0].name] = obj.values ?? obj.list;
+        if ('pos' in obj) {
+          rawMap.pos = obj.pos;
+        }
       } else {
-        paramValues.push(rawInput);
+        Object.assign(rawMap, obj);
+      }
+    } else if (Array.isArray(rawInput)) {
+      if (params.length === 1) {
+        // Single array parameter (e.g. nums: number[], head: ListNode)
+        rawMap[params[0].name] = rawInput;
+      } else {
+        // Positional arguments
+        for (let i = 0; i < params.length; i++) {
+          rawMap[params[i].name] = rawInput[i];
+        }
       }
     } else {
-      if (Array.isArray(rawInput)) {
-        paramValues.push(...rawInput);
-      } else if (typeof rawInput === 'object' && rawInput !== null) {
-        paramValues.push(...Object.values(rawInput as Record<string, unknown>));
-      } else {
-        paramValues.push(rawInput);
+      // Primitive scalar
+      if (params.length > 0) {
+        rawMap[params[0].name] = rawInput;
       }
     }
 
-    // Process each parameter according to its declared type
-    for (let i = 0; i < paramTypes.length; i++) {
-      const pType = paramTypes[i];
-      const val = paramValues[i];
+    const args: unknown[] = [];
+    let primaryStructure: unknown = null;
+    let problemInput: ProblemInput = { type: 'explicit', head: null };
+    const mutatedTargetRef: { target: unknown } = { target: null };
 
-      if (pType === 'ListNode') {
-        const arr = Array.isArray(val) ? val : [];
+    // Record mutated param target if declared
+    const mutatedTargetName = this.config.returnContract?.mutatedParamTarget;
+
+    for (let i = 0; i < params.length; i++) {
+      const param = params[i];
+      let val = rawMap[param.name];
+
+      // Fallback for single parameter if missing in map
+      if (val === undefined && params.length === 1 && rawInput !== undefined) {
+        val = rawInput;
+      }
+
+      let constructed: unknown = null;
+
+      if (param.type === 'ListNode') {
+        const arr = Array.isArray(val)
+          ? val
+          : Array.isArray((val as any)?.values)
+          ? (val as any).values
+          : Array.isArray((val as any)?.list)
+          ? (val as any).list
+          : [];
         const list = createLinkedList(arr);
-        args.push(list);
+        constructed = list;
         if (!primaryStructure) {
           primaryStructure = list;
           problemInput = { type: 'explicit', head: list };
         }
-      } else if (pType === 'CyclicListNode') {
+      } else if (param.type === 'CyclicListNode') {
         let arr: number[] = [];
         let pos = -1;
-        if (typeof val === 'object' && val !== null && 'values' in val) {
-          arr = Array.isArray((val as any).values) ? (val as any).values : [];
-          pos = typeof (val as any).pos === 'number' ? (val as any).pos : -1;
-        } else if (Array.isArray(val)) {
+
+        if (Array.isArray(val)) {
           arr = val;
+        } else if (typeof val === 'object' && val !== null) {
+          arr = Array.isArray((val as any).values)
+            ? (val as any).values
+            : Array.isArray((val as any).list)
+            ? (val as any).list
+            : [];
+          if (typeof (val as any).pos === 'number') {
+            pos = (val as any).pos;
+          }
         }
+
+        // Check if cyclePosParam is defined in engineConfig
+        const posParamName = param.cyclePosParam || 'pos';
+        if (typeof rawMap[posParamName] === 'number') {
+          pos = rawMap[posParamName] as number;
+        } else if (pos === -1 && typeof rawMap.pos === 'number') {
+          pos = rawMap.pos as number;
+        }
+
         const list = createLinkedList(arr, pos);
-        args.push(list);
+        constructed = list;
         if (!primaryStructure) {
           primaryStructure = list;
           problemInput = { type: 'explicit', head: list };
         }
-      } else if (pType === 'BinaryTreeNode' || pType === 'TreeNode') {
+      } else if (param.type === 'RandomListNode') {
+        const arr = Array.isArray(val) ? (val as [number, number | null][]) : [];
+        const list = createRandomLinkedList(arr);
+        constructed = list;
+        if (!primaryStructure) {
+          primaryStructure = list;
+          problemInput = { type: 'explicit', head: list as any };
+        }
+      } else if (param.type === 'TreeNode' || param.type === 'BinaryTreeNode') {
         const arr = Array.isArray(val) ? val : [];
         const tree = createBinaryTree(arr);
-        args.push(tree);
+        constructed = tree;
         if (!primaryStructure) {
           primaryStructure = tree;
           problemInput = { type: 'explicit', head: tree as any };
         }
-      } else if (pType === 'number[]' || pType === 'string[]') {
+      } else if (param.type === 'number[]' || param.type === 'string[]') {
         const arr = Array.isArray(val) ? [...val] : [];
-        args.push(arr);
+        constructed = arr;
         if (!primaryStructure) {
           primaryStructure = arr;
           problemInput = {
             type: 'implicit',
-            getNext: (curr: number) => (curr >= 0 && curr < arr.length ? arr[curr] : null),
-            initialValue: arr.length > 0 ? arr[0] : 0,
+            getNext: (curr: number) =>
+              curr >= 0 && curr < arr.length ? (arr[curr] as number) : null,
+            initialValue: typeof arr[0] === 'number' ? arr[0] : 0,
           };
         }
+      } else if (param.type === 'number[][]' || param.type === 'char[][]') {
+        const grid = Array.isArray(val)
+          ? val.map((row) => (Array.isArray(row) ? [...row] : []))
+          : [];
+        constructed = grid;
+        if (!primaryStructure) {
+          primaryStructure = grid;
+        }
       } else {
-        // Scalar number, string, boolean, etc.
-        args.push(val);
+        // Scalar value (number, string, boolean)
+        constructed = val;
         if (!primaryStructure && typeof val === 'number') {
           primaryStructure = val;
         }
       }
+
+      // Check if this param is the target for in-place mutation
+      if (
+        mutatedTargetName === param.name ||
+        (!mutatedTargetName && i === 0)
+      ) {
+        mutatedTargetRef.target = constructed;
+      }
+
+      // Respect hiddenFromUserFn (e.g. cycle 'pos' parameter hidden from LeetCode signature)
+      if (!param.hiddenFromUserFn) {
+        args.push(constructed);
+      }
     }
 
-    return { args, primaryStructure, problemInput };
+    // Safely snapshot only array arguments if readOnlyInput is required
+    let initialArgsSnapshot: string | undefined = undefined;
+    const rules = this.constraints?.rules || this.config.constraints?.rules;
+    if (rules?.readOnlyInput) {
+      initialArgsSnapshot = JSON.stringify(
+        args.map((a) => (Array.isArray(a) ? a : null))
+      );
+    }
+
+    return {
+      args,
+      primaryStructure,
+      problemInput,
+      initialArgsSnapshot,
+      mutatedTargetRef,
+    };
   }
 
   /**
-   * Serializes output value into generic JSON representation based on returnType.
+   * Serializes output value into generic JSON representation based on returnContract.
    */
-  public serializeOutput(output: unknown, mutatedPrimary?: unknown): unknown {
+  public serializeOutput(
+    output: unknown,
+    mutatedPrimary?: unknown,
+    mutatedParamTarget?: unknown
+  ): unknown {
     const returnType =
-      this.config.returnType ||
       this.config.returnContract?.type ||
+      this.config.returnType ||
       'ListNode';
 
     // Handle in-place mutation problems where function returns void / undefined
-    if (returnType === 'void-mutate' || returnType === 'void-mutated-head') {
-      const target = mutatedPrimary !== undefined ? mutatedPrimary : output;
+    if (
+      returnType === 'void-in-place' ||
+      returnType === 'void-mutate' ||
+      returnType === 'void-mutated-head'
+    ) {
+      const target =
+        mutatedParamTarget !== undefined
+          ? mutatedParamTarget
+          : mutatedPrimary !== undefined
+          ? mutatedPrimary
+          : output;
+
       if (this.isListNodeLike(target)) {
         return {
           __type: 'ListNode',
           values: linkedListToArray(target as ListNode).values,
         };
+      }
+      if (this.isTreeNodeLike(target)) {
+        return {
+          __type: 'BinaryTreeNode',
+          values: binaryTreeToArray(target as TreeNode),
+        };
+      }
+      if (Array.isArray(target)) {
+        return [...target];
       }
       return target;
     }
@@ -163,13 +298,23 @@ export class UniversalEngineDriver {
     }
 
     if (returnType === 'BinaryTreeNode' || returnType === 'TreeNode') {
-      if (output instanceof TreeNode || (typeof output === 'object' && output !== null && ('val' in output))) {
+      if (this.isTreeNodeLike(output)) {
         return {
           __type: 'BinaryTreeNode',
           values: binaryTreeToArray(output as TreeNode),
         };
       }
       return output === null ? [] : output;
+    }
+
+    if (returnType === 'RandomListNode') {
+      if (this.isRandomListNodeLike(output)) {
+        return {
+          __type: 'RandomListNode',
+          values: randomLinkedListToArray(output as any),
+        };
+      }
+      return output;
     }
 
     if (returnType === 'ListNodeRef') {
@@ -182,17 +327,45 @@ export class UniversalEngineDriver {
   /**
    * Universal Validator: strictly validates actual execution output against expected DB output.
    */
-  public validate(actualOutput: unknown, expectedOutput: unknown, mutatedPrimary?: unknown): ValidationResult {
+  public validate(
+    actualOutput: unknown,
+    expectedOutput: unknown,
+    mutatedPrimary?: unknown,
+    initialArgsSnapshot?: string
+  ): ValidationResult {
     const returnType =
-      this.config.returnType ||
       this.config.returnContract?.type ||
+      this.config.returnType ||
       'ListNode';
+    const comparator =
+      this.config.returnContract?.comparator || 'strict-deep-equal';
 
-    // 1. In-place mutation (e.g. reorder-list, sort array)
-    if (returnType === 'void-mutate' || returnType === 'void-mutated-head') {
-      const target = mutatedPrimary !== undefined ? mutatedPrimary : actualOutput;
+    // 1. Enforce constraints.rules.readOnlyInput (e.g., Find the Duplicate Number #42)
+    const rules = this.constraints?.rules || this.config.constraints?.rules;
+    if (rules?.readOnlyInput && initialArgsSnapshot && mutatedPrimary !== undefined) {
+      const currentJson = JSON.stringify(mutatedPrimary);
+      if (initialArgsSnapshot.includes('[') && !initialArgsSnapshot.includes(currentJson)) {
+        return {
+          passed: false,
+          message:
+            'Input was mutated in-place, but this problem requires read-only input.',
+        };
+      }
+    }
+
+    // 2. In-place mutation (e.g. reorder-list, rotate array, sort colors)
+    if (
+      returnType === 'void-in-place' ||
+      returnType === 'void-mutate' ||
+      returnType === 'void-mutated-head'
+    ) {
+      const target =
+        mutatedPrimary !== undefined ? mutatedPrimary : actualOutput;
+
       const actualArr = this.isListNodeLike(target)
         ? linkedListToArray(target as ListNode).values
+        : this.isTreeNodeLike(target)
+        ? binaryTreeToArray(target as TreeNode)
         : Array.isArray(target)
         ? target
         : (target as any)?.values || target;
@@ -210,7 +383,43 @@ export class UniversalEngineDriver {
       };
     }
 
-    // 2. Linked list return
+    // 3. Node Reference comparison (e.g. linked-list-cycle-ii #40)
+    if (comparator === 'node-reference-id' || returnType === 'ListNodeRef') {
+      if (expectedOutput === null) {
+        const passed = actualOutput === null;
+        return {
+          passed,
+          message: passed
+            ? 'Passed node reference validation: no cycle'
+            : `Expected null (no cycle), but returned a node`,
+        };
+      }
+
+      if (!actualOutput) {
+        return {
+          passed: false,
+          message: `Expected cycle entrance node, but got null`,
+        };
+      }
+
+      const actualNodeId = getNodeId(actualOutput);
+      const expectedNodeId = getNodeId(expectedOutput);
+
+      const passed =
+        (actualNodeId !== null &&
+          expectedNodeId !== null &&
+          actualNodeId === expectedNodeId) ||
+        actualOutput === expectedOutput;
+
+      return {
+        passed,
+        message: passed
+          ? 'Passed node reference validation'
+          : `Expected node reference ${expectedNodeId ?? 'target'}, but got ${actualNodeId ?? 'different node'} (mismatched reference or newly cloned node)`,
+      };
+    }
+
+    // 4. Linked list return
     if (returnType === 'ListNode') {
       const actualArr = this.isListNodeLike(actualOutput)
         ? linkedListToArray(actualOutput as ListNode).values
@@ -231,9 +440,9 @@ export class UniversalEngineDriver {
       };
     }
 
-    // 3. Binary Tree return
+    // 5. Binary Tree return
     if (returnType === 'BinaryTreeNode' || returnType === 'TreeNode') {
-      const actualArr = (actualOutput instanceof TreeNode || (typeof actualOutput === 'object' && actualOutput !== null))
+      const actualArr = this.isTreeNodeLike(actualOutput)
         ? binaryTreeToArray(actualOutput as TreeNode)
         : actualOutput;
 
@@ -247,21 +456,8 @@ export class UniversalEngineDriver {
       };
     }
 
-    // 4. Node Reference return (e.g. linked-list-cycle-ii)
-    if (returnType === 'ListNodeRef') {
-      const actualNodeId = getNodeId(actualOutput);
-      const expectedNodeId = getNodeId(expectedOutput);
-      const passed = actualNodeId === expectedNodeId;
-      return {
-        passed,
-        message: passed
-          ? 'Passed node reference validation'
-          : `Expected node ID ${expectedNodeId}, but got ${actualNodeId}`,
-      };
-    }
-
-    // 5. Strict boolean return (no falsey coercion)
-    if (returnType === 'boolean') {
+    // 6. Strict boolean return (no falsey coercion)
+    if (comparator === 'strict-boolean' || returnType === 'boolean') {
       const passed = actualOutput === expectedOutput;
       return {
         passed,
@@ -271,8 +467,25 @@ export class UniversalEngineDriver {
       };
     }
 
-    // 6. Generic deep equality (numbers, arrays, strings)
-    const passed = JSON.stringify(actualOutput) === JSON.stringify(expectedOutput);
+    // 7. Unordered set equality
+    if (comparator === 'unordered-set-equal') {
+      if (Array.isArray(actualOutput) && Array.isArray(expectedOutput)) {
+        const sortedActual = [...actualOutput].sort();
+        const sortedExpected = [...expectedOutput].sort();
+        const passed =
+          JSON.stringify(sortedActual) === JSON.stringify(sortedExpected);
+        return {
+          passed,
+          message: passed
+            ? 'Passed unordered set validation'
+            : `Expected ${JSON.stringify(expectedOutput)}, but got ${JSON.stringify(actualOutput)}`,
+        };
+      }
+    }
+
+    // 8. Generic deep equality
+    const passed =
+      JSON.stringify(actualOutput) === JSON.stringify(expectedOutput);
     return {
       passed,
       message: passed
@@ -282,14 +495,198 @@ export class UniversalEngineDriver {
   }
 
   /**
-   * Helper to identify ListNode shapes
+   * Formats result for display according to resultFormatter configuration
    */
+  public formatResult(
+    output: unknown,
+    cyclePos?: number
+  ): string {
+    const formatter =
+      this.config.returnContract?.resultFormatter || 'standard';
+    const comparator = this.config.returnContract?.comparator;
+
+    if (
+      formatter === 'leetcode-cycle-node' ||
+      comparator === 'node-reference-id'
+    ) {
+      if (output === null || output === undefined) {
+        return 'no cycle';
+      }
+      if (typeof cyclePos === 'number' && cyclePos >= 0) {
+        return `tail connects to node index ${cyclePos}`;
+      }
+      return 'cycle detected';
+    }
+
+    if (output === null || output === undefined) {
+      return 'null';
+    }
+    if (this.isListNodeLike(output)) {
+      return `[${linkedListToArray(output as ListNode).values.join(',')}]`;
+    }
+    if (this.isTreeNodeLike(output)) {
+      return `[${binaryTreeToArray(output as TreeNode).join(',')}]`;
+    }
+    if (Array.isArray(output)) {
+      return JSON.stringify(output);
+    }
+    return String(output);
+  }
+
+  /**
+   * Validates custom user testcase inputs against problem constraint rules.
+   */
+  public validateConstraints(
+    input: unknown,
+    customRules?: ConstraintRules
+  ): InputValidationResult {
+    const rules =
+      customRules || this.constraints?.rules || this.config.constraints?.rules;
+
+    if (!rules) {
+      return { isValid: true };
+    }
+
+    // Extract length of input if array or list
+    let len: number | null = null;
+    let numbersToCheck: number[] = [];
+    let cyclePos: number | undefined = undefined;
+
+    if (Array.isArray(input)) {
+      len = input.length;
+      if (input.every((item) => typeof item === 'number')) {
+        numbersToCheck = input;
+      }
+    } else if (typeof input === 'object' && input !== null) {
+      const obj = input as Record<string, unknown>;
+      if (Array.isArray(obj.values)) {
+        len = obj.values.length;
+        numbersToCheck = obj.values.filter((v): v is number => typeof v === 'number');
+      } else if (Array.isArray(obj.list)) {
+        len = obj.list.length;
+        numbersToCheck = obj.list.filter((v): v is number => typeof v === 'number');
+      } else if (Array.isArray(obj.head)) {
+        len = obj.head.length;
+        numbersToCheck = obj.head.filter((v): v is number => typeof v === 'number');
+      } else if (Array.isArray(obj.nums)) {
+        len = obj.nums.length;
+        numbersToCheck = obj.nums.filter((v): v is number => typeof v === 'number');
+      } else if (typeof obj.n === 'number') {
+        numbersToCheck = [obj.n];
+      }
+
+      if (typeof obj.pos === 'number') {
+        cyclePos = obj.pos;
+      }
+    } else if (typeof input === 'number') {
+      numbersToCheck = [input];
+    }
+
+    // Check minNodes
+    if (rules.minNodes !== undefined && len !== null && len < rules.minNodes) {
+      return {
+        isValid: false,
+        error: `Number of nodes (${len}) must be at least ${rules.minNodes}.`,
+      };
+    }
+
+    // Check maxNodes (default 20 for visualizer if not explicitly defined)
+    const maxNodesLimit = rules.maxNodes ?? 20;
+    if (len !== null && len > maxNodesLimit) {
+      return {
+        isValid: false,
+        error: `Number of nodes (${len}) exceeds maximum allowed of ${maxNodesLimit}.`,
+      };
+    }
+
+    // Check cyclePos validity for cyclic lists
+    if (cyclePos !== undefined && len !== null) {
+      if (cyclePos < -1 || cyclePos >= len) {
+        return {
+          isValid: false,
+          error: `Invalid pos: ${cyclePos}. pos must be between -1 and list.length - 1 (${len - 1}).`,
+        };
+      }
+      if (rules.allowCycles === false && cyclePos >= 0) {
+        return {
+          isValid: false,
+          error: 'Cycles are not allowed for this problem.',
+        };
+      }
+    }
+
+    // Check minVal / maxVal
+    for (const val of numbersToCheck) {
+      if (rules.minVal !== undefined && val < rules.minVal) {
+        return {
+          isValid: false,
+          error: `Value ${val} is below minimum allowed value of ${rules.minVal}.`,
+        };
+      }
+      if (rules.maxVal !== undefined && val > rules.maxVal) {
+        return {
+          isValid: false,
+          error: `Value ${val} exceeds maximum allowed value of ${rules.maxVal}.`,
+        };
+      }
+    }
+
+    return { isValid: true };
+  }
+
+  /**
+   * Dynamic Oracle solver: evaluates engineConfig.oracleSolverCode inside a safe Function sandbox
+   */
+  public evaluateOracle(input: unknown, oracleSolverCode?: string): unknown {
+    const code = oracleSolverCode || this.config.oracleSolverCode || this.config.oracleCode;
+    if (!code) {
+      return undefined;
+    }
+
+    try {
+      const { args } = this.deserializeInput(input);
+      const fn = new Function(
+        '__inputs',
+        `
+        ${code}
+        if (typeof solve === 'function') return solve(...__inputs);
+        if (typeof solution === 'function') return solution(...__inputs);
+        return null;
+      `
+      );
+      return fn(args);
+    } catch (err) {
+      console.warn('Oracle evaluation error:', err);
+      return undefined;
+    }
+  }
+
   private isListNodeLike(val: unknown): boolean {
     return (
       typeof val === 'object' &&
       val !== null &&
       'val' in val &&
       'next' in val
+    );
+  }
+
+  private isTreeNodeLike(val: unknown): boolean {
+    return (
+      val instanceof TreeNode ||
+      (typeof val === 'object' &&
+        val !== null &&
+        'val' in val &&
+        'left' in val &&
+        'right' in val)
+    );
+  }
+
+  private isRandomListNodeLike(val: unknown): boolean {
+    return (
+      typeof val === 'object' &&
+      val !== null &&
+      'val' in val &&
+      'random' in val
     );
   }
 }
@@ -305,9 +702,10 @@ export function createUniversalProblemDef(
   description: string,
   starterCodeMap: { typescript: string; javascript: string; cpp: string },
   testCases: UniversalTestCase[],
-  engineConfig: ProblemEngineConfig
+  engineConfig: ProblemEngineConfig,
+  constraints?: ProblemConstraints
 ): ProblemDef {
-  const driver = new UniversalEngineDriver(engineConfig);
+  const driver = new UniversalEngineDriver(engineConfig, constraints);
 
   const adaptedTestCases: TestCase[] = testCases.map((tc, idx) => ({
     id: tc.id || `tc-${idx + 1}`,
@@ -322,11 +720,16 @@ export function createUniversalProblemDef(
     title,
     difficulty,
     category: topic as any,
-    dataStructureCategory: (topic === 'Tree' ? 'Tree' : topic === 'Array' ? 'Array' : 'LinkedList') as any,
-    visualizerType: (engineConfig.visualizerInstructions?.type || 'linked-list') as any,
+    dataStructureCategory: (topic === 'Tree'
+      ? 'Tree'
+      : topic === 'Array'
+      ? 'Array'
+      : 'LinkedList') as any,
+    visualizerType: (engineConfig.visualizerInstructions?.type ||
+      'linked-list') as any,
     description,
     examples: [],
-    constraints: [],
+    constraints: constraints?.rawText || [],
     starterCode: starterCodeMap.typescript || starterCodeMap.javascript,
     starterCodes: starterCodeMap,
     fnName: engineConfig.fnName,
@@ -338,12 +741,14 @@ export function createUniversalProblemDef(
       return problemInput;
     },
     validate: (actual: unknown, ctx: any) => {
-      return driver.validate(actual, ctx.testCase.expected, ctx.input?.head);
+      const mutatedTarget = ctx.input?.head;
+      return driver.validate(actual, ctx.testCase.expected, mutatedTarget);
     },
-    validateInput: () => ({ isValid: true }),
-    oracle: (_input: unknown) => {
-      // Universal fallback oracle or pass-through
-      return undefined;
+    validateInput: (input: unknown) => {
+      return driver.validateConstraints(input, constraints?.rules);
+    },
+    oracle: (input: unknown) => {
+      return driver.evaluateOracle(input, engineConfig.oracleSolverCode);
     },
   };
 }

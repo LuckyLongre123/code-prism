@@ -118,4 +118,114 @@ describe('Universal Engine Driver Factory (Multi-DS Scalability)', () => {
     const validation = problemDef.validate([0, 1], { testCase: problemDef.testCases[0] } as any);
     expect(validation.passed).toBe(true);
   });
+
+  it('supports CyclicListNode with cyclePosParam and hiddenFromUserFn', () => {
+    const driver = new UniversalEngineDriver({
+      fnName: 'detectCycle',
+      params: [
+        { name: 'head', type: 'CyclicListNode', cyclePosParam: 'pos' },
+        { name: 'pos', type: 'number', hiddenFromUserFn: true },
+      ],
+      returnContract: {
+        type: 'ListNodeRef',
+        comparator: 'node-reference-id',
+        resultFormatter: 'leetcode-cycle-node',
+      },
+    });
+
+    const { args } = driver.deserializeInput({ head: [3, 2, 0, -4], pos: 1 });
+    // pos is hidden from user function args
+    expect(args.length).toBe(1);
+    const head = args[0] as ListNode;
+    expect(head.val).toBe(3);
+    // Cycle exists: tail (-4) connects to node index 1 (val 2)
+    expect(head.next?.next?.next?.next?.val).toBe(2);
+
+    // Node reference validation
+    const cycleEntry = head.next!; // Node with val 2
+    const valid = driver.validate(cycleEntry, cycleEntry);
+    expect(valid.passed).toBe(true);
+
+    // Returning a cloned node should FAIL node-reference-id validation
+    const clonedNode = new ListNode(2);
+    const invalid = driver.validate(clonedNode, cycleEntry);
+    expect(invalid.passed).toBe(false);
+
+    // Formatter tests
+    expect(driver.formatResult(cycleEntry, 1)).toBe('tail connects to node index 1');
+    expect(driver.formatResult(null)).toBe('no cycle');
+  });
+
+  it('supports RandomListNode creation and serialization', () => {
+    const driver = new UniversalEngineDriver({
+      fnName: 'copyRandomList',
+      params: [{ name: 'head', type: 'RandomListNode' }],
+      returnContract: { type: 'RandomListNode', comparator: 'strict-deep-equal' },
+    });
+
+    const raw = [[7, null], [13, 0], [11, 4], [10, 2], [1, 0]];
+    const { args } = driver.deserializeInput(raw);
+    const head = args[0] as any;
+    expect(head.val).toBe(7);
+    expect(head.next.val).toBe(13);
+    expect(head.next.random.val).toBe(7);
+
+    const serialized = driver.serializeOutput(head) as any;
+    expect(serialized.__type).toBe('RandomListNode');
+    expect(serialized.values).toEqual(raw);
+  });
+
+  it('enforces readOnlyInput constraint against in-place mutations', () => {
+    const driver = new UniversalEngineDriver(
+      {
+        fnName: 'findDuplicate',
+        params: [{ name: 'nums', type: 'number[]' }],
+        returnContract: { type: 'number', comparator: 'strict-deep-equal' },
+      },
+      {
+        rawText: [],
+        rules: { readOnlyInput: true },
+      }
+    );
+
+    const { args, initialArgsSnapshot } = driver.deserializeInput([1, 3, 4, 2, 2]);
+    const nums = args[0] as number[];
+
+    // Mutate nums
+    nums[0] = 99;
+
+    const validation = driver.validate(2, 2, nums, initialArgsSnapshot);
+    expect(validation.passed).toBe(false);
+    expect(validation.message).toMatch(/read-only input/i);
+  });
+
+  it('validates custom testcase constraints and evaluates dynamic oracle code', () => {
+    const driver = new UniversalEngineDriver({
+      fnName: 'twoSum',
+      params: [{ name: 'nums', type: 'number[]' }, { name: 'target', type: 'number' }],
+      returnContract: { type: 'number[]', comparator: 'strict-deep-equal' },
+      oracleSolverCode: `
+        function solve(nums, target) {
+          const map = new Map();
+          for (let i = 0; i < nums.length; i++) {
+            const diff = target - nums[i];
+            if (map.has(diff)) return [map.get(diff), i];
+            map.set(nums[i], i);
+          }
+          return [];
+        }
+      `,
+    });
+
+    // Constraint validation: maxNodes limit
+    const valid = driver.validateConstraints([1, 2, 3], { maxNodes: 5 });
+    expect(valid.isValid).toBe(true);
+
+    const invalid = driver.validateConstraints([1, 2, 3, 4, 5, 6], { maxNodes: 5 });
+    expect(invalid.isValid).toBe(false);
+
+    // Dynamic oracle solver
+    const expected = driver.evaluateOracle({ nums: [2, 7, 11, 15], target: 9 });
+    expect(expected).toEqual([0, 1]);
+  });
 });
