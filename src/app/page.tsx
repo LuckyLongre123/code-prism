@@ -7,18 +7,19 @@ import { getAllProblems } from '@/problems/registry';
 import { Category } from '@/types';
 import { useMemo, useState } from 'react';
 
-const CATEGORIES: CategoryFilterType[] = [
-  'All Problems',
-  'Pointer Tracking',
-  'Mutation/Reordering',
-  'Implicit Linked Lists',
-];
-
 export default function ProblemLibraryPage() {
   const [selectedCategory, setSelectedCategory] = useState<CategoryFilterType>('All Problems');
   const [searchQuery, setSearchQuery] = useState('');
 
   const allProblems = useMemo(() => getAllProblems(), []);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of allProblems) {
+      if (p.category) set.add(p.category);
+    }
+    return ['All Problems', ...Array.from(set)] as CategoryFilterType[];
+  }, [allProblems]);
 
   const filteredProblems = useMemo(() => {
     return allProblems.filter((problem) => {
@@ -32,7 +33,8 @@ export default function ProblemLibraryPage() {
         query === '' ||
         problem.title.toLowerCase().includes(query) ||
         problem.category.toLowerCase().includes(query) ||
-        problem.difficulty.toLowerCase().includes(query);
+        problem.difficulty.toLowerCase().includes(query) ||
+        (problem.id && problem.id.toLowerCase().includes(query));
 
       return matchesCategory && matchesSearch;
     });
@@ -50,18 +52,23 @@ export default function ProblemLibraryPage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-6 sm:px-6 sm:py-10">
         {/* Header section */}
         <div className="mb-6 flex flex-col gap-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-            Linked List Problems
-          </h1>
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Problem Catalogue
+            </h1>
+            <span className="rounded-full bg-panel-border px-3 py-1 text-xs font-semibold text-muted">
+              {allProblems.length} Problems
+            </span>
+          </div>
           <p className="text-xs text-muted sm:text-sm">
-            Select a problem below to debug and visualize your pointer movements step by step.
+            Select any problem below to inspect dynamic memory allocations, time-travel debug your code, and step through pointer mutations.
           </p>
         </div>
 
         {/* Filter controls */}
         <div className="mb-6">
           <CategoryFilter
-            categories={CATEGORIES}
+            categories={categories}
             selectedCategory={selectedCategory}
             onSelectCategory={setSelectedCategory}
             searchQuery={searchQuery}

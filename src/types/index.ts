@@ -121,7 +121,11 @@ export type DataStructureCategory =
   | 'Graph'
   | 'Array'
   | 'DynamicProgramming'
-  | 'String';
+  | 'String'
+  | 'Stack'
+  | 'Heap'
+  | 'Trie'
+  | 'Other';
 
 /**
  * Algorithmic pattern categories.
@@ -131,9 +135,30 @@ export type Category =
   | 'Mutation/Reordering'
   | 'Implicit Linked Lists'
   | 'Two Pointers'
+  | 'Fast & Slow Pointers'
+  | 'Sliding Window'
+  | "Kadane's Algo & Prefix Sum"
+  | 'Intervals'
+  | 'Linked List'
+  | 'Stack'
+  | 'Hash Maps'
+  | 'Binary Search'
+  | 'Heap / Priority Queue'
+  | 'Recursion & Backtracking'
+  | 'Tree Pattern'
   | 'Tree Traversal'
+  | 'Graphs'
   | 'Graph Search'
-  | 'Dynamic Programming';
+  | 'Dynamic Programming'
+  | 'Greedy'
+  | 'Trie'
+  | 'Bit Manipulation'
+  | 'Backtracking (Extended)'
+  | 'Segment Tree / Fenwick Tree'
+  | 'String Algorithms'
+  | 'Union-Find (DSU)'
+  | 'Array / String'
+  | string;
 
 export type Difficulty = 'Easy' | 'Medium' | 'Hard';
 
@@ -144,9 +169,16 @@ export type VisualizerType =
   | 'linked-list'
   | 'mutation'
   | 'implicit-array'
+  | 'implicit-graph'
   | 'tree'
+  | 'tree-hierarchy'
   | 'graph'
+  | 'graph-network'
   | 'array'
+  | 'array-1d'
+  | 'matrix-2d'
+  | 'stack-recursion'
+  | 'code-only'
   | 'dp-table';
 
 /**
@@ -254,3 +286,5 @@ export interface LinkedListTestCaseInput {
   list: number[];
   pos?: number;
 }
+
+export type { EdgeMapping, EdgeMappingConfig } from '@/lib/db/models/Problem';

@@ -1,4 +1,6 @@
-import { ProblemDef, DataStructureCategory } from '@/types';
+import { ProblemDef, DataStructureCategory, Category, Difficulty } from '@/types';
+import { UniversalEngineDriver } from '@/lib/engine/driver-factory';
+import catalogFallback from './catalog-fallback.json';
 import { reverseLinkedList } from './reverse-linked-list';
 import { middleOfLinkedList } from './middle-of-linked-list';
 import { palindromeLinkedList } from './palindrome-linked-list';
@@ -9,10 +11,8 @@ import { happyNumber } from './happy-number';
 import { findTheDuplicateNumber } from './find-the-duplicate-number';
 
 /**
- * Registry of all available AlgoTrace problems across all data structures.
- * Problems are sequenced in curated pedagogical progression order (D-18).
- * Adding a new problem only requires creating a ProblemDef config file
- * and adding it to this array (CFG-03).
+ * Curated 8 core problems with handcrafted testcases and step-by-step visualizations (PROB-04, CFG-02, D-18).
+ * Kept in exact pedagogical progression order.
  */
 export const problemsList: ProblemDef[] = [
   reverseLinkedList,
@@ -25,32 +25,118 @@ export const problemsList: ProblemDef[] = [
   findTheDuplicateNumber,
 ];
 
-const problemMap = new Map<string, ProblemDef>(
-  problemsList.map((problem) => [problem.id, problem])
-);
+const curatedMap = new Map<string, ProblemDef>();
+for (const p of problemsList) {
+  curatedMap.set(p.id, p);
+  if (p.slug) curatedMap.set(p.slug, p);
+}
+// Alias for middle of linked list
+curatedMap.set('middle-of-linked-list', middleOfLinkedList);
+curatedMap.set('middle-of-the-linked-list', middleOfLinkedList);
 
-/**
- * Returns all registered problems in pedagogical progression order.
- */
-export function getAllProblems(): ProblemDef[] {
-  return problemsList;
+function mapCategoryToDataStructure(category: string): DataStructureCategory {
+  const cat = (category || '').toLowerCase();
+  if (cat.includes('linked list') || cat.includes('pointer tracking') || cat.includes('mutation')) return 'LinkedList';
+  if (cat.includes('tree')) return 'Tree';
+  if (cat.includes('graph') || cat.includes('union-find')) return 'Graph';
+  if (cat.includes('string')) return 'String';
+  if (cat.includes('dynamic programming')) return 'DynamicProgramming';
+  if (cat.includes('stack')) return 'Stack';
+  if (cat.includes('heap')) return 'Heap';
+  if (cat.includes('trie')) return 'Trie';
+  return 'Array';
+}
+
+function convertFallbackToProblemDef(item: any): ProblemDef {
+  const driver = new UniversalEngineDriver(item.engineConfig, item.constraints);
+
+  return {
+    id: item.slug,
+    title: item.title,
+    order: item.questionNumber || item.order || 1,
+    questionNumber: item.questionNumber || item.order || 1,
+    slug: item.slug,
+    dataStructureCategory: mapCategoryToDataStructure(item.category),
+    category: item.category as Category,
+    difficulty: item.difficulty as Difficulty,
+    visualizerType: item.visualizerConfig?.type || 'array-1d',
+    description: item.description,
+    examples: (item.examples || []).map((ex: any) => ({
+      input: ex.inputText,
+      output: ex.outputText,
+      explanation: ex.explanation,
+    })),
+    constraints: item.constraints?.rawText || [],
+    rules: item.constraints?.rules,
+    starterCode: item.starterCode?.typescript || item.starterCode?.javascript || '',
+    starterCodes: item.starterCode,
+    testCases: (item.testCases || []).map((tc: any, idx: number) => ({
+      id: tc.id || `case-${idx + 1}`,
+      name: tc.name || tc.label || `Case ${idx + 1}`,
+      input: tc.input,
+      expected: tc.expected,
+      explanation: tc.explanation,
+    })),
+    buildInput: (tcInput: any) => {
+      const res = driver.deserializeInput(tcInput);
+      return res.problemInput;
+    },
+    validate: (result: unknown, context: any) => {
+      return driver.validate(result, context.testCase.expected, context.originalInput);
+    },
+    validateInput: (input: any) => {
+      return driver.validateConstraints(input);
+    },
+    engineConfig: item.engineConfig,
+    trackerConfig: item.trackerConfig,
+    visualizerConfig: item.visualizerConfig,
+    paramTypes: item.engineConfig?.paramTypes,
+    returnType: item.engineConfig?.returnType,
+    fnName: item.engineConfig?.fnName,
+  };
 }
 
 /**
- * Finds a problem by its unique string ID.
+ * Complete collection of all 303 problems.
+ */
+export const all303Problems: ProblemDef[] = (catalogFallback as any[]).map((item) => {
+  if (curatedMap.has(item.slug)) {
+    return curatedMap.get(item.slug)!;
+  }
+  return convertFallbackToProblemDef(item);
+});
+
+const allProblemMap = new Map<string, ProblemDef>();
+for (const p of all303Problems) {
+  allProblemMap.set(p.id, p);
+  if (p.slug) allProblemMap.set(p.slug, p);
+}
+// Ensure curated entries take precedence
+for (const [key, p] of curatedMap.entries()) {
+  allProblemMap.set(key, p);
+}
+
+/**
+ * Returns all registered problems across the 303 catalogue.
+ */
+export function getAllProblems(): ProblemDef[] {
+  return all303Problems;
+}
+
+/**
+ * Finds a problem by its unique string ID or slug.
  */
 export function getProblemById(id: string): ProblemDef | undefined {
-  return problemMap.get(id);
+  return allProblemMap.get(id) || curatedMap.get(id);
 }
 
 /**
  * Returns all problems filtered by data structure category.
- * Enables tabs/filters for LinkedList, Tree, Graph, etc. in v2.
  */
 export function getProblemsByDataStructure(
   category: DataStructureCategory
 ): ProblemDef[] {
-  return problemsList.filter((problem) => problem.dataStructureCategory === category);
+  return all303Problems.filter((problem) => problem.dataStructureCategory === category);
 }
 
 export {

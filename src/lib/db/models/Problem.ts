@@ -165,6 +165,8 @@ export interface EdgeMapping {
   mutationFlashDurationMs?: number;
 }
 
+export type EdgeMappingConfig = EdgeMapping;
+
 export interface VisualizerConfig {
   type: VisualizerConfigType | string;
   maxVisualizedNodes?: number;
