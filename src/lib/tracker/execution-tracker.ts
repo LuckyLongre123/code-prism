@@ -2,6 +2,7 @@ import { Frame, NodeData } from '@/types';
 import {
   isProxyNode,
   isListNodeLike,
+  isTreeNodeLike,
   createNodeProxy,
   NODE_ID_KEY,
 } from './proxy-node';
@@ -9,7 +10,21 @@ import {
 export const MAX_FRAMES = 1000;
 
 export interface NodeTracker {
-  recordMutation(targetId: string, nextId: string | null, lineNum?: number): void;
+  recordMutation(
+    targetId: string,
+    nextId: string | null,
+    lineNum?: number,
+    prop?: string,
+    oldTargetId?: string | null,
+    invalidValueMessage?: string | null
+  ): void;
+}
+
+export interface HeapArrayState {
+  values: unknown[];
+  lastReadIndex?: number;
+  lastMutatedIndex?: number;
+  isOutOfBounds?: boolean;
 }
 
 export class ExecutionTracker implements NodeTracker {
@@ -17,6 +32,10 @@ export class ExecutionTracker implements NodeTracker {
   private currentNodes: Record<string, NodeData> = {};
   private currentPointers: Record<string, string | null> = {};
   private currentVariables: Record<string, unknown> = {};
+  private heapArrays: Record<string, HeapArrayState> = {};
+  private readOnlyArrays: Set<string> = new Set();
+  private lastMutatedEdge?: Frame['mutatedEdge'];
+
   private stepCount: number = 0;
   private totalExecutionSteps: number = 0;
   private currentLine: number = 1;
@@ -32,6 +51,10 @@ export class ExecutionTracker implements NodeTracker {
 
   private readonly INSIGNIFICANT_VAR_REGEX =
     /^(d|digit|rem|remainder|totalSum|sum|num|tmp|temp|_)$/i;
+
+  private readonly ARRAY_INDEX_POINTER_REGEX =
+    /^(i|j|k|left|right|low|high|mid|start|end|windowStart|windowEnd|slow|fast|idx|index)$/i;
+
   private breakpoints: number[] = [];
 
   constructor(breakpoints: number[] = []) {
@@ -48,6 +71,52 @@ export class ExecutionTracker implements NodeTracker {
 
   public getFrames(): Frame[] {
     return this.frames;
+  }
+
+  /**
+   * Registers a tracked array in heap memory.
+   */
+  public registerHeapArray(name: string, arr: unknown[], readOnly: boolean = false): void {
+    this.heapArrays[name] = {
+      values: Array.isArray(arr) ? [...arr] : [],
+      isOutOfBounds: false,
+    };
+    if (readOnly) {
+      this.readOnlyArrays.add(name);
+    }
+  }
+
+  public isReadOnlyArray(name: string): boolean {
+    return this.readOnlyArrays.has(name);
+  }
+
+  /**
+   * Intercepts an array index read or write from wrapArrayProxy.
+   */
+  public recordArrayAccess(name: string, index: number, type: 'read' | 'write'): void {
+    if (!this.heapArrays[name]) {
+      this.heapArrays[name] = { values: [], isOutOfBounds: false };
+    }
+    const state = this.heapArrays[name];
+    if (type === 'read') {
+      state.lastReadIndex = index;
+    } else {
+      state.lastMutatedIndex = index;
+    }
+    state.isOutOfBounds = index < 0 || index >= state.values.length;
+  }
+
+  public snapshotHeapArrays(): Record<string, HeapArrayState> {
+    const copy: Record<string, HeapArrayState> = {};
+    for (const [k, v] of Object.entries(this.heapArrays)) {
+      copy[k] = {
+        values: Array.isArray(v.values) ? [...v.values] : [],
+        lastReadIndex: v.lastReadIndex,
+        lastMutatedIndex: v.lastMutatedIndex,
+        isOutOfBounds: v.isOutOfBounds,
+      };
+    }
+    return copy;
   }
 
   /**
@@ -73,7 +142,18 @@ export class ExecutionTracker implements NodeTracker {
     for (const k of currNKeys) {
       const pn = prevNodes[k];
       const cn = currNodes[k];
-      if (!pn || cn.value !== pn.value || cn.nextId !== pn.nextId) return false;
+      if (
+        !pn ||
+        cn.value !== pn.value ||
+        cn.nextId !== pn.nextId ||
+        cn.leftId !== pn.leftId ||
+        cn.rightId !== pn.rightId ||
+        cn.randomId !== pn.randomId ||
+        cn.isOrphaned !== pn.isOrphaned ||
+        cn.invalidValueMessage !== pn.invalidValueMessage
+      ) {
+        return false;
+      }
     }
 
     return true;
@@ -81,7 +161,7 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Determines whether an updated non-pointer scalar variable represents a meaningful
-   * algorithm-level change (like count, carry, pos) rather than micro-step loop noise.
+   * algorithm-level change rather than micro-step loop noise.
    */
   private isSignificantVariableUpdate(
     name: string,
@@ -105,7 +185,8 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Evaluates whether a candidate frame contains meaningful visual changes or significant variable updates.
-   * Discards redundant consecutive micro-step frames where the visual graph has not changed.
+   * Discards redundant consecutive micro-step frames where the visual graph has not changed,
+   * while granting absolute immunity to user breakpoints.
    */
   private maybePushFrame(
     event: Frame['event'],
@@ -115,13 +196,15 @@ export class ExecutionTracker implements NodeTracker {
     changedVarName?: string,
     changedVarValue?: unknown
   ): boolean {
+    const isAtBreakpoint = this.breakpoints.length > 0 && this.breakpoints.includes(lineNum);
+
     // Initial, return, error frames, and any line matching user breakpoints are ALWAYS preserved
     if (
       this.frames.length === 0 ||
       event === 'init' ||
       event === 'return' ||
       event === 'error' ||
-      (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum))
+      isAtBreakpoint
     ) {
       this.stepCount++;
       this.frames.push({
@@ -133,14 +216,17 @@ export class ExecutionTracker implements NodeTracker {
         variables: this.snapshotVariables(),
         message,
         error,
+        mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
+        heapArrays: this.snapshotHeapArrays(),
       });
       return true;
     }
 
     const lastFrame = this.frames[this.frames.length - 1];
+    const currentNodesSnapshot = this.snapshotNodes();
     const graphEqual = this.isVisualGraphEqual(
       lastFrame.nodes,
-      this.currentNodes,
+      currentNodesSnapshot,
       lastFrame.pointers,
       this.currentPointers
     );
@@ -155,12 +241,7 @@ export class ExecutionTracker implements NodeTracker {
       );
     }
 
-    if (!shouldEmit && this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
-      shouldEmit = true;
-    }
-
     if (!shouldEmit) {
-      // Discard duplicate consecutive frame where visual state and significant variables haven't changed
       return false;
     }
 
@@ -169,22 +250,71 @@ export class ExecutionTracker implements NodeTracker {
       step: this.stepCount,
       line: lineNum,
       event,
-      nodes: this.snapshotNodes(),
+      nodes: currentNodesSnapshot,
       pointers: this.snapshotPointers(),
       variables: this.snapshotVariables(),
       message,
       error,
+      mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
+      heapArrays: this.snapshotHeapArrays(),
     });
     return true;
   }
 
   /**
    * Performs an immutable snapshot of all active nodes for O(1) time-travel scrubber access.
+   * Dynamically computes graph reachability from active pointer variables:
+   * Severed/disconnected nodes are NEVER dropped; they are flagged with `isOrphaned: true`.
    */
   public snapshotNodes(): Record<string, NodeData> {
+    const reachable = new Set<string>();
+    const queue: string[] = [];
+
+    // Seed reachability with all active pointer variables currently targeting a valid node
+    for (const [, targetId] of Object.entries(this.currentPointers)) {
+      if (targetId && this.currentNodes[targetId]) {
+        if (!reachable.has(targetId)) {
+          reachable.add(targetId);
+          queue.push(targetId);
+        }
+      }
+    }
+
+    // In implicit array mode, all array indices are reachable by default
+    if (this.isImplicitArrayMode) {
+      for (const id of Object.keys(this.currentNodes)) {
+        reachable.add(id);
+      }
+    } else {
+      // Traverse reachable graph outward from active pointers
+      while (queue.length > 0) {
+        const currId = queue.shift()!;
+        const node = this.currentNodes[currId];
+        if (!node) continue;
+
+        const neighborIds = [
+          node.nextId,
+          node.leftId,
+          node.rightId,
+          node.randomId,
+          node.prevId,
+        ];
+
+        for (const nId of neighborIds) {
+          if (nId && this.currentNodes[nId] && !reachable.has(nId)) {
+            reachable.add(nId);
+            queue.push(nId);
+          }
+        }
+      }
+    }
+
     const copy: Record<string, NodeData> = {};
     for (const [id, data] of Object.entries(this.currentNodes)) {
-      copy[id] = { ...data };
+      copy[id] = {
+        ...data,
+        isOrphaned: !reachable.has(id),
+      };
     }
     return copy;
   }
@@ -199,13 +329,13 @@ export class ExecutionTracker implements NodeTracker {
       if (typeof v === 'function' || typeof v === 'symbol') {
         continue;
       }
-      if (isProxyNode(v) || isListNodeLike(v)) {
+      if (isProxyNode(v) || isListNodeLike(v) || isTreeNodeLike(v)) {
         continue;
       }
       try {
         copy[k] = typeof v === 'object' && v !== null ? JSON.parse(JSON.stringify(v)) : v;
       } catch {
-        // Skip circular or non-serializable objects to prevent postMessage DataCloneError
+        // Skip circular or non-serializable objects
       }
     }
     return copy;
@@ -213,7 +343,6 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Checks whether the execution step limit has been exceeded.
-   * If exceeded, marks tracker stopped, records an error frame, and throws.
    */
   public checkStepLimit(): void {
     if (this.isStopped) {
@@ -231,24 +360,28 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
-   * Initializes the tracker with the initial node graph and initial pointers (e.g. head).
+   * Initializes the tracker with the initial node graph and pointers.
    */
   public init(
     initialNodes: Record<string, NodeData> = {},
     initialPointers: Record<string, string | null> = {}
   ): void {
     this.isImplicitMode = false;
+    this.isImplicitArrayMode = false;
     this.implicitGetNext = undefined;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
 
     this.currentNodes = {};
     for (const [id, node] of Object.entries(initialNodes)) {
-      this.currentNodes[id] = { ...node };
+      this.currentNodes[id] = { ...node, isOrphaned: false };
     }
 
     this.currentPointers = { ...initialPointers };
     this.currentVariables = {};
+    this.heapArrays = {};
+    this.readOnlyArrays.clear();
+    this.lastMutatedEdge = undefined;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;
@@ -265,13 +398,13 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Initializes tracker in implicit linked list mode (e.g. Happy Number).
-   * Dynamically tracks numerical sequence values as graph nodes.
    */
   public initImplicit(
     initialValue: number,
     getNext?: (val: any) => any
   ): void {
     this.isImplicitMode = true;
+    this.isImplicitArrayMode = false;
     this.implicitGetNext = getNext;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
@@ -279,6 +412,9 @@ export class ExecutionTracker implements NodeTracker {
     this.currentNodes = {};
     this.currentPointers = {};
     this.currentVariables = {};
+    this.heapArrays = {};
+    this.readOnlyArrays.clear();
+    this.lastMutatedEdge = undefined;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;
@@ -290,6 +426,7 @@ export class ExecutionTracker implements NodeTracker {
       id: initialId,
       value: initialValue,
       nextId: null,
+      isOrphaned: false,
     };
     this.implicitValueToNodeId.set(initialValue, initialId);
     this.implicitNodeOrder.push(initialId);
@@ -308,8 +445,6 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Initializes tracker in implicit array mode (Find the Duplicate Number #287).
-   * Graph nodes represent array indices 0..n with value nums[i],
-   * and directed edges connect index i to nums[i] (D-02).
    */
   public initImplicitArray(nums: number[]): void {
     this.isImplicitMode = true;
@@ -321,6 +456,9 @@ export class ExecutionTracker implements NodeTracker {
     this.currentNodes = {};
     this.currentPointers = {};
     this.currentVariables = {};
+    this.heapArrays = {};
+    this.readOnlyArrays.clear();
+    this.lastMutatedEdge = undefined;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;
@@ -336,6 +474,7 @@ export class ExecutionTracker implements NodeTracker {
         id: nodeId,
         value: nums[i],
         nextId,
+        isOrphaned: false,
       };
       this.implicitValueToNodeId.set(i, nodeId);
       this.implicitNodeOrder.push(nodeId);
@@ -344,6 +483,8 @@ export class ExecutionTracker implements NodeTracker {
     this.currentPointers = {
       head: 'node_0',
     };
+
+    this.registerHeapArray('nums', nums, true);
 
     this.maybePushFrame(
       'init',
@@ -364,12 +505,7 @@ export class ExecutionTracker implements NodeTracker {
     // Implicit access hook
   }
 
-  /**
-   * Discovers and registers nodes dynamically in implicit mode.
-   * If getNext is available, seamlessly fills in intermediate sequence nodes.
-   */
   public registerOrGetImplicitNode(value: number): string {
-    // If there is an existing chain and implicitGetNext, bridge intermediate transitions
     if (this.implicitGetNext && this.implicitNodeOrder.length > 0) {
       let currentTailId = this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
       let currentTailVal = this.currentNodes[currentTailId]?.value;
@@ -384,7 +520,6 @@ export class ExecutionTracker implements NodeTracker {
         safetyHopCount++;
 
         if (this.implicitValueToNodeId.has(nextVal)) {
-          // Reconnected to an existing node (cycle or target)
           const existingTargetId = this.implicitValueToNodeId.get(nextVal)!;
           if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
             this.currentNodes[currentTailId] = {
@@ -395,7 +530,6 @@ export class ExecutionTracker implements NodeTracker {
           currentTailId = existingTargetId;
           currentTailVal = nextVal;
           if (nextVal === value) break;
-          // Reconnected to a cycle without matching value, break to prevent infinite loop
           break;
         }
 
@@ -404,6 +538,7 @@ export class ExecutionTracker implements NodeTracker {
           id: newId,
           value: nextVal,
           nextId: null,
+          isOrphaned: false,
         };
         if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
           this.currentNodes[currentTailId] = {
@@ -424,12 +559,12 @@ export class ExecutionTracker implements NodeTracker {
       return this.implicitValueToNodeId.get(value)!;
     }
 
-    // Direct creation fallback
     const newId = `node_${this.implicitNodeOrder.length}`;
     this.currentNodes[newId] = {
       id: newId,
       value,
       nextId: null,
+      isOrphaned: false,
     };
     if (this.implicitNodeOrder.length > 0) {
       const lastId = this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
@@ -446,33 +581,44 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
-   * Registers a newly constructed node (e.g. from new ListNode()).
+   * Registers a newly constructed node dynamically created in user code (e.g. `new ListNode()`).
    */
-  public registerNewNode(value: number, nextId: string | null = null): string {
+  public registerNewNode(
+    value: number,
+    nextId: string | null = null,
+    leftId: string | null = null,
+    rightId: string | null = null
+  ): string {
     const id = `runtime_node_${this.newNodeIdCounter++}`;
     this.currentNodes[id] = {
       id,
       value,
       nextId,
+      leftId,
+      rightId,
+      isOrphaned: false,
     };
     return id;
   }
 
   /**
    * Records a line execution step.
-   * Returns true to allow inline evaluation inside condition expressions: (__trace.line(n) && cond).
+   * If lineNum is an active user breakpoint, guarantees frame emission.
    */
   public line(lineNum: number): boolean {
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
-    // Micro-step statement lines without graph changes are filtered from scrubber frames
+
+    if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
+      this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
+    }
     return true;
   }
 
   /**
    * Intercepts variable assignment or declaration.
-   * Updates pointer references or local scalar variables, then returns the value unchanged.
+   * Tracks pointer references, array index pointers, and local variables.
    */
   public setVar(name: string, value: unknown, lineNum: number): unknown {
     this.currentLine = lineNum;
@@ -481,7 +627,22 @@ export class ExecutionTracker implements NodeTracker {
 
     let isPointer = false;
     let targetNodeId: string | null = null;
+    let isOOB = false;
 
+    // 1. Check array index pointers
+    if (this.ARRAY_INDEX_POINTER_REGEX.test(name) && typeof value === 'number') {
+      const primaryArray = Object.values(this.heapArrays)[0];
+      if (primaryArray) {
+        const arrLen = primaryArray.values.length;
+        if (value < 0 || value >= arrLen) {
+          isOOB = true;
+          primaryArray.isOutOfBounds = true;
+        }
+      }
+      this.currentVariables[name] = value;
+    }
+
+    // 2. Check implicit linked list mode
     if (this.isImplicitMode && typeof value === 'number') {
       const isPointerVar = /^(head|slow|fast|curr|prev|tail|n|ptr|hare|tortoise|runner|node|p[0-9]*|val|cur)$/i.test(name);
       if (isPointerVar) {
@@ -505,9 +666,9 @@ export class ExecutionTracker implements NodeTracker {
       }
     } else if (isProxyNode(value)) {
       isPointer = true;
-      targetNodeId = (value as any)[NODE_ID_KEY] ?? null;
+      targetNodeId = (value as any)[NODE_ID_KEY] ?? (value as any).__id ?? null;
       this.currentPointers[name] = targetNodeId;
-    } else if (isListNodeLike(value)) {
+    } else if (isListNodeLike(value) || isTreeNodeLike(value)) {
       isPointer = true;
       let nodeId = (value as any).__id;
       if (!nodeId) {
@@ -519,7 +680,7 @@ export class ExecutionTracker implements NodeTracker {
     } else if (
       value === null &&
       (name in this.currentPointers ||
-        ['head', 'slow', 'fast', 'curr', 'prev', 'tail', 'dummy'].includes(name))
+        ['head', 'slow', 'fast', 'curr', 'prev', 'tail', 'dummy', 'root'].includes(name))
     ) {
       isPointer = true;
       this.currentPointers[name] = null;
@@ -527,12 +688,16 @@ export class ExecutionTracker implements NodeTracker {
       this.currentVariables[name] = value;
     }
 
+    const message = isPointer
+      ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`
+      : isOOB
+      ? `Index pointer ${name} went Out of Bounds (${value})`
+      : `Variable ${name} set to ${String(value)}`;
+
     this.maybePushFrame(
       isPointer ? 'pointer' : 'line',
       lineNum,
-      isPointer
-        ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`
-        : `Variable ${name} set to ${String(value)}`,
+      message,
       undefined,
       isPointer ? undefined : name,
       isPointer ? undefined : value
@@ -542,12 +707,15 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
-   * Records a .next mutation intercepted by the ListNode Proxy.
+   * Records a node pointer mutation intercepted by the Proxy setter.
    */
   public recordMutation(
     targetId: string,
-    nextId: string | null,
-    lineNum?: number
+    newTargetId: string | null,
+    lineNum?: number,
+    prop: string = 'next',
+    oldTargetId: string | null = null,
+    invalidValueMessage?: string | null
   ): void {
     if (lineNum !== undefined) {
       this.currentLine = lineNum;
@@ -556,23 +724,48 @@ export class ExecutionTracker implements NodeTracker {
     this.totalExecutionSteps++;
     this.checkStepLimit();
 
-    if (this.currentNodes[targetId]) {
-      this.currentNodes[targetId] = {
-        ...this.currentNodes[targetId],
-        nextId,
-      };
-    } else {
+    if (!this.currentNodes[targetId]) {
       this.currentNodes[targetId] = {
         id: targetId,
         value: 0,
-        nextId,
+        nextId: null,
+        isOrphaned: false,
       };
     }
+
+    const node = this.currentNodes[targetId];
+    if (prop === 'next') {
+      node.nextId = newTargetId;
+    } else if (prop === 'prev') {
+      node.prevId = newTargetId;
+    } else if (prop === 'random') {
+      node.randomId = newTargetId;
+    } else if (prop === 'left') {
+      node.leftId = newTargetId;
+    } else if (prop === 'right') {
+      node.rightId = newTargetId;
+    } else {
+      (node as any)[prop + 'Id'] = newTargetId;
+    }
+
+    if (invalidValueMessage) {
+      node.invalidValueMessage = invalidValueMessage;
+    } else {
+      delete node.invalidValueMessage;
+    }
+
+    this.lastMutatedEdge = {
+      sourceId: targetId,
+      property: prop,
+      oldTargetId,
+      newTargetId,
+      timestamp: Date.now(),
+    };
 
     this.maybePushFrame(
       'mutation',
       this.currentLine,
-      `Node ${targetId}.next changed to ${nextId ?? 'null'}`
+      `Node ${targetId}.${prop} changed to ${newTargetId ?? (invalidValueMessage ? 'invalid value' : 'null')}`
     );
   }
 

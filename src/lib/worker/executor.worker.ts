@@ -12,6 +12,8 @@ import {
   wrapLinkedList,
   wrapArrayProxy,
   NODE_ID_KEY,
+  createInstrumentedListNodeClass,
+  createInstrumentedTreeNodeClass,
 } from '@/lib/tracker';
 import {
   translateRuntimeError,
@@ -75,6 +77,10 @@ function createFastTracker(): ExecutionTracker {
     getFrames: () => [],
     snapshotNodes: () => ({}),
     registerNewNode: (_val: number) => 'runtime_node',
+    registerHeapArray: () => {},
+    recordArrayAccess: () => {},
+    snapshotHeapArrays: () => ({}),
+    isReadOnlyArray: () => false,
   } as unknown as ExecutionTracker;
 }
 
@@ -276,6 +282,9 @@ export async function executeSandbox(
 
   for (const tc of allTestCases) {
     const tracker = new ExecutionTracker(request.breakpoints);
+    (tracker as any).__ListNode = createInstrumentedListNodeClass(tracker);
+    (tracker as any).__TreeNode = createInstrumentedTreeNodeClass(tracker);
+
     let tcOutput: unknown = null;
     let tcOriginalInput: unknown = tc.input;
     let tcRuntimeError: TranslatedError | null = null;

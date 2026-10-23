@@ -360,6 +360,9 @@ export function transformUserCode(
   const targetFunction = detectedName || 'solve';
 
   return `(function (__inputs, __trace) {
+  var ListNode = (__trace && __trace.__ListNode) || (typeof globalThis !== 'undefined' ? globalThis.ListNode : undefined);
+  var TreeNode = (__trace && __trace.__TreeNode) || (typeof globalThis !== 'undefined' ? globalThis.TreeNode : undefined);
+  var _Node = ListNode;
 ${transformedCode}
   return ${targetFunction}(...__inputs);
 })`;
