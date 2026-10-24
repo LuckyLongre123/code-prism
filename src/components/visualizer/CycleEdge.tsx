@@ -1,9 +1,10 @@
 import React from 'react';
-import { BaseEdge, EdgeProps } from '@xyflow/react';
+import { BaseEdge, EdgeProps, getSmoothStepPath } from '@xyflow/react';
 
 /**
- * Custom curved edge component for linked list cycle back-edges and self-loops.
- * Renders a smooth, distinct arc below or above nodes rather than crossing through node bodies.
+ * Custom edge component for linked list cycle back-edges and self-loops.
+ * Renders an upward loop for self-loops and smoothstep orthogonal paths for back-edges,
+ * ensuring clean routing around nodes without crossing through node bodies.
  */
 function CycleEdgeComponent({
   id,
@@ -11,6 +12,8 @@ function CycleEdgeComponent({
   sourceY,
   targetX,
   targetY,
+  sourcePosition,
+  targetPosition,
   style,
   markerEnd,
   className,
@@ -24,16 +27,18 @@ function CycleEdgeComponent({
     const loopRadius = 24;
     path = `M ${sourceX - 8} ${sourceY} C ${sourceX - loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + 8} ${sourceY}`;
   } else {
-    // Arc curving downward below the horizontal line of nodes
-    const dx = Math.abs(sourceX - targetX);
-    const arcHeight = Math.max(50, Math.min(120, dx * 0.22 + 40));
-
-    const cp1X = sourceX;
-    const cp1Y = sourceY + arcHeight;
-    const cp2X = targetX;
-    const cp2Y = targetY + arcHeight;
-
-    path = `M ${sourceX} ${sourceY} C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${targetX} ${targetY}`;
+    // Render clean orthogonal smoothstep path with rounded corners that route around nodes
+    const [smoothPath] = getSmoothStepPath({
+      sourceX,
+      sourceY,
+      sourcePosition,
+      targetX,
+      targetY,
+      targetPosition,
+      borderRadius: 16,
+      offset: 30,
+    });
+    path = smoothPath;
   }
 
   return (

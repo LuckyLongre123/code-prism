@@ -54,10 +54,19 @@ export function ResizableNodeInspector() {
     });
   }
 
-  const defaultWidth = 360;
+  const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640;
+  const defaultWidth = typeof window !== 'undefined'
+    ? isMobileScreen
+      ? Math.min(340, window.innerWidth - 24)
+      : 360
+    : 360;
   const defaultHeight = 320;
-  const defaultX = typeof window !== 'undefined' ? Math.max(20, window.innerWidth - 400) : 400;
-  const defaultY = 80;
+  const defaultX = typeof window !== 'undefined'
+    ? isMobileScreen
+      ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
+      : Math.max(20, window.innerWidth - 400)
+    : 400;
+  const defaultY = isMobileScreen ? 48 : 80;
 
   return (
     <Rnd
@@ -73,6 +82,7 @@ export function ResizableNodeInspector() {
       maxHeight={600}
       bounds="parent"
       dragHandleClassName="node-inspector-drag-handle"
+      cancel="button, input, select, .no-drag"
       enableResizing={
         isMinimized
           ? false
@@ -87,9 +97,9 @@ export function ResizableNodeInspector() {
               topLeft: true,
             }
       }
-      className="z-50 select-none shadow-2xl"
+      className="z-[70] select-none shadow-2xl pointer-events-auto"
     >
-      <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl">
+      <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl pointer-events-auto">
         {/* Header with Drag Handle, Title & Window Controls */}
         <div className="node-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-move">
           <div className="flex items-center gap-2 min-w-0">
@@ -100,22 +110,38 @@ export function ResizableNodeInspector() {
             </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1 shrink-0 pointer-events-auto z-20">
             <button
               type="button"
-              onClick={() => setIsMinimized(!isMinimized)}
-              className="rounded p-1 text-muted hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsMinimized(!isMinimized);
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                setIsMinimized(!isMinimized);
+              }}
+              className="rounded-md p-2 sm:p-1 text-muted hover:bg-white/10 hover:text-foreground active:bg-white/20 transition-colors cursor-pointer touch-manipulation pointer-events-auto"
               title={isMinimized ? 'Expand' : 'Minimize'}
+              aria-label={isMinimized ? 'Expand' : 'Minimize'}
             >
-              <Minus className="h-3 w-3" />
+              <Minus className="h-4 w-4 sm:h-3 sm:w-3" />
             </button>
             <button
               type="button"
-              onClick={() => setInspectedNodeId(null)}
-              className="rounded p-1 text-muted hover:bg-white/10 hover:text-red-400 transition-colors cursor-pointer"
-              title="Close"
+              onClick={(e) => {
+                e.stopPropagation();
+                setInspectedNodeId(null);
+              }}
+              onTouchEnd={(e) => {
+                e.stopPropagation();
+                setInspectedNodeId(null);
+              }}
+              className="rounded-md p-2 sm:p-1 text-muted hover:bg-white/10 hover:text-red-400 active:bg-red-500/20 active:text-red-400 transition-colors cursor-pointer touch-manipulation pointer-events-auto relative z-30"
+              title="Close Inspector"
+              aria-label="Close Inspector"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           </div>
         </div>

@@ -65,7 +65,7 @@ describe('Happy Number Execution Trace & Visualizer Dynamic Node Simulation', ()
     expect(lastGraph.nodes.length).toBe(5);
     // Verify all nodes are positioned with proper layout coordinates, never at (0, 0)
     lastGraph.nodes.forEach((node, idx) => {
-      expect(node.position.x).toBe(idx * 150 + 40);
+      expect(node.position.x).toBe(idx * 180 + 40);
       expect(node.position.y).toBe(80);
       expect(node.position.x).toBeGreaterThan(0);
     });

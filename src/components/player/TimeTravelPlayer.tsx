@@ -77,7 +77,7 @@ export function TimeTravelPlayer() {
   if (totalSteps === 0) {
     if (isMobile) {
       return (
-        <div className="fixed bottom-0 left-0 right-0 w-full z-30 select-none rounded-t-xl rounded-b-none border-t border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground animate-in fade-in">
+        <div className="fixed bottom-0 left-0 right-0 w-full z-40 select-none rounded-t-xl rounded-b-none border-t border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground animate-in fade-in">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-easy" />
             <span>{isRunning ? 'Tracing test case execution...' : 'Initializing debugger...'}</span>
@@ -96,18 +96,7 @@ export function TimeTravelPlayer() {
     }
 
     return (
-      <Rnd
-        default={{
-          x: defaultX,
-          y: defaultY,
-          width: 420,
-          height: 'auto',
-        }}
-        enableResizing={false}
-        cancel="button, input, select"
-        bounds="parent"
-        className="z-30 select-none"
-      >
+      <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-md select-none pointer-events-auto">
         <div className="rounded-2xl border border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-easy" />
@@ -123,7 +112,7 @@ export function TimeTravelPlayer() {
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
-      </Rnd>
+      </div>
     );
   }
 
@@ -336,38 +325,15 @@ export function TimeTravelPlayer() {
 
   if (isMobile) {
     return (
-      <div className="fixed bottom-0 left-0 right-0 w-full z-30 animate-in fade-in slide-in-from-bottom-2 shadow-2xl">
+      <div className="fixed bottom-0 left-0 right-0 w-full z-40 animate-in fade-in slide-in-from-bottom-2 shadow-2xl pointer-events-auto">
         {innerContent}
       </div>
     );
   }
 
   return (
-    <Rnd
-      default={{
-        x: defaultX,
-        y: defaultY,
-        width: defaultWidth,
-        height: 'auto',
-      }}
-      minWidth={320}
-      maxWidth={880}
-      bounds="parent"
-      dragHandleClassName="player-dock-drag-handle"
-      cancel="button, input, select, [role='slider'], .timeline-scrubber"
-      enableResizing={{
-        top: false,
-        right: true,
-        bottom: false,
-        left: true,
-        topRight: false,
-        bottomRight: false,
-        bottomLeft: false,
-        topLeft: false,
-      }}
-      className="z-30 animate-in fade-in slide-in-from-bottom-4"
-    >
+    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 w-[95%] sm:w-[92%] max-w-2xl animate-in fade-in slide-in-from-bottom-3 shadow-2xl pointer-events-auto">
       {innerContent}
-    </Rnd>
+    </div>
   );
 }

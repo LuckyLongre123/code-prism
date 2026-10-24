@@ -442,8 +442,8 @@ function VisualizerFlowCanvas({
       {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
       <ResizableNodeInspector />
 
-      {/* Floating Time-Travel Player Dock */}
-      {(isTrackerOpen || isPlayerOpen) && (isDebugMode || frames.length > 0) && <TimeTravelPlayer />}
+      {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
+      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
 
       {/* Floating "Show Tracker" button when debugging is active but dock is closed */}
       {isDebugMode && !isTrackerOpen && !isPlayerOpen && (

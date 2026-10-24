@@ -156,7 +156,7 @@ export function computeFrameGraph(
   });
 
   const cycleInfo = detectCycleInOrderedList(reachableNodes, reachableIndexMap);
-  const reachablePositions = computeNodePositions(reachableNodes.length, cycleInfo, 150);
+  const reachablePositions = computeNodePositions(reachableNodes.length, cycleInfo, 180);
 
   const activeNodeId = getActiveNodeId(frame);
   const nodes: CustomFlowNode[] = [];
@@ -179,7 +179,7 @@ export function computeFrameGraph(
       ? getPointerThemeColor(matchingPointers[0] || 'curr')
       : undefined;
 
-    const pos = reachablePositions[idx] ?? { x: idx * 150 + 40, y: 80 };
+    const pos = reachablePositions[idx] ?? { x: idx * 180 + 40, y: 80 };
 
     nodes.push({
       id: node.id,
@@ -202,7 +202,7 @@ export function computeFrameGraph(
     }
   });
 
-  // 3. Build custom React Flow nodes for orphaned nodes in dedicated swimlane (y = 260)
+  // 3. Build custom React Flow nodes for orphaned nodes in dedicated swimlane (y = 280)
   orphanedNodes.forEach((node, idx) => {
     const matchingPointers: string[] = [];
     if (frame.pointers) {
@@ -218,7 +218,7 @@ export function computeFrameGraph(
       ? getPointerThemeColor(matchingPointers[0] || 'curr')
       : undefined;
 
-    const pos = { x: idx * 150 + 40, y: 260 };
+    const pos = { x: idx * 180 + 40, y: 280 };
 
     nodes.push({
       id: node.id,
@@ -315,7 +315,7 @@ export function computeFrameGraph(
           ? 'target-top'
           : isTwoNodeCycle
           ? 'target-left'
-          : 'target-left',
+          : 'target-top',
         type: 'cycleEdge',
         animated: true,
         style: isMutatedEdge
@@ -385,7 +385,7 @@ export function computeFrameGraph(
     nodes.push({
       id: 'node-null',
       type: 'linkedListNode',
-      position: { x: orderedNodes.length * 150 + 40, y: 80 },
+      position: { x: orderedNodes.length * 180 + 40, y: 80 },
       data: {
         val: 'null',
         pointers: nullPointers,

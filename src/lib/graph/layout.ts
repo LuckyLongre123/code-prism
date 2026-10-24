@@ -59,7 +59,7 @@ export function detectCycleInOrderedList(
 export function computeNodePositions(
   nodeCount: number,
   cycleInfo: CycleGeometry,
-  horizontalSpacing = 120
+  horizontalSpacing = 180
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
 
@@ -85,9 +85,9 @@ export function computeNodePositions(
     positions.push({ x: entryX, y: 80 });
     positions.push({ x: entryX, y: 200 });
   } else {
-    // K >= 3: 2D circular arrangement (VIZ-03, D-09, D-12)
-    const R = Math.max(90, Math.round((cycleCount * 110) / (2 * Math.PI)));
-    const cx = leadInCount > 0 ? Math.max(xLastLead + horizontalSpacing, xLastLead + R + 70) : 40 + R;
+    // K >= 3: 2D circular arrangement (VIZ-03, D-09, D-12) with spacious radius and clearance
+    const R = Math.max(120, Math.round((cycleCount * 130) / (2 * Math.PI)));
+    const cx = leadInCount > 0 ? Math.max(xLastLead + horizontalSpacing, xLastLead + R + 90) : 40 + R;
     const cy = 80 + R;
 
     for (let j = 0; j < cycleCount; j++) {
@@ -191,7 +191,7 @@ export function computeInitialGraph(
       nodes.push({
         id: nodeId,
         type: 'linkedListNode',
-        position: { x: idx * 120 + 40, y: 80 },
+        position: { x: idx * 180 + 40, y: 80 },
         data: {
           val: curr.val,
           pointers: idx === 0 ? ['head'] : [],
@@ -211,7 +211,7 @@ export function computeInitialGraph(
         cycleStartIndex: cycleTargetIdx,
         cycleEndIndex: cycleSourceIdx,
       };
-      const positions = computeNodePositions(nodes.length, cycleInfo, 120);
+      const positions = computeNodePositions(nodes.length, cycleInfo, 180);
       nodes.forEach((node, i) => {
         if (positions[i]) {
           node.position = positions[i];
@@ -268,7 +268,7 @@ export function computeInitialGraph(
       nodes.push({
         id: nullNodeId,
         type: 'linkedListNode',
-        position: { x: nodes.length * 120 + 40, y: 80 },
+        position: { x: nodes.length * 180 + 40, y: 80 },
         data: {
           val: 'null',
           pointers: [],
@@ -352,13 +352,13 @@ export function computeInitialGraph(
         cycleEndIndex: -1,
       };
 
-      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 120);
+      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 180);
 
       orderedIndices.forEach((idx, i) => {
         nodes.push({
           id: `node-${idx}`,
           type: 'linkedListNode',
-          position: positions[i] ?? { x: i * 120 + 40, y: 80 },
+          position: positions[i] ?? { x: i * 180 + 40, y: 80 },
           data: {
             val: nums[idx],
             pointers: idx === 0 ? ['head'] : [],
@@ -450,7 +450,7 @@ export function computeInitialGraph(
       nodes.push({
         id: nodeId,
         type: 'linkedListNode',
-        position: { x: i * 120 + 40, y: 80 },
+        position: { x: i * 180 + 40, y: 80 },
         data: {
           val: currentVal,
           pointers: i === 0 ? ['head', 'n'] : [],
@@ -499,7 +499,7 @@ export function computeInitialGraph(
       nodes.push({
         id: truncNodeId,
         type: 'linkedListNode',
-        position: { x: i * 120 + 40, y: 80 },
+        position: { x: i * 180 + 40, y: 80 },
         data: {
           val: '…',
           pointers: ['truncated'],

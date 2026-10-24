@@ -49,7 +49,7 @@ export function PointerBadge({
     }, 100);
   };
 
-  const handleExpand = (e: React.MouseEvent) => {
+  const handleExpand = (e: React.SyntheticEvent) => {
     e.stopPropagation();
     if (nodeId) {
       if (onExpand) {
@@ -85,7 +85,7 @@ export function PointerBadge({
 
       {/* Structured Tooltip Popover (VARS-02, D-13, D-14) */}
       <div
-        className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 min-w-[150px] p-2 rounded-md bg-zinc-900/95 backdrop-blur-md border border-zinc-700/80 shadow-2xl text-left font-mono text-[11px] leading-tight transition-all duration-150 ${
+        className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 min-w-[150px] p-2 rounded-md bg-zinc-900/95 backdrop-blur-md border border-zinc-700/80 shadow-2xl text-left font-mono text-[11px] leading-tight transition-all duration-150 pointer-events-auto ${
           isOpen
             ? 'opacity-100 scale-100 visible'
             : 'opacity-0 scale-95 invisible group-hover:opacity-100 group-hover:scale-100 group-hover:visible'
@@ -116,9 +116,10 @@ export function PointerBadge({
         <button
           type="button"
           onClick={handleExpand}
-          className="mt-1.5 flex w-full items-center justify-center gap-1 rounded bg-zinc-800 hover:bg-zinc-700 px-2 py-1 text-[10px] text-zinc-200 font-semibold transition-colors cursor-pointer border border-zinc-700/60"
+          onTouchEnd={handleExpand}
+          className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 px-2 py-1.5 text-[10.5px] text-zinc-200 font-semibold transition-colors cursor-pointer border border-zinc-700/60 pointer-events-auto touch-manipulation"
         >
-          <Maximize2 className="h-2.5 w-2.5" />
+          <Maximize2 className="h-3 w-3" />
           <span>Expand</span>
         </button>
       </div>

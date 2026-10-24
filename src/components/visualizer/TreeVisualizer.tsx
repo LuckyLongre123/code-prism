@@ -445,7 +445,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
 
       {/* Floating Code Panel & Time Travel Dock */}
       <FloatingCodePanel problem={problem} />
-      {(isTrackerOpen || isPlayerOpen) && (isDebugMode || frames.length > 0) && <TimeTravelPlayer />}
+      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
     </div>
   );
 }
