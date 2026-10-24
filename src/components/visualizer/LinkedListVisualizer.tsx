@@ -44,6 +44,7 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import { TestResultSkeleton } from './TestResultSkeleton';
 import { FloatingCodePanel } from './FloatingCodePanel';
+import { ResizableNodeInspector } from './ResizableNodeInspector';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
@@ -163,7 +164,7 @@ function VisualizerFlowCanvas({
   const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
 
   const theme = useThemeStore((state) => state.theme);
-  const { fitView } = useReactFlow();
+  const { fitView, getNode, setCenter } = useReactFlow();
   const containerRef = React.useRef<HTMLDivElement>(null);
 
   const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
@@ -175,6 +176,19 @@ function VisualizerFlowCanvas({
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
+  const focusedNodeId = useExecutionStore((state) => state.focusedNodeId);
+
+  // Focus and center canvas when a pointer row is clicked in Left Variables Panel (VARS-01, D-03)
+  useEffect(() => {
+    if (!focusedNodeId) return;
+    const targetNode = getNode(focusedNodeId);
+    if (targetNode) {
+      setCenter(targetNode.position.x + 32, targetNode.position.y + 24, {
+        zoom: 1.15,
+        duration: 350,
+      });
+    }
+  }, [focusedNodeId, getNode, setCenter]);
 
   // Smart Viewport camera tracking (PLAY-07, D-12, D-13)
   const { onMoveStart } = useSmartViewport(containerRef);
@@ -389,6 +403,9 @@ function VisualizerFlowCanvas({
 
       {/* Draggable & Resizable Floating Code Panel (Fullscreen Mode) */}
       <FloatingCodePanel problem={problem} />
+
+      {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
+      <ResizableNodeInspector />
 
       {/* Floating Time-Travel Player Dock */}
       {(isTrackerOpen || isPlayerOpen) && (isDebugMode || frames.length > 0) && <TimeTravelPlayer />}

@@ -186,6 +186,8 @@ export function computeFrameGraph(
       position: pos,
       data: {
         val: node.value,
+        nextId: node.nextId,
+        nextVal: node.nextId && nodeMap[node.nextId] ? nodeMap[node.nextId].value : null,
         pointers: matchingPointers,
         isActive,
         activePointerColor,
@@ -223,6 +225,8 @@ export function computeFrameGraph(
       position: pos,
       data: {
         val: node.value,
+        nextId: node.nextId,
+        nextVal: node.nextId && nodeMap[node.nextId] ? nodeMap[node.nextId].value : null,
         pointers: matchingPointers,
         isActive,
         activePointerColor,

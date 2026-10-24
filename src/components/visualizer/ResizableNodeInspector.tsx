@@ -1,0 +1,241 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Rnd } from 'react-rnd';
+import { useExecutionStore } from '@/lib/store/execution-store';
+import { getPointerThemeColor } from '@/lib/graph/frame-layout';
+import {
+  X,
+  Minus,
+  Maximize2,
+  GripHorizontal,
+  Layers,
+  Compass,
+  ArrowRight,
+  Database,
+  History,
+} from 'lucide-react';
+
+export function ResizableNodeInspector() {
+  const inspectedNodeId = useExecutionStore((state) => state.inspectedNodeId);
+  const setInspectedNodeId = useExecutionStore((state) => state.setInspectedNodeId);
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+
+  const [isMinimized, setIsMinimized] = useState(false);
+
+  if (!inspectedNodeId) return null;
+
+  const activeFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
+  const node = activeFrame?.nodes?.[inspectedNodeId];
+  const pointers = activeFrame?.pointers ?? {};
+
+  // Find all pointers currently referencing this node
+  const activePointers = Object.entries(pointers)
+    .filter(([, targetId]) => targetId === inspectedNodeId)
+    .map(([name]) => name);
+
+  // Compute historical value transitions across steps for this node
+  const valueHistory: { step: number; line: number; val: number; nextId: string | null }[] = [];
+  if (frames && frames.length > 0) {
+    frames.forEach((f) => {
+      const n = f.nodes?.[inspectedNodeId];
+      if (n) {
+        const last = valueHistory[valueHistory.length - 1];
+        if (!last || last.val !== n.value || last.nextId !== n.nextId) {
+          valueHistory.push({
+            step: f.step,
+            line: f.line,
+            val: n.value,
+            nextId: n.nextId,
+          });
+        }
+      }
+    });
+  }
+
+  const defaultWidth = 360;
+  const defaultHeight = 320;
+  const defaultX = typeof window !== 'undefined' ? Math.max(20, window.innerWidth - 400) : 400;
+  const defaultY = 80;
+
+  return (
+    <Rnd
+      default={{
+        x: defaultX,
+        y: defaultY,
+        width: defaultWidth,
+        height: isMinimized ? 42 : defaultHeight,
+      }}
+      minWidth={280}
+      minHeight={isMinimized ? 42 : 200}
+      maxWidth={600}
+      maxHeight={600}
+      bounds="parent"
+      dragHandleClassName="node-inspector-drag-handle"
+      enableResizing={
+        isMinimized
+          ? false
+          : {
+              top: true,
+              right: true,
+              bottom: true,
+              left: true,
+              topRight: true,
+              bottomRight: true,
+              bottomLeft: true,
+              topLeft: true,
+            }
+      }
+      className="z-50 select-none shadow-2xl"
+    >
+      <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl">
+        {/* Header with Drag Handle, Title & Window Controls */}
+        <div className="node-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-move">
+          <div className="flex items-center gap-2 min-w-0">
+            <GripHorizontal className="h-3.5 w-3.5 text-muted shrink-0" />
+            <Database className="h-3.5 w-3.5 text-easy shrink-0" />
+            <span className="font-semibold text-foreground truncate">
+              Node Inspector — {inspectedNodeId}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            <button
+              type="button"
+              onClick={() => setIsMinimized(!isMinimized)}
+              className="rounded p-1 text-muted hover:bg-white/10 hover:text-foreground transition-colors cursor-pointer"
+              title={isMinimized ? 'Expand' : 'Minimize'}
+            >
+              <Minus className="h-3 w-3" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setInspectedNodeId(null)}
+              className="rounded p-1 text-muted hover:bg-white/10 hover:text-red-400 transition-colors cursor-pointer"
+              title="Close"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          </div>
+        </div>
+
+        {/* Inspector Body Content */}
+        {!isMinimized && (
+          <div className="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+            {/* Primary Properties */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2">
+                <span className="text-[10px] uppercase font-bold text-muted block mb-1">
+                  Value (.val)
+                </span>
+                <span className="text-base font-bold text-foreground">
+                  {node ? node.value : 'N/A'}
+                </span>
+              </div>
+
+              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2">
+                <span className="text-[10px] uppercase font-bold text-muted block mb-1">
+                  Next Pointer (.next)
+                </span>
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate">
+                  {node?.nextId ? (
+                    <>
+                      <ArrowRight className="h-3 w-3 text-easy shrink-0" />
+                      <span className="truncate">{node.nextId}</span>
+                    </>
+                  ) : (
+                    <span className="italic text-muted/60">null</span>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Referencing Pointers */}
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted mb-1.5">
+                <Compass className="h-3 w-3 text-easy" />
+                <span>Active Pointer References</span>
+              </div>
+              {activePointers.length === 0 ? (
+                <div className="rounded-md border border-[#3A3A3A]/60 bg-black/10 p-2 text-center text-muted/60 italic text-[11px]">
+                  No pointers currently targeting this node
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-1.5">
+                  {activePointers.map((pName) => {
+                    const color = getPointerThemeColor(pName);
+                    return (
+                      <span
+                        key={pName}
+                        className="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider border shadow-xs"
+                        style={{
+                          color,
+                          backgroundColor: `${color}18`,
+                          borderColor: `${color}40`,
+                        }}
+                      >
+                        {pName}
+                      </span>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Reachability & Heap Status */}
+            <div>
+              <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted mb-1.5">
+                <Layers className="h-3 w-3 text-medium" />
+                <span>Memory & Reachability</span>
+              </div>
+              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2 space-y-1 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Heap Identifier:</span>
+                  <span className="text-foreground font-semibold">{inspectedNodeId}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-muted">Reachability Status:</span>
+                  {node?.isOrphaned ? (
+                    <span className="text-amber-400 font-semibold">Orphaned (Severed)</span>
+                  ) : (
+                    <span className="text-emerald-400 font-semibold">Reachable</span>
+                  )}
+                </div>
+                {node?.invalidValueMessage && (
+                  <div className="flex items-center justify-between text-red-400">
+                    <span>Violation:</span>
+                    <span className="truncate max-w-[180px]">{node.invalidValueMessage}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Value Transition History Across Steps */}
+            {valueHistory.length > 1 && (
+              <div>
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted mb-1.5">
+                  <History className="h-3 w-3 text-sky-400" />
+                  <span>State History ({valueHistory.length} states)</span>
+                </div>
+                <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2 space-y-1.5 max-h-[100px] overflow-y-auto">
+                  {valueHistory.map((h, i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between text-[10.5px] border-b border-[#3A3A3A]/40 pb-1 last:border-none last:pb-0"
+                    >
+                      <span className="text-muted">Step {h.step} (L{h.line}):</span>
+                      <span className="text-foreground font-semibold">
+                        val = {h.val}, next = {h.nextId || 'null'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Rnd>
+  );
+}

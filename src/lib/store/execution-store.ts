@@ -95,6 +95,12 @@ export interface ExecutionStore {
   setIsFloatingCodeOpen: (open: boolean) => void;
   toggleFloatingCode: () => void;
 
+  // Node Inspector & Canvas Focus
+  focusedNodeId: string | null;
+  setFocusedNodeId: (id: string | null) => void;
+  inspectedNodeId: string | null;
+  setInspectedNodeId: (id: string | null) => void;
+
   // Actions
   triggerDebug: () => void;
   setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
@@ -897,6 +903,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleFloatingCode: () =>
     set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
 
+  focusedNodeId: null,
+  setFocusedNodeId: (id: string | null) => set({ focusedNodeId: id }),
+  inspectedNodeId: null,
+  setInspectedNodeId: (id: string | null) => set({ inspectedNodeId: id }),
+
   reset: () =>
     set({
       frames: [],
@@ -915,6 +926,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       autoFollow: true,
       visualizerFullscreen: false,
+      focusedNodeId: null,
+      inspectedNodeId: null,
     }),
 
   resetExecution: () => get().reset(),

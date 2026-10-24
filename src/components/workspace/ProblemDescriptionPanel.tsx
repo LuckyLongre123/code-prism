@@ -3,21 +3,32 @@
 import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
 import { ProblemDef } from '@/types';
 import { BookOpen, CheckCircle2, FileText, History, Layers, Tag } from 'lucide-react';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { VariablesTabContent } from './VariablesTabContent';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 interface ProblemDescriptionPanelProps {
   problem: ProblemDef;
   isSolved?: boolean;
 }
 
-type TabKey = 'description' | 'editorial' | 'submissions';
+type TabKey = 'description' | 'variables' | 'editorial' | 'submissions';
 
 export function ProblemDescriptionPanel({
   problem,
   isSolved = false,
 }: ProblemDescriptionPanelProps) {
   const [activeTab, setActiveTab] = useState<TabKey>('description');
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const frames = useExecutionStore((state) => state.frames);
+
+  // Auto-switch to Variables tab when debugging or execution frames become available
+  useEffect(() => {
+    if (isDebugMode || (frames && frames.length > 0)) {
+      setActiveTab('variables');
+    }
+  }, [isDebugMode, frames]);
 
   return (
     <div className="flex h-full flex-col bg-panel">
@@ -26,13 +37,27 @@ export function ProblemDescriptionPanel({
         <button
           type="button"
           onClick={() => setActiveTab('description')}
-          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${activeTab === 'description'
-            ? 'border-easy text-foreground font-semibold'
-            : 'border-transparent text-muted hover:text-foreground'
-            }`}
+          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'description'
+              ? 'border-easy text-foreground font-semibold'
+              : 'border-transparent text-muted hover:text-foreground'
+          }`}
         >
           <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           <span>Description</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab('variables')}
+          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'variables'
+              ? 'border-easy text-foreground font-semibold'
+              : 'border-transparent text-muted hover:text-foreground'
+          }`}
+        >
+          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+          <span>Variables</span>
         </button>
 
         <button
@@ -168,6 +193,8 @@ export function ProblemDescriptionPanel({
             )}
           </div>
         )}
+
+        {activeTab === 'variables' && <VariablesTabContent />}
       </div>
     </div>
   );

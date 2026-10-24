@@ -3,7 +3,7 @@ import { Handle, Position, NodeProps } from '@xyflow/react';
 import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
 
-function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
+function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   const {
     val,
     pointers = [],
@@ -12,7 +12,8 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
     activePointerColor,
     isOrphaned,
     invalidValueMessage,
-  } = data;
+    nextVal,
+  } = data as any;
 
   const activeStyle = isActive
     ? {
@@ -31,9 +32,15 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
       >
         {/* Floating Pointer Badges above null node */}
         {pointers.length > 0 && (
-          <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">
+          <div className="absolute -top-6 flex w-full items-center justify-center gap-1 z-30">
             {pointers.map((pointerName) => (
-              <PointerBadge key={pointerName} name={pointerName} />
+              <PointerBadge
+                key={pointerName}
+                name={pointerName}
+                nodeId="null"
+                nodeVal={null}
+                nextVal={null}
+              />
             ))}
           </div>
         )}
@@ -82,9 +89,15 @@ function LinkedListNodeComponent({ data }: NodeProps<CustomFlowNode>) {
 
       {/* Floating Pointer Badges above the node */}
       {pointers.length > 0 && (
-        <div className="absolute -top-6 flex w-full items-center justify-center gap-1 pointer-events-none">
+        <div className="absolute -top-6 flex w-full items-center justify-center gap-1 z-30">
           {pointers.map((pointerName) => (
-            <PointerBadge key={pointerName} name={pointerName} />
+            <PointerBadge
+              key={pointerName}
+              name={pointerName}
+              nodeId={id}
+              nodeVal={val}
+              nextVal={nextVal}
+            />
           ))}
         </div>
       )}
