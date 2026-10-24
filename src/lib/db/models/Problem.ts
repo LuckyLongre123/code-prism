@@ -215,6 +215,7 @@ export interface IProblem extends Document {
   trackerConfig?: TrackerConfig;
   visualizerConfig?: VisualizerConfig;
   order?: number;
+  isImplemented?: boolean;
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -330,6 +331,11 @@ const ProblemSchema = new Schema<IProblem>(
     order: {
       type: Number,
       default: 0,
+      index: true,
+    },
+    isImplemented: {
+      type: Boolean,
+      default: false,
       index: true,
     },
   },

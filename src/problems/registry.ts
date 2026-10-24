@@ -27,6 +27,7 @@ export const problemsList: ProblemDef[] = [
 
 const curatedMap = new Map<string, ProblemDef>();
 for (const p of problemsList) {
+  p.isImplemented = true;
   curatedMap.set(p.id, p);
   if (p.slug) curatedMap.set(p.slug, p);
 }
@@ -56,6 +57,7 @@ function convertFallbackToProblemDef(item: any): ProblemDef {
     order: item.questionNumber || item.order || 1,
     questionNumber: item.questionNumber || item.order || 1,
     slug: item.slug,
+    isImplemented: item.isImplemented ?? false,
     dataStructureCategory: mapCategoryToDataStructure(item.category),
     category: item.category as Category,
     difficulty: item.difficulty as Difficulty,

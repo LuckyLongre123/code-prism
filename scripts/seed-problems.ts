@@ -740,6 +740,7 @@ export async function generate303ProblemDataset(): Promise<UniversalProblemItem[
         title: row.title,
         slug: row.slug,
         order: row.questionNumber,
+        isImplemented: true,
       });
       continue;
     }
@@ -835,6 +836,7 @@ export async function generate303ProblemDataset(): Promise<UniversalProblemItem[
       trackerConfig,
       visualizerConfig,
       order: row.questionNumber,
+      isImplemented: false,
     });
   }
 

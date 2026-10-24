@@ -42,6 +42,7 @@ export interface UniversalProblemItem {
   trackerConfig?: TrackerConfig;
   visualizerConfig?: VisualizerConfig;
   order?: number;
+  isImplemented?: boolean;
 }
 
 /**
@@ -178,6 +179,7 @@ export function convertProblemDefToUniversal(def: ProblemDef): UniversalProblemI
     trackerConfig,
     visualizerConfig,
     order: def.order || questionNumber,
+    isImplemented: def.isImplemented ?? true,
   };
 }
 
@@ -231,6 +233,7 @@ export async function fetchAllProblemsFromDb(): Promise<UniversalProblemItem[]> 
           trackerConfig: doc.trackerConfig,
           visualizerConfig: doc.visualizerConfig,
           order: doc.order || doc.questionNumber || 0,
+          isImplemented: doc.isImplemented ?? false,
         }));
       }
     }
@@ -271,6 +274,7 @@ export async function fetchProblemBySlugFromDb(slug: string): Promise<UniversalP
           trackerConfig: (doc as any).trackerConfig,
           visualizerConfig: (doc as any).visualizerConfig,
           order: doc.order || (doc as any).questionNumber || 0,
+          isImplemented: (doc as any).isImplemented ?? false,
         };
       }
     }

@@ -272,6 +272,8 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   visualizerConfig?: any;
   /** Declarative Constraint Rules */
   rules?: any;
+  /** Whether the problem is fully implemented with curated starter code & test cases */
+  isImplemented?: boolean;
 }
 
 /**

@@ -15,6 +15,7 @@ export const palindromeLinkedList: ProblemDef<LinkedListTestCaseInput, boolean> 
   category: 'Pointer Tracking',
   difficulty: 'Easy',
   visualizerType: 'linked-list',
+  isImplemented: true,
   description:
     'Given the `head` of a singly linked list, return `true` if it is a **palindrome** or `false` otherwise.\n\n' +
     'An optimal `O(1)` space solution finds the middle of the linked list using slow and fast pointers, reverses the second half in-place, and compares the two halves node by node.',

@@ -15,28 +15,39 @@ export default function ProblemLibraryPage() {
   const isSolved = useProblemStore((state) => state.isSolved);
 
   // Filter States
+  const [readyToSolveOnly, setReadyToSolveOnly] = useState<boolean>(true);
   const [selectedPillar, setSelectedPillar] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // 1. Pillar counts (across all problems)
+  // Total ready-to-solve problems count
+  const readyCount = useMemo(
+    () => allProblems.filter((p) => p.isImplemented).length,
+    [allProblems]
+  );
+
+  // 1. Pillar counts (reflecting active readyToSolveOnly scope)
   const pillarCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: allProblems.length };
+    const baseProblems = readyToSolveOnly
+      ? allProblems.filter((p) => p.isImplemented)
+      : allProblems;
+    const counts: Record<string, number> = { all: baseProblems.length };
     for (const pillar of DSA_PILLARS) {
       if (pillar.id === 'all') continue;
-      counts[pillar.id] = allProblems.filter((p) =>
+      counts[pillar.id] = baseProblems.filter((p) =>
         pillar.categories.includes(p.category)
       ).length;
     }
     return counts;
-  }, [allProblems]);
+  }, [allProblems, readyToSolveOnly]);
 
   // 2. Difficulty counts within current pillar / category filter
   const difficultyCounts = useMemo(() => {
     const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
     const scopeProblems = allProblems.filter((p) => {
+      if (readyToSolveOnly && !p.isImplemented) return false;
       if (selectedPillar !== 'all' && currentPillar) {
         if (!currentPillar.categories.includes(p.category)) return false;
       }
@@ -52,7 +63,7 @@ export default function ProblemLibraryPage() {
       Medium: scopeProblems.filter((p) => p.difficulty === 'Medium').length,
       Hard: scopeProblems.filter((p) => p.difficulty === 'Hard').length,
     };
-  }, [allProblems, selectedPillar, selectedCategory]);
+  }, [allProblems, readyToSolveOnly, selectedPillar, selectedCategory]);
 
   // 3. Filtered problems
   const filteredProblems = useMemo(() => {
@@ -60,6 +71,11 @@ export default function ProblemLibraryPage() {
     const query = searchQuery.toLowerCase().trim();
 
     return allProblems.filter((problem) => {
+      // 0. Ready to Solve filter
+      if (readyToSolveOnly && !problem.isImplemented) {
+        return false;
+      }
+
       // 1. Pillar match
       if (selectedPillar !== 'all' && currentPillar) {
         if (!currentPillar.categories.includes(problem.category)) return false;
@@ -100,6 +116,7 @@ export default function ProblemLibraryPage() {
     });
   }, [
     allProblems,
+    readyToSolveOnly,
     selectedPillar,
     selectedCategory,
     selectedDifficulty,
@@ -109,6 +126,7 @@ export default function ProblemLibraryPage() {
   ]);
 
   const hasActiveFilters =
+    !readyToSolveOnly ||
     selectedPillar !== 'all' ||
     selectedCategory !== 'All' ||
     selectedDifficulty !== 'All' ||
@@ -116,6 +134,7 @@ export default function ProblemLibraryPage() {
     searchQuery.trim() !== '';
 
   const handleResetFilters = () => {
+    setReadyToSolveOnly(true);
     setSelectedPillar('all');
     setSelectedCategory('All');
     setSelectedDifficulty('All');
@@ -127,26 +146,20 @@ export default function ProblemLibraryPage() {
     <div className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground transition-colors duration-200">
       <Navbar />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-4 sm:px-6 sm:py-8 flex flex-col gap-3.5 sm:gap-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-6 sm:py-5 flex flex-col gap-3 sm:gap-4">
         {/* Header Hero Section */}
-        <div className="flex flex-col gap-1.5 sm:gap-2">
+        <div className="flex flex-col gap-1 sm:gap-1.5">
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <div className="flex items-center gap-2 sm:gap-2.5">
-              <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-3xl">
-                Problem Catalogue
-              </h1>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 border border-accent/25 px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold text-accent shadow-xs">
-                <Sparkles className="h-3 w-3" />
-                <span>{allProblems.length} Problems</span>
-              </span>
-            </div>
+            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+              Problem Catalogue
+            </h1>
 
             <div className="hidden sm:flex items-center gap-2 text-xs text-muted">
-              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-1 rounded-md font-medium">
+              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-0.5 rounded-md font-medium">
                 <Database className="h-3 w-3 text-easy" />
                 <span>Memory Heap Live</span>
               </span>
-              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-1 rounded-md font-medium">
+              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-0.5 rounded-md font-medium">
                 <ShieldAlert className="h-3 w-3 text-hard" />
                 <span>Buggy Code Sandboxed</span>
               </span>
@@ -169,6 +182,9 @@ export default function ProblemLibraryPage() {
           onSelectDifficulty={setSelectedDifficulty}
           selectedStatus={selectedStatus}
           onSelectStatus={setSelectedStatus}
+          readyToSolveOnly={readyToSolveOnly}
+          onToggleReadyToSolve={setReadyToSolveOnly}
+          readyCount={readyCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           pillarCounts={pillarCounts}

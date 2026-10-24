@@ -179,18 +179,29 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                     {/* Title */}
                     <td className="py-3 px-4">
-                      <button
-                        type="button"
-                        onClick={(e) => handleNavigate(problem.id, e)}
-                        className="inline-flex items-center gap-2 font-medium text-foreground transition-colors hover:text-[#0A84FF] text-left cursor-pointer"
-                      >
-                        <span className="font-semibold text-[13px] sm:text-sm">
-                          {problem.title}
-                        </span>
-                        {isTargetNavigating && (
-                          <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
+                      <div className="inline-flex items-center gap-2 flex-wrap">
+                        <button
+                          type="button"
+                          onClick={(e) => handleNavigate(problem.id, e)}
+                          className="inline-flex items-center gap-2 font-medium text-foreground transition-colors hover:text-[#0A84FF] text-left cursor-pointer"
+                        >
+                          <span className="font-semibold text-[13px] sm:text-sm">
+                            {problem.title}
+                          </span>
+                          {isTargetNavigating && (
+                            <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
+                          )}
+                        </button>
+                        {problem.isImplemented && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.2 text-[10px] font-semibold text-amber-400 select-none shadow-2xs"
+                            title="Curated, fully implemented problem"
+                          >
+                            <Sparkles className="h-2.5 w-2.5" />
+                            <span>Ready</span>
+                          </span>
                         )}
-                      </button>
+                      </div>
                     </td>
 
                     {/* Topic / Category */}
@@ -273,6 +284,15 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground hover:text-[#0A84FF] text-left truncate cursor-pointer"
                     >
                       <span className="truncate">{problem.title}</span>
+                      {problem.isImplemented && (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-amber-400 select-none shrink-0"
+                          title="Curated problem"
+                        >
+                          <Sparkles className="h-2 w-2" />
+                          <span>Ready</span>
+                        </span>
+                      )}
                       {isTargetNavigating && (
                         <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
                       )}

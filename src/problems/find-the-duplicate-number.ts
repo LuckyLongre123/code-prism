@@ -17,6 +17,7 @@ export const findTheDuplicateNumber: ProblemDef<FindTheDuplicateNumberTestCaseIn
   category: 'Implicit Linked Lists',
   difficulty: 'Medium',
   visualizerType: 'implicit-array',
+  isImplemented: true,
   description:
     'Given an array of integers `nums` containing `n + 1` integers where each integer is in the range `[1, n]` inclusive.\n\n' +
     'There is only **one repeated number** in `nums`, return *this repeated number*.\n\n' +

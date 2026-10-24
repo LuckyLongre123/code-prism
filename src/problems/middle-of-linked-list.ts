@@ -16,6 +16,7 @@ export const middleOfLinkedList: ProblemDef<LinkedListTestCaseInput, number[] | 
   category: 'Pointer Tracking',
   difficulty: 'Easy',
   visualizerType: 'linked-list',
+  isImplemented: true,
   description:
     'Given the `head` of a singly linked list, return the middle node of the linked list.\n\n' +
     'If there are two middle nodes, return the second middle node.',

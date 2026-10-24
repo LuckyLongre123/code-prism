@@ -16,6 +16,8 @@ import {
   Boxes,
   SlidersHorizontal,
   RotateCcw,
+  Sparkles,
+  Zap,
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
 import { DSA_PILLARS, DsaPillar } from '@/lib/constants/dsa-pillars';
@@ -32,6 +34,9 @@ export interface CategoryFilterProps {
   onSelectDifficulty: (diff: 'All' | Difficulty) => void;
   selectedStatus: 'All' | 'Solved' | 'Unsolved';
   onSelectStatus: (status: 'All' | 'Solved' | 'Unsolved') => void;
+  readyToSolveOnly: boolean;
+  onToggleReadyToSolve: (enabled: boolean) => void;
+  readyCount?: number;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   pillarCounts: Record<string, number>;
@@ -76,6 +81,9 @@ export function CategoryFilter({
   onSelectDifficulty,
   selectedStatus,
   onSelectStatus,
+  readyToSolveOnly,
+  onToggleReadyToSolve,
+  readyCount,
   searchQuery,
   onSearchChange,
   pillarCounts,
@@ -89,10 +97,10 @@ export function CategoryFilter({
   const subCategories = currentPillar.categories;
 
   return (
-    <div className="flex flex-col gap-3 sm:gap-4 w-full">
+    <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
       {/* 1. Main DSA Pillars Segmented Bar (Smooth Edge-to-Edge Touch Scrolling on Mobile) */}
       <div className="relative w-full">
-        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-2 -mx-3 px-3 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x overscroll-x-contain">
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1.5 -mx-3 px-3 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x overscroll-x-contain">
           {DSA_PILLARS.map((pillar) => {
             const isActive = selectedPillar === pillar.id;
             const count = pillarCounts[pillar.id] ?? 0;
@@ -105,7 +113,7 @@ export function CategoryFilter({
                   onSelectPillar(pillar.id);
                   onSelectCategory('All');
                 }}
-                className={`group inline-flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 py-1.5 sm:px-3 sm:py-2 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
+                className={`group inline-flex items-center gap-1.5 sm:gap-2 rounded-lg px-2.5 py-1 sm:px-3 sm:py-1.5 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                   isActive
                     ? 'bg-panel-border text-foreground font-semibold border-accent/40 shadow-xs'
                     : 'bg-panel/60 text-muted border-border hover:bg-panel hover:text-foreground'
@@ -131,12 +139,58 @@ export function CategoryFilter({
       </div>
 
       {/* 2. Secondary Filter Controls & Search */}
-      <div className="flex flex-col gap-2.5 sm:gap-3 lg:flex-row lg:items-center lg:justify-between p-2.5 sm:p-3.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
-        {/* Left Side: Sub-Topics (if applicable), Difficulty, and Status */}
+      <div className="flex flex-col gap-2 sm:gap-2.5 lg:flex-row lg:items-center lg:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
+        {/* Left Side: Ready to Solve Toggle, Divider, Sub-Topics, Difficulty, and Status */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          {/* 'Ready to Solve' Sleek Toggle Switch */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={readyToSolveOnly}
+            onClick={() => onToggleReadyToSolve(!readyToSolveOnly)}
+            className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
+              readyToSolveOnly
+                ? 'bg-gradient-to-r from-amber-500/15 to-orange-500/15 text-amber-400 border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] ring-1 ring-amber-500/20'
+                : 'bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel'
+            }`}
+            title={
+              readyToSolveOnly
+                ? 'Ready to Solve filter is ON (showing only fully implemented problems)'
+                : 'Click to filter for fully implemented, ready-to-solve problems'
+            }
+          >
+            <Zap className={`h-3.5 w-3.5 transition-colors ${readyToSolveOnly ? 'text-amber-400 fill-amber-400' : 'text-muted'}`} />
+            <span className="whitespace-nowrap font-medium text-xs">Ready to Solve</span>
+            {readyCount !== undefined && (
+              <span
+                className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                  readyToSolveOnly
+                    ? 'bg-amber-500/25 text-amber-300'
+                    : 'bg-panel-border/80 text-muted'
+                }`}
+              >
+                {readyCount}
+              </span>
+            )}
+            <span
+              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
+                readyToSolveOnly ? 'bg-amber-500' : 'bg-muted/30'
+              }`}
+            >
+              <span
+                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+                  readyToSolveOnly ? 'translate-x-3.5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
+
+          {/* Clean visual separator between Ready to Solve toggle and standard filters */}
+          <div className="hidden sm:block h-5 w-px bg-border/70 mx-0.5" />
+
           {/* Sub-Topics Pill/Dropdown (when a specific pillar with subcategories is active) */}
           {subCategories.length > 1 && (
-            <div className="flex items-center gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs max-w-full overflow-x-auto scrollbar-none pb-0.5">
+            <div className="flex items-center gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs max-w-full overflow-x-auto scrollbar-none">
               <span className="text-[10px] sm:text-[11px] font-medium text-muted pl-1 pr-0.5 shrink-0">Topic:</span>
               <button
                 type="button"
@@ -167,7 +221,7 @@ export function CategoryFilter({
           )}
 
           {/* Difficulty Segmented Filter */}
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
+          <div className="flex items-center gap-0.5 sm:gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs">
             {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => {
               const isSelected = selectedDifficulty === diff;
               const count = difficultyCounts[diff] ?? 0;
@@ -177,7 +231,7 @@ export function CategoryFilter({
                   key={diff}
                   type="button"
                   onClick={() => onSelectDifficulty(diff)}
-                  className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
+                  className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                       : 'text-muted hover:text-foreground'
@@ -194,7 +248,7 @@ export function CategoryFilter({
           </div>
 
           {/* Status Filter */}
-          <div className="flex items-center gap-0.5 sm:gap-1 bg-background/80 rounded-lg p-1 border border-border text-xs">
+          <div className="flex items-center gap-0.5 sm:gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs">
             {(['All', 'Solved', 'Unsolved'] as const).map((status) => {
               const isSelected = selectedStatus === status;
               return (
@@ -202,7 +256,7 @@ export function CategoryFilter({
                   key={status}
                   type="button"
                   onClick={() => onSelectStatus(status)}
-                  className={`rounded-md px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
+                  className={`rounded-md px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
                     isSelected
                       ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
                       : 'text-muted hover:text-foreground'
@@ -219,7 +273,7 @@ export function CategoryFilter({
             <button
               type="button"
               onClick={onResetFilters}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted hover:text-foreground bg-panel-border/50 hover:bg-panel-border transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md h-8 px-2 text-xs font-medium text-muted hover:text-foreground bg-panel-border/50 hover:bg-panel-border transition-colors cursor-pointer"
               title="Reset all active filters"
             >
               <RotateCcw className="h-3 w-3" />

@@ -16,6 +16,7 @@ export const reorderList: ProblemDef<LinkedListTestCaseInput, number[]> = {
   category: 'Mutation/Reordering',
   difficulty: 'Medium',
   visualizerType: 'mutation',
+  isImplemented: true,
   description:
     'You are given the head of a singly linked-list. The list can be represented as:\n\n' +
     '`L0 → L1 → … → Ln - 1 → Ln`\n\n' +

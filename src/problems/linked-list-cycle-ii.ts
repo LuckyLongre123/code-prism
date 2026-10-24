@@ -17,6 +17,7 @@ export const linkedListCycleII: ProblemDef<LinkedListTestCaseInput, ListNode | s
   category: 'Pointer Tracking',
   difficulty: 'Medium',
   visualizerType: 'linked-list',
+  isImplemented: true,
   description:
     'Given the `head` of a linked list, return the node where the cycle begins. If there is no cycle, return `null`.\n\n' +
     'There is a cycle in a linked list if there is some node in the list that can be reached again by continuously following the `next` pointer.\n\n' +

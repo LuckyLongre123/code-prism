@@ -16,6 +16,7 @@ export const reverseLinkedList: ProblemDef<LinkedListTestCaseInput, number[]> = 
   category: 'Mutation/Reordering',
   difficulty: 'Easy',
   visualizerType: 'mutation',
+  isImplemented: true,
   description:
     'Given the `head` of a singly linked list, reverse the list, and return *the reversed list*.\n\n' +
     'The standard iterative solution traverses the list with `prev`, `curr`, and `nextTemp` pointers, reversing each link in-place.',

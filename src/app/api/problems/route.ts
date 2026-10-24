@@ -58,6 +58,7 @@ export async function GET(request: NextRequest) {
           p.engineConfig?.visualizerInstructions?.type ||
           'code-only',
         testCaseCount: p.testCases.length,
+        isImplemented: p.isImplemented ?? false,
       })),
     });
   } catch (err: any) {

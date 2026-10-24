@@ -28,6 +28,7 @@ export const happyNumber: ProblemDef<HappyNumberTestCaseInput, boolean> = {
   category: 'Implicit Linked Lists',
   difficulty: 'Easy',
   visualizerType: 'implicit-array',
+  isImplemented: true,
   description:
     'Write an algorithm to determine if a number `n` is happy.\n\n' +
     'A happy number is a number defined by the following process:\n' +
