@@ -74,6 +74,9 @@ export function TimelineScrubber() {
     setCurrentStep(Number(e.target.value));
   };
 
+  const currentFrame = frames[currentStep];
+  const isErrorStep = Boolean(currentFrame?.event === 'error' || currentFrame?.error);
+
   return (
     <div className="relative flex w-full flex-col select-none py-1.5">
       <div className="relative flex w-full items-center">
@@ -130,7 +133,9 @@ export function TimelineScrubber() {
           aria-valuemin={0}
           aria-valuemax={maxStep}
           aria-valuenow={currentStep}
-          className="h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 accent-easy transition-all focus:outline-none"
+          className={`h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 transition-all focus:outline-none ${
+            isErrorStep ? 'accent-red-500' : 'accent-easy'
+          }`}
         />
       </div>
     </div>

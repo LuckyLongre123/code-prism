@@ -19,6 +19,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
     ? {
         borderColor: activePointerColor || '#22c55e',
         boxShadow: `0 0 16px ${activePointerColor || '#22c55e'}55`,
+        transform: 'scale(1.04)',
       }
     : undefined;
 
@@ -33,7 +34,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
         {/* Floating Pointer Badges above null node */}
         {pointers.length > 0 && (
           <div className="absolute -top-6 flex w-full items-center justify-center gap-1 z-30">
-            {pointers.map((pointerName) => (
+            {pointers.map((pointerName: string) => (
               <PointerBadge
                 key={pointerName}
                 name={pointerName}
@@ -90,7 +91,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
       {/* Floating Pointer Badges above the node */}
       {pointers.length > 0 && (
         <div className="absolute -top-6 flex w-full items-center justify-center gap-1 z-30">
-          {pointers.map((pointerName) => (
+          {pointers.map((pointerName: string) => (
             <PointerBadge
               key={pointerName}
               name={pointerName}

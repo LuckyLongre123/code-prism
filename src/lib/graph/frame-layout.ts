@@ -72,7 +72,8 @@ export function getActiveNodeId(frame: Frame | undefined): string | null {
  */
 export function computeFrameGraph(
   frame: Frame | undefined,
-  problem?: ProblemDef
+  problem?: ProblemDef,
+  prevFrame?: Frame
 ): GraphLayoutResult {
   if (!frame) {
     return { nodes: [], edges: [] };
@@ -236,7 +237,22 @@ export function computeFrameGraph(
     });
   });
 
-  // 4. Build edges & handle cycle detection + mutatedEdge flash
+  // Traversed edge detection: check if any pointer moved from node A to node B between prevFrame and frame
+  const traversedMap = new Map<string, { pointer: string; color: string }>();
+  if (prevFrame?.pointers && frame.pointers) {
+    for (const [ptrName, currTarget] of Object.entries(frame.pointers)) {
+      const prevTarget = prevFrame.pointers[ptrName];
+      if (prevTarget && currTarget && prevTarget !== currTarget) {
+        const edgeKey = `${prevTarget}->${currTarget}`;
+        traversedMap.set(edgeKey, {
+          pointer: ptrName,
+          color: getPointerThemeColor(ptrName),
+        });
+      }
+    }
+  }
+
+  // 4. Build edges & handle cycle detection + mutatedEdge flash + traversed dash animation
   orderedNodes.forEach((node) => {
     const isMutatedEdge = Boolean(
       frame.mutatedEdge &&
@@ -271,6 +287,16 @@ export function computeFrameGraph(
     const targetIndex = nodeIndexMap.get(node.nextId);
     const sourceIndex = nodeIndexMap.get(node.id)!;
 
+    const edgeKey = `${node.id}->${node.nextId}`;
+    const traversedInfo = traversedMap.get(edgeKey);
+
+    let edgeClass = '';
+    if (isMutatedEdge) {
+      edgeClass = 'edge-mutated-flash';
+    } else if (traversedInfo) {
+      edgeClass = 'edge-traversed-dash';
+    }
+
     if (targetIndex !== undefined && targetIndex <= sourceIndex) {
       // Cycle back-edge
       const isSelfLoop = targetIndex === sourceIndex;
@@ -279,6 +305,7 @@ export function computeFrameGraph(
         id: `e-cycle-${node.id}-${node.nextId}`,
         source: node.id,
         target: node.nextId,
+        className: edgeClass || undefined,
         sourceHandle: isSelfLoop
           ? 'source-top'
           : isTwoNodeCycle
@@ -293,12 +320,18 @@ export function computeFrameGraph(
         animated: true,
         style: isMutatedEdge
           ? { stroke: '#10B981', strokeWidth: 3.5 }
+          : traversedInfo
+          ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
           : isImplicit
           ? { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' }
           : { stroke: '#FFA116', strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isMutatedEdge ? '#10B981' : '#FFA116',
+          color: isMutatedEdge
+            ? '#10B981'
+            : traversedInfo
+            ? traversedInfo.color
+            : '#FFA116',
           width: 16,
           height: 16,
         },
@@ -309,12 +342,15 @@ export function computeFrameGraph(
         id: `e-${node.id}-${node.nextId}`,
         source: node.id,
         target: node.nextId,
+        className: edgeClass || undefined,
         sourceHandle: 'source-right',
         targetHandle: 'target-left',
         type: 'smoothstep',
-        animated: isMutatedEdge,
+        animated: isMutatedEdge || Boolean(traversedInfo),
         style: isMutatedEdge
           ? { stroke: '#10B981', strokeWidth: 3.5 }
+          : traversedInfo
+          ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
           : isImplicit
           ? { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' }
           : node.isOrphaned
@@ -324,6 +360,8 @@ export function computeFrameGraph(
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
             ? '#10B981'
+            : traversedInfo
+            ? traversedInfo.color
             : isImplicit
             ? '#38bdf8'
             : node.isOrphaned

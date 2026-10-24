@@ -164,6 +164,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const runTrigger = useExecutionStore((state) => state.runTrigger);
   const isRunning = useExecutionStore((state) => state.isRunning);
+  const executionResult = useExecutionStore((state) => state.executionResult);
   const runExecution = useExecutionStore((state) => state.runExecution);
   const setCurrentCode = useExecutionStore((state) => state.setCurrentCode);
   const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
@@ -186,6 +187,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const lineDecorationsRef = useRef<string[]>([]);
   const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
+  const errorDecorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const errorDecorationsRef = useRef<string[]>([]);
 
   // Dynamically toggle readOnly and clear active line deltaDecorations when exiting debug mode
   useEffect(() => {
@@ -302,6 +305,57 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     updateBreakpointDecorations();
   }, [updateBreakpointDecorations]);
 
+  // Monaco Error Line Highlighting: Offending runtime error line highlight with red tint & gutter icon (ERR-02, D-07)
+  const updateErrorHighlight = useCallback(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+
+    const model = editor.getModel();
+    if (!model || model.isDisposed()) return;
+
+    const errLine =
+      executionResult?.error?.line ??
+      ((currentFrame?.error || currentFrame?.event === 'error') ? currentFrame?.line : undefined);
+
+    if (errLine && errLine > 0 && errLine <= model.getLineCount() && !isRunning) {
+      const decorationOptions = {
+        range: new monaco.Range(errLine, 1, errLine, 1),
+        options: {
+          isWholeLine: true,
+          className: 'algo-error-line',
+          glyphMarginClassName: 'algo-error-glyph',
+          overviewRuler: {
+            color: '#EF4444',
+            position: monaco.editor.OverviewRulerLane.Right,
+          },
+        },
+      };
+
+      if (typeof editor.createDecorationsCollection === 'function') {
+        if (!errorDecorationsCollectionRef.current) {
+          errorDecorationsCollectionRef.current = editor.createDecorationsCollection();
+        }
+        errorDecorationsCollectionRef.current.set([decorationOptions]);
+      } else {
+        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, [decorationOptions]);
+      }
+
+      editor.revealLineInCenter(errLine);
+    } else {
+      if (errorDecorationsCollectionRef.current) {
+        errorDecorationsCollectionRef.current.clear();
+      }
+      if (errorDecorationsRef.current.length > 0) {
+        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, []);
+      }
+    }
+  }, [executionResult?.error?.line, currentFrame?.error, currentFrame?.event, currentFrame?.line, isRunning]);
+
+  useEffect(() => {
+    updateErrorHighlight();
+  }, [updateErrorHighlight]);
+
   // Suppress unhandled Monaco background cancellation / InstantiationService promises
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
@@ -413,6 +467,14 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         }
         breakpointCollectionRef.current = null;
       }
+      if (errorDecorationsCollectionRef.current) {
+        try {
+          errorDecorationsCollectionRef.current.clear();
+        } catch {
+          // Safe no-op
+        }
+        errorDecorationsCollectionRef.current = null;
+      }
       const editor = editorRef.current;
       if (editor) {
         try {
@@ -426,6 +488,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         } finally {
           lineDecorationsRef.current = [];
           breakpointDecorationsRef.current = [];
+          errorDecorationsRef.current = [];
           editorRef.current = null;
           monacoRef.current = null;
         }
@@ -657,6 +720,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
               programmaticValueRef.current = null;
               return;
+            }
+
+            if (errorDecorationsCollectionRef.current) {
+              errorDecorationsCollectionRef.current.clear();
+            }
+            if (editorRef.current && errorDecorationsRef.current.length > 0) {
+              errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
             }
 
             setSaveStatus('saving');

@@ -106,6 +106,7 @@ export interface ExecutionStore {
   setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
   setActiveTestCaseIndex: (index: number) => void;
   setExecutionResult: (result: ExecuteResponse | null) => void;
+  jumpToCrashFrame: () => void;
   runExecution: (
     problemDef?: ProblemDef,
     code?: string,
@@ -359,7 +360,45 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
 
-  setExecutionResult: (result) => set({ executionResult: result }),
+  setExecutionResult: (result) =>
+    set((state) => ({
+      executionResult: result,
+      frames: result?.frames && result.frames.length > 0 ? result.frames : state.frames,
+    })),
+
+  jumpToCrashFrame: () => {
+    const state = get();
+    const frames = state.frames;
+    if (!frames || frames.length === 0) return;
+
+    let crashIndex = frames.findIndex((f) => f.event === 'error' || Boolean(f.error));
+    if (crashIndex === -1) {
+      crashIndex = frames.length - 1;
+    }
+
+    const crashFrame = frames[crashIndex];
+    let crashNodeId: string | null = null;
+    if (crashFrame) {
+      if (crashFrame.pointers) {
+        const ptrs = Object.values(crashFrame.pointers).filter(Boolean);
+        if (ptrs.length > 0) {
+          crashNodeId = ptrs[0] as string;
+        }
+      }
+      if (!crashNodeId && crashFrame.nodes) {
+        crashNodeId = Object.keys(crashFrame.nodes)[0] || null;
+      }
+    }
+
+    set({
+      currentStep: crashIndex,
+      isPlaying: false,
+      focusedNodeId: crashNodeId,
+      activeTab: 'visualizer',
+      isPlayerOpen: true,
+      isDebugMode: true,
+    });
+  },
 
   runExecution: async (
     problemDef?: ProblemDef,

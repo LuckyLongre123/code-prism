@@ -13,7 +13,8 @@ function CycleEdgeComponent({
   targetY,
   style,
   markerEnd,
-}: EdgeProps) {
+  className,
+}: EdgeProps & { className?: string }) {
   const isSelfLoop = Math.abs(sourceX - targetX) < 10 && Math.abs(sourceY - targetY) < 10;
 
   let path = '';
@@ -35,7 +36,15 @@ function CycleEdgeComponent({
     path = `M ${sourceX} ${sourceY} C ${cp1X} ${cp1Y}, ${cp2X} ${cp2Y}, ${targetX} ${targetY}`;
   }
 
-  return <BaseEdge id={id} path={path} style={style} markerEnd={markerEnd} />;
+  return (
+    <BaseEdge
+      id={id}
+      path={path}
+      style={style}
+      markerEnd={markerEnd}
+      className={className}
+    />
+  );
 }
 
 export const CycleEdge = React.memo(CycleEdgeComponent);

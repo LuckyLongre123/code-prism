@@ -3,7 +3,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { ProblemDef, TestCase } from '@/types';
 import { ExecutionPayload, useExecutionStore } from '@/lib/store/execution-store';
-import { Check, X, ChevronDown, Heart, ExternalLink } from 'lucide-react';
+import { Check, X, ChevronDown, Heart, ExternalLink, Terminal } from 'lucide-react';
 
 export interface ExecutionResultCardProps {
   result: ExecutionPayload;
@@ -241,6 +241,7 @@ export function ExecutionResultCard({
   const [selectedCaseIdx, setSelectedCaseIdx] = useState<number>(activeTestCaseIndex);
   const [isStackExpanded, setIsStackExpanded] = useState<boolean>(false);
   const [showDiff, setShowDiff] = useState<boolean>(true);
+  const [isCopiedStdout, setIsCopiedStdout] = useState<boolean>(false);
 
   useEffect(() => {
     setSelectedCaseIdx(activeTestCaseIndex);
@@ -248,6 +249,17 @@ export function ExecutionResultCard({
 
   const currentCode = useExecutionStore((state) => state.currentCode);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
+  const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
+
+  const handleCopyStdout = () => {
+    if (!result.stdout) return;
+    const text = result.stdout.join('\n');
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+    }
+    setIsCopiedStdout(true);
+    setTimeout(() => setIsCopiedStdout(false), 2000);
+  };
 
   const cases = testCases ?? problemDef.testCases ?? [];
   const currentCase = cases[selectedCaseIdx] ?? cases[0];
@@ -360,49 +372,58 @@ export function ExecutionResultCard({
       {/* ─────────────────────────────────────────────────────────────
           1. Header Section
           ───────────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between pb-4">
-        <div className="flex items-center gap-3">
-          {status === 'Accepted' && (
-            <span className="text-lg sm:text-lg font-bold text-green-500 tracking-tight">
-              Accepted
-            </span>
-          )}
-          {status === 'Wrong Answer' && (
-            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
-              Wrong Answer
-            </span>
-          )}
-          {status === 'Compilation Error' && (
-            <span className={`text-lg sm:text-lg font-bold tracking-tight ${isCppNotice ? 'text-amber-500' : 'text-red-500'}`}>
-              {isCppNotice ? 'C++ Notice' : 'Compilation Error'}
-            </span>
-          )}
-          {status === 'Runtime Error' && (
-            <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
-              Runtime Error
-            </span>
-          )}
-          {status === 'Limit Exceeded' && (
-            <span className="text-lg sm:text-lg font-bold text-amber-500 tracking-tight">
-              Time Limit Exceeded
-            </span>
-          )}
+      <div className="flex flex-col pb-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {status === 'Accepted' && (
+              <span className="text-lg sm:text-lg font-bold text-green-500 tracking-tight">
+                Accepted
+              </span>
+            )}
+            {status === 'Wrong Answer' && (
+              <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
+                Wrong Answer
+              </span>
+            )}
+            {status === 'Compilation Error' && (
+              <span className={`text-lg sm:text-lg font-bold tracking-tight ${isCppNotice ? 'text-amber-500' : 'text-red-500'}`}>
+                {isCppNotice ? 'C++ Notice' : 'Compilation Error'}
+              </span>
+            )}
+            {status === 'Runtime Error' && (
+              <span className="text-lg sm:text-lg font-bold text-red-500 tracking-tight">
+                Runtime Error
+              </span>
+            )}
+            {status === 'Limit Exceeded' && (
+              <span className="text-lg sm:text-lg font-bold text-amber-500 tracking-tight">
+                Time Limit Exceeded
+              </span>
+            )}
 
-          {status !== 'Runtime Error' && status !== 'Compilation Error' && (
-            <span className="text-xs sm:text-xs text-muted">
-              Runtime: {result.executionTimeMs} ms
-            </span>
+            {status !== 'Runtime Error' && status !== 'Compilation Error' && (
+              <span className="text-xs sm:text-xs text-muted">
+                Runtime: {result.executionTimeMs} ms
+              </span>
+            )}
+          </div>
+
+          {status === 'Wrong Answer' && (
+            <button
+              type="button"
+              onClick={() => setShowDiff((prev) => !prev)}
+              className="text-sm sm:text-xs text-accent hover:underline font-medium cursor-pointer"
+            >
+              {showDiff ? 'Hide Diff' : 'Diff'}
+            </button>
           )}
         </div>
 
-        {status === 'Wrong Answer' && (
-          <button
-            type="button"
-            onClick={() => setShowDiff((prev) => !prev)}
-            className="text-sm sm:text-xs text-accent hover:underline font-medium cursor-pointer"
-          >
-            {showDiff ? 'Hide Diff' : 'Diff'}
-          </button>
+        {/* Subtle Plain-Text Debug Hint on WA / TLE (D-27) */}
+        {(status === 'Wrong Answer' || status === 'Limit Exceeded') && (
+          <p className="text-sm text-zinc-500 italic mt-2">
+            💡 Tip: Step through the time-travel visualizer above to see exactly where your logic broke.
+          </p>
         )}
       </div>
 
@@ -417,12 +438,26 @@ export function ExecutionResultCard({
               ? 'bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400'
               : 'bg-red-500/10 border-red-500/25 dark:bg-[#281414] dark:border-[#482020] text-red-600 dark:text-[#f87171]'
           }`}>
-            {/* Line number in solution.ts / solution.js */}
-            {result.error.line !== undefined && (
-              <div className="text-xs text-red-600 dark:text-[#f87171]">
-                Line {result.error.line} in solution.ts
-              </div>
-            )}
+            {/* Header row in error box: line number + Jump to Crash Frame button */}
+            <div className="flex items-center justify-between">
+              {result.error.line !== undefined ? (
+                <div className="text-xs text-red-600 dark:text-[#f87171]">
+                  Line {result.error.line} in solution.ts
+                </div>
+              ) : (
+                <div className="text-xs text-red-600 dark:text-[#f87171]">Runtime Error</div>
+              )}
+
+              {status === 'Runtime Error' && (
+                <button
+                  type="button"
+                  onClick={jumpToCrashFrame}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-red-600 hover:bg-red-500 text-white px-2.5 py-1 text-xs font-semibold shadow-xs transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
+                >
+                  Jump to Crash Frame
+                </button>
+              )}
+            </div>
 
             {/* Failing code snippet with caret pointer */}
             {failedLineInfo && (
@@ -476,6 +511,39 @@ export function ExecutionResultCard({
               </div>
             )}
           </div>
+
+          {/* Stdout Section in Runtime Error view (D-21) */}
+          {result.stdout && result.stdout.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-sm sm:text-xs text-muted font-medium">
+                  <Terminal className="w-3.5 h-3.5" />
+                  <span>Stdout</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyStdout}
+                  className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors cursor-pointer select-none"
+                >
+                  {isCopiedStdout ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                      <span className="text-green-500 font-medium">Copied!</span>
+                    </>
+                  ) : (
+                    <span>Copy Stdout</span>
+                  )}
+                </button>
+              </div>
+              <div className="rounded-lg bg-zinc-900/60 border border-zinc-800 p-3 text-xs font-mono text-zinc-300 overflow-x-auto scrollbar-thin space-y-1">
+                {result.stdout.map((line, idx) => (
+                  <div key={idx} className="whitespace-pre-wrap break-all">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Last Executed Input footer bar */}
           <div className="pt-2 space-y-2">
@@ -588,6 +656,39 @@ export function ExecutionResultCard({
                 )}
             </div>
           </div>
+
+          {/* Stdout Section (D-21) */}
+          {result.stdout && result.stdout.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-sm sm:text-xs text-muted font-medium">
+                  <Terminal className="w-3.5 h-3.5" />
+                  <span>Stdout</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyStdout}
+                  className="inline-flex items-center gap-1 text-xs text-muted hover:text-foreground transition-colors cursor-pointer select-none"
+                >
+                  {isCopiedStdout ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-green-500" />
+                      <span className="text-green-500 font-medium">Copied!</span>
+                    </>
+                  ) : (
+                    <span>Copy Stdout</span>
+                  )}
+                </button>
+              </div>
+              <div className="rounded-lg bg-zinc-900/60 border border-zinc-800 p-3 text-xs font-mono text-zinc-300 overflow-x-auto scrollbar-thin space-y-1">
+                {result.stdout.map((line, idx) => (
+                  <div key={idx} className="whitespace-pre-wrap break-all">
+                    {line}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Expected Section */}
           <div className="space-y-1.5">

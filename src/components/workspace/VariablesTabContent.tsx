@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { Frame } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { getPointerThemeColor } from '@/lib/graph/frame-layout';
 import {
@@ -49,8 +50,8 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
     );
   }
 
-  const pointers = activeFrame.pointers ?? {};
-  const variables = activeFrame.variables ?? {};
+  const pointers: Record<string, string | null> = activeFrame.pointers ?? {};
+  const variables: Record<string, unknown> = activeFrame.variables ?? {};
   const nodes = activeFrame.nodes ?? {};
 
   const pointerEntries = Object.entries(pointers);
@@ -92,13 +93,13 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
             {pointerEntries.map(([name, targetId]) => {
               const color = getPointerThemeColor(name);
               const targetNode = targetId ? nodes[targetId] : null;
-              const hasTarget = targetId !== null && targetNode !== undefined;
+              const hasTarget = Boolean(targetId && targetNode);
 
               return (
                 <div
                   key={name}
                   onClick={() => {
-                    if (targetId) {
+                    if (typeof targetId === 'string') {
                       setFocusedNodeId(targetId);
                     }
                   }}
@@ -124,13 +125,13 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
 
                   {/* Right: Target Node Value and Memory ID */}
                   <div className="flex items-center gap-2 shrink-0">
-                    {hasTarget ? (
+                    {hasTarget && targetNode ? (
                       <>
                         <span className="text-xs font-semibold text-foreground bg-panel px-2 py-0.5 rounded border border-border">
                           {`val: ${targetNode.value}`}
                         </span>
                         <span className="text-[11px] text-muted font-mono">
-                          {targetId}
+                          {String(targetId)}
                         </span>
                         <Crosshair className="h-3.5 w-3.5 text-muted/40 group-hover:text-easy transition-colors" />
                       </>

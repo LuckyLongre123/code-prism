@@ -177,6 +177,8 @@ function VisualizerFlowCanvas({
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const focusedNodeId = useExecutionStore((state) => state.focusedNodeId);
+  const executionResult = useExecutionStore((state) => state.executionResult);
+  const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
 
   // Focus and center canvas when a pointer row is clicked in Left Variables Panel (VARS-01, D-03)
   useEffect(() => {
@@ -213,10 +215,26 @@ function VisualizerFlowCanvas({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isFullscreen, setVisualizerFullscreen]);
 
+  const activeCaseError = useMemo(() => {
+    if (executionResult?.error) {
+      return executionResult.error.message || 'A runtime error occurred during execution.';
+    }
+    const batchItem = executionResult?.batchValidation?.results?.[activeCaseIndex];
+    if ((batchItem as any)?.error) {
+      return (batchItem as any).error as string;
+    }
+    const errFrame = frames?.find((f) => f.event === 'error' || Boolean(f.error));
+    if (errFrame?.error) {
+      return typeof errFrame.error === 'string' ? errFrame.error : errFrame.error.message;
+    }
+    return null;
+  }, [executionResult, activeCaseIndex, frames]);
+
   const { nodes, edges, truncated } = useMemo(() => {
     if (frames && frames.length > 0) {
       const frame = frames[currentStep] || frames[0];
-      const result = computeFrameGraph(frame, problem);
+      const prevFrame = currentStep > 0 ? frames[currentStep - 1] : undefined;
+      const result = computeFrameGraph(frame, problem, prevFrame);
       return { nodes: result.nodes, edges: result.edges, truncated: false };
     }
     if (!activeTestCase) {
@@ -366,6 +384,23 @@ function VisualizerFlowCanvas({
         <div className="absolute top-2 sm:top-3 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1.5 sm:gap-2 rounded-md bg-amber-500/10 border border-amber-500/30 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-medium text-amber-500 shadow-sm backdrop-blur">
           <AlertTriangle className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
           <span>Visualized up to 20 nodes only</span>
+        </div>
+      )}
+
+      {/* Pinned Runtime Error Banner with Jump to Crash Frame Button (ERR-03, ERR-04, D-05, D-06) */}
+      {activeCaseError && (
+        <div className="absolute top-2 sm:top-3 left-3 right-12 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:max-w-xl z-20 flex items-center justify-between gap-3 rounded-lg border border-red-500/60 bg-red-950/90 px-3 py-2 text-xs font-medium text-red-200 shadow-xl backdrop-blur-md animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2 overflow-hidden min-w-0">
+            <AlertCircle className="h-4 w-4 shrink-0 text-red-400" />
+            <span className="truncate">{activeCaseError}</span>
+          </div>
+          <button
+            type="button"
+            onClick={jumpToCrashFrame}
+            className="shrink-0 rounded-md bg-red-600 hover:bg-red-500 px-2.5 py-1 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
+          >
+            Jump to Crash Frame
+          </button>
         </div>
       )}
 
