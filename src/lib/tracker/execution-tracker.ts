@@ -56,6 +56,7 @@ export class ExecutionTracker implements NodeTracker {
     /^(i|j|k|left|right|low|high|mid|start|end|windowStart|windowEnd|slow|fast|idx|index)$/i;
 
   private breakpoints: number[] = [];
+  private pendingStdout: string[] = [];
 
   constructor(breakpoints: number[] = []) {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
@@ -63,6 +64,16 @@ export class ExecutionTracker implements NodeTracker {
 
   public setBreakpoints(breakpoints: number[]): void {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
+  }
+
+  public appendStdout(line: string): void {
+    this.pendingStdout.push(line);
+  }
+
+  public flushPendingStdout(): string[] {
+    const flushed = this.pendingStdout;
+    this.pendingStdout = [];
+    return flushed;
   }
 
   public getCurrentLine(): number {
@@ -245,6 +256,9 @@ export class ExecutionTracker implements NodeTracker {
       return false;
     }
 
+    const stdoutSnapshot = this.pendingStdout.length > 0 ? [...this.pendingStdout] : undefined;
+    this.pendingStdout = [];
+
     this.stepCount++;
     this.frames.push({
       step: this.stepCount,
@@ -257,6 +271,7 @@ export class ExecutionTracker implements NodeTracker {
       error,
       mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
       heapArrays: this.snapshotHeapArrays(),
+      stdout: stdoutSnapshot,
     });
     return true;
   }

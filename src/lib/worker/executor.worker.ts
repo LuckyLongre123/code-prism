@@ -39,6 +39,7 @@ export interface BatchTestCaseResult {
   passed: boolean;
   actual?: unknown;
   message?: string;
+  stdout?: string[];
 }
 
 export interface ExecuteResponse {
@@ -54,6 +55,61 @@ export interface ExecuteResponse {
   };
   executionTimeMs: number;
   error: TranslatedError | null;
+  stdout?: string[];
+}
+
+/**
+ * Safely serializes arguments logged via console.log in the worker sandbox.
+ * Prevents circular reference crashes on ListNode, formats arrays, and handles objects.
+ */
+export function serializeArg(arg: unknown, visited = new WeakSet<object>()): string {
+  if (arg === null) return 'null';
+  if (arg === undefined) return 'undefined';
+  if (typeof arg === 'string') return arg;
+  if (typeof arg === 'number' || typeof arg === 'boolean') return String(arg);
+  if (typeof arg === 'bigint') return `${arg.toString()}n`;
+  if (typeof arg === 'symbol') return arg.toString();
+  if (typeof arg === 'function') return `[Function${arg.name ? `: ${arg.name}` : ''}]`;
+
+  if (typeof arg === 'object') {
+    if (visited.has(arg)) {
+      return '[Circular]';
+    }
+
+    // Check if it is a ListNode or Proxy with val / next
+    if ('val' in (arg as any) && 'next' in (arg as any)) {
+      visited.add(arg);
+      const next = (arg as any).next;
+      let nextStr = 'null';
+      if (next !== null && next !== undefined) {
+        if (typeof next === 'object' && visited.has(next)) {
+          nextStr = '-> [Circular]';
+        } else if (typeof next === 'object' && 'val' in next) {
+          nextStr = `-> ${next.val}`;
+        } else {
+          nextStr = `-> ${String(next)}`;
+        }
+      }
+      return `ListNode { val: ${(arg as any).val}, next: ${nextStr} }`;
+    }
+
+    if (Array.isArray(arg)) {
+      visited.add(arg);
+      return `[${arg.map((item) => serializeArg(item, visited)).join(', ')}]`;
+    }
+
+    visited.add(arg);
+    try {
+      const entries = Object.entries(arg).map(
+        ([k, v]) => `${k}: ${serializeArg(v, visited)}`
+      );
+      return `{ ${entries.join(', ')} }`;
+    } catch {
+      return '[Object]';
+    }
+  }
+
+  return String(arg);
 }
 
 /**
@@ -279,11 +335,41 @@ export async function executeSandbox(
   let activeValidation: ValidationResult | undefined = undefined;
   let activeRuntimeError: TranslatedError | null = null;
   let activeFrames: Frame[] = [];
+  let activeStdout: string[] = [];
 
   for (const tc of allTestCases) {
     const tracker = new ExecutionTracker(request.breakpoints);
     (tracker as any).__ListNode = createInstrumentedListNodeClass(tracker);
     (tracker as any).__TreeNode = createInstrumentedTreeNodeClass(tracker);
+
+    const tcStdout: string[] = [];
+    let isStdoutTruncated = false;
+
+    const originalLog = console.log;
+    const originalWarn = console.warn;
+    const originalError = console.error;
+
+    const interceptor = (...args: unknown[]) => {
+      if (tcStdout.length >= 100) {
+        if (!isStdoutTruncated) {
+          const warning = '[... stdout truncated: 100 lines limit reached]';
+          tcStdout.push(warning);
+          tracker.appendStdout(warning);
+          isStdoutTruncated = true;
+        }
+        return;
+      }
+      let formatted = args.map((arg) => serializeArg(arg)).join(' ');
+      if (formatted.length > 500) {
+        formatted = formatted.slice(0, 500) + '...';
+      }
+      tcStdout.push(formatted);
+      tracker.appendStdout(formatted);
+    };
+
+    console.log = interceptor;
+    console.warn = interceptor;
+    console.error = interceptor;
 
     let tcOutput: unknown = null;
     let tcOriginalInput: unknown = tc.input;
@@ -336,10 +422,20 @@ export async function executeSandbox(
       if (!currentFrames.some((f) => f.event === 'error')) {
         tracker.recordError(tcRuntimeError.message, errorLine);
       }
+    } finally {
+      console.log = originalLog;
+      console.warn = originalWarn;
+      console.error = originalError;
+    }
+
+    const pending = tracker.flushPendingStdout();
+    const caseFrames = tracker.getFrames();
+    if (pending.length > 0 && caseFrames.length > 0) {
+      const last = caseFrames[caseFrames.length - 1];
+      last.stdout = [...(last.stdout || []), ...pending];
     }
 
     // Check if tracker caught an error frame (e.g. StepLimitExceeded)
-    const caseFrames = tracker.getFrames();
     const errorFrame = caseFrames.find((f) => f.event === 'error');
     if (errorFrame && !tcRuntimeError) {
       tcRuntimeError = translateRuntimeError(
@@ -412,6 +508,7 @@ export async function executeSandbox(
           passed: isPassed === true,
           actual: sanitizeOutputForClone(tcOutput),
           message: tcValidation?.message,
+          stdout: tcStdout,
         });
       } catch (err) {
         tcValidation = {
@@ -423,6 +520,7 @@ export async function executeSandbox(
           passed: false,
           actual: sanitizeOutputForClone(tcOutput),
           message: tcValidation.message,
+          stdout: tcStdout,
         });
       }
     } else {
@@ -435,6 +533,7 @@ export async function executeSandbox(
         passed: false,
         actual: null,
         message: tcRuntimeError.message,
+        stdout: tcStdout,
       });
     }
 
@@ -443,6 +542,7 @@ export async function executeSandbox(
       activeValidation = tcValidation;
       activeRuntimeError = tcRuntimeError;
       activeFrames = caseFrames;
+      activeStdout = tcStdout;
     }
   }
 
@@ -468,6 +568,7 @@ export async function executeSandbox(
     },
     executionTimeMs,
     error: activeRuntimeError,
+    stdout: activeStdout,
   });
 }
 

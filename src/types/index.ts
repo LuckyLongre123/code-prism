@@ -91,6 +91,8 @@ export interface Frame {
     args: unknown[];
     line: number;
   }[];
+  /** Step-level stdout captured in this execution frame */
+  stdout?: string[];
 }
 
 /**

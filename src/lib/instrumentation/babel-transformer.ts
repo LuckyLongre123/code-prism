@@ -33,6 +33,32 @@ function isTraceCall(node: any): boolean {
  */
 function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
   return function ({ types: t }: { types: any }) {
+    function createOpGuard() {
+      const updateExpr = t.updateExpression('++', t.identifier('__opCount'), true);
+      (updateExpr as any).__algoTraceVisited = true;
+
+      const binExpr = t.binaryExpression(
+        '>',
+        updateExpr,
+        t.numericLiteral(10000000)
+      );
+      (binExpr as any).__algoTraceVisited = true;
+
+      const guard = t.ifStatement(
+        binExpr,
+        t.throwStatement(
+          t.newExpression(t.identifier('Error'), [
+            t.stringLiteral(
+              'Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating'
+            ),
+          ])
+        )
+      );
+      (guard as any).__algoTraceVisited = true;
+      (guard as any).__algoTraceOpGuard = true;
+      return guard;
+    }
+
     return {
       visitor: {
         Program(path: any) {
@@ -107,6 +133,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
           }
+          path.node.body.body.unshift(createOpGuard());
 
           const line = getLine(path.node);
           const lineCall = t.callExpression(
@@ -125,6 +152,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
           }
+          path.node.body.body.unshift(createOpGuard());
 
           const line = getLine(path.node);
           const lineCall = t.callExpression(
@@ -143,6 +171,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
           }
+          path.node.body.body.unshift(createOpGuard());
 
           if (path.node.test) {
             const line = getLine(path.node);
@@ -152,6 +181,57 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
             );
             const wrappedCond = t.parenthesizedExpression(path.node.test);
             path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
+          }
+        },
+
+        // Instrument for..in and for..of loops
+        ForInStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.body)) {
+            path.node.body = t.blockStatement([path.node.body]);
+          }
+          path.node.body.body.unshift(createOpGuard());
+        },
+
+        ForOfStatement(path: any) {
+          if (path.node.__algoTraceVisited) return;
+          path.node.__algoTraceVisited = true;
+
+          if (!t.isBlockStatement(path.node.body)) {
+            path.node.body = t.blockStatement([path.node.body]);
+          }
+          path.node.body.body.unshift(createOpGuard());
+        },
+
+        // Instrument function bodies for recursion safety
+        FunctionDeclaration(path: any) {
+          if (path.node.__algoTraceOpChecked) return;
+          path.node.__algoTraceOpChecked = true;
+          if (t.isBlockStatement(path.node.body)) {
+            path.node.body.body.unshift(createOpGuard());
+          }
+        },
+
+        FunctionExpression(path: any) {
+          if (path.node.__algoTraceOpChecked) return;
+          path.node.__algoTraceOpChecked = true;
+          if (t.isBlockStatement(path.node.body)) {
+            path.node.body.body.unshift(createOpGuard());
+          }
+        },
+
+        ArrowFunctionExpression(path: any) {
+          if (path.node.__algoTraceOpChecked) return;
+          path.node.__algoTraceOpChecked = true;
+          if (t.isBlockStatement(path.node.body)) {
+            path.node.body.body.unshift(createOpGuard());
+          } else {
+            path.node.body = t.blockStatement([
+              createOpGuard(),
+              t.returnStatement(path.node.body),
+            ]);
           }
         },
 
@@ -277,7 +357,7 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
 
           const newBody: any[] = [];
           for (const stmt of path.node.body) {
-            if (stmt.__algoTraceLine) {
+            if (stmt.__algoTraceLine || stmt.__algoTraceOpGuard) {
               newBody.push(stmt);
               continue;
             }
@@ -363,6 +443,7 @@ export function transformUserCode(
   var ListNode = (__trace && __trace.__ListNode) || (typeof globalThis !== 'undefined' ? globalThis.ListNode : undefined);
   var TreeNode = (__trace && __trace.__TreeNode) || (typeof globalThis !== 'undefined' ? globalThis.TreeNode : undefined);
   var _Node = ListNode;
+  var __opCount = 0;
 ${transformedCode}
   return ${targetFunction}(...__inputs);
 })`;

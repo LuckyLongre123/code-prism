@@ -86,17 +86,23 @@ export function translateRuntimeError(
     };
   }
 
-  // 3. Time Limit Exceeded (Authoritative 2000ms Watchdog termination)
+  // 3. Time Limit Exceeded (Deterministic 10M op limit or 2000ms Watchdog termination)
   if (
     rawMessage.includes('TimeLimitExceeded') ||
+    rawMessage.includes('Time Limit Exceeded') ||
     rawMessage.includes('timed out')
   ) {
+    const isWatchdog = rawMessage.includes('2000ms') || rawMessage.includes('timed out');
     return {
       type: 'TimeLimitExceeded',
-      message: 'Execution timed out (2000ms). Infinite CPU loop detected.',
+      message: isWatchdog
+        ? 'Execution timed out (2000ms). Infinite CPU loop detected.'
+        : 'Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating.',
       line,
       stack: rawStack,
-      hint: 'Your algorithm blocked execution for over 2 seconds. Ensure loops have a reachable exit condition.',
+      hint: isWatchdog
+        ? 'Your algorithm blocked execution for over 2 seconds. Ensure loops have a reachable exit condition.'
+        : 'Your algorithm ran for more than 10,000,000 operations without terminating. Ensure loops have a reachable exit condition.',
     };
   }
 
