@@ -28,6 +28,8 @@ function CycleEdgeComponent({
     path = `M ${sourceX - 8} ${sourceY} C ${sourceX - loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + loopRadius * 1.5} ${sourceY - loopRadius * 2.2}, ${sourceX + 8} ${sourceY}`;
   } else {
     // Render clean orthogonal smoothstep path with rounded corners that route around nodes
+    const distance = Math.abs(sourceX - targetX);
+    const offset = Math.min(75, Math.max(38, 32 + Math.round(distance / 250) * 10));
     const [smoothPath] = getSmoothStepPath({
       sourceX,
       sourceY,
@@ -36,7 +38,7 @@ function CycleEdgeComponent({
       targetY,
       targetPosition,
       borderRadius: 16,
-      offset: 30,
+      offset,
     });
     path = smoothPath;
   }

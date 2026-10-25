@@ -13,6 +13,33 @@ export class ListNode {
   }
 }
 
+export class TreeNode {
+  val: number;
+  left: TreeNode | null;
+  right: TreeNode | null;
+
+  constructor(val?: number, left?: TreeNode | null, right?: TreeNode | null) {
+    this.val = val === undefined ? 0 : val;
+    this.left = left === undefined ? null : left;
+    this.right = right === undefined ? null : right;
+  }
+}
+
+export class Node {
+  val: number;
+  next: Node | null;
+  random?: Node | null;
+  left?: Node | null;
+  right?: Node | null;
+  neighbors?: Node[];
+
+  constructor(val?: number, ...args: any[]) {
+    this.val = val === undefined ? 0 : val;
+    this.next = args[0] === undefined ? null : args[0];
+    this.random = args[1] === undefined ? null : args[1];
+  }
+}
+
 /**
  * Standardized Node shape for rendering and tracking.
  */

@@ -4,7 +4,7 @@ import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
 import { ProblemDef } from '@/types';
 import { BookOpen, CheckCircle2, FileText, History, Layers, Tag } from 'lucide-react';
 import { useState, useEffect } from 'react';
-import { MarkdownRenderer } from './MarkdownRenderer';
+import { ProblemDescriptionRenderer } from './ProblemDescriptionRenderer';
 import { VariablesTabContent } from './VariablesTabContent';
 import { useExecutionStore } from '@/lib/store/execution-store';
 
@@ -91,10 +91,10 @@ export function ProblemDescriptionPanel({
             <div>
               <div className="flex items-center justify-between gap-3">
                 <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-                  {problem.title}
+                  {problem.questionNumber ? `${problem.questionNumber}. ` : ''}{problem.title}
                 </h1>
                 {isSolved && (
-                  <span className="inline-flex items-center gap-1 text-sm font-medium text-easy">
+                  <span className="inline-flex items-center gap-1 text-sm font-medium text-easy shrink-0">
                     <CheckCircle2 className="h-4.5 w-4.5" />
                     <span>Solved</span>
                   </span>
@@ -111,14 +111,25 @@ export function ProblemDescriptionPanel({
                   <Layers className="h-3.5 w-3.5" />
                   <span>{problem.dataStructureCategory}</span>
                 </span>
+                {problem.isImplemented && (
+                  <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[12px] font-semibold text-amber-400">
+                    <span>Ready</span>
+                  </span>
+                )}
               </div>
             </div>
 
-            {/* Problem Description with Rich Markdown */}
-            <MarkdownRenderer content={problem.description} />
+            {/* Problem Description (Rich HTML or Markdown) */}
+            <ProblemDescriptionRenderer content={problem.description} />
 
-            {/* Examples Section */}
-            {problem.examples && problem.examples.length > 0 && (
+            {/* Examples Section (Only shown if description does not already contain official examples) */}
+            {problem.examples && problem.examples.length > 0 && !Boolean(
+              problem.description &&
+                (problem.description.includes('Example 1') ||
+                  problem.description.includes('class="example"') ||
+                  problem.description.includes('<strong>Input:</strong>') ||
+                  problem.description.includes('<strong>Input: </strong>'))
+            ) && (
               <div className="space-y-4 pt-1">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">
                   Examples
@@ -137,7 +148,7 @@ export function ProblemDescriptionPanel({
 
                       <div className="space-y-1.5 pt-0.5">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-semibold text-muted font-sans select-none w-14 sm:w-16 shrink-0 text-xs sm:text-[13px]">
+                          <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Input:
                           </span>
                           <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-foreground break-all">
@@ -146,7 +157,7 @@ export function ProblemDescriptionPanel({
                         </div>
 
                         <div className="flex items-baseline gap-2">
-                          <span className="font-semibold text-muted font-sans select-none w-14 sm:w-16 shrink-0 text-xs sm:text-[13px]">
+                          <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Output:
                           </span>
                           <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-foreground font-semibold break-all">
@@ -156,11 +167,11 @@ export function ProblemDescriptionPanel({
 
                         {example.explanation && (
                           <div className="flex items-baseline gap-2 pt-1 font-sans text-xs sm:text-[13.5px] text-muted-fg leading-relaxed">
-                            <span className="font-semibold text-muted select-none w-14 sm:w-16 shrink-0 text-xs sm:text-[13px]">
+                            <span className="font-semibold text-muted select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                               Explanation:
                             </span>
                             <div className="flex-1 ml-1.5 font-sans text-foreground/85">
-                              <MarkdownRenderer content={example.explanation} className="text-xs sm:text-[13.5px]" />
+                              <ProblemDescriptionRenderer content={example.explanation} className="text-xs sm:text-[13.5px]" />
                             </div>
                           </div>
                         )}
@@ -171,8 +182,13 @@ export function ProblemDescriptionPanel({
               </div>
             )}
 
-            {/* Constraints Section */}
-            {problem.constraints && problem.constraints.length > 0 && (
+            {/* Constraints Section (Only shown if description does not already contain official constraints) */}
+            {problem.constraints && problem.constraints.length > 0 && !Boolean(
+              problem.description &&
+                (problem.description.toLowerCase().includes('<strong>constraints:</strong>') ||
+                  problem.description.toLowerCase().includes('<strong>constraints') ||
+                  problem.description.includes('Constraints:'))
+            ) && (
               <div className="space-y-3 pt-1">
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">
                   Constraints

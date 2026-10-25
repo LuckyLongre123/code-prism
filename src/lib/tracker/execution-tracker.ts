@@ -27,12 +27,22 @@ export interface HeapArrayState {
   isOutOfBounds?: boolean;
 }
 
+export interface ScopeFrame {
+  fnName: string;
+  pointers: Record<string, string | null>;
+  variables: Record<string, unknown>;
+}
+
 export class ExecutionTracker implements NodeTracker {
   private frames: Frame[] = [];
   private currentNodes: Record<string, NodeData> = {};
   private currentPointers: Record<string, string | null> = {};
   private currentVariables: Record<string, unknown> = {};
+  private initialPointers: Record<string, string | null> = {};
+  private allActivePointers: Record<string, string | null> = {};
+  private scopeStack: ScopeFrame[] = [];
   private heapArrays: Record<string, HeapArrayState> = {};
+
   private readOnlyArrays: Set<string> = new Set();
   private lastMutatedEdge?: Frame['mutatedEdge'];
 
@@ -62,6 +72,7 @@ export class ExecutionTracker implements NodeTracker {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
   }
 
+
   public setBreakpoints(breakpoints: number[]): void {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
   }
@@ -84,8 +95,69 @@ export class ExecutionTracker implements NodeTracker {
     return this.frames;
   }
 
+  public pushScope(fnName: string): void {
+    this.scopeStack.push({
+      fnName,
+      pointers: {},
+      variables: {},
+    });
+    this.syncCurrentScope();
+  }
+
+  public popScope(): void {
+    if (this.scopeStack.length > 1) {
+      this.scopeStack.pop();
+      this.syncCurrentScope();
+    }
+  }
+
+  private syncCurrentScope(): void {
+    const mergedPointers: Record<string, string | null> = { ...this.initialPointers };
+    const mergedVariables: Record<string, unknown> = {};
+
+    for (const scope of this.scopeStack) {
+      for (const [k, v] of Object.entries(scope.pointers)) {
+        mergedPointers[k] = v;
+        delete mergedVariables[k];
+      }
+      for (const [k, v] of Object.entries(scope.variables)) {
+        mergedVariables[k] = v;
+        delete mergedPointers[k];
+      }
+    }
+
+    this.currentPointers = mergedPointers;
+    this.currentVariables = mergedVariables;
+  }
+
+  private extractNodeIdsFromValue(
+    value: unknown,
+    addRoot: (id: string | null | undefined) => void,
+    depth: number = 0
+  ): void {
+    if (depth > 5 || value === null || value === undefined) return;
+    if (typeof value === 'string' && this.currentNodes[value]) {
+      addRoot(value);
+      return;
+    }
+    if (typeof value === 'object') {
+      const v = value as any;
+      if (NODE_ID_KEY in v && typeof v[NODE_ID_KEY] === 'string') {
+        addRoot(v[NODE_ID_KEY]);
+      } else if ('__id' in v && typeof v.__id === 'string') {
+        addRoot(v.__id);
+      }
+      if (Array.isArray(value)) {
+        for (const item of value) {
+          this.extractNodeIdsFromValue(item, addRoot, depth + 1);
+        }
+      }
+    }
+  }
+
   /**
    * Registers a tracked array in heap memory.
+
    */
   public registerHeapArray(name: string, arr: unknown[], readOnly: boolean = false): void {
     this.heapArrays[name] = {
@@ -278,21 +350,51 @@ export class ExecutionTracker implements NodeTracker {
 
   /**
    * Performs an immutable snapshot of all active nodes for O(1) time-travel scrubber access.
-   * Dynamically computes graph reachability from active pointer variables:
+   * Dynamically computes graph reachability from all active pointer variables across current scope,
+   * enclosing scopes, and tracked variables:
    * Severed/disconnected nodes are NEVER dropped; they are flagged with `isOrphaned: true`.
    */
   public snapshotNodes(): Record<string, NodeData> {
     const reachable = new Set<string>();
     const queue: string[] = [];
 
-    // Seed reachability with all active pointer variables currently targeting a valid node
-    for (const [, targetId] of Object.entries(this.currentPointers)) {
-      if (targetId && this.currentNodes[targetId]) {
-        if (!reachable.has(targetId)) {
-          reachable.add(targetId);
-          queue.push(targetId);
-        }
+    const addRoot = (id: string | null | undefined) => {
+      if (id && this.currentNodes[id] && !reachable.has(id)) {
+        reachable.add(id);
+        queue.push(id);
       }
+    };
+
+    // 1. Initial problem roots (head, etc.)
+    for (const [, targetId] of Object.entries(this.initialPointers)) {
+      addRoot(targetId);
+    }
+
+    // 2. Active pointer variables in current frame (mid, cur, prev, next, A, B, etc.)
+    for (const [, targetId] of Object.entries(this.currentPointers)) {
+      addRoot(targetId);
+    }
+
+    // 3. Pointers in any active scope frame
+    for (const scope of this.scopeStack) {
+      for (const [, targetId] of Object.entries(scope.pointers)) {
+        addRoot(targetId);
+      }
+    }
+
+    // 4. Any node references inside currentVariables or scope variables
+    for (const [, val] of Object.entries(this.currentVariables)) {
+      this.extractNodeIdsFromValue(val, addRoot);
+    }
+    for (const scope of this.scopeStack) {
+      for (const [, val] of Object.entries(scope.variables)) {
+        this.extractNodeIdsFromValue(val, addRoot);
+      }
+    }
+
+    // 5. All active pointer variables across scopes (mid, cur, prev, next, A, B, etc.)
+    for (const [, targetId] of Object.entries(this.allActivePointers)) {
+      addRoot(targetId);
     }
 
     // In implicit array mode, all array indices are reachable by default
@@ -335,8 +437,15 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   private snapshotPointers(): Record<string, string | null> {
-    return { ...this.currentPointers };
+    const merged: Record<string, string | null> = { ...this.currentPointers };
+    for (const [k, v] of Object.entries(this.allActivePointers)) {
+      if (!(k in merged)) {
+        merged[k] = v;
+      }
+    }
+    return merged;
   }
+
 
   private snapshotVariables(): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
@@ -392,7 +501,17 @@ export class ExecutionTracker implements NodeTracker {
       this.currentNodes[id] = { ...node, isOrphaned: false };
     }
 
+    this.initialPointers = { ...initialPointers };
+    this.allActivePointers = { ...initialPointers };
+    this.scopeStack = [
+      {
+        fnName: 'global',
+        pointers: { ...initialPointers },
+        variables: {},
+      },
+    ];
     this.currentPointers = { ...initialPointers };
+
     this.currentVariables = {};
     this.heapArrays = {};
     this.readOnlyArrays.clear();
@@ -446,10 +565,19 @@ export class ExecutionTracker implements NodeTracker {
     this.implicitValueToNodeId.set(initialValue, initialId);
     this.implicitNodeOrder.push(initialId);
 
-    this.currentPointers = {
+    this.initialPointers = {
       head: initialId,
       n: initialId,
     };
+    this.allActivePointers = { ...this.initialPointers };
+    this.scopeStack = [
+      {
+        fnName: 'global',
+        pointers: { ...this.initialPointers },
+        variables: {},
+      },
+    ];
+    this.currentPointers = { ...this.initialPointers };
 
     this.maybePushFrame(
       'init',
@@ -495,9 +623,20 @@ export class ExecutionTracker implements NodeTracker {
       this.implicitNodeOrder.push(nodeId);
     }
 
-    this.currentPointers = {
+    this.initialPointers = {
       head: 'node_0',
     };
+    this.allActivePointers = { ...this.initialPointers };
+    this.scopeStack = [
+      {
+        fnName: 'global',
+        pointers: { ...this.initialPointers },
+        variables: {},
+      },
+    ];
+    this.currentPointers = { ...this.initialPointers };
+
+
 
     this.registerHeapArray('nums', nums, true);
 
@@ -635,7 +774,7 @@ export class ExecutionTracker implements NodeTracker {
    * Intercepts variable assignment or declaration.
    * Tracks pointer references, array index pointers, and local variables.
    */
-  public setVar(name: string, value: unknown, lineNum: number): unknown {
+  public setVar(name: string, value: unknown, lineNum: number, isDeclaration: boolean = false): unknown {
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
@@ -654,35 +793,25 @@ export class ExecutionTracker implements NodeTracker {
           primaryArray.isOutOfBounds = true;
         }
       }
-      this.currentVariables[name] = value;
     }
 
-    // 2. Check implicit linked list mode
+    // 2. Explicit or implicit pointer tracking
     if (this.isImplicitMode && typeof value === 'number') {
-      const isPointerVar = /^(head|slow|fast|curr|prev|tail|n|ptr|hare|tortoise|runner|node|p[0-9]*|val|cur)$/i.test(name);
+      const isPointerVar = !this.INSIGNIFICANT_VAR_REGEX.test(name);
       if (isPointerVar) {
         if (this.isImplicitArrayMode) {
           targetNodeId = `node_${value}`;
           if (this.currentNodes[targetNodeId]) {
-            this.currentPointers[name] = targetNodeId;
-            this.currentVariables[name] = value;
             isPointer = true;
-          } else {
-            this.currentVariables[name] = value;
           }
         } else {
           targetNodeId = this.registerOrGetImplicitNode(value);
-          this.currentPointers[name] = targetNodeId;
-          this.currentVariables[name] = value;
           isPointer = true;
         }
-      } else {
-        this.currentVariables[name] = value;
       }
     } else if (isProxyNode(value)) {
       isPointer = true;
       targetNodeId = (value as any)[NODE_ID_KEY] ?? (value as any).__id ?? null;
-      this.currentPointers[name] = targetNodeId;
     } else if (isListNodeLike(value) || isTreeNodeLike(value)) {
       isPointer = true;
       let nodeId = (value as any).__id;
@@ -690,18 +819,53 @@ export class ExecutionTracker implements NodeTracker {
         nodeId = this.registerNewNode((value as any).val ?? 0);
       }
       targetNodeId = nodeId;
-      this.currentPointers[name] = targetNodeId;
       value = createNodeProxy(value as any, this, targetNodeId ?? undefined);
-    } else if (
-      value === null &&
-      (name in this.currentPointers ||
-        ['head', 'slow', 'fast', 'curr', 'prev', 'tail', 'dummy', 'root'].includes(name))
-    ) {
+    } else if (typeof value === 'string' && this.currentNodes[value]) {
       isPointer = true;
-      this.currentPointers[name] = null;
-    } else {
-      this.currentVariables[name] = value;
+      targetNodeId = value;
+    } else if (value === null) {
+      isPointer = true;
+      targetNodeId = null;
     }
+
+    // Determine target scope frame
+    if (this.scopeStack.length === 0) {
+      this.scopeStack.push({ fnName: 'global', pointers: {}, variables: {} });
+    }
+
+    let targetScope: ScopeFrame | undefined;
+    if (isDeclaration) {
+      targetScope = this.scopeStack[this.scopeStack.length - 1];
+    } else {
+      for (let i = this.scopeStack.length - 1; i >= 0; i--) {
+        const s = this.scopeStack[i];
+        if (name in s.pointers || name in s.variables) {
+          targetScope = s;
+          break;
+        }
+      }
+      if (!targetScope) {
+        targetScope = this.scopeStack[this.scopeStack.length - 1];
+      }
+    }
+
+    if (isPointer) {
+      targetScope.pointers[name] = targetNodeId;
+      delete targetScope.variables[name];
+      if (targetNodeId && this.currentNodes[targetNodeId]) {
+        this.allActivePointers[name] = targetNodeId;
+      } else if (targetNodeId === null) {
+        delete this.allActivePointers[name];
+      }
+    } else {
+      delete targetScope.pointers[name];
+      delete this.allActivePointers[name];
+      targetScope.variables[name] = value;
+    }
+
+    this.syncCurrentScope();
+
+
 
     const message = isPointer
       ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`

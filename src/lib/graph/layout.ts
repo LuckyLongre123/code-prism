@@ -56,55 +56,20 @@ export function detectCycleInOrderedList(
   };
 }
 
+/**
+ * Computes strictly linear horizontal positions for linked list nodes.
+ * Ignores back-edges / cycle pointers during positioning so the list
+ * remains strictly in a single horizontal row (rankdir: 'LR', y = 80).
+ */
 export function computeNodePositions(
   nodeCount: number,
-  cycleInfo: CycleGeometry,
+  _cycleInfo?: CycleGeometry,
   horizontalSpacing = 180
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
-
-  if (!cycleInfo.hasCycle || cycleInfo.cycleCount <= 1) {
-    for (let i = 0; i < nodeCount; i++) {
-      positions.push({ x: i * horizontalSpacing + 40, y: 80 });
-    }
-    return positions;
-  }
-
-  const { leadInCount, cycleCount } = cycleInfo;
-
-  // 1. Linear lead-in nodes
-  for (let i = 0; i < leadInCount; i++) {
+  for (let i = 0; i < nodeCount; i++) {
     positions.push({ x: i * horizontalSpacing + 40, y: 80 });
   }
-
-  const xLastLead = leadInCount > 0 ? (leadInCount - 1) * horizontalSpacing + 40 : 40;
-
-  if (cycleCount === 2) {
-    // 2-node cycle: vertical stack (D-11)
-    const entryX = leadInCount > 0 ? xLastLead + horizontalSpacing : 40;
-    positions.push({ x: entryX, y: 80 });
-    positions.push({ x: entryX, y: 200 });
-  } else {
-    // K >= 3: 2D circular arrangement (VIZ-03, D-09, D-12) with spacious radius and clearance
-    const R = Math.max(120, Math.round((cycleCount * 130) / (2 * Math.PI)));
-    const cx = leadInCount > 0 ? Math.max(xLastLead + horizontalSpacing, xLastLead + R + 90) : 40 + R;
-    const cy = 80 + R;
-
-    for (let j = 0; j < cycleCount; j++) {
-      const theta = -Math.PI / 2 + j * ((2 * Math.PI) / cycleCount);
-      const x = Math.round(cx + R * Math.cos(theta));
-      const y = Math.round(cy + R * Math.sin(theta));
-      positions.push({ x, y });
-    }
-  }
-
-  // Any remaining disconnected nodes after cycle
-  const remainingStartIndex = leadInCount + cycleCount;
-  const lastX = positions.length > 0 ? Math.max(...positions.map((p) => p.x)) : 40;
-  for (let i = remainingStartIndex; i < nodeCount; i++) {
-    positions.push({ x: lastX + (i - remainingStartIndex + 1) * horizontalSpacing, y: 80 });
-  }
-
   return positions;
 }
 
@@ -202,23 +167,6 @@ export function computeInitialGraph(
       idx++;
     }
 
-    // Apply circular cycle layout positions if a cycle was detected
-    if (hasCycle) {
-      const cycleInfo: CycleGeometry = {
-        hasCycle: true,
-        leadInCount: cycleTargetIdx,
-        cycleCount: cycleSourceIdx - cycleTargetIdx + 1,
-        cycleStartIndex: cycleTargetIdx,
-        cycleEndIndex: cycleSourceIdx,
-      };
-      const positions = computeNodePositions(nodes.length, cycleInfo, 180);
-      nodes.forEach((node, i) => {
-        if (positions[i]) {
-          node.position = positions[i];
-        }
-      });
-    }
-
     // Build forward sequential edges
     for (let i = 1; i < nodes.length; i++) {
       edges.push({
@@ -242,14 +190,13 @@ export function computeInitialGraph(
     // Build cycle back-edge if cycle exists
     if (hasCycle) {
       const isSelfLoop = cycleTargetIdx === cycleSourceIdx;
-      const isTwoNodeCycle = cycleSourceIdx - cycleTargetIdx + 1 === 2;
 
       edges.push({
         id: `e-cycle-${cycleSourceIdx}-${cycleTargetIdx}`,
         source: `node-${cycleSourceIdx}`,
         target: `node-${cycleTargetIdx}`,
-        sourceHandle: isSelfLoop ? 'source-top' : isTwoNodeCycle ? 'source-left' : 'source-top',
-        targetHandle: isSelfLoop ? 'target-top' : isTwoNodeCycle ? 'target-left' : 'target-top',
+        sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
+        targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
         type: 'cycleEdge',
         animated: true,
         style: { stroke: '#FFA116', strokeWidth: 2.5 },
@@ -373,13 +320,12 @@ export function computeInitialGraph(
           const isCycleEdge = cycleStartIndex >= 0 && idx === orderedIndices[cycleEndIndex] && targetIdx === orderedIndices[cycleStartIndex];
           if (isCycleEdge) {
             const isSelfLoop = cycleStartIndex === cycleEndIndex;
-            const isTwoNode = cycleEndIndex - cycleStartIndex + 1 === 2;
             edges.push({
               id: `e-cycle-${idx}-${targetIdx}`,
               source: `node-${idx}`,
               target: `node-${targetIdx}`,
-              sourceHandle: isSelfLoop ? 'source-top' : isTwoNode ? 'source-left' : 'source-top',
-              targetHandle: isSelfLoop ? 'target-top' : isTwoNode ? 'target-left' : 'target-left',
+              sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
+              targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
               type: 'cycleEdge',
               animated: true,
               style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },

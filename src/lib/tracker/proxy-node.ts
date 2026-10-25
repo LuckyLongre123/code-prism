@@ -208,6 +208,32 @@ export function createInstrumentedTreeNodeClass(tracker: ExecutionTracker) {
 }
 
 /**
+ * Creates an instrumented constructor for generic Node (LeetCode N-ary tree, linked list with random pointer, etc.)
+ */
+export function createInstrumentedGenericNodeClass(tracker: ExecutionTracker) {
+  function InstrumentedNode(
+    this: any,
+    val?: any,
+    next?: any,
+    random?: any,
+    left?: any,
+    right?: any,
+    neighbors?: any[]
+  ) {
+    this.val = val === undefined ? 0 : val;
+    this.next = next === undefined ? null : next;
+    this.random = random === undefined ? null : random;
+    this.left = left === undefined ? null : left;
+    this.right = right === undefined ? null : right;
+    this.neighbors = neighbors === undefined ? [] : neighbors;
+    const id = tracker.registerNewNode(typeof this.val === 'number' ? this.val : 0, null);
+    (this as any).__id = id;
+    return createNodeProxy(this, tracker, id);
+  }
+  return InstrumentedNode as unknown as { new (...args: any[]): any };
+}
+
+/**
  * Traverses a linked list and wraps each node with a Proxy.
  * Safely handles cycles without infinite recursion.
  *

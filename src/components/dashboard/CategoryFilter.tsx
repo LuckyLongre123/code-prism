@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Sparkles,
   Zap,
+  FileText,
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
 import { DSA_PILLARS, DsaPillar } from '@/lib/constants/dsa-pillars';
@@ -35,7 +36,7 @@ export interface CategoryFilterProps {
   selectedStatus: 'All' | 'Solved' | 'Unsolved';
   onSelectStatus: (status: 'All' | 'Solved' | 'Unsolved') => void;
   readyToSolveOnly: boolean;
-  onToggleReadyToSolve: (enabled: boolean) => void;
+  onToggleReadyToSolve: (readyOnly: boolean) => void;
   readyCount?: number;
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -140,9 +141,9 @@ export function CategoryFilter({
 
       {/* 2. Secondary Filter Controls & Search */}
       <div className="flex flex-col gap-2 sm:gap-2.5 lg:flex-row lg:items-center lg:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
-        {/* Left Side: Ready to Solve Toggle, Divider, Sub-Topics, Difficulty, and Status */}
+        {/* Left Side: Ready to Solve Toggle, Synced Descriptions Toggle, Divider, Sub-Topics, Difficulty, and Status */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* 'Ready to Solve' Sleek Toggle Switch */}
+          {/* 1. 'Ready to Solve' Sleek Toggle Switch */}
           <button
             type="button"
             role="switch"
@@ -185,7 +186,7 @@ export function CategoryFilter({
             </span>
           </button>
 
-          {/* Clean visual separator between Ready to Solve toggle and standard filters */}
+          {/* Clean visual separator between master toggle and standard filters */}
           <div className="hidden sm:block h-5 w-px bg-border/70 mx-0.5" />
 
           {/* Sub-Topics Pill/Dropdown (when a specific pillar with subcategories is active) */}

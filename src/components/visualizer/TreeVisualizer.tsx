@@ -381,7 +381,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
 
       {/* Main Tab Content */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
             <ReactFlowProvider>
               <div className="h-full w-full">

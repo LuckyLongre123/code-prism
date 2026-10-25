@@ -6,15 +6,16 @@ import { ProblemTable } from '@/components/dashboard/ProblemTable';
 import { Navbar } from '@/components/navbar/Navbar';
 import { getAllProblems } from '@/problems/registry';
 import { Difficulty } from '@/types';
-import { DSA_PILLARS, getPillarForCategory } from '@/lib/constants/dsa-pillars';
+import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { Sparkles, Code2, Database, ShieldAlert } from 'lucide-react';
+import { Database, ShieldAlert } from 'lucide-react';
 
 export default function ProblemLibraryPage() {
   const allProblems = useMemo(() => getAllProblems(), []);
   const isSolved = useProblemStore((state) => state.isSolved);
 
-  // Filter States
+  // Filter States:
+  // - readyToSolveOnly defaults to true so initial view shows only curated, ready problems
   const [readyToSolveOnly, setReadyToSolveOnly] = useState<boolean>(true);
   const [selectedPillar, setSelectedPillar] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
@@ -22,13 +23,17 @@ export default function ProblemLibraryPage() {
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Total ready-to-solve problems count
+  // Total ready-to-solve problems count (curated / implemented)
   const readyCount = useMemo(
     () => allProblems.filter((p) => p.isImplemented).length,
     [allProblems]
   );
 
-  // 1. Pillar counts (reflecting active readyToSolveOnly scope)
+  const handleToggleReady = (enabled: boolean) => {
+    setReadyToSolveOnly(enabled);
+  };
+
+  // 1. Pillar counts (reflecting active scope)
   const pillarCounts = useMemo(() => {
     const baseProblems = readyToSolveOnly
       ? allProblems.filter((p) => p.isImplemented)
@@ -71,7 +76,7 @@ export default function ProblemLibraryPage() {
     const query = searchQuery.toLowerCase().trim();
 
     return allProblems.filter((problem) => {
-      // 0. Ready to Solve filter
+      // 0a. Ready to Solve filter
       if (readyToSolveOnly && !problem.isImplemented) {
         return false;
       }
@@ -172,7 +177,7 @@ export default function ProblemLibraryPage() {
           </p>
         </div>
 
-        {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search) */}
+        {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search, Ready to Solve & Synced Toggles) */}
         <CategoryFilter
           selectedPillar={selectedPillar}
           onSelectPillar={setSelectedPillar}
@@ -183,7 +188,7 @@ export default function ProblemLibraryPage() {
           selectedStatus={selectedStatus}
           onSelectStatus={setSelectedStatus}
           readyToSolveOnly={readyToSolveOnly}
-          onToggleReadyToSolve={setReadyToSolveOnly}
+          onToggleReadyToSolve={handleToggleReady}
           readyCount={readyCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}

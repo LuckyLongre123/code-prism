@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import { Code2, GitFork, Heart } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { GitFork, Heart, Code2 } from 'lucide-react';
+import React from 'react';
 
 /**
  * Global responsive application footer.
@@ -13,11 +13,6 @@ import { GitFork, Heart, Code2 } from 'lucide-react';
 export function Footer() {
   const pathname = usePathname();
 
-  // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id])
-  const isWorkspaceEditor = Boolean(pathname && /^\/workspace\/[^/]+/.test(pathname));
-  if (isWorkspaceEditor) {
-    return null;
-  }
 
   const [currentYear, setCurrentYear] = React.useState(2026);
 
@@ -25,6 +20,11 @@ export function Footer() {
     setCurrentYear(new Date().getFullYear());
   }, []);
 
+  // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id])
+  const isWorkspaceEditor = Boolean(pathname && /^\/workspace\/[^/]+/.test(pathname));
+  if (isWorkspaceEditor) {
+    return null;
+  }
   return (
     <footer className="w-full border-t border-border bg-background text-muted transition-colors duration-200 mt-auto">
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 w-full">

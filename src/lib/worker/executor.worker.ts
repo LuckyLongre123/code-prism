@@ -5,6 +5,8 @@ import {
   TestCase,
   ValidationResult,
   ListNode,
+  TreeNode,
+  Node,
 } from '@/types';
 import { transformUserCode } from '@/lib/instrumentation/babel-transformer';
 import {
@@ -14,6 +16,7 @@ import {
   NODE_ID_KEY,
   createInstrumentedListNodeClass,
   createInstrumentedTreeNodeClass,
+  createInstrumentedGenericNodeClass,
 } from '@/lib/tracker';
 import {
   translateRuntimeError,
@@ -22,6 +25,18 @@ import {
 import { getProblemById } from '@/problems/registry';
 import { createUniversalProblemDef } from '@/lib/engine/driver-factory';
 import { ProblemEngineConfig } from '@/lib/db/models/Problem';
+
+// Default global class definitions in Worker context before execution
+if (typeof self !== 'undefined') {
+  (self as any).ListNode = ListNode;
+  (self as any).TreeNode = TreeNode;
+  (self as any).Node = Node;
+}
+if (typeof globalThis !== 'undefined') {
+  (globalThis as any).ListNode = ListNode;
+  (globalThis as any).TreeNode = TreeNode;
+  (globalThis as any).Node = Node;
+}
 
 export interface ExecuteRequest {
   type: 'EXECUTE';
@@ -32,6 +47,7 @@ export interface ExecuteRequest {
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
   breakpoints?: number[];
+  language?: 'typescript' | 'javascript' | 'cpp';
 }
 
 export interface BatchTestCaseResult {
@@ -255,6 +271,20 @@ export function extractStrictBooleanPassed(val: unknown): boolean {
   return false;
 }
 
+export function extractEntryFunctionName(
+  starterCode?: string | Record<string, string>
+): string | undefined {
+  if (!starterCode) return undefined;
+  const starterCodeStr =
+    typeof starterCode === 'string'
+      ? starterCode
+      : starterCode.typescript || starterCode.javascript || '';
+  const match = starterCodeStr.match(
+    /(?:function\s+([a-zA-Z0-9_$]+)|(?:var|let|const)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:function|\([^)]*\)\s*=>))/
+  );
+  return match ? match[1] || match[2] : undefined;
+}
+
 /**
  * Executes user code against a problem and test cases in the sandbox environment.
  */
@@ -295,9 +325,12 @@ export async function executeSandbox(
   }
 
   // Step 1: Instrument user code
+  const targetFnName = extractEntryFunctionName(problemDef.starterCode);
+  const targetLanguage = request.language || 'typescript';
+
   let instrumentedCode = '';
   try {
-    instrumentedCode = transformUserCode(code);
+    instrumentedCode = transformUserCode(code, targetFnName, targetLanguage);
   } catch (err) {
     const translated = translateRuntimeError(err);
     return {
@@ -339,8 +372,25 @@ export async function executeSandbox(
 
   for (const tc of allTestCases) {
     const tracker = new ExecutionTracker(request.breakpoints);
-    (tracker as any).__ListNode = createInstrumentedListNodeClass(tracker);
-    (tracker as any).__TreeNode = createInstrumentedTreeNodeClass(tracker);
+    const ListNodeClass = createInstrumentedListNodeClass(tracker);
+    const TreeNodeClass = createInstrumentedTreeNodeClass(tracker);
+    const GenericNodeClass = createInstrumentedGenericNodeClass(tracker);
+
+    (tracker as any).__ListNode = ListNodeClass;
+    (tracker as any).__TreeNode = TreeNodeClass;
+    (tracker as any).__Node = GenericNodeClass;
+
+    // Inject directly into Web Worker execution context before evaluating user code
+    if (typeof self !== 'undefined') {
+      (self as any).ListNode = ListNodeClass;
+      (self as any).TreeNode = TreeNodeClass;
+      (self as any).Node = GenericNodeClass;
+    }
+    if (typeof globalThis !== 'undefined') {
+      (globalThis as any).ListNode = ListNodeClass;
+      (globalThis as any).TreeNode = TreeNodeClass;
+      (globalThis as any).Node = GenericNodeClass;
+    }
 
     const tcStdout: string[] = [];
     let isStdoutTruncated = false;

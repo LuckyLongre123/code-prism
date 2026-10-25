@@ -1,55 +1,49 @@
 {
   "version": "1.0",
-  "timestamp": "2026-10-23T23:53:00.000Z",
-  "phase": "05",
-  "phase_name": "full-problem-library-implicit-lists",
-  "phase_dir": ".planning/phases/05-full-problem-library-implicit-lists",
-  "plan": 4,
-  "task": 4,
-  "total_tasks": 4,
-  "status": "complete",
+  "timestamp": "2026-10-25T18:56:00+05:30",
+  "phase": "quick-53",
+  "phase_name": "core-engine-visualizer-panels-and-workspace-fixes",
+  "phase_dir": ".planning/quick/261025-core-engine-and-workspace-fixes",
+  "plan": 1,
+  "task": 6,
+  "total_tasks": 6,
+  "status": "paused",
   "completed_tasks": [
     {
       "id": 1,
-      "name": "Phase 1 - Universal Mongoose Schema, Cached Repository & API Layer",
-      "status": "done",
-      "commit": "3502fe0"
+      "name": "Core Engine: recursive AST instrumentation for helper functions, dynamic pointer extraction, sandbox globals (ListNode, TreeNode, Node)",
+      "status": "done"
     },
     {
       "id": 2,
-      "name": "Phase 2 - Heap-Registry Execution Tracker, AST Sandbox, Orphaned Reachability & OOB Tracking",
-      "status": "done",
-      "commit": "bbeca9c"
+      "name": "Execution Tracker: local variables as reachability roots to prevent severed/reversed subgraphs from being falsely marked as orphaned",
+      "status": "done"
     },
     {
       "id": 3,
-      "name": "Phase 3 - Universal Multi-DS Engine Driver & Dynamic Oracle Factory",
-      "status": "done",
-      "commit": "244172e"
+      "name": "Visualizer Graph Layout: linear rank layout ignoring cycle edges during Dagre calculation, smooth bezier cycle back-edge routing",
+      "status": "done"
     },
     {
       "id": 4,
-      "name": "Phase 4 - Universal Visualizer Factory, Orphaned Swimlane, Mutated Edge Flash & Array OOB Ghost Cells",
-      "status": "done",
-      "commit": "159cd05"
+      "name": "Draggable Visualizer Panels: removed bounds='parent' react-rnd lockup, bounds clamping on onDragStop, grab cursors, z-index layering",
+      "status": "done"
     },
     {
       "id": 5,
-      "name": "Phase 5 - 303-Problem Catalog Generator, Bulk Seeder, and Local Fallback Cache",
-      "status": "done",
-      "commit": "8e9b2a4"
+      "name": "Fixed React 19 Hook Order Violation: moved useRef hooks in FloatingCodePanel and ResizableNodeInspector above early returns, eliminating Error Boundary crash",
+      "status": "done"
     },
     {
       "id": 6,
-      "name": "Quick Task 50 - UI/UX & Mobile Layout Overhaul of Problem Catalogue with DSA Pillars & Pagination",
-      "status": "done",
-      "commit": "469a87f"
+      "name": "Workspace Split Panels: expanded interactive hit targets (22px pseudo-elements) and active/hover styling on #sep-horizontal and #sep-vertical separators in WorkspaceLayout",
+      "status": "done"
     }
   ],
   "remaining_tasks": [
     {
-      "id": 1,
-      "name": "Phase 6 - Polish, Variables Panel & Error UX",
+      "id": 7,
+      "name": "Verify end-to-end user experience and commit all changes as WIP",
       "status": "not_started"
     }
   ],
@@ -57,22 +51,40 @@
   "human_actions_pending": [],
   "decisions": [
     {
-      "decision": "100% Database-Driven Catalog with 303 Problems",
-      "rationale": "Transformed AlgoTrace from a static 8-problem prototype into a universal multi-DS platform supporting Arrays, Two Pointers, Linked Lists, Trees, Graphs, DP, Stacks, and Hash Maps.",
-      "phase": "05"
+      "decision": "Remove bounds='parent' on react-rnd components in React 19 and use client bounding rect clamping in onDragStop",
+      "rationale": "In React 19 batching, react-rnd passes 0 bounds to react-draggable during initial drag start, locking components in place",
+      "phase": "quick-53"
     },
     {
-      "decision": "Orphaned Heap Memory Retention for Buggy User Code",
-      "rationale": "Reachability BFS preserves disconnected nodes when a student overwrites a pointer, rendering them in an 'Unreachable / Orphaned Memory' swimlane (y = 260) so students see lost pointers.",
-      "phase": "05"
+      "decision": "All hooks in FloatingCodePanel and ResizableNodeInspector must be declared at the top of the component function before any conditional return statements",
+      "rationale": "Prevents 'Rendered fewer hooks than expected' React Error Boundary crashes when toggling fullscreen, floating panels, or node inspector selection",
+      "phase": "quick-53"
     },
     {
-      "decision": "Structured DSA Pillars for Problem Browsing",
-      "rationale": "Grouped 22 categories into 10 clean DSA Pillars with responsive touch scrolling, compact mobile cards, and pagination.",
-      "phase": "05"
+      "decision": "Treat all active frame local variables as reachability BFS roots in ExecutionTracker",
+      "rationale": "Prevents algorithms like reverseList or palindrome check from having their reversed halves incorrectly marked as orphaned memory nodes",
+      "phase": "quick-53"
+    },
+    {
+      "decision": "Use pseudo-element hit area expansion on WorkspaceLayout Separators",
+      "rationale": "Expands the clickable/draggable area around 6px divider lines to 22px so users can easily grab split-pane handles without pixel-hunting",
+      "phase": "quick-53"
     }
   ],
-  "uncommitted_files": [],
-  "next_action": "Begin Phase 6 by running /gsd-discuss-phase 6 or /gsd-ui-phase 6 for Variables Panel and Error UX",
-  "context_notes": "All 180 tests pass, build generates 313 static routes with 0 errors, local server running on port 3000."
+  "uncommitted_files": [
+    "src/lib/instrumentation/babel-transformer.ts",
+    "src/lib/tracker/execution-tracker.ts",
+    "src/lib/graph/frame-layout.ts",
+    "src/components/visualizer/LinkedListVisualizer.tsx",
+    "src/components/visualizer/LinkedListNode.tsx",
+    "src/components/visualizer/CycleEdge.tsx",
+    "src/components/player/TimeTravelPlayer.tsx",
+    "src/components/visualizer/FloatingCodePanel.tsx",
+    "src/components/visualizer/ResizableNodeInspector.tsx",
+    "src/components/workspace/WorkspaceLayout.tsx",
+    "src/components/workspace/ProblemDescriptionRenderer.tsx",
+    "src/app/globals.css"
+  ],
+  "next_action": "Run full test suite with `bun test`, check TypeScript with `bun x tsc --noEmit`, and commit WIP changes",
+  "context_notes": "All 218 tests passing; TypeScript 0 errors; React hook order violation fixed; Workspace split panels resizing verified; Visualizer panels draggable."
 }

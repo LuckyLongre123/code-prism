@@ -240,7 +240,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
       {/* Main Tab Content */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
             <div className="flex h-full w-full flex-col items-center justify-center p-6 overflow-auto">
               {/* Narrative Step Banner */}

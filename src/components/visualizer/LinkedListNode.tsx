@@ -54,9 +54,26 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
           className="!h-2 !w-2 !border-none !bg-border"
         />
 
+        {/* Target Handle (Top Edge - Multi-rank cross connection) */}
+        <Handle
+          type="target"
+          position={Position.Top}
+          id="target-top"
+          className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+        />
+
+        {/* Target Handle (Bottom Edge - Multi-rank cross connection) */}
+        <Handle
+          type="target"
+          position={Position.Bottom}
+          id="target-bottom"
+          className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+        />
+
         <span className="font-mono text-xs italic text-muted/70">
           null
         </span>
+
       </div>
     );
   }

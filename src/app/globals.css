@@ -375,3 +375,187 @@ html.dark .monaco-editor .algo-error-line {
   scrollbar-width: none;
 }
 
+/* =========================================================================
+   LeetCode Official HTML Description Content Styling
+   ========================================================================= */
+.leetcode-html-content {
+  color: var(--foreground);
+  font-size: 14px;
+  line-height: 1.68;
+}
+
+@media (min-width: 640px) {
+  .leetcode-html-content {
+    font-size: 15px;
+  }
+}
+
+.leetcode-html-content p {
+  margin-bottom: 0.85rem;
+  line-height: 1.68;
+  color: var(--foreground);
+}
+
+.leetcode-html-content p:empty {
+  display: none;
+}
+
+.leetcode-html-content p:has(> strong.example),
+.leetcode-html-content strong.example {
+  display: block;
+  font-weight: 700;
+  margin-top: 1.25rem;
+  margin-bottom: 0.35rem;
+  color: var(--foreground);
+}
+
+.leetcode-html-content pre {
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin: 10px 0 16px 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--foreground);
+  overflow-x: auto;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.dark .leetcode-html-content pre {
+  background-color: rgba(26, 26, 26, 0.65);
+  border-color: #333333;
+}
+
+.leetcode-html-content code {
+  background-color: var(--panel-border);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1.5px 5.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12.5px;
+  color: var(--foreground);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.dark .leetcode-html-content code {
+  background-color: #2e2e2e;
+  border-color: #383838;
+}
+
+.leetcode-html-content pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+.leetcode-html-content ul {
+  list-style-type: disc;
+  padding-left: 1.35rem;
+  margin: 0.75rem 0 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.leetcode-html-content ol {
+  list-style-type: decimal;
+  padding-left: 1.35rem;
+  margin: 0.75rem 0 1rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.leetcode-html-content li {
+  line-height: 1.65;
+}
+
+.leetcode-html-content strong {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.leetcode-html-content em {
+  font-style: italic;
+  color: var(--foreground);
+}
+
+.leetcode-html-content u {
+  text-decoration: underline;
+  text-underline-offset: 2.5px;
+}
+
+.leetcode-html-content sup {
+  font-size: 0.75em;
+  vertical-align: super;
+  line-height: 0;
+}
+
+.leetcode-html-content sub {
+  font-size: 0.75em;
+  vertical-align: sub;
+  line-height: 0;
+}
+
+.leetcode-html-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--background);
+  margin: 14px auto;
+  display: block;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.leetcode-html-content a {
+  color: var(--color-lc-blue, #0A84FF);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.15s;
+}
+
+.leetcode-html-content a:hover {
+  color: var(--color-lc-blue-hover, #1A90FF);
+}
+
+.leetcode-html-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+}
+
+.leetcode-html-content th,
+.leetcode-html-content td {
+  border: 1px solid var(--border);
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.leetcode-html-content th {
+  background-color: var(--panel);
+  font-weight: 600;
+}
+
+/* Drag handles for visualizer floating panels */
+.floating-code-panel-header,
+.player-dock-drag-handle,
+.node-inspector-drag-handle,
+.floating-code-chip-handle {
+  cursor: grab !important;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.floating-code-panel-header:active,
+.player-dock-drag-handle:active,
+.node-inspector-drag-handle:active,
+.floating-code-chip-handle:active {
+  cursor: grabbing !important;
+}
+

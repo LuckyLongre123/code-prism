@@ -73,6 +73,27 @@ export function TimeTravelPlayer() {
   const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, (window.innerWidth - defaultWidth) / 2)) : 100;
   const defaultY = typeof window !== 'undefined' ? Math.max(20, window.innerHeight - 170) : 400;
 
+  const rndRef = React.useRef<Rnd>(null);
+  const userHasMovedRef = React.useRef(false);
+
+  useEffect(() => {
+    if (rndRef.current && !userHasMovedRef.current) {
+      const container =
+        document.getElementById('visualizer-canvas-container') ||
+        rndRef.current.getSelfElement()?.closest('#visualizer-canvas-container') ||
+        rndRef.current.getSelfElement()?.parentElement?.parentElement;
+      if (container) {
+        const parentWidth = container.clientWidth;
+        const parentHeight = container.clientHeight;
+        const initialWidth = Math.min(680, Math.max(340, parentWidth - 48));
+        const initialX = Math.max(16, Math.round((parentWidth - initialWidth) / 2));
+        const initialY = Math.max(20, parentHeight - (isMinimized ? 52 : 138));
+        rndRef.current.updateSize({ width: initialWidth, height: 'auto' });
+        rndRef.current.updatePosition({ x: initialX, y: initialY });
+      }
+    }
+  }, [isMinimized]);
+
   // When frames are loading or empty during testcase switch, keep the player dock mounted
   if (totalSteps === 0) {
     if (isMobile) {
@@ -120,14 +141,14 @@ export function TimeTravelPlayer() {
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`w-full select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl transition-all duration-200 ${
+      className={`relative w-full h-full flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${
         isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
       }`}
     >
       {/* Top Row: Action Subtitle & Window Controls (D-06, D-03) */}
-      <div className="player-dock-drag-handle flex items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-move select-none gap-2">
-        <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 pr-1">
-          {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0" />}
+      <div className="player-dock-drag-handle flex items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-grab active:cursor-grabbing select-none gap-2 pointer-events-auto">
+        <div className="flex items-center gap-1.5 sm:gap-2 overflow-hidden min-w-0 pr-1 pointer-events-none">
+          {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 cursor-grab active:cursor-grabbing" />}
           {currentFrame && (
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-panel-border/90 text-foreground border border-border/60 shrink-0">
               {currentFrame.event}
@@ -320,6 +341,16 @@ export function TimeTravelPlayer() {
           </div>
         </>
       )}
+      {!isMobile && !isMinimized && (
+        <div
+          className="absolute bottom-1 right-1 pointer-events-none text-muted-foreground/30"
+          aria-hidden="true"
+        >
+          <svg width="6" height="6" viewBox="0 0 6 6" fill="none">
+            <path d="M5 1L1 5M5 3L3 5M5 5L5 5" stroke="currentColor" strokeWidth="1" strokeLinecap="round" />
+          </svg>
+        </div>
+      )}
     </div>
   );
 
@@ -332,8 +363,68 @@ export function TimeTravelPlayer() {
   }
 
   return (
-    <div className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 w-[95%] sm:w-[92%] max-w-2xl animate-in fade-in slide-in-from-bottom-3 shadow-2xl pointer-events-auto">
+    <Rnd
+      ref={rndRef}
+      default={{
+        x: defaultX,
+        y: defaultY,
+        width: defaultWidth,
+        height: 'auto',
+      }}
+      minWidth={320}
+      maxWidth={1200}
+      minHeight={isMinimized ? 40 : 100}
+      maxHeight={400}
+      dragHandleClassName="player-dock-drag-handle"
+      cancel="button, input, select, .no-drag, [role='slider'], .timeline-scrubber"
+      onDragStart={() => {
+        userHasMovedRef.current = true;
+      }}
+      onDragStop={(e, data) => {
+        userHasMovedRef.current = true;
+        const container =
+          document.getElementById('visualizer-canvas-container') ||
+          rndRef.current?.getSelfElement()?.closest('#visualizer-canvas-container') ||
+          rndRef.current?.getSelfElement()?.parentElement?.parentElement ||
+          document.body;
+        const currentElem = rndRef.current?.getSelfElement();
+        const elemW = currentElem?.offsetWidth || defaultWidth;
+        const elemH = currentElem?.offsetHeight || (isMinimized ? 40 : 138);
+        const maxW = Math.max(0, container.clientWidth - elemW);
+        const maxH = Math.max(0, container.clientHeight - elemH);
+        const clampedX = Math.max(0, Math.min(maxW, data.x));
+        const clampedY = Math.max(0, Math.min(maxH, data.y));
+        if (data.x !== clampedX || data.y !== clampedY) {
+          rndRef.current?.updatePosition({ x: clampedX, y: clampedY });
+        }
+      }}
+      enableResizing={
+        isMinimized
+          ? false
+          : {
+              top: true,
+              right: true,
+              bottom: true,
+              left: true,
+              topRight: true,
+              bottomRight: true,
+              bottomLeft: true,
+              topLeft: true,
+            }
+      }
+      resizeHandleClasses={{
+        top: 'h-2 cursor-ns-resize hover:bg-easy/30 transition-colors',
+        right: 'w-2 cursor-ew-resize hover:bg-easy/30 transition-colors',
+        bottom: 'h-2 cursor-ns-resize hover:bg-easy/30 transition-colors',
+        left: 'w-2 cursor-ew-resize hover:bg-easy/30 transition-colors',
+        topRight: 'w-3 h-3 cursor-nesw-resize hover:bg-easy/40 transition-colors',
+        bottomRight: 'w-3 h-3 cursor-nwse-resize hover:bg-easy/40 transition-colors',
+        bottomLeft: 'w-3 h-3 cursor-nesw-resize hover:bg-easy/40 transition-colors',
+        topLeft: 'w-3 h-3 cursor-nwse-resize hover:bg-easy/40 transition-colors',
+      }}
+      className="z-[45] pointer-events-auto select-none shadow-2xl"
+    >
       {innerContent}
-    </div>
+    </Rnd>
   );
 }

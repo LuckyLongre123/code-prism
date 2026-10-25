@@ -35,6 +35,24 @@ for (const p of problemsList) {
 curatedMap.set('middle-of-linked-list', middleOfLinkedList);
 curatedMap.set('middle-of-the-linked-list', middleOfLinkedList);
 
+// Enrich curated ready problems with synced official LeetCode HTML descriptions and metadata
+for (const item of catalogFallback as any[]) {
+  const curated =
+    curatedMap.get(item.slug) ||
+    (item.slug === 'middle-of-the-linked-list' ? curatedMap.get('middle-of-linked-list') : undefined);
+  if (curated) {
+    if (item.description && item.description.length > 50 && item.description.includes('<')) {
+      curated.description = item.description;
+    }
+    if (item.questionNumber && !curated.questionNumber) {
+      curated.questionNumber = item.questionNumber;
+    }
+    if (item.officialUrl && !(curated as any).officialUrl) {
+      (curated as any).officialUrl = item.officialUrl;
+    }
+  }
+}
+
 function mapCategoryToDataStructure(category: string): DataStructureCategory {
   const cat = (category || '').toLowerCase();
   if (cat.includes('linked list') || cat.includes('pointer tracking') || cat.includes('mutation')) return 'LinkedList';
@@ -139,6 +157,28 @@ export function getProblemsByDataStructure(
   category: DataStructureCategory
 ): ProblemDef[] {
   return all303Problems.filter((problem) => problem.dataStructureCategory === category);
+}
+
+/**
+ * Checks whether a problem is either curated/implemented or has an updated official LeetCode description.
+ */
+export function isProblemImplementedOrSynced(problem: ProblemDef | any): boolean {
+  if (problem.isImplemented) return true;
+  if (!problem.description) return false;
+  const desc = problem.description.trim();
+  // Has official LeetCode HTML description
+  if (desc.includes('<p>') || desc.includes('<code>') || desc.includes('<div') || desc.includes('<pre>')) {
+    return true;
+  }
+  // Rich description that is not placeholder text
+  if (
+    desc.length > 50 &&
+    !desc.includes('problem statement on GFG') &&
+    !desc.startsWith('Write a function to solve')
+  ) {
+    return true;
+  }
+  return false;
 }
 
 export {

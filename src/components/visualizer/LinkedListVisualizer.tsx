@@ -293,9 +293,10 @@ function VisualizerFlowCanvas({
   return (
     <div
       ref={containerRef}
-      className={`overflow-hidden bg-background ${
+      id="visualizer-canvas-container"
+      className={`overflow-hidden bg-background relative ${
         isFullscreen
-          ? 'fixed inset-0 z-50 w-screen h-screen'
+          ? '!fixed !inset-0 !z-50 !w-screen !h-screen'
           : 'relative h-full w-full'
       }`}
     >

@@ -567,6 +567,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         activeTestCase,
         allTestCases: allCases,
         breakpoints: state.breakpoints,
+        language: state.activeLanguage,
       };
 
       const response = await executeCode(request);
@@ -719,6 +720,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         activeTestCase: activeCase,
         allTestCases: allCases,
         breakpoints: state.breakpoints,
+        language: state.activeLanguage,
       };
 
       const response = await executeCode(request);

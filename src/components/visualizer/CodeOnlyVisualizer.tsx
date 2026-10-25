@@ -154,7 +154,7 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
       {/* Main Tab Content */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
             <div className="flex h-full w-full flex-col p-6 overflow-auto font-mono text-xs">
               <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-4">

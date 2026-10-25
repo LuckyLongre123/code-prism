@@ -39,6 +39,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const lineDecorationsRef = useRef<string[]>([]);
   const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
+  const floatingRndRef = useRef<Rnd>(null);
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
@@ -235,21 +236,20 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         }}
         enableResizing={false}
         disableDragging={false}
-        bounds="parent"
         dragHandleClassName="floating-code-chip-handle"
-        className="z-40"
+        className="z-[45] pointer-events-auto"
       >
         <button
           type="button"
           onClick={() => setIsFloatingCodeOpen(true)}
-          className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-pointer group select-none"
+          className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-grab active:cursor-grabbing group select-none pointer-events-auto"
           title="Restore Execution Code Panel (C)"
           aria-label="Restore Execution Code Panel"
         >
-          <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0" />
+          <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0 cursor-grab active:cursor-grabbing" />
           <span>{functionSignature}</span>
           {activeLine && (
-            <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full bg-easy/20 text-easy font-mono">
+            <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full bg-easy/20 text-easy font-mono pointer-events-none">
               L{activeLine}
             </span>
           )}
@@ -271,10 +271,10 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const defaultY = isMobile ? 50 : 60;
 
   const panelHeader = (
-    <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-move text-xs select-none gap-2">
-      <div className="flex items-center gap-2 overflow-hidden min-w-0">
-        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0" />}
-        <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60">
+    <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-grab active:cursor-grabbing text-xs select-none gap-2 pointer-events-auto">
+      <div className="flex items-center gap-2 overflow-hidden min-w-0 pointer-events-none">
+        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 cursor-grab active:cursor-grabbing" />}
+        <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
           <button
             type="button"
             onClick={() => setActiveTab('code')}
@@ -300,17 +300,17 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
             <span>Variables</span>
           </button>
         </div>
-        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0">
+        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0 pointer-events-none">
           {activeLanguage}
         </span>
         {activeLine && (
-          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-easy/20 text-easy border border-easy/40 font-semibold animate-in fade-in shrink-0">
+          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-easy/20 text-easy border border-easy/40 font-semibold animate-in fade-in shrink-0 pointer-events-none">
             <span className="h-1.5 w-1.5 rounded-full bg-easy animate-pulse" />
             Line {activeLine}
           </span>
         )}
         {breakpoints.length > 0 && (
-          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 shrink-0">
+          <span className="flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 shrink-0 pointer-events-none">
             <CircleDot className="h-2.5 w-2.5 fill-current" />
             {breakpoints.length}
           </span>
@@ -320,7 +320,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
       <button
         type="button"
         onClick={() => setIsFloatingCodeOpen(false)}
-        className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer shrink-0"
+        className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer shrink-0 pointer-events-auto"
         title="Close floating code panel"
         aria-label="Close floating code panel"
       >
@@ -369,7 +369,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
 
   if (isMobile) {
     return (
-      <div className="fixed inset-x-2 top-13 z-30 flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2">
+      <div className="fixed inset-x-2 top-13 z-[45] flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2 pointer-events-auto">
         {panelHeader}
         {panelContent}
       </div>
@@ -378,6 +378,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
 
   return (
     <Rnd
+      ref={floatingRndRef}
       default={{
         x: defaultX,
         y: defaultY,
@@ -386,10 +387,26 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
       }}
       minWidth={280}
       minHeight={200}
-      bounds="parent"
       dragHandleClassName="floating-code-panel-header"
       cancel="button, input, select, .monaco-editor, .monaco-scrollable-element"
-      className="z-30 flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none"
+      onDragStop={(e, data) => {
+        const container =
+          document.getElementById('visualizer-canvas-container') ||
+          floatingRndRef.current?.getSelfElement()?.closest('#visualizer-canvas-container') ||
+          floatingRndRef.current?.getSelfElement()?.parentElement?.parentElement ||
+          document.body;
+        const currentElem = floatingRndRef.current?.getSelfElement();
+        const elemW = currentElem?.offsetWidth || defaultWidth;
+        const elemH = currentElem?.offsetHeight || defaultHeight;
+        const maxW = Math.max(0, container.clientWidth - elemW);
+        const maxH = Math.max(0, container.clientHeight - elemH);
+        const clampedX = Math.max(0, Math.min(maxW, data.x));
+        const clampedY = Math.max(0, Math.min(maxH, data.y));
+        if (data.x !== clampedX || data.y !== clampedY) {
+          floatingRndRef.current?.updatePosition({ x: clampedX, y: clampedY });
+        }
+      }}
+      className="z-[45] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
     >
       {panelHeader}
       {panelContent}

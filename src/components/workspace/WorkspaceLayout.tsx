@@ -94,12 +94,12 @@ function WorkspaceLayoutInner({
           {leftPanel}
         </Panel>
 
-        {/* Horizontal Resize Separator Handle */}
+        {/* Horizontal Resize Separator Handle (Column divider between left and right panes) */}
         <Separator
           id="sep-horizontal"
-          className="group relative flex w-1.5 cursor-col-resize items-center justify-center bg-border transition-colors hover:bg-muted/40 active:bg-easy"
+          className="group relative flex w-2 cursor-col-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-left-2 before:-right-2 before:top-0 before:bottom-0 before:z-30 before:content-['']"
         >
-          <div className="h-6 w-0.5 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
+          <div className="h-7 w-0.5 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
         </Separator>
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
@@ -120,12 +120,12 @@ function WorkspaceLayoutInner({
               {topRightPanel}
             </Panel>
 
-            {/* Vertical Resize Separator Handle */}
+            {/* Vertical Resize Separator Handle (Row divider between editor and visualizer) */}
             <Separator
               id="sep-vertical"
-              className="group relative flex h-1.5 cursor-row-resize items-center justify-center bg-border transition-colors hover:bg-muted/40 active:bg-easy"
+              className="group relative flex h-2 cursor-row-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-top-2 before:-bottom-2 before:left-0 before:right-0 before:z-30 before:content-['']"
             >
-              <div className="h-0.5 w-6 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
+              <div className="h-0.5 w-7 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
             </Separator>
 
             {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
