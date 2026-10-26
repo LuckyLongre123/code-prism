@@ -2,6 +2,7 @@ import React from 'react';
 import { Handle, Position, NodeProps } from '@xyflow/react';
 import { PointerBadge } from './PointerBadge';
 import { CustomFlowNode } from '@/lib/graph/layout';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   const {
@@ -89,7 +90,8 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   return (
     <div
       style={activeStyle}
-      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border shadow-sm transition-all duration-200 ${orphanedClasses} ${activeClasses}`}
+      onClick={() => useExecutionStore.getState().setInspectedNodeId(id)}
+      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border shadow-sm transition-all duration-200 cursor-pointer ${orphanedClasses} ${activeClasses}`}
     >
       {/* Orphaned Badge */}
       {isOrphaned && (

@@ -1,20 +1,19 @@
 'use client';
 
+import { getPointerThemeColor } from '@/lib/graph/frame-layout';
+import { useExecutionStore } from '@/lib/store/execution-store';
+import {
+    ArrowRight,
+    Compass,
+    Database,
+    GripHorizontal,
+    History,
+    Layers,
+    Minus,
+    X
+} from 'lucide-react';
 import React, { useState } from 'react';
 import { Rnd } from 'react-rnd';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getPointerThemeColor } from '@/lib/graph/frame-layout';
-import {
-  X,
-  Minus,
-  Maximize2,
-  GripHorizontal,
-  Layers,
-  Compass,
-  ArrowRight,
-  Database,
-  History,
-} from 'lucide-react';
 
 export function ResizableNodeInspector() {
   const inspectedNodeId = useExecutionStore((state) => state.inspectedNodeId);
@@ -120,10 +119,10 @@ export function ResizableNodeInspector() {
       <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl pointer-events-auto">
         {/* Header with Drag Handle, Title & Window Controls */}
         <div className="node-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-grab active:cursor-grabbing pointer-events-auto select-none gap-2">
-          <div className="flex items-center gap-2 min-w-0 pointer-events-none">
-            <GripHorizontal className="h-3.5 w-3.5 text-muted shrink-0 cursor-grab active:cursor-grabbing" />
-            <Database className="h-3.5 w-3.5 text-easy shrink-0" />
-            <span className="font-semibold text-foreground truncate">
+          <div className="flex items-center gap-2 min-w-0">
+            <GripHorizontal className="h-3.5 w-3.5 text-muted shrink-0 pointer-events-none" />
+            <Database className="h-3.5 w-3.5 text-easy shrink-0 pointer-events-none" />
+            <span className="font-semibold text-foreground truncate pointer-events-none">
               Node Inspector — {inspectedNodeId}
             </span>
           </div>

@@ -559,3 +559,19 @@ html.dark .monaco-editor .algo-error-line {
   cursor: grabbing !important;
 }
 
+/* Workspace split pane separators */
+[data-separator][aria-orientation="vertical"],
+[data-separator][aria-orientation="vertical"] *,
+#sep-horizontal,
+#sep-horizontal * {
+  cursor: col-resize !important;
+}
+
+[data-separator][aria-orientation="horizontal"],
+[data-separator][aria-orientation="horizontal"] *,
+#sep-vertical,
+#sep-vertical * {
+  cursor: row-resize !important;
+}
+
+

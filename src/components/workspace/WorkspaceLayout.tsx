@@ -63,13 +63,12 @@ function WorkspaceLayoutInner({
         {/* 3. Visualizer / Testcases (Bottom: order-3) - Interactive Height Toggle */}
         <section
           id="mobile-bottom-panel"
-          className={`order-3 w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${
-            isVisualizerCollapsed
+          className={`order-3 w-full max-w-full flex flex-col bg-panel shrink-0 overflow-hidden transition-all duration-200 ${isVisualizerCollapsed
               ? 'h-12 min-h-[48px]'
               : isVisualizerMaximized
                 ? 'h-[calc(100dvh-3rem)] min-h-[500px]'
                 : 'h-[45vh] min-h-[350px]'
-          }`}
+            }`}
           aria-label="Visualizer & Testcases"
         >
           {bottomRightPanel}
@@ -82,7 +81,11 @@ function WorkspaceLayoutInner({
   return (
     <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
-      <Group orientation="horizontal" id="algo-trace-horizontal-group">
+      <Group
+        orientation="horizontal"
+        id="algo-trace-horizontal-group"
+        resizeTargetMinimumSize={{ fine: 16, coarse: 24 }}
+      >
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
         <Panel
           id="panel-left-description"
@@ -97,9 +100,10 @@ function WorkspaceLayoutInner({
         {/* Horizontal Resize Separator Handle (Column divider between left and right panes) */}
         <Separator
           id="sep-horizontal"
-          className="group relative flex w-2 cursor-col-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-left-2 before:-right-2 before:top-0 before:bottom-0 before:z-30 before:content-['']"
+          style={{ cursor: 'col-resize' }}
+          className="group relative z-30 flex w-2 shrink-0 cursor-col-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-left-2 before:-right-2 before:top-0 before:bottom-0 before:z-40 before:content-['']"
         >
-          <div className="h-7 w-0.5 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
+          <div className="h-7 w-0.5 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy pointer-events-none" />
         </Separator>
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
@@ -109,7 +113,11 @@ function WorkspaceLayoutInner({
           minSize="30%"
           className="flex flex-col h-full overflow-hidden"
         >
-          <Group orientation="vertical" id="algo-trace-vertical-group">
+          <Group
+            orientation="vertical"
+            id="algo-trace-vertical-group"
+            resizeTargetMinimumSize={{ fine: 16, coarse: 24 }}
+          >
             {/* Top Right Panel: Monaco Editor & Toolbar */}
             <Panel
               id="panel-top-right-editor"
@@ -123,9 +131,10 @@ function WorkspaceLayoutInner({
             {/* Vertical Resize Separator Handle (Row divider between editor and visualizer) */}
             <Separator
               id="sep-vertical"
-              className="group relative flex h-2 cursor-row-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-top-2 before:-bottom-2 before:left-0 before:right-0 before:z-30 before:content-['']"
+              style={{ cursor: 'row-resize' }}
+              className="group relative z-30 flex h-2 shrink-0 cursor-row-resize select-none items-center justify-center bg-border transition-colors hover:bg-easy/50 data-[separator=active]:bg-easy before:absolute before:-top-2 before:-bottom-2 before:left-0 before:right-0 before:z-40 before:content-['']"
             >
-              <div className="h-0.5 w-7 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy" />
+              <div className="h-0.5 w-7 rounded-full bg-muted/60 transition-colors group-hover:bg-foreground group-active:bg-easy pointer-events-none" />
             </Separator>
 
             {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}

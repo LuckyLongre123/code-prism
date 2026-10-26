@@ -1,23 +1,23 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Rnd } from 'react-rnd';
+import { useExecutionStore } from '@/lib/store/execution-store';
 import {
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
   ChevronLeft,
   ChevronRight,
-  Crosshair,
-  X,
-  Minimize2,
-  Maximize2,
   CircleDot,
+  Crosshair,
   GripHorizontal,
   Loader2,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  X,
 } from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import React, { useEffect, useState } from 'react';
+import { Rnd } from 'react-rnd';
 import { TimelineScrubber } from './TimelineScrubber';
 import { usePlaybackEngine } from './usePlaybackEngine';
 
@@ -141,9 +141,8 @@ export function TimeTravelPlayer() {
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`relative w-full h-full flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${
-        isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
-      }`}
+      className={`relative w-full h-full flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
+        }`}
     >
       {/* Top Row: Action Subtitle & Window Controls (D-06, D-03) */}
       <div className="player-dock-drag-handle flex items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-grab active:cursor-grabbing select-none gap-2 pointer-events-auto">
@@ -209,11 +208,10 @@ export function TimeTravelPlayer() {
                 type="button"
                 onClick={jumpToPreviousBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  breakpoints.length > 0
-                    ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
-                    : 'text-muted-foreground/30 cursor-not-allowed'
-                }`}
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
+                  ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
+                  : 'text-muted-foreground/30 cursor-not-allowed'
+                  }`}
                 title={
                   breakpoints.length > 0
                     ? 'Previous Breakpoint'
@@ -224,9 +222,8 @@ export function TimeTravelPlayer() {
                 <div className="flex items-center -space-x-1">
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
-                    }`}
+                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
+                      }`}
                   />
                 </div>
               </button>
@@ -269,11 +266,10 @@ export function TimeTravelPlayer() {
                 type="button"
                 onClick={jumpToNextBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  breakpoints.length > 0
-                    ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
-                    : 'text-muted-foreground/30 cursor-not-allowed'
-                }`}
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
+                  ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
+                  : 'text-muted-foreground/30 cursor-not-allowed'
+                  }`}
                 title={
                   breakpoints.length > 0
                     ? 'Next Breakpoint'
@@ -283,9 +279,8 @@ export function TimeTravelPlayer() {
               >
                 <div className="flex items-center -space-x-1">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
-                    }`}
+                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
+                      }`}
                   />
                   <ChevronRight className="h-3.5 w-3.5" />
                 </div>
@@ -327,11 +322,10 @@ export function TimeTravelPlayer() {
               <button
                 type="button"
                 onClick={toggleAutoFollow}
-                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  autoFollow
-                    ? 'text-easy bg-easy/10 border border-easy/30'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-panel-border border border-transparent'
-                }`}
+                className={`p-1.5 rounded-lg transition-colors cursor-pointer ${autoFollow
+                  ? 'text-easy bg-easy/10 border border-easy/30'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-panel-border border border-transparent'
+                  }`}
                 title={autoFollow ? 'Auto-follow camera: ON' : 'Auto-follow camera: OFF'}
                 aria-label="Toggle camera auto-follow"
               >
@@ -402,15 +396,15 @@ export function TimeTravelPlayer() {
         isMinimized
           ? false
           : {
-              top: true,
-              right: true,
-              bottom: true,
-              left: true,
-              topRight: true,
-              bottomRight: true,
-              bottomLeft: true,
-              topLeft: true,
-            }
+            top: true,
+            right: true,
+            bottom: true,
+            left: true,
+            topRight: true,
+            bottomRight: true,
+            bottomLeft: true,
+            topLeft: true,
+          }
       }
       resizeHandleClasses={{
         top: 'h-2 cursor-ns-resize hover:bg-easy/30 transition-colors',

@@ -1,20 +1,20 @@
 'use client';
 
-import React, { useRef, useEffect, useCallback } from 'react';
-import { Rnd } from 'react-rnd';
-import Editor, { Monaco, OnMount } from '@monaco-editor/react';
-import type * as monacoType from 'monaco-editor';
+import { LocalVariablesPanel } from '@/components/player/LocalVariablesPanel';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { ProblemDef } from '@/types';
+import Editor, { Monaco, OnMount } from '@monaco-editor/react';
 import {
-  Code2,
-  X,
-  GripHorizontal,
   CircleDot,
+  Code2,
+  GripHorizontal,
   Variable,
+  X,
 } from 'lucide-react';
-import { LocalVariablesPanel } from '@/components/player/LocalVariablesPanel';
+import type * as monacoType from 'monaco-editor';
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Rnd } from 'react-rnd';
 
 interface FloatingCodePanelProps {
   problem: ProblemDef;
@@ -49,8 +49,8 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     activeLanguage === 'javascript'
       ? problem.starterCodes?.javascript ?? problem.starterCode
       : activeLanguage === 'cpp'
-      ? problem.starterCodes?.cpp ?? problem.starterCode
-      : problem.starterCodes?.typescript ?? problem.starterCode;
+        ? problem.starterCodes?.cpp ?? problem.starterCode
+        : problem.starterCodes?.typescript ?? problem.starterCode;
 
   const displayCode = currentCode || fallbackCode;
 
@@ -262,8 +262,8 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     activeLanguage === 'cpp'
       ? 'cpp'
       : activeLanguage === 'javascript'
-      ? 'javascript'
-      : 'typescript';
+        ? 'javascript'
+        : 'typescript';
 
   const defaultWidth = typeof window !== 'undefined' ? (isMobile ? window.innerWidth - 24 : 440) : 440;
   const defaultHeight = isMobile ? 260 : 380;
@@ -278,11 +278,10 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
           <button
             type="button"
             onClick={() => setActiveTab('code')}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'code'
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'code'
                 ? 'bg-panel text-foreground shadow-sm font-semibold'
                 : 'text-muted hover:text-foreground'
-            }`}
+              }`}
           >
             <Code2 className="h-3 w-3 text-easy" />
             <span>Code</span>
@@ -290,11 +289,10 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
           <button
             type="button"
             onClick={() => setActiveTab('variables')}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-              activeTab === 'variables'
+            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'variables'
                 ? 'bg-panel text-foreground shadow-sm font-semibold'
                 : 'text-muted hover:text-foreground'
-            }`}
+              }`}
           >
             <Variable className="h-3 w-3 text-medium" />
             <span>Variables</span>
@@ -413,3 +411,4 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     </Rnd>
   );
 }
+
