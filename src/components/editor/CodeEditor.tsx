@@ -238,6 +238,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const monacoOptions: monacoType.editor.IStandaloneEditorConstructionOptions = useMemo(
     () => ({
       readOnly: isDebugMode,
+      domReadOnly: isDebugMode,
       fontSize: 15,
       lineHeight: 22,
       glyphMargin: true,
@@ -313,7 +314,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   // Dynamically toggle readOnly and clear active line deltaDecorations when exiting debug mode
   useEffect(() => {
     if (editorRef.current) {
-      editorRef.current.updateOptions({ readOnly: isDebugMode });
+      editorRef.current.updateOptions({
+        readOnly: isDebugMode,
+        domReadOnly: isDebugMode,
+      });
     }
     if (!isDebugMode) {
       if (decorationsCollectionRef.current) {
@@ -651,13 +655,14 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     monacoRef.current = monaco;
     setActiveEditor(editor);
 
-    // Helper to universally unlock readOnly and clear error decoration when user interacts to edit
+    // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)
     const unlockEditor = () => {
-      userHasEditedSinceErrorRef.current = true;
+      // In active debug session, editor MUST remain strictly locked/readOnly and MUST NOT exit debug mode or alter execution status
       if (useExecutionStore.getState().isDebugMode) {
-        useExecutionStore.getState().setIsDebugMode(false);
+        return;
       }
-      editor.updateOptions({ readOnly: false });
+      userHasEditedSinceErrorRef.current = true;
+      editor.updateOptions({ readOnly: false, domReadOnly: false });
       useExecutionStore.getState().clearError();
       if (errorDecorationsCollectionRef.current) {
         errorDecorationsCollectionRef.current.clear();
@@ -682,8 +687,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           useExecutionStore.getState().toggleBreakpoint(line);
         }
       } else {
-        // Universal unlock: clicking anywhere in editor content/margin exits debug mode and unlocks readOnly
-        unlockEditor();
+        // Universal unlock: clicking anywhere in editor content/margin clears error decorations when NOT in debug mode
+        if (!useExecutionStore.getState().isDebugMode) {
+          unlockEditor();
+        }
       }
     });
 
@@ -752,15 +759,17 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       handleExplicitSave();
     });
 
-    // Auto-unlock read-only mode immediately when user attempts to edit or type to fix code
+    // Auto-unlock read-only mode immediately when user attempts to edit or type to fix code (when not in debug mode)
     editor.onDidAttemptReadOnlyEdit(() => {
-      unlockEditor();
+      if (!useExecutionStore.getState().isDebugMode) {
+        unlockEditor();
+      }
     });
 
     editor.onKeyDown((e) => {
-      // Universal unlock on keydown if in debug mode or error is present
+      // Clear error on keydown only if NOT in debug mode and error is present
       if (
-        useExecutionStore.getState().isDebugMode ||
+        !useExecutionStore.getState().isDebugMode &&
         Boolean(useExecutionStore.getState().executionResult?.error)
       ) {
         unlockEditor();
@@ -898,6 +907,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               if (isSwitchingRef.current || isHydratingRef.current) {
                 return;
               }
+              // If in debug mode, strictly prevent edits or state overrides
+              if (useExecutionStore.getState().isDebugMode) {
+                return;
+              }
               if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
                 programmaticValueRef.current = null;
                 return;
@@ -907,7 +920,6 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               if (errorDecorationsCollectionRef.current) {
                 errorDecorationsCollectionRef.current.clear();
               }
-              useExecutionStore.getState().setIsDebugMode(false);
               useExecutionStore.getState().clearError();
 
               setSaveStatus('saving');
@@ -929,6 +941,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               if (isSwitchingRef.current || isHydratingRef.current) {
                 return;
               }
+              // If in debug mode, strictly prevent edits or state overrides
+              if (useExecutionStore.getState().isDebugMode) {
+                return;
+              }
               const nextVal = newVal ?? '';
               if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
                 programmaticValueRef.current = null;
@@ -942,7 +958,6 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               if (editorRef.current && errorDecorationsRef.current.length > 0) {
                 errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
               }
-              useExecutionStore.getState().setIsDebugMode(false);
               useExecutionStore.getState().clearError();
 
               setSaveStatus('saving');
