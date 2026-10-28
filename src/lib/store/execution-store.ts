@@ -609,6 +609,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
+      editorFullscreen: false,
+      visualizerFullscreen: false,
       activeTab: 'result',
       runMessage: null,
     });
@@ -639,6 +641,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         executionResult: response,
         isRunning: false,
         isExecuting: false,
+        editorFullscreen: false,
+        visualizerFullscreen: false,
+        activeTab: 'result',
       });
 
       console.log('[AlgoTrace Execution Frames]:', caseFrames);
@@ -659,6 +664,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         executionResult: errorResponse,
         isRunning: false,
         isExecuting: false,
+        editorFullscreen: false,
+        visualizerFullscreen: false,
+        activeTab: 'result',
       });
     }
   },
@@ -731,6 +739,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
+      editorFullscreen: false,
+      visualizerFullscreen: true,
       runMessage: 'Tracing pointers...',
       isDebugMode: true,
       isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
@@ -828,6 +838,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isRunning: false,
         isExecuting: false,
         activeTab: 'visualizer',
+        editorFullscreen: false,
         visualizerFullscreen: shouldKeepFullscreen || true,
         isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,

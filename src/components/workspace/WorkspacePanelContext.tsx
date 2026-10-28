@@ -5,13 +5,18 @@ import type { AllotmentHandle } from 'allotment';
 
 interface WorkspacePanelContextType {
   verticalAllotmentRef: React.RefObject<AllotmentHandle | null>;
+  horizontalAllotmentRef: React.RefObject<AllotmentHandle | null>;
   isVisualizerMaximized: boolean;
   isVisualizerCollapsed: boolean;
+  isDescriptionMaximized: boolean;
   toggleVisualizerMaximize: () => void;
   toggleVisualizerCollapse: () => void;
+  toggleDescriptionMaximize: () => void;
   setIsVisualizerCollapsed: (collapsed: boolean) => void;
   setIsVisualizerMaximized: (maximized: boolean) => void;
+  setIsDescriptionMaximized: (maximized: boolean) => void;
   onSizesChange: (sizes: number[]) => void;
+  onHorizontalSizesChange: (sizes: number[]) => void;
 }
 
 const WorkspacePanelContext = createContext<WorkspacePanelContextType | null>(null);
@@ -28,16 +33,76 @@ function getContainerHeight(): number {
   return Math.max(400, window.innerHeight - 48);
 }
 
+function getContainerWidth(): number {
+  if (typeof window === 'undefined') return 1200;
+  const el = document.getElementById('algo-trace-horizontal-group');
+  if (el && el.clientWidth > 0) {
+    return el.clientWidth;
+  }
+  return window.innerWidth;
+}
+
 export function WorkspacePanelProvider({ children }: { children: React.ReactNode }) {
   const verticalAllotmentRef = useRef<AllotmentHandle | null>(null);
+  const horizontalAllotmentRef = useRef<AllotmentHandle | null>(null);
   const [isVisualizerMaximized, setIsVisualizerMaximized] = useState(false);
   const [isVisualizerCollapsed, setIsVisualizerCollapsed] = useState(false);
+  const [isDescriptionMaximized, setIsDescriptionMaximized] = useState(false);
 
   // Store previous sizes in pixels before collapse or maximize
   const previousSizesRef = useRef<number[] | null>(null);
   const currentSizesRef = useRef<number[] | null>(null);
+  const previousHorizontalSizesRef = useRef<number[] | null>(null);
+  const currentHorizontalSizesRef = useRef<number[] | null>(null);
   // Flag to prevent Allotment onChange from overriding programmatic collapse/expand
   const isTransitioningRef = useRef(false);
+  const isHorizontalTransitioningRef = useRef(false);
+
+  const onHorizontalSizesChange = useCallback((sizes: number[]) => {
+    if (isHorizontalTransitioningRef.current) return;
+    if (sizes && sizes.length >= 2) {
+      if (!isDescriptionMaximized && sizes[0] >= 200 && sizes[1] >= 200) {
+        currentHorizontalSizesRef.current = sizes;
+        previousHorizontalSizesRef.current = sizes;
+      }
+    }
+  }, [isDescriptionMaximized]);
+
+  const toggleDescriptionMaximize = useCallback(() => {
+    const allotment = horizontalAllotmentRef.current;
+    isHorizontalTransitioningRef.current = true;
+
+    if (isDescriptionMaximized) {
+      // RESTORE: restore previous horizontal split size
+      setIsDescriptionMaximized(false);
+      if (allotment) {
+        const totalWidth = getContainerWidth();
+        let prevLeft = previousHorizontalSizesRef.current?.[0];
+        let prevRight = previousHorizontalSizesRef.current?.[1];
+        if (!prevLeft || !prevRight || prevLeft < 200 || prevRight < 200) {
+          prevLeft = Math.round(totalWidth * 0.4);
+          prevRight = totalWidth - prevLeft;
+        }
+        allotment.resize([prevLeft, prevRight]);
+      }
+    } else {
+      // MAXIMIZE: save current size first, expand left panel to 100%
+      if (currentHorizontalSizesRef.current && currentHorizontalSizesRef.current.length >= 2) {
+        if (currentHorizontalSizesRef.current[0] >= 200) {
+          previousHorizontalSizesRef.current = [...currentHorizontalSizesRef.current];
+        }
+      }
+      setIsDescriptionMaximized(true);
+      if (allotment) {
+        const totalWidth = getContainerWidth();
+        allotment.resize([totalWidth, 0]);
+      }
+    }
+
+    setTimeout(() => {
+      isHorizontalTransitioningRef.current = false;
+    }, 300);
+  }, [isDescriptionMaximized]);
 
   const onSizesChange = useCallback((sizes: number[]) => {
     if (isTransitioningRef.current) return;
@@ -153,17 +218,63 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     }, 300);
   }, [isVisualizerMaximized, isVisualizerCollapsed]);
 
+  // Listen for maximize bottom panel event (e.g. triggered on Run or Debug)
+  React.useEffect(() => {
+    const handleMaximize = () => {
+      const allotment = verticalAllotmentRef.current;
+      isTransitioningRef.current = true;
+      if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
+        if (currentSizesRef.current[1] >= 80) {
+          previousSizesRef.current = [...currentSizesRef.current];
+        }
+      }
+      setIsVisualizerCollapsed(false);
+      setIsVisualizerMaximized(true);
+      if (allotment) {
+        const totalHeight = getContainerHeight();
+        allotment.resize([0, totalHeight]);
+      }
+      setTimeout(() => {
+        isTransitioningRef.current = false;
+      }, 300);
+    };
+
+    window.addEventListener('algotrace:maximize-bottom-panel', handleMaximize);
+    return () => window.removeEventListener('algotrace:maximize-bottom-panel', handleMaximize);
+  }, [isVisualizerCollapsed]);
+
+  // Escape key restores panels when maximized
+  React.useEffect(() => {
+    if (!isVisualizerMaximized && !isDescriptionMaximized) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (isDescriptionMaximized) {
+          toggleDescriptionMaximize();
+        } else if (isVisualizerMaximized) {
+          toggleVisualizerMaximize();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVisualizerMaximized, isDescriptionMaximized, toggleVisualizerMaximize, toggleDescriptionMaximize]);
+
   return (
     <WorkspacePanelContext.Provider
       value={{
         verticalAllotmentRef,
+        horizontalAllotmentRef,
         isVisualizerMaximized,
         isVisualizerCollapsed,
+        isDescriptionMaximized,
         toggleVisualizerMaximize,
         toggleVisualizerCollapse,
+        toggleDescriptionMaximize,
         setIsVisualizerCollapsed: setCollapsed,
         setIsVisualizerMaximized,
+        setIsDescriptionMaximized,
         onSizesChange,
+        onHorizontalSizesChange,
       }}
     >
       {children}
@@ -176,13 +287,18 @@ export function useWorkspacePanels() {
   if (!context) {
     return {
       verticalAllotmentRef: { current: null },
+      horizontalAllotmentRef: { current: null },
       isVisualizerMaximized: false,
       isVisualizerCollapsed: false,
+      isDescriptionMaximized: false,
       toggleVisualizerMaximize: () => {},
       toggleVisualizerCollapse: () => {},
+      toggleDescriptionMaximize: () => {},
       setIsVisualizerCollapsed: () => {},
       setIsVisualizerMaximized: () => {},
+      setIsDescriptionMaximized: () => {},
       onSizesChange: () => {},
+      onHorizontalSizesChange: () => {},
     };
   }
   return context;

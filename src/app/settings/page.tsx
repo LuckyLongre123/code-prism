@@ -1,6 +1,7 @@
 'use client';
 
 import { Navbar } from '@/components/navbar/Navbar';
+import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 import {
   PRESET_CLICK_EFFECT_COLORS,
@@ -62,6 +63,68 @@ export default function SettingsPage() {
   const [isDangerModalOpen, setIsDangerModalOpen] = useState(false);
   const [confirmInput, setConfirmInput] = useState('');
   const [isClearing, setIsClearing] = useState(false);
+
+  const isMobileScreen = useMediaQuery('(max-width: 767px)', false);
+  const [showDesktopWarningModal, setShowDesktopWarningModal] = useState<boolean>(false);
+  const desktopBtnRef = useRef<HTMLButtonElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement>(null);
+  const wasModalOpenRef = useRef<boolean>(false);
+
+  React.useEffect(() => {
+    if (showDesktopWarningModal) {
+      wasModalOpenRef.current = true;
+      cancelBtnRef.current?.focus();
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        if (e.key === 'Escape') {
+          setShowDesktopWarningModal(false);
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          const modalEl = modalRef.current;
+          if (!modalEl) return;
+          const focusable = modalEl.querySelectorAll<HTMLElement>(
+            'button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          );
+          if (focusable.length === 0) return;
+
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+
+          if (e.shiftKey) {
+            if (document.activeElement === first) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else {
+            if (document.activeElement === last) {
+              e.preventDefault();
+              first.focus();
+            }
+          }
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        window.removeEventListener('keydown', handleKeyDown);
+      };
+    } else if (wasModalOpenRef.current) {
+      wasModalOpenRef.current = false;
+      desktopBtnRef.current?.focus();
+    }
+  }, [showDesktopWarningModal]);
+
+  const handleSelectEditorBehavior = (modeId: 'auto' | 'phone' | 'desktop') => {
+    // Show warning modal only on mobile devices when attempting to switch to desktop mode
+    if (modeId === 'desktop' && isMobileScreen && editorBehavior !== 'desktop') {
+      setShowDesktopWarningModal(true);
+      return;
+    }
+    setEditorBehavior(modeId);
+  };
 
   const [customHex, setCustomHex] = useState(clickEffectColor);
   const [customCursorHex, setCustomCursorHex] = useState(cursorColor);
@@ -207,11 +270,10 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => theme !== 'dark' && toggleTheme()}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                theme === 'dark'
-                  ? 'border-accent bg-accent/10 text-accent font-semibold ring-1 ring-accent'
-                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-              }`}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${theme === 'dark'
+                ? 'border-accent bg-accent/10 text-accent font-semibold ring-1 ring-accent'
+                : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
             >
               <Moon className="h-4 w-4" />
               <span>Dark Mode</span>
@@ -219,11 +281,10 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={() => theme !== 'light' && toggleTheme()}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${
-                theme === 'light'
-                  ? 'border-accent bg-accent/10 text-accent font-semibold ring-1 ring-accent'
-                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-              }`}
+              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-lg border text-xs font-medium transition-all cursor-pointer ${theme === 'light'
+                ? 'border-accent bg-accent/10 text-accent font-semibold ring-1 ring-accent'
+                : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                }`}
             >
               <Sun className="h-4 w-4" />
               <span>Light Mode</span>
@@ -246,11 +307,10 @@ export default function SettingsPage() {
               <MousePointerClick className="h-4 w-4 text-accent shrink-0" />
               <span className="text-xs sm:text-sm font-semibold text-foreground">Show click animations</span>
               <span
-                className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full ${
-                  clickEffectEnabled
-                    ? 'bg-easy/10 text-easy border border-easy/20'
-                    : 'bg-muted/10 text-muted border border-border'
-                }`}
+                className={`text-[10px] sm:text-[11px] font-semibold px-2 py-0.5 rounded-full ${clickEffectEnabled
+                  ? 'bg-easy/10 text-easy border border-easy/20'
+                  : 'bg-muted/10 text-muted border border-border'
+                  }`}
               >
                 {clickEffectEnabled ? 'Enabled' : 'Disabled'}
               </span>
@@ -260,14 +320,12 @@ export default function SettingsPage() {
               type="button"
               onClick={() => setClickEffectEnabled(!clickEffectEnabled)}
               aria-label={clickEffectEnabled ? 'Disable click animation' : 'Enable click animation'}
-              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${
-                clickEffectEnabled ? 'bg-accent' : 'bg-border'
-              }`}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-hidden ${clickEffectEnabled ? 'bg-accent' : 'bg-border'
+                }`}
             >
               <span
-                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${
-                  clickEffectEnabled ? 'translate-x-5' : 'translate-x-0'
-                }`}
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out ${clickEffectEnabled ? 'translate-x-5' : 'translate-x-0'
+                  }`}
               />
             </button>
           </div>
@@ -290,11 +348,10 @@ export default function SettingsPage() {
                       setClickEffectColor(preset.hex);
                       setCustomHex(preset.hex);
                     }}
-                    className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all cursor-pointer ${
-                      isSelected
-                        ? 'border-accent bg-accent/5 ring-1 ring-accent'
-                        : 'border-border bg-background hover:bg-panel-hover'
-                    }`}
+                    className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all cursor-pointer ${isSelected
+                      ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                      : 'border-border bg-background hover:bg-panel-hover'
+                      }`}
                   >
                     <span
                       className="h-4 w-4 rounded-full shrink-0 shadow-xs flex items-center justify-center text-white"
@@ -394,11 +451,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('default')}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'default'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'default'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <MousePointer className="h-4 w-4" />
                 <span className="text-xs">Default Pointer</span>
@@ -408,11 +464,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('crosshair')}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'crosshair'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'crosshair'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <Crosshair className="h-4 w-4" />
                 <span className="text-xs">Crosshair</span>
@@ -422,11 +477,10 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setCursorStyle('code')}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${
-                  cursorStyle === 'code'
-                    ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all cursor-pointer ${cursorStyle === 'code'
+                  ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
               >
                 <Code2 className="h-4 w-4" />
                 <span className="text-xs">Code &lt; / &gt;</span>
@@ -437,13 +491,12 @@ export default function SettingsPage() {
                 type="button"
                 disabled={!customCursorImage}
                 onClick={() => customCursorImage && setCursorStyle('custom')}
-                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
-                  !customCursorImage
-                    ? 'border-border/60 bg-background/50 text-muted/40 cursor-not-allowed'
-                    : cursorStyle === 'custom'
+                className={`flex flex-col items-center justify-center gap-1.5 p-3 rounded-lg border text-center transition-all ${!customCursorImage
+                  ? 'border-border/60 bg-background/50 text-muted/40 cursor-not-allowed'
+                  : cursorStyle === 'custom'
                     ? 'border-accent bg-accent/5 ring-1 ring-accent text-accent font-semibold cursor-pointer'
                     : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover cursor-pointer'
-                }`}
+                  }`}
               >
                 {customCursorImage ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -486,11 +539,10 @@ export default function SettingsPage() {
                         setCursorColor(preset.hex);
                         setCustomCursorHex(preset.hex);
                       }}
-                      className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all cursor-pointer ${
-                        isSelected
-                          ? 'border-accent bg-accent/5 ring-1 ring-accent'
-                          : 'border-border bg-background hover:bg-panel-hover'
-                      }`}
+                      className={`flex items-center gap-2 rounded-lg border p-2 text-left transition-all cursor-pointer ${isSelected
+                        ? 'border-accent bg-accent/5 ring-1 ring-accent'
+                        : 'border-border bg-background hover:bg-panel-hover'
+                        }`}
                     >
                       <span
                         className="h-4 w-4 rounded-full shrink-0 shadow-xs flex items-center justify-center text-black"
@@ -638,28 +690,28 @@ export default function SettingsPage() {
               {
                 id: 'auto',
                 title: 'Auto (Recommended)',
-                desc: 'Optimized touch mode on screens < 768px, desktop mode on larger screens',
+                desc: 'Adapts to screen size (Phone mode < 768px).',
               },
               {
                 id: 'phone',
                 title: 'Phone Mode',
-                desc: 'Strict touch-friendly options (disabled drag, links & hover) with autocomplete',
+                desc: 'Native touch typing & smooth scrolling.',
               },
               {
                 id: 'desktop',
                 title: 'Desktop Mode',
-                desc: 'Full desktop Monaco capabilities with context menu and drag & drop enabled',
+                desc: 'Full features (Hover, Context Menu).',
               },
             ].map((mode) => (
               <button
                 key={mode.id}
+                ref={mode.id === 'desktop' ? desktopBtnRef : undefined}
                 type="button"
-                onClick={() => setEditorBehavior(mode.id as any)}
-                className={`flex flex-col items-start p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
-                  editorBehavior === mode.id
-                    ? 'border-accent bg-accent/10 shadow-xs'
-                    : 'border-border bg-background/50 hover:bg-panel-hover text-muted hover:text-foreground'
-                }`}
+                onClick={() => handleSelectEditorBehavior(mode.id as any)}
+                className={`flex flex-col items-start p-3.5 rounded-lg border text-left transition-all cursor-pointer ${editorBehavior === mode.id
+                  ? 'border-accent bg-accent/10 shadow-xs'
+                  : 'border-border bg-background/50 hover:bg-panel-hover text-muted hover:text-foreground'
+                  }`}
               >
                 <div className="flex items-center justify-between w-full mb-1">
                   <span className={`text-xs font-semibold ${editorBehavior === mode.id ? 'text-accent' : 'text-foreground'}`}>
@@ -671,6 +723,56 @@ export default function SettingsPage() {
               </button>
             ))}
           </div>
+
+          {/* Mobile Warning Modal when switching to Desktop Mode */}
+          {showDesktopWarningModal && (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="desktop-warning-title"
+              className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+            >
+              <div
+                ref={modalRef}
+                className="relative w-full max-w-md rounded-xl border border-border bg-panel p-5 shadow-2xl space-y-4"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent border border-accent/20">
+                    <AlertTriangle className="h-5 w-5" />
+                  </div>
+                  <div className="space-y-1">
+                    <h3 id="desktop-warning-title" className="text-sm font-semibold text-foreground">
+                      Enable Desktop Editor?
+                    </h3>
+                    <p className="text-xs text-muted leading-relaxed">
+                      Desktop mode blocks native touch gestures. Scrolling may break and text might auto-select. We recommend keeping Phone mode on this device.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                  <button
+                    ref={cancelBtnRef}
+                    type="button"
+                    onClick={() => setShowDesktopWarningModal(false)}
+                    className="rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground hover:bg-panel-hover active:scale-95 transition-all cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditorBehavior('desktop');
+                      setShowDesktopWarningModal(false);
+                    }}
+                    className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-fg shadow-xs hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+                  >
+                    Enable Anyway
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section 5: Privacy & Storage */}
@@ -823,11 +925,10 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleWipeData}
                 disabled={confirmInput.trim() !== 'CLEAR' || isClearing}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition-all shadow-xs ${
-                  confirmInput.trim() === 'CLEAR' && !isClearing
-                    ? 'bg-red-600 hover:bg-red-700 cursor-pointer active:scale-95'
-                    : 'bg-red-600/40 cursor-not-allowed opacity-50'
-                }`}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold text-white transition-all shadow-xs ${confirmInput.trim() === 'CLEAR' && !isClearing
+                  ? 'bg-red-600 hover:bg-red-700 cursor-pointer active:scale-95'
+                  : 'bg-red-600/40 cursor-not-allowed opacity-50'
+                  }`}
               >
                 {isClearing ? (
                   <>

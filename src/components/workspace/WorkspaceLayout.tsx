@@ -7,6 +7,7 @@ import 'allotment/dist/style.css';
 import { Code2, Maximize2, Minimize2, Loader2 } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
+import { WorkspaceRightSkeleton } from './WorkspaceSkeletons';
 
 interface WorkspaceLayoutProps {
   leftPanel: React.ReactNode;
@@ -22,6 +23,11 @@ function WorkspaceLayoutInner({
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
   const [isOpeningEditor, setIsOpeningEditor] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const isExecuting = useExecutionStore((state) => state.isExecuting || state.isRunning);
 
@@ -56,11 +62,14 @@ function WorkspaceLayoutInner({
   };
 
   const {
+    horizontalAllotmentRef,
     verticalAllotmentRef,
+    isDescriptionMaximized,
     isVisualizerCollapsed,
     isVisualizerMaximized,
     setIsVisualizerCollapsed,
     onSizesChange,
+    onHorizontalSizesChange,
   } = useWorkspacePanels();
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
@@ -80,6 +89,16 @@ function WorkspaceLayoutInner({
         <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
           <section className="h-full w-full flex flex-col bg-panel" aria-label="Visualizer Maximized">
             {bottomRightPanel}
+          </section>
+        </div>
+      );
+    }
+
+    if (isDescriptionMaximized) {
+      return (
+        <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
+          <section className="h-full w-full flex flex-col bg-panel" aria-label="Problem Description Maximized">
+            {leftPanel}
           </section>
         </div>
       );
@@ -207,21 +226,48 @@ function WorkspaceLayoutInner({
     );
   }
 
+  // Desktop (>= lg): Skeleton placeholder while mounting to prevent empty dark right pane
+  if (!isMounted) {
+    return (
+      <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
+        <div className="flex h-full w-full overflow-hidden p-2 gap-2">
+          {/* Left Panel: Problem Details */}
+          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden`}>
+            {leftPanel}
+          </div>
+
+          {/* Right Panel: Skeleton placeholder while Allotment mounts */}
+          {!isDescriptionMaximized && (
+            <div className="flex-1 h-full overflow-hidden">
+              <WorkspaceRightSkeleton />
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   // Desktop (>= lg): LeetCode-style 3-Panel Resizable Split with Allotment
   return (
     <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
       <Allotment
+        ref={horizontalAllotmentRef}
         id="algo-trace-horizontal-group"
         defaultSizes={[40, 60]}
-        minSize={250}
-        separator={true}
+        minSize={isDescriptionMaximized ? 0 : 250}
+        separator={!isDescriptionMaximized}
         className="h-full w-full"
+        onChange={(sizes) => {
+          if (sizes.length >= 2) {
+            onHorizontalSizesChange(sizes);
+          }
+        }}
       >
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
         <Allotment.Pane
           minSize={280}
-          preferredSize="40%"
+          preferredSize={isDescriptionMaximized ? '100%' : '40%'}
           className="flex flex-col h-full bg-panel overflow-hidden"
         >
           {leftPanel}
@@ -229,8 +275,9 @@ function WorkspaceLayoutInner({
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
         <Allotment.Pane
-          minSize={350}
-          preferredSize="60%"
+          visible={!isDescriptionMaximized}
+          minSize={isDescriptionMaximized ? 0 : 350}
+          preferredSize={isDescriptionMaximized ? '0%' : '60%'}
           className="flex flex-col h-full overflow-hidden"
         >
           <Allotment

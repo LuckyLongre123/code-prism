@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import {
   ReactFlow,
   Background,
@@ -17,6 +17,7 @@ import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
+import { VisualizerEmptyState } from './VisualizerEmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
@@ -48,6 +49,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
   const {
     isVisualizerCollapsed,
@@ -55,6 +57,18 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
     isVisualizerMaximized,
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
+
+  // Escape key listener to exit visualizer fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        useExecutionStore.getState().setVisualizerFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
 
   const allTestCases = problem.testCases || [];
   const activeTestCase = allTestCases[activeCaseIndex] || allTestCases[0];
@@ -282,8 +296,6 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
     <div
       className={`relative flex w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
         isVisualizerCollapsed ? 'h-10 max-h-10' : 'h-full'
-      } ${
-        isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen bg-background' : ''
       }`}
     >
       {/* Visualizer Header Tabs */}
@@ -388,25 +400,36 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <ReactFlowProvider>
-              <div className="h-full w-full">
-                <ReactFlow
-                  nodes={flowNodes}
-                  edges={flowEdges}
-                  fitView
-                  minZoom={0.2}
-                  maxZoom={2}
-                  proOptions={{ hideAttribution: true }}
-                >
-                  <Background gap={16} size={1} />
-                  <Controls
-                    showInteractive={false}
-                    position="bottom-right"
-                    className="!bg-panel !border-border !fill-foreground"
-                  />
-                </ReactFlow>
+            <>
+              {!hasActiveSession && <VisualizerEmptyState />}
+              <div
+                className={
+                  !hasActiveSession
+                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                    : 'h-full w-full'
+                }
+              >
+                <ReactFlowProvider>
+                  <div className="h-full w-full">
+                    <ReactFlow
+                      nodes={flowNodes}
+                      edges={flowEdges}
+                      fitView
+                      minZoom={0.2}
+                      maxZoom={2}
+                      proOptions={{ hideAttribution: true }}
+                    >
+                      <Background gap={16} size={1} />
+                      <Controls
+                        showInteractive={false}
+                        position="bottom-right"
+                        className="!bg-panel !border-border !fill-foreground"
+                      />
+                    </ReactFlow>
+                  </div>
+                </ReactFlowProvider>
               </div>
-            </ReactFlowProvider>
+            </>
           )}
 
           {activeTab === 'testcase' && (

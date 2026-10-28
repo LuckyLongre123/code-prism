@@ -91,7 +91,7 @@ export function ProblemDescriptionRenderer({
             return;
           }
           return (
-            <code className="bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] text-[var(--theme-diff-text)] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-extrabold shadow-2xs break-all mx-0.5 align-baseline select-text">
+            <code className="text-[var(--theme-diff-text)] font-mono text-[13px] sm:text-[13.5px] font-semibold break-all select-text">
               {domToReact(domNode.children as DOMNode[], options)}
             </code>
           );
@@ -274,7 +274,7 @@ export function ProblemDescriptionRenderer({
             if (!isCodeBlock) {
               return (
                 <code
-                  className="bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] text-[var(--theme-diff-text)] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-extrabold shadow-2xs break-all mx-0.5 align-baseline select-text"
+                  className="text-[var(--theme-diff-text)] font-mono text-[13px] sm:text-[13.5px] font-semibold break-all select-text"
                   {...props}
                 >
                   {children}

@@ -119,4 +119,21 @@ describe('Babel AST Transformer', () => {
     `;
     expect(() => transformUserCode(malformed)).toThrow();
   });
+
+  it('does not wrap function expressions or arrow functions with __trace.setVar', () => {
+    const code = `
+      var isPalindrome = function (head) {
+        let slow = head;
+        return true;
+      };
+      const helper = (x) => x * 2;
+      let f;
+      f = function(val) { return val; };
+    `;
+    const transformed = transformUserCode(code, 'isPalindrome', 'javascript');
+    expect(transformed).not.toContain('__trace.setVar("isPalindrome"');
+    expect(transformed).not.toContain('__trace.setVar("helper"');
+    expect(transformed).not.toContain('__trace.setVar("f"');
+    expect(transformed).toContain('__trace.setVar("slow"');
+  });
 });

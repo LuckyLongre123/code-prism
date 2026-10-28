@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
@@ -8,10 +8,30 @@ import { getProblemById } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
-import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
-import { CodeEditor } from '@/components/editor/CodeEditor';
-import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
+import {
+  DescriptionSkeleton,
+  EditorSkeleton,
+  BottomPanelSkeleton,
+} from '@/components/workspace/WorkspaceSkeletons';
+
+const ProblemDescriptionPanel = lazy(() =>
+  import('@/components/workspace/ProblemDescriptionPanel').then((m) => ({
+    default: m.ProblemDescriptionPanel,
+  }))
+);
+
+const CodeEditor = lazy(() =>
+  import('@/components/editor/CodeEditor').then((m) => ({
+    default: m.CodeEditor,
+  }))
+);
+
+const VisualizerMount = lazy(() =>
+  import('@/components/visualizer/VisualizerMount').then((m) => ({
+    default: m.VisualizerMount,
+  }))
+);
 
 interface WorkspaceContentProps {
   problemId: string;
@@ -73,17 +93,23 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
       <WorkspaceLayout
         leftPanel={
           <div className="order-1 flex flex-col h-full w-full">
-            <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+            <Suspense fallback={<DescriptionSkeleton />}>
+              <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+            </Suspense>
           </div>
         }
         topRightPanel={
           <div className="order-2 flex flex-col h-full w-full">
-            <CodeEditor key={problem.id} problem={problem} />
+            <Suspense fallback={<EditorSkeleton />}>
+              <CodeEditor key={problem.id} problem={problem} />
+            </Suspense>
           </div>
         }
         bottomRightPanel={
           <div className="order-3 flex flex-col h-full w-full">
-            <VisualizerMount key={problem.id} problem={problem} />
+            <Suspense fallback={<BottomPanelSkeleton />}>
+              <VisualizerMount key={problem.id} problem={problem} />
+            </Suspense>
           </div>
         }
       />

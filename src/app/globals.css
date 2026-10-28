@@ -763,14 +763,6 @@ body.mobile-editor-open .sash {
     background-color: var(--theme-diff-text, #2dd4bf) !important;
     box-shadow: 0 0 10px var(--theme-diff-text, #2dd4bf) !important;
   }
-
-  /* Smooth touch scrolling inside Monaco Editor on small screens */
-  .monaco-editor,
-  .monaco-editor .overflow-guard,
-  .monaco-editor .monaco-scrollable-element {
-    touch-action: pan-y !important;
-    -webkit-overflow-scrolling: touch !important;
-  }
 }
 
 

@@ -324,6 +324,16 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           if (path.node.__algoTraceVisited) return;
           path.node.__algoTraceVisited = true;
 
+          // Functions assigned to variables (e.g. var isPalindrome = function(head)...)
+          // must not be tracked as variables or wrapped in __trace.setVar
+          if (
+            path.node.init &&
+            (t.isFunction(path.node.init) ||
+              t.isArrowFunctionExpression(path.node.init))
+          ) {
+            return;
+          }
+
           if (t.isIdentifier(path.node.id) && path.node.init) {
             if (!isTraceCall(path.node.init)) {
               const line = getLine(path.node);
@@ -342,6 +352,15 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
         AssignmentExpression(path: any) {
           if (path.node.__algoTraceVisited) return;
           path.node.__algoTraceVisited = true;
+
+          // Functions assigned in expressions must not be tracked as variables
+          if (
+            path.node.right &&
+            (t.isFunction(path.node.right) ||
+              t.isArrowFunctionExpression(path.node.right))
+          ) {
+            return;
+          }
 
           if (t.isIdentifier(path.node.left)) {
             if (!isTraceCall(path.node.right)) {
@@ -428,6 +447,20 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
 
             // Function declarations are hoisted and not executed in sequential flow
             if (t.isFunctionDeclaration(stmt)) {
+              newBody.push(stmt);
+              continue;
+            }
+
+            // Variable declarations that only define functions (e.g. var isPalindrome = function...)
+            if (
+              t.isVariableDeclaration(stmt) &&
+              stmt.declarations.every(
+                (decl: any) =>
+                  decl.init &&
+                  (t.isFunction(decl.init) ||
+                    t.isArrowFunctionExpression(decl.init))
+              )
+            ) {
               newBody.push(stmt);
               continue;
             }

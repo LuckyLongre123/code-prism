@@ -49,14 +49,16 @@ describe('ProblemDescriptionRenderer (Dynamic LeetCode HTML Transformer)', () =>
   });
 
   describe('1. Inline Code & Variables Styling', () => {
-    it('intercepts <code> tags and applies teal pill styling', () => {
+    it('intercepts <code> tags and applies difficulty text coloring without background pills', () => {
       const html = renderToString(
         <ProblemDescriptionRenderer content={mergeTwoSortedListsHtml} />
       );
 
-      // Verify pill classes on <code>
+      // Verify difficulty text color on <code> and clean font-mono styling without background/border
       expect(html).toContain('text-[var(--theme-diff-text)]');
-      expect(html).toContain('px-1.5 py-0.5 rounded-md font-mono text-[13px]');
+      expect(html).toContain('font-mono');
+      expect(html).not.toContain('bg-[var(--theme-diff-bg');
+      expect(html).not.toContain('border-[var(--theme-diff-border');
       expect(html).toContain('list1');
       expect(html).toContain('list2');
       expect(html).toContain('[0, 50]');

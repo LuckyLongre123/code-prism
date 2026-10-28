@@ -2,11 +2,12 @@
 
 import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
 import { ProblemDef } from '@/types';
-import { BookOpen, CheckCircle2, FileText, History, Layers, Tag } from 'lucide-react';
+import { BookOpen, CheckCircle2, FileText, History, Layers, Maximize2, Minimize2, Tag } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { ProblemDescriptionRenderer } from './ProblemDescriptionRenderer';
 import { VariablesTabContent } from './VariablesTabContent';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import { useWorkspacePanels } from './WorkspacePanelContext';
 
 interface ProblemDescriptionPanelProps {
   problem: ProblemDef;
@@ -22,6 +23,7 @@ export function ProblemDescriptionPanel({
   const [activeTab, setActiveTab] = useState<TabKey>('description');
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
+  const { isDescriptionMaximized, toggleDescriptionMaximize } = useWorkspacePanels();
 
   // Auto-switch to Variables tab when debugging or execution frames become available
   useEffect(() => {
@@ -33,53 +35,71 @@ export function ProblemDescriptionPanel({
   return (
     <div className="flex h-full flex-col bg-panel">
       {/* Panel Top Tab Bar */}
-      <div className="flex items-center border-b border-border bg-panel px-2 sm:px-3 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setActiveTab('description')}
-          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'description'
-              ? 'border-easy text-foreground font-semibold'
-              : 'border-transparent text-muted hover:text-foreground'
-          }`}
-        >
-          <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>Description</span>
-        </button>
+      <div className="flex items-center justify-between border-b border-border bg-panel px-2 sm:px-3 overflow-x-auto whitespace-nowrap gap-2">
+        <div className="flex items-center">
+          <button
+            type="button"
+            onClick={() => setActiveTab('description')}
+            className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
+              activeTab === 'description'
+                ? 'border-easy text-foreground font-semibold'
+                : 'border-transparent text-muted hover:text-foreground'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Description</span>
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setActiveTab('variables')}
-          className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'variables'
-              ? 'border-easy text-foreground font-semibold'
-              : 'border-transparent text-muted hover:text-foreground'
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>Variables</span>
-        </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('variables')}
+            className={`flex items-center gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium transition-colors ${
+              activeTab === 'variables'
+                ? 'border-easy text-foreground font-semibold'
+                : 'border-transparent text-muted hover:text-foreground'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Variables</span>
+          </button>
 
-        <button
-          type="button"
-          disabled
-          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-muted/50"
-          title="Editorial walkthroughs coming in v2"
-        >
-          <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>Editorial</span>
-          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] sm:text-[10px] font-normal text-muted">v2</span>
-        </button>
+          <button
+            type="button"
+            disabled
+            className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-muted/50"
+            title="Editorial walkthroughs coming in v2"
+          >
+            <BookOpen className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Editorial</span>
+            <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] sm:text-[10px] font-normal text-muted">v2</span>
+          </button>
 
+          <button
+            type="button"
+            disabled
+            className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-muted/50"
+            title="Submission history coming in v2"
+          >
+            <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+            <span>Submissions</span>
+            <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] sm:text-[10px] font-normal text-muted">v2</span>
+          </button>
+        </div>
+
+        {/* Maximize / Restore Description Panel Width */}
         <button
+          id="description-maximize-btn"
           type="button"
-          disabled
-          className="flex cursor-not-allowed items-center gap-1.5 border-b-2 border-transparent px-2.5 sm:px-3 py-2 sm:py-2.5 text-xs sm:text-sm font-medium text-muted/50"
-          title="Submission history coming in v2"
+          onClick={toggleDescriptionMaximize}
+          className="rounded p-1.5 sm:p-1 text-muted hover:text-foreground hover:bg-panel-hover transition-all active:scale-95 cursor-pointer shrink-0 ml-auto"
+          title={isDescriptionMaximized ? 'Restore Panel Width' : 'Maximize Panel'}
+          aria-label={isDescriptionMaximized ? 'Restore Panel Width' : 'Maximize Panel'}
         >
-          <History className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span>Submissions</span>
-          <span className="rounded bg-panel-border px-1.5 py-0.2 text-[9px] sm:text-[10px] font-normal text-muted">v2</span>
+          {isDescriptionMaximized ? (
+            <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+          ) : (
+            <Maximize2 className="h-4 w-4 sm:h-4 sm:w-4" />
+          )}
         </button>
       </div>
 
@@ -152,7 +172,7 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Input:
                           </span>
-                          <code className="rounded bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-extrabold break-all">
+                          <code className="font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-semibold break-all">
                             {example.input}
                           </code>
                         </div>
@@ -161,7 +181,7 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Output:
                           </span>
-                          <code className="rounded bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-extrabold break-all">
+                          <code className="font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-semibold break-all">
                             {example.output}
                           </code>
                         </div>
@@ -194,12 +214,12 @@ export function ProblemDescriptionPanel({
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">
                   Constraints
                 </h2>
-                <div className="rounded-lg border border-[var(--theme-diff-border)] bg-[var(--theme-diff-bg)] p-2.5 sm:p-3.5 shadow-2xs">
+                <div className="rounded-lg border border-border bg-panel p-2.5 sm:p-3.5 shadow-2xs">
                   <ul className="space-y-2 text-xs sm:text-sm">
                     {problem.constraints.map((constraint, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-foreground/90">
                         <span className="text-[var(--theme-diff-text)] select-none mt-0.5 font-mono">•</span>
-                        <code className="rounded bg-background/80 border border-[var(--theme-diff-border)] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] font-semibold text-[var(--theme-diff-text)] break-all">
+                        <code className="font-mono text-xs sm:text-[13.5px] font-semibold text-[var(--theme-diff-text)] break-all">
                           {constraint}
                         </code>
                       </li>

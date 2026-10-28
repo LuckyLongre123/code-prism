@@ -775,6 +775,11 @@ export class ExecutionTracker implements NodeTracker {
    * Tracks pointer references, array index pointers, and local variables.
    */
   public setVar(name: string, value: unknown, lineNum: number, isDeclaration: boolean = false): unknown {
+    // Never track functions as algorithm variables
+    if (typeof value === 'function') {
+      return value;
+    }
+
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
@@ -871,7 +876,7 @@ export class ExecutionTracker implements NodeTracker {
       ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`
       : isOOB
       ? `Index pointer ${name} went Out of Bounds (${value})`
-      : `Variable ${name} set to ${String(value)}`;
+      : `Variable ${name} set to ${this.formatValueForMessage(value)}`;
 
     this.maybePushFrame(
       isPointer ? 'pointer' : 'line',
@@ -883,6 +888,45 @@ export class ExecutionTracker implements NodeTracker {
     );
 
     return value;
+  }
+
+  /**
+   * Formats a variable or return value safely for step narrative messages,
+   * avoiding huge strings or dumped function bodies.
+   */
+  private formatValueForMessage(value: unknown): string {
+    if (value === null) return 'null';
+    if (value === undefined) return 'undefined';
+    if (typeof value === 'function') {
+      return value.name ? `[Function: ${value.name}]` : '[Function]';
+    }
+    if (typeof value === 'string') {
+      const truncated = value.length > 50 ? value.slice(0, 50) + '...' : value;
+      return JSON.stringify(truncated);
+    }
+    if (typeof value === 'number' || typeof value === 'boolean') {
+      return String(value);
+    }
+    if (isListNodeLike(value) || (typeof value === 'object' && value !== null && 'val' in value)) {
+      return `ListNode(val=${(value as any).val})`;
+    }
+    if (Array.isArray(value)) {
+      try {
+        const str = JSON.stringify(value);
+        return str.length > 60 ? str.slice(0, 60) + '...]' : str;
+      } catch {
+        return '[Array]';
+      }
+    }
+    if (typeof value === 'object') {
+      try {
+        const str = JSON.stringify(value);
+        return str.length > 60 ? str.slice(0, 60) + '...}' : str;
+      } catch {
+        return '[Object]';
+      }
+    }
+    return String(value).slice(0, 60);
   }
 
   /**
@@ -956,20 +1000,7 @@ export class ExecutionTracker implements NodeTracker {
     this.totalExecutionSteps++;
     this.checkStepLimit();
 
-    let valStr = String(value);
-    if (value === null) {
-      valStr = 'null';
-    } else if (value === undefined) {
-      valStr = 'undefined';
-    } else if (isListNodeLike(value) || (typeof value === 'object' && value !== null && 'val' in value)) {
-      valStr = `ListNode(val=${(value as any).val})`;
-    } else if (typeof value === 'object') {
-      try {
-        valStr = JSON.stringify(value);
-      } catch {
-        valStr = String(value);
-      }
-    }
+    const valStr = this.formatValueForMessage(value);
 
     this.maybePushFrame(
       'return',

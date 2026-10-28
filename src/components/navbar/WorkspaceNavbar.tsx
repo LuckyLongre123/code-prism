@@ -171,6 +171,11 @@ export function WorkspaceNavbar() {
   const handleRunClick = () => {
     if (isBusy || cooldown > 0) return;
     try {
+      useExecutionStore.getState().setEditorFullscreen(false);
+      useExecutionStore.getState().setVisualizerFullscreen(false);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+      }
       triggerRun();
 
       // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
@@ -195,6 +200,10 @@ export function WorkspaceNavbar() {
   const handleDebugClick = () => {
     if (isBusy || cooldown > 0) return;
     try {
+      useExecutionStore.getState().setEditorFullscreen(false);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+      }
       triggerDebug();
     } catch (err: any) {
       if (err instanceof RateLimitError || err?.name === 'RateLimitError') {

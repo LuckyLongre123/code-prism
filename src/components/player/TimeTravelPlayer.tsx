@@ -151,7 +151,7 @@ export function TimeTravelPlayer() {
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`relative w-full h-full flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
+      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
         }`}
     >
       {/* Top Header: Action Subtitle & Window Controls (D-06, D-03) */}
@@ -176,7 +176,10 @@ export function TimeTravelPlayer() {
               <CircleDot className="h-2.5 w-2.5 fill-current" /> BP: Line {currentFrame?.line}
             </span>
           )}
-          <span className="font-mono text-xs text-muted-foreground break-words flex-1 leading-snug">
+          <span
+            className="font-mono text-xs text-muted-foreground break-words flex-1 leading-snug line-clamp-2 max-h-[2.6rem] overflow-hidden"
+            title={currentFrame?.message || undefined}
+          >
             {currentFrame?.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`}
           </span>
         </div>

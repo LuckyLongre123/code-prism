@@ -13,9 +13,10 @@ import { useThemeStore } from '@/lib/store/theme-store';
 import { ProblemDef } from '@/types';
 import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
 import type * as monacoType from 'monaco-editor';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
 import { MobileNativeEditor } from './MobileNativeEditor';
+import { EditorSkeleton } from '@/components/workspace/WorkspaceSkeletons';
 
 interface CodeEditorProps {
   problem: ProblemDef;
@@ -188,6 +189,30 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
+
+  // Relayout editor and notify listeners when fullscreen toggles
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      editorRef.current?.layout();
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [isFullscreen]);
+
+  // Handle ESC key to exit desktop editor fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        useExecutionStore.getState().setEditorFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const runTrigger = useExecutionStore((state) => state.runTrigger);
   const isRunning = useExecutionStore((state) => state.isRunning);
@@ -207,6 +232,72 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
+
+  const isPhoneBehavior = editorBehavior === 'phone';
+
+  const monacoOptions: monacoType.editor.IStandaloneEditorConstructionOptions = useMemo(
+    () => ({
+      readOnly: isDebugMode,
+      fontSize: 15,
+      lineHeight: 22,
+      glyphMargin: true,
+      fontFamily:
+        'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+      tabSize: 2,
+      minimap: { enabled: false },
+      lineNumbers: 'on',
+      lineNumbersMinChars: 3,
+      scrollBeyondLastLine: false,
+      wordWrap: 'on',
+      automaticLayout: true,
+      padding: { top: 12, bottom: 12 },
+      scrollbar: {
+        alwaysConsumeMouseWheel: false,
+        vertical: 'auto',
+        horizontal: 'auto',
+        verticalScrollbarSize: 8,
+        horizontalScrollbarSize: 8,
+      },
+      cursorBlinking: 'smooth',
+      cursorSmoothCaretAnimation: 'on',
+      // In desktop mode, remove artificial restrictions and ensure native mouse/selection behaviors
+      contextmenu: !isPhoneBehavior,
+      dragAndDrop: !isPhoneBehavior,
+      selectionClipboard: !isPhoneBehavior,
+      links: !isPhoneBehavior,
+      hover: { enabled: isPhoneBehavior ? 'off' : 'on' },
+      selectOnLineNumbers: true,
+      suggestOnTriggerCharacters: true,
+      quickSuggestions: {
+        other: true,
+        comments: false,
+        strings: false,
+      },
+      wordBasedSuggestions: 'currentDocument',
+      acceptSuggestionOnCommitCharacter: true,
+      acceptSuggestionOnEnter: 'on',
+      tabCompletion: 'on',
+      suggest: {
+        snippetsPreventQuickSuggestions: false,
+        showWords: true,
+        showClasses: true,
+        showFunctions: true,
+        showVariables: true,
+        showProperties: true,
+        showKeywords: true,
+        showSnippets: true,
+      },
+      // Re-enable mouseWheelZoom in desktop mode for Ctrl + Mouse Wheel font zoom
+      mouseWheelZoom: !isPhoneBehavior,
+    }),
+    [isDebugMode, isPhoneBehavior]
+  );
+
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.updateOptions(monacoOptions);
+    }
+  }, [monacoOptions]);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
@@ -457,6 +548,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       saveTimeoutRef.current = null;
     }
     saveProblemCode(problem.id, languageRef.current, codeRef.current);
+    useExecutionStore.getState().setEditorFullscreen(false);
+    useExecutionStore.getState().setVisualizerFullscreen(true);
     runExecution(problem, codeRef.current)
       .catch((err: any) => {
         if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
@@ -772,8 +865,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   return (
     <div
-      className={`flex h-full flex-col bg-panel transition-all ${isFullscreen ? 'fixed inset-0 z-50 p-2 shadow-2xl' : ''
-        }`}
+      className={`flex h-full flex-col transition-all ${
+        isFullscreen
+          ? 'fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col'
+          : 'bg-panel'
+      }`}
     >
       {/* Top Toolbar */}
       <EditorToolbar
@@ -856,64 +952,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             }}
             keepCurrentModel={false}
             saveViewState={false}
-            options={{
-              readOnly: isDebugMode,
-              fontSize: 15,
-              lineHeight: 22,
-              glyphMargin: true,
-              fontFamily:
-                'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-              tabSize: 2,
-              minimap: { enabled: false },
-              lineNumbers: 'on',
-              lineNumbersMinChars: 3,
-              scrollBeyondLastLine: false,
-              wordWrap: 'on',
-              automaticLayout: true,
-              padding: { top: 12, bottom: 12 },
-              scrollbar: {
-                alwaysConsumeMouseWheel: false,
-                vertical: 'auto',
-                horizontal: 'auto',
-                verticalScrollbarSize: 8,
-                horizontalScrollbarSize: 8,
-              },
-              cursorBlinking: 'smooth',
-              cursorSmoothCaretAnimation: 'on',
-              contextmenu: true,
-              dragAndDrop: true,
-              selectionClipboard: true,
-              links: true,
-              hover: { enabled: 'on' },
-              selectOnLineNumbers: true,
-              columnSelection: true,
-              suggestOnTriggerCharacters: true,
-              quickSuggestions: {
-                other: true,
-                comments: false,
-                strings: false,
-              },
-              wordBasedSuggestions: 'currentDocument',
-              acceptSuggestionOnCommitCharacter: true,
-              acceptSuggestionOnEnter: 'on',
-              tabCompletion: 'on',
-              suggest: {
-                snippetsPreventQuickSuggestions: false,
-                showWords: true,
-                showClasses: true,
-                showFunctions: true,
-                showVariables: true,
-                showProperties: true,
-                showKeywords: true,
-                showSnippets: true,
-              },
-              mouseWheelZoom: false,
-            }}
-            loading={
-              <div className="flex h-full items-center justify-center bg-background text-xs text-muted">
-                <span>Loading Monaco Editor...</span>
-              </div>
-            }
+            options={monacoOptions}
+            loading={<EditorSkeleton showToolbar={false} />}
           />
         )}
       </div>

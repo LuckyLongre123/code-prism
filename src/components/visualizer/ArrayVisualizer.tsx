@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { ProblemDef } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
+import { VisualizerEmptyState } from './VisualizerEmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
@@ -40,6 +41,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
   const {
     isVisualizerCollapsed,
@@ -47,6 +49,18 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
     isVisualizerMaximized,
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
+
+  // Escape key listener to exit visualizer fullscreen
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        useExecutionStore.getState().setVisualizerFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullscreen]);
 
   const allTestCases = problem.testCases || [];
   const activeTestCase = allTestCases[activeCaseIndex] || allTestCases[0];
@@ -139,8 +153,6 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
     <div
       className={`relative flex w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
         isVisualizerCollapsed ? 'h-10 max-h-10' : 'h-full'
-      } ${
-        isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen bg-background' : ''
       }`}
     >
       {/* Visualizer Header Tabs */}
@@ -247,7 +259,15 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <div className="flex h-full w-full flex-col items-center justify-center p-6 overflow-auto">
+            <>
+              {!hasActiveSession && <VisualizerEmptyState />}
+              <div
+                className={
+                  !hasActiveSession
+                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                    : 'flex h-full w-full flex-col items-center justify-center p-6 overflow-auto'
+                }
+              >
               {/* Narrative Step Banner */}
               {currentFrame?.message && (
                 <div className="mb-8 rounded-full border border-easy/40 bg-easy/10 px-4 py-1.5 text-xs font-mono text-easy font-semibold shadow-xs animate-in fade-in">
@@ -367,6 +387,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                 </div>
               )}
             </div>
+          </>
           )}
 
           {activeTab === 'testcase' && (
