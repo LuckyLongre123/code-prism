@@ -42,6 +42,8 @@ export function WorkspaceNavbar() {
   const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const runMessage = useExecutionStore((state) => state.runMessage);
   const isRunning = useExecutionStore((state) => state.isRunning);
+  const isExecuting = useExecutionStore((state) => state.isExecuting);
+  const isBusy = isRunning || isExecuting;
   const runExecution = useExecutionStore((state) => state.runExecution);
   const currentCode = useExecutionStore((state) => state.currentCode);
   const currentProblem = useExecutionStore((state) => state.currentProblem);
@@ -167,7 +169,7 @@ export function WorkspaceNavbar() {
   }, [problems, currentProblemId]);
 
   const handleRunClick = () => {
-    if (isRunning || cooldown > 0) return;
+    if (isBusy || cooldown > 0) return;
     try {
       triggerRun();
 
@@ -191,7 +193,7 @@ export function WorkspaceNavbar() {
   };
 
   const handleDebugClick = () => {
-    if (isRunning || cooldown > 0) return;
+    if (isBusy || cooldown > 0) return;
     try {
       triggerDebug();
     } catch (err: any) {
@@ -204,7 +206,7 @@ export function WorkspaceNavbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
+    <header className="sticky top-0 z-50 h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
       <div className="flex h-full w-full items-center justify-between px-2 sm:px-5">
         {/* Left Side: Brand Logo, Divider, Problem List Dropdown & Navigation Arrows */}
         <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
@@ -280,15 +282,15 @@ export function WorkspaceNavbar() {
           {/* Run Button */}
           <button
             type="button"
-            disabled={isRunning || cooldown > 0}
+            disabled={isBusy || cooldown > 0}
             onClick={handleRunClick}
             aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
             title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
             className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-              isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+              isBusy || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
             }`}
           >
-            {isRunning ? (
+            {isBusy ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-400 mr-1" />
                 <span>Running...</span>
@@ -326,12 +328,12 @@ export function WorkspaceNavbar() {
             <button
               id="start-debugging-btn"
               type="button"
-              disabled={isRunning || cooldown > 0}
+              disabled={isBusy || cooldown > 0}
               onClick={handleDebugClick}
               aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
               title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
               className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-                isRunning || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+                isBusy || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
               }`}
             >
               <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />

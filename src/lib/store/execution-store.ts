@@ -51,6 +51,8 @@ export interface ExecutionStore {
   frames: Frame[];
   framesMap: Record<string, Frame[]>;
   isRunning: boolean;
+  isExecuting: boolean;
+  setIsExecuting: (isExecuting: boolean) => void;
   executionResult: ExecuteResponse | null;
   activeTab: ExecutionActiveTab;
   activeTestCaseIndex: number;
@@ -82,6 +84,7 @@ export interface ExecutionStore {
   setIsPlayerOpen: (isOpen: boolean) => void;
   setIsTrackerOpen: (isOpen: boolean) => void;
   stopDebugging: () => void;
+  setIsDebugMode: (isDebug: boolean) => void;
   toggleAutoFollow: () => void;
 
   // Interactive Breakpoints & Floating Code Context
@@ -143,6 +146,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({
         frames: [],
         isRunning: false,
+        isExecuting: false,
         activeTab: 'result',
         executionResult: {
           type: 'EXECUTION_RESULT',
@@ -180,6 +184,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set((s) => ({
       runTimestamps: [...valid, now],
       runTrigger: s.runTrigger + 1,
+      isRunning: true,
+      isExecuting: true,
     }));
   },
   triggerDebug: () => {
@@ -189,6 +195,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({
         frames: [],
         isRunning: false,
+        isExecuting: false,
         activeTab: 'result',
         executionResult: {
           type: 'EXECUTION_RESULT',
@@ -225,6 +232,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
     set((s) => ({
       runTimestamps: [...valid, now],
+      isRunning: true,
+      isExecuting: true,
     }));
 
     get().runDebug(state.currentProblem ?? undefined, state.currentCode);
@@ -264,6 +273,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   frames: [],
   framesMap: {},
   isRunning: false,
+  isExecuting: false,
+  setIsExecuting: (isExecuting) => set({ isExecuting }),
   executionResult: null,
   activeTab: 'testcase',
   activeTestCaseIndex: 0,
@@ -368,7 +379,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   jumpToCrashFrame: () => {
     const state = get();
-    const frames = state.frames;
+    let frames = state.frames;
+
+    // Fallback: if state.frames is empty, retrieve from executionResult or framesMap
+    if (!frames || frames.length === 0) {
+      if (state.executionResult?.frames && state.executionResult.frames.length > 0) {
+        frames = state.executionResult.frames;
+      }
+    }
+    if (!frames || frames.length === 0) {
+      const activeCaseId = state.currentProblem?.testCases?.[state.activeTestCaseIndex]?.id;
+      if (activeCaseId && state.framesMap?.[activeCaseId]) {
+        frames = state.framesMap[activeCaseId];
+      } else if (state.framesMap && Object.values(state.framesMap).length > 0) {
+        frames = Object.values(state.framesMap)[0] || [];
+      }
+    }
+
     if (!frames || frames.length === 0) return;
 
     let crashIndex = frames.findIndex((f) => f.event === 'error' || Boolean(f.error));
@@ -390,7 +417,21 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
+    // Auto-expand bottom visualizer panel if collapsed on mobile/desktop
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+      if (window.innerWidth < 1024) {
+        setTimeout(() => {
+          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          if (bottomPanel) {
+            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 50);
+      }
+    }
+
     set({
+      frames,
       currentStep: crashIndex,
       isPlaying: false,
       focusedNodeId: crashNodeId,
@@ -414,6 +455,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({
         frames: [],
         isRunning: false,
+        isExecuting: false,
         activeTab: 'result',
         executionResult: {
           type: 'EXECUTION_RESULT',
@@ -450,7 +492,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         const oldest = valid[0];
         const remainingMs = 5000 - (now - oldest);
         const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
-        set({ runTimestamps: valid });
+        set({ runTimestamps: valid, isRunning: false, isExecuting: false });
         throw new RateLimitError(secondsRemaining);
       }
       set({ runTimestamps: [...valid, now] });
@@ -466,6 +508,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) {
       console.warn('[AlgoTrace Execution]: No problem definition found for execution.');
+      set({ isRunning: false, isExecuting: false });
       return;
     }
 
@@ -487,6 +530,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         set({
           frames: [],
           isRunning: false,
+          isExecuting: false,
           activeTab: 'testcase',
           isDebugMode: false,
           executionResult: {
@@ -539,6 +583,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         set({
           frames: [],
           isRunning: false,
+          isExecuting: false,
           activeTab: 'result',
           executionResult: {
             type: 'EXECUTION_RESULT',
@@ -554,6 +599,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     set({
       isRunning: true,
+      isExecuting: true,
       activeTab: 'result',
       runMessage: null,
     });
@@ -583,6 +629,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         framesMap: response.framesMap ?? {},
         executionResult: response,
         isRunning: false,
+        isExecuting: false,
       });
 
       console.log('[AlgoTrace Execution Frames]:', caseFrames);
@@ -602,6 +649,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         framesMap: {},
         executionResult: errorResponse,
         isRunning: false,
+        isExecuting: false,
       });
     }
   },
@@ -650,6 +698,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           framesMap: {},
           isRunning: false,
+          isExecuting: false,
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
@@ -672,6 +721,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     set({
       isRunning: true,
+      isExecuting: true,
       runMessage: 'Tracing pointers...',
       isDebugMode: true,
       isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
@@ -689,6 +739,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         set({
           frames: [],
           isRunning: false,
+          isExecuting: false,
           activeTab: 'testcase',
           visualizerFullscreen: false,
           isDebugMode: false,
@@ -732,7 +783,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         response.error?.type === 'TimeLimitExceeded' ||
         response.error?.type === 'RateLimitError' ||
         ((!response.frames || response.frames.length === 0) &&
-         (!response.framesMap || Object.values(response.framesMap).every((f) => f.length === 0)));
+         (!response.framesMap || Object.values(response.framesMap).every((f: any) => f.length === 0)));
 
       if (isFatal) {
         // Critical error (syntax or compile error): NEVER open the time-travel debugger;
@@ -742,6 +793,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           framesMap: {},
           executionResult: response,
           isRunning: false,
+          isExecuting: false,
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
@@ -765,6 +817,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         framesMap: response.framesMap ?? {},
         executionResult: response,
         isRunning: false,
+        isExecuting: false,
         activeTab: 'visualizer',
         visualizerFullscreen: shouldKeepFullscreen || true,
         isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
@@ -791,6 +844,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         framesMap: {},
         executionResult: errorResponse,
         isRunning: false,
+        isExecuting: false,
         activeTab: 'result',
         visualizerFullscreen: false,
         isPlayerOpen: false,
@@ -893,9 +947,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       currentStep: 0,
       activeTab: 'visualizer',
       isRunning: false,
+      isExecuting: false,
       runMessage: null,
       executionResult: null,
     });
+  },
+
+  setIsDebugMode: (isDebug: boolean) => {
+    set({ isDebugMode: isDebug });
   },
 
   toggleAutoFollow: () => {
@@ -954,6 +1013,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       frames: [],
       framesMap: {},
       isRunning: false,
+      isExecuting: false,
       isDebugMode: false,
       executionResult: null,
       activeTestCaseIndex: 0,

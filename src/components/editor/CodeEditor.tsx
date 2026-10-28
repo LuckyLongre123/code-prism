@@ -510,6 +510,20 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     monacoRef.current = monaco;
     setActiveEditor(editor);
 
+    // Helper to universally unlock readOnly and clear error decoration when user interacts to edit
+    const unlockEditor = () => {
+      if (useExecutionStore.getState().isDebugMode) {
+        useExecutionStore.getState().setIsDebugMode(false);
+      }
+      editor.updateOptions({ readOnly: false });
+      if (errorDecorationsCollectionRef.current) {
+        errorDecorationsCollectionRef.current.clear();
+      }
+      if (editorRef.current && errorDecorationsRef.current.length > 0) {
+        errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+      }
+    };
+
     // Interactive Breakpoints: Listen to clicks in the glyph margin and line numbers gutter
     editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
       const targetType = e.target.type;
@@ -524,6 +538,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         if (line) {
           useExecutionStore.getState().toggleBreakpoint(line);
         }
+      } else {
+        // Universal unlock: clicking anywhere in editor content/margin exits debug mode and unlocks readOnly
+        unlockEditor();
       }
     });
 
@@ -590,6 +607,22 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     // Register Ctrl+S / Cmd+S shortcut for Save Code
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       handleExplicitSave();
+    });
+
+    // Auto-unlock read-only mode immediately when user attempts to edit or type to fix code
+    editor.onDidAttemptReadOnlyEdit(() => {
+      unlockEditor();
+    });
+
+    editor.onKeyDown((e) => {
+      // Universal unlock on keydown if in debug mode
+      if (useExecutionStore.getState().isDebugMode) {
+        unlockEditor();
+      }
+      // Never allow Space or typing keystrokes inside Monaco to be intercepted by window shortcuts
+      if (e.keyCode === monaco.KeyCode.Space || e.code === 'Space') {
+        e.stopPropagation();
+      }
     });
 
     // Unblock saving once initial mount & restoration are fully settled
@@ -728,6 +761,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             if (editorRef.current && errorDecorationsRef.current.length > 0) {
               errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
             }
+            useExecutionStore.getState().setIsDebugMode(false);
 
             setSaveStatus('saving');
             setCode(nextVal);
@@ -751,6 +785,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             wordWrap: 'on',
             automaticLayout: true,
             padding: { top: 12, bottom: 12 },
+            scrollbar: {
+              alwaysConsumeMouseWheel: false,
+              vertical: 'auto',
+              horizontal: 'auto',
+              verticalScrollbarSize: 8,
+              horizontalScrollbarSize: 8,
+            },
             cursorBlinking: 'smooth',
             cursorSmoothCaretAnimation: 'on',
             suggestOnTriggerCharacters: true,
@@ -773,7 +814,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               showKeywords: true,
               showSnippets: true,
             },
-            mouseWheelZoom: true,
+            mouseWheelZoom: false,
           }}
           loading={
             <div className="flex h-full items-center justify-center bg-background text-xs text-muted">
