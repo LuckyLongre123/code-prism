@@ -22,6 +22,7 @@ import { useKeyboardShortcuts } from '../player/useKeyboardShortcuts';
 import { useWorkspacePanels } from '../workspace/WorkspacePanelContext';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
+import { VisualizerEmptyState } from './VisualizerEmptyState';
 import {
   Eye,
   Terminal,
@@ -294,91 +295,25 @@ function VisualizerFlowCanvas({
     <div
       ref={containerRef}
       id="visualizer-canvas-container"
-      className={`overflow-hidden bg-background relative ${
-        isFullscreen
-          ? '!fixed !inset-0 !z-50 !w-screen !h-screen'
-          : 'relative h-full w-full'
-      }`}
+      className="relative h-full w-full overflow-hidden bg-background"
     >
-      {/* Fullscreen Dedicated Top Header Bar */}
-      {isFullscreen ? (
-        <header className="absolute top-0 left-0 right-0 h-11 px-3 sm:px-4 z-40 flex items-center justify-between border-b border-border/80 bg-background/90 backdrop-blur-md select-none overflow-x-auto whitespace-nowrap scrollbar-hide gap-2">
-          {/* Left: Problem Title & Debugger Badge */}
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-foreground font-sans">
-              <span className="h-2 w-2 rounded-full bg-easy shadow-xs animate-pulse" />
-              <span>{problem.title}</span>
-            </span>
-            <span className="hidden xs:inline-flex items-center text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-panel-border/80 text-muted border border-border/60">
-              Visualizer
-            </span>
-          </div>
-
-          {/* Right: Compact Testcase Dropdown, Code panel toggle, and Exit button */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            {allTestCases && allTestCases.length > 1 && (
-              <div className="relative inline-flex items-center">
-                <select
-                  value={activeCaseIndex}
-                  onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
-                  className="h-7 rounded-md border border-border/80 bg-panel/90 pl-2 pr-6 text-xs font-mono font-medium text-foreground shadow-xs backdrop-blur focus:outline-none focus:border-easy transition-colors cursor-pointer appearance-none"
-                  aria-label="Select test case"
-                >
-                  {allTestCases.map((tc, idx) => {
-                    const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
-                    return (
-                      <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
-                        {label}
-                      </option>
-                    );
-                  })}
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-1.5 h-3.5 w-3.5 text-muted" />
-              </div>
-            )}
-
-            {/* Toggle Floating Code Panel */}
-            <button
-              type="button"
-              onClick={toggleFloatingCode}
-              className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
-                isFloatingCodeOpen
-                  ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
-                  : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
-              }`}
-              title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
-              aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
-            >
-              <Code2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Code</span>
-            </button>
-
-            {/* Exit Fullscreen Button */}
-            <button
-              type="button"
-              onClick={toggleFullscreen}
-              className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-xs backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
-              title="Exit Fullscreen (Esc)"
-              aria-label="Exit Fullscreen"
-            >
-              <Minimize2 className="h-4 w-4" />
-            </button>
-          </div>
-        </header>
-      ) : (
-        /* Normal Layout: Corner Controls */
-        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleFullscreen}
-            className="flex items-center justify-center rounded-md border border-border/80 bg-panel/90 p-1.5 text-muted shadow-sm backdrop-blur hover:bg-panel hover:text-foreground active:scale-95 transition-all cursor-pointer"
-            title="Fullscreen Canvas"
-            aria-label="Fullscreen Canvas"
-          >
-            <Maximize2 className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      {/* Corner Controls */}
+      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={toggleFloatingCode}
+          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+            isFloatingCodeOpen
+              ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+              : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+          }`}
+          title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
+          aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
+        >
+          <Code2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Code</span>
+        </button>
+      </div>
 
       {/* Visualized up to 20 nodes only warning banner */}
       {truncated && (
@@ -500,6 +435,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
+  const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -515,6 +451,18 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     isVisualizerMaximized,
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
+
+  // Escape key listener to exit visualizer fullscreen
+  useEffect(() => {
+    if (!isVisualizerFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        useExecutionStore.getState().setVisualizerFullscreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isVisualizerFullscreen]);
 
   // Combined list of static + dynamically added custom test cases, with input overrides merged
   const allTestCases = useMemo<TestCase[]>(() => {
@@ -755,7 +703,11 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   }
 
   return (
-    <div className={`flex flex-col bg-panel ${isVisualizerCollapsed ? 'h-10 max-h-10 overflow-hidden' : 'h-full'}`}>
+    <div
+      className={`flex flex-col bg-panel transition-all ${
+        isVisualizerCollapsed ? 'h-10 max-h-10 overflow-hidden' : 'h-full'
+      }`}
+    >
       {/* Top Header Tabs matching LeetCode Panel Tabs */}
       <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0">
         <div className="flex items-center gap-1 sm:gap-1 shrink-0">
@@ -905,7 +857,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             type="button"
             onClick={toggleVisualizerMaximize}
             className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-            title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel (Split View)'}
+            title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
             aria-label={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
           >
             {isVisualizerMaximized ? (
@@ -934,15 +886,26 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
       {/* Main Content Area */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden">
+        <div className="flex-1 overflow-hidden relative">
           {activeTab === 'visualizer' && (
-            <ReactFlowProvider>
-              <VisualizerFlowCanvas
-                problem={problem}
-                activeTestCase={activeTestCase}
-                allTestCases={allTestCases}
-              />
-            </ReactFlowProvider>
+            <>
+              {!hasActiveSession && <VisualizerEmptyState />}
+              <div
+                className={
+                  !hasActiveSession
+                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                    : 'relative h-full w-full'
+                }
+              >
+                <ReactFlowProvider>
+                  <VisualizerFlowCanvas
+                    problem={problem}
+                    activeTestCase={activeTestCase}
+                    allTestCases={allTestCases}
+                  />
+                </ReactFlowProvider>
+              </div>
+            </>
           )}
 
         {(activeTab === 'testcase' || activeTab === ('testcases' as any)) && (

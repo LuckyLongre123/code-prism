@@ -34,6 +34,19 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const theme = useThemeStore((state) => state.theme);
   const [activeTab, setActiveTab] = React.useState<'code' | 'variables'>('code');
 
+  const [isMobile, setIsMobile] = React.useState(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 768;
+  });
+
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   const chipDragControls = useDragControls();
   const panelDragControls = useDragControls();
 
@@ -100,7 +113,11 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [decorationOptions]);
       }
 
-      editor.revealLineInCenterIfOutsideViewport(activeLine);
+      if (!isMobile) {
+        editor.revealLineInCenter(activeLine);
+      } else {
+        editor.revealLineInCenterIfOutsideViewport(activeLine);
+      }
     } else {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
@@ -109,7 +126,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
     }
-  }, [frames, activeLine, breakpoints]);
+  }, [frames, activeLine, breakpoints, isMobile]);
 
   // Update breakpoint glyphs in floating read-only editor
   const updateBreakpointDecorations = useCallback(() => {
@@ -156,6 +173,19 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   useEffect(() => {
     updateBreakpointDecorations();
   }, [updateBreakpointDecorations]);
+
+  // Enhance Execution Line Visibility: Auto-scroll Monaco to active line on step change (desktop only)
+  useEffect(() => {
+    if (isMobile) return;
+    const editor = editorRef.current;
+    if (!editor) return;
+    const model = editor.getModel();
+    if (!model || model.isDisposed()) return;
+
+    if (activeLine && activeLine > 0 && activeLine <= model.getLineCount()) {
+      editor.revealLineInCenter(activeLine);
+    }
+  }, [currentStep, activeLine, isMobile]);
 
   // State Restoration: Automatically restore line highlight whenever panel reopens
   useEffect(() => {
@@ -224,19 +254,6 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         ? 'javascript'
         : 'typescript';
 
-  const [isMobile, setIsMobile] = React.useState(() => {
-    if (typeof window === 'undefined') return false;
-    return window.innerWidth < 768;
-  });
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   const defaultWidth = typeof window !== 'undefined' ? (isMobile ? window.innerWidth - 24 : 440) : 440;
   const defaultHeight = isMobile ? 260 : 380;
   const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, window.innerWidth - 470)) : 600;
@@ -256,8 +273,12 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     maxHeight: 800,
   });
 
-  // Only render when Visualizer is in Fullscreen mode
-  if (!isFullscreen) {
+  // Only render when Visualizer is in Fullscreen mode (on mobile) or when open on desktop
+  if (isMobile && !isFullscreen) {
+    return null;
+  }
+
+  if (!isMobile && !isFullscreen && !isFloatingCodeOpen) {
     return null;
   }
 
@@ -302,14 +323,12 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
           right: 20,
         }}
       >
-        <button
-          type="button"
-          onClick={() => setIsFloatingCodeOpen(true)}
+        <div
           onPointerDown={(e) => chipDragControls.start(e)}
           style={{ touchAction: 'none' }}
-          className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-grab active:cursor-grabbing group select-none pointer-events-auto"
-          title="Restore Execution Code Panel (C)"
-          aria-label="Restore Execution Code Panel"
+          className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all cursor-grab active:cursor-grabbing group select-none pointer-events-auto"
+          title="Draggable function anchor"
+          aria-label="Draggable function anchor"
         >
           <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0 pointer-events-none" />
           <span>{functionSignature}</span>
@@ -318,7 +337,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
               L{activeLine}
             </span>
           )}
-        </button>
+        </div>
       </motion.div>
     );
   }
@@ -335,30 +354,39 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     >
       <div className="flex items-center gap-2 overflow-hidden min-w-0">
         {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />}
-        <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
-          <button
-            type="button"
-            onClick={() => setActiveTab('code')}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'code'
-              ? 'bg-panel text-foreground shadow-sm font-semibold'
-              : 'text-muted hover:text-foreground'
+        {isMobile ? (
+          <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setActiveTab('code')}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                activeTab === 'code'
+                  ? 'bg-panel text-foreground shadow-sm font-semibold'
+                  : 'text-muted hover:text-foreground'
               }`}
-          >
-            <Code2 className="h-3 w-3 text-easy" />
-            <span>Code</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('variables')}
-            className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'variables'
-              ? 'bg-panel text-foreground shadow-sm font-semibold'
-              : 'text-muted hover:text-foreground'
+            >
+              <Code2 className="h-3 w-3 text-easy" />
+              <span>Code</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('variables')}
+              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                activeTab === 'variables'
+                  ? 'bg-panel text-foreground shadow-sm font-semibold'
+                  : 'text-muted hover:text-foreground'
               }`}
-          >
-            <Variable className="h-3 w-3 text-medium" />
-            <span>Variables</span>
-          </button>
-        </div>
+            >
+              <Variable className="h-3 w-3 text-medium" />
+              <span>Variables</span>
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-panel border border-border/80 text-easy font-mono text-xs font-semibold shadow-xs select-none pointer-events-none">
+            <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
+            <span>{functionSignature}</span>
+          </div>
+        )}
         <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0 pointer-events-none">
           {activeLanguage}
         </span>
@@ -418,12 +446,12 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   );
 
   const panelContent =
-    activeTab === 'code' ? (
-      editorCanvas
-    ) : (
+    isMobile && activeTab === 'variables' ? (
       <div className="flex-1 w-full h-full overflow-y-auto bg-background/50">
         <LocalVariablesPanel />
       </div>
+    ) : (
+      editorCanvas
     );
 
   if (isMobile) {
