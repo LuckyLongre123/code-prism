@@ -121,6 +121,7 @@ Resume file: none
 | 63 | Auto-reset workspace layout on stop debug | 2026-10-28 | 45d8c74 | Complete | .planning/quick/261028-auto-reset-workspace-layout-stop-debug |
 | 64 | VisualizerPanel: hard-gate canvas behind debug mode + 5 execution-aware empty states + workspace layout bug fixes | 2026-10-28 | 9305c3e | Complete | .planning/quick/261028-qmo-visualizerpanel-hard-gate-canvas-behind- |
 | 65 | Fix floating code panel spawn position, remove canvas draggable anchor pill, and distinguish network timeout from execution TLE in worker watchdog | 2026-10-28 | 2e41877 | Complete | .planning/quick/261028-fix-floating-panel-spawn-and-worker-watchdog |
+| 66 | Fix debug session crash on editor click by locking Monaco read-only in debug mode and bypassing click state resets | 2026-10-28 | ab03b48 | Complete | .planning/quick/261028-fix-editor-debug-click-crash |
 
 ---
 *Initialized: 2026-10-09*
