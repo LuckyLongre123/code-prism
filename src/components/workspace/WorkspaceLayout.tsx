@@ -5,7 +5,7 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 import { Allotment, LayoutPriority } from 'allotment';
 import 'allotment/dist/style.css';
 import { Code2, Maximize2, Minimize2, Loader2 } from 'lucide-react';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
 import { WorkspaceRightSkeleton } from './WorkspaceSkeletons';
 
@@ -30,6 +30,8 @@ function WorkspaceLayoutInner({
   }, []);
 
   const isExecuting = useExecutionStore((state) => state.isExecuting || state.isRunning);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const prevDebugModeRef = useRef(isDebugMode);
 
   // Auto-close fullscreen editor modal when code starts executing so visualizer/testcases are revealed
   useEffect(() => {
@@ -68,9 +70,20 @@ function WorkspaceLayoutInner({
     isVisualizerCollapsed,
     isVisualizerMaximized,
     setIsVisualizerCollapsed,
+    resetWorkspaceLayout,
     onSizesChange,
     onHorizontalSizesChange,
   } = useWorkspacePanels();
+
+  // Auto-reset workspace layout when exiting debug mode (Stop Debug)
+  useEffect(() => {
+    // Trigger reset ONLY when isDebugMode transitions from true to false
+    if (prevDebugModeRef.current && !isDebugMode) {
+      resetWorkspaceLayout();
+      setIsEditorModalOpen(false);
+    }
+    prevDebugModeRef.current = isDebugMode;
+  }, [isDebugMode, resetWorkspaceLayout]);
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
   React.useEffect(() => {
@@ -232,7 +245,7 @@ function WorkspaceLayoutInner({
       <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
         <div className="flex h-full w-full overflow-hidden p-2 gap-2">
           {/* Left Panel: Problem Details */}
-          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden`}>
+          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[50%]'} h-full rounded-lg border border-border bg-panel overflow-hidden`}>
             {leftPanel}
           </div>
 
@@ -254,7 +267,7 @@ function WorkspaceLayoutInner({
       <Allotment
         ref={horizontalAllotmentRef}
         id="algo-trace-horizontal-group"
-        defaultSizes={[40, 60]}
+        defaultSizes={[50, 50]}
         minSize={isDescriptionMaximized ? 0 : 250}
         separator={!isDescriptionMaximized}
         className="h-full w-full"

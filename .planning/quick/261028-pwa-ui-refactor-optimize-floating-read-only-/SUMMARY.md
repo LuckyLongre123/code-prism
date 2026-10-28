@@ -22,3 +22,4 @@ description: "UI REFACTOR: OPTIMIZE FLOATING READ-ONLY CODE PANEL FOR DESKTOP DE
 ## Verification
 - TypeScript check (`node node_modules/typescript/bin/tsc --noEmit`): Passed with 0 errors.
 - Unit tests (`bun test`): All 238 tests passed (including new `floating-code-panel.test.ts`).
+

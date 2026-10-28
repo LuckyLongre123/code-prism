@@ -18,3 +18,4 @@ Clean up redundant toggles and optimize the Floating Code Panel UX for desktop d
 - [ ] Task 1: Update `src/components/visualizer/LinkedListVisualizer.tsx` to remove the redundant expand/collapse arrow button next to `</> Code`.
 - [ ] Task 2: Refactor `src/components/visualizer/FloatingCodePanel.tsx` to remove the 'Variables' tab on desktop, convert the function name pill to a pure drag anchor (no `onClick`), and auto-scroll `editor.revealLineInCenter(lineNumber)` on `currentStep` changes.
 - [ ] Task 3: Validate with `node node_modules/typescript/bin/tsc --noEmit` and `bun test`.
+

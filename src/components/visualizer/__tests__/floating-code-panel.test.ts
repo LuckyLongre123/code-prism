@@ -1,9 +1,14 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { palindromeLinkedList } from '@/problems/palindrome-linked-list';
 
 describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
   beforeEach(() => {
+    useExecutionStore.getState().reset();
+    useExecutionStore.getState().setIsFloatingCodeOpen(true);
+  });
+
+  afterEach(() => {
     useExecutionStore.getState().reset();
     useExecutionStore.getState().setIsFloatingCodeOpen(true);
   });
@@ -50,3 +55,4 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     expect(currentFrame.line).toBe(51);
   });
 });
+

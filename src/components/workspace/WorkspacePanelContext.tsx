@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useRef, useState, useCallback } from 'react';
 import type { AllotmentHandle } from 'allotment';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 interface WorkspacePanelContextType {
   verticalAllotmentRef: React.RefObject<AllotmentHandle | null>;
@@ -15,6 +16,7 @@ interface WorkspacePanelContextType {
   setIsVisualizerCollapsed: (collapsed: boolean) => void;
   setIsVisualizerMaximized: (maximized: boolean) => void;
   setIsDescriptionMaximized: (maximized: boolean) => void;
+  resetWorkspaceLayout: () => void;
   onSizesChange: (sizes: number[]) => void;
   onHorizontalSizesChange: (sizes: number[]) => void;
 }
@@ -243,6 +245,67 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     return () => window.removeEventListener('algotrace:maximize-bottom-panel', handleMaximize);
   }, [isVisualizerCollapsed]);
 
+  // Programmatically reset all panels and sizes back to default workspace layout (50/50 horizontal, 60/40 vertical)
+  const resetWorkspaceLayout = useCallback(() => {
+    isTransitioningRef.current = true;
+    isHorizontalTransitioningRef.current = true;
+
+    // Reset boolean states
+    setIsVisualizerMaximized(false);
+    setIsDescriptionMaximized(false);
+    setIsVisualizerCollapsed(false);
+
+    // Reset execution store fullscreen states
+    useExecutionStore.getState().setEditorFullscreen(false);
+    useExecutionStore.getState().setVisualizerFullscreen(false);
+
+    const applyDefaultSizes = () => {
+      const totalWidth = getContainerWidth();
+      const halfWidth = Math.round(totalWidth * 0.5);
+      const rightWidth = totalWidth - halfWidth;
+
+      if (horizontalAllotmentRef.current) {
+        try {
+          horizontalAllotmentRef.current.resize([halfWidth, rightWidth]);
+        } catch {}
+        currentHorizontalSizesRef.current = [halfWidth, rightWidth];
+        previousHorizontalSizesRef.current = [halfWidth, rightWidth];
+      }
+
+      const totalHeight = getContainerHeight();
+      const topHeight = Math.round(totalHeight * 0.6);
+      const bottomHeight = totalHeight - topHeight;
+
+      if (verticalAllotmentRef.current) {
+        try {
+          verticalAllotmentRef.current.resize([topHeight, bottomHeight]);
+        } catch {}
+        currentSizesRef.current = [topHeight, bottomHeight];
+        previousSizesRef.current = [topHeight, bottomHeight];
+      }
+    };
+
+    applyDefaultSizes();
+    requestAnimationFrame(() => {
+      applyDefaultSizes();
+      setTimeout(applyDefaultSizes, 50);
+    });
+
+    setTimeout(() => {
+      isTransitioningRef.current = false;
+      isHorizontalTransitioningRef.current = false;
+    }, 300);
+  }, []);
+
+  // Listen for programmatic reset workspace layout event
+  React.useEffect(() => {
+    const handleReset = () => {
+      resetWorkspaceLayout();
+    };
+    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
+    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+  }, [resetWorkspaceLayout]);
+
   // Escape key restores panels when maximized
   React.useEffect(() => {
     if (!isVisualizerMaximized && !isDescriptionMaximized) return;
@@ -273,6 +336,7 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         setIsVisualizerCollapsed: setCollapsed,
         setIsVisualizerMaximized,
         setIsDescriptionMaximized,
+        resetWorkspaceLayout,
         onSizesChange,
         onHorizontalSizesChange,
       }}
@@ -297,6 +361,7 @@ export function useWorkspacePanels() {
       setIsVisualizerCollapsed: () => {},
       setIsVisualizerMaximized: () => {},
       setIsDescriptionMaximized: () => {},
+      resetWorkspaceLayout: () => {},
       onSizesChange: () => {},
       onHorizontalSizesChange: () => {},
     };
