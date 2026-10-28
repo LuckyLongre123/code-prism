@@ -36,7 +36,11 @@ export function isEditableElement(target: any): boolean {
   if (
     className.includes('monaco-editor') ||
     className.includes('inputarea') ||
-    className.includes('monaco-mouse-cursor-text')
+    className.includes('monaco-mouse-cursor-text') ||
+    className.includes('view-lines') ||
+    className.includes('view-line') ||
+    className.includes('lines-content') ||
+    className.includes('editor-container')
   ) {
     return true;
   }
@@ -47,7 +51,8 @@ export function isEditableElement(target: any): boolean {
       target.closest('.monaco-editor') ||
       target.closest('.inputarea') ||
       target.closest('.monaco-mouse-cursor-text') ||
-      target.closest('[role="textbox"]')
+      target.closest('[role="textbox"]') ||
+      target.closest('[id*="editor"]')
     ) {
       return true;
     }
@@ -71,11 +76,18 @@ export function isEditableElement(target: any): boolean {
 export function useKeyboardShortcuts() {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. Bulletproof check: Never intercept keystrokes if focused inside a TEXTAREA or INPUT
-      // (Monaco Editor captures all user keystrokes through its internal hidden <textarea class="inputarea">)
+      // 1. Bulletproof check: Never intercept keystrokes if focused inside Monaco Editor or any input
+      const store = useExecutionStore.getState();
+      if (store.activeEditor && typeof store.activeEditor.hasTextFocus === 'function' && store.activeEditor.hasTextFocus()) {
+        return;
+      }
+
       if (typeof document !== 'undefined') {
         const activeTag = document.activeElement?.tagName;
-        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT') {
+        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT' || activeTag === 'SELECT') {
+          return;
+        }
+        if (document.activeElement?.closest('.monaco-editor') || document.querySelector('.monaco-editor.focused')) {
           return;
         }
       }

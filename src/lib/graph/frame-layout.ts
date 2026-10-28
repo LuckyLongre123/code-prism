@@ -2,6 +2,7 @@ import { Edge, MarkerType } from '@xyflow/react';
 import { Frame, ProblemDef, NodeData } from '@/types';
 import {
   CustomFlowNode,
+  FlowEdge,
   GraphLayoutResult,
   detectCycleInOrderedList,
   computeNodePositions,
@@ -255,10 +256,10 @@ export function computeFrameGraph(
   const nodePosMap = new Map<string, NodePosInfo>();
 
   chains.forEach((chain, rankIdx) => {
-    const rankY = 80 + rankIdx * 160;
+    const rankY = 80 + rankIdx * 210;
     chain.forEach((node, colIdx) => {
       nodePosMap.set(node.id, {
-        x: colIdx * 180 + 40,
+        x: colIdx * 220 + 40,
         y: rankY,
         rank: rankIdx,
         col: colIdx,
@@ -266,12 +267,12 @@ export function computeFrameGraph(
     });
   });
 
-  const maxRankY = chains.length > 0 ? 80 + (chains.length - 1) * 160 : 80;
-  const orphanY = Math.max(280, maxRankY + 160);
+  const maxRankY = chains.length > 0 ? 80 + (chains.length - 1) * 210 : 80;
+  const orphanY = Math.max(300, maxRankY + 210);
 
   orphanedNodes.forEach((node, idx) => {
     nodePosMap.set(node.id, {
-      x: idx * 180 + 40,
+      x: idx * 220 + 40,
       y: orphanY,
       rank: -1,
       col: idx,
@@ -280,7 +281,7 @@ export function computeFrameGraph(
 
   const activeNodeId = getActiveNodeId(frame);
   const nodes: CustomFlowNode[] = [];
-  const edges: Edge[] = [];
+  const edges: FlowEdge[] = [];
 
   const orderedNodes: NodeData[] = [];
   chains.forEach((c) => orderedNodes.push(...c));
@@ -308,6 +309,7 @@ export function computeFrameGraph(
       id: node.id,
       type: 'linkedListNode',
       position: { x: posInfo.x, y: posInfo.y },
+      zIndex: 10,
       data: {
         val: node.value,
         nextId: node.nextId,
@@ -350,8 +352,8 @@ export function computeFrameGraph(
       const tail = chain[chain.length - 1];
       if (tail && tail.nextId === null) {
         const nullNodeId = rankIdx === 0 ? 'node-null' : `node-null-${rankIdx}`;
-        const nullX = chain.length * 180 + 40;
-        const nullY = 80 + rankIdx * 160;
+        const nullX = chain.length * 220 + 40;
+        const nullY = 80 + rankIdx * 210;
 
         const ptrsForThisNull = !nullPointersAssigned ? nullPointers : [];
         nullPointersAssigned = true;
@@ -360,6 +362,7 @@ export function computeFrameGraph(
           id: nullNodeId,
           type: 'linkedListNode',
           position: { x: nullX, y: nullY },
+          zIndex: 10,
           data: {
             val: 'null',
             pointers: ptrsForThisNull,
@@ -374,6 +377,8 @@ export function computeFrameGraph(
           sourceHandle: 'source-right',
           targetHandle: 'target-left',
           type: 'smoothstep',
+          pathOptions: { borderRadius: 12, offset: 24 },
+          zIndex: 1,
           animated: false,
           style: { stroke: '#8A8A8A', strokeWidth: 2 },
           markerEnd: {
@@ -391,7 +396,8 @@ export function computeFrameGraph(
       nodes.push({
         id: 'node-null',
         type: 'linkedListNode',
-        position: { x: maxCol * 180 + 40, y: 80 },
+        position: { x: maxCol * 220 + 40, y: 80 },
+        zIndex: 10,
         data: {
           val: 'null',
           pointers: nullPointers,
@@ -441,6 +447,7 @@ export function computeFrameGraph(
           sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
           targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
           type: 'cycleEdge',
+          zIndex: 1,
           animated: true,
           style: isMutatedEdge
             ? { stroke: '#10B981', strokeWidth: 3.5 }
@@ -470,6 +477,8 @@ export function computeFrameGraph(
           sourceHandle: 'source-right',
           targetHandle: 'target-left',
           type: 'smoothstep',
+          pathOptions: { borderRadius: 12, offset: 24 },
+          zIndex: 1,
           animated: isMutatedEdge || Boolean(traversedInfo),
           style: isMutatedEdge
             ? { stroke: '#10B981', strokeWidth: 3.5 }
@@ -515,6 +524,8 @@ export function computeFrameGraph(
         sourceHandle,
         targetHandle,
         type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
         animated: isMutatedEdge || Boolean(traversedInfo),
         style: isMutatedEdge
           ? { stroke: '#10B981', strokeWidth: 3.5 }
@@ -546,6 +557,8 @@ export function computeFrameGraph(
         sourceHandle: 'source-right',
         targetHandle: 'target-left',
         type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
         animated: isMutatedEdge || Boolean(traversedInfo),
         style: { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' },
         markerEnd: {

@@ -15,9 +15,17 @@ export interface LinkedListNodeData extends Record<string, unknown> {
 
 export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;
 
+export type FlowEdge = Edge & {
+  pathOptions?: {
+    borderRadius?: number;
+    offset?: number;
+    stepPosition?: number;
+  };
+};
+
 export interface GraphLayoutResult {
   nodes: CustomFlowNode[];
-  edges: Edge[];
+  edges: FlowEdge[];
   truncated?: boolean;
 }
 
@@ -64,7 +72,7 @@ export function detectCycleInOrderedList(
 export function computeNodePositions(
   nodeCount: number,
   _cycleInfo?: CycleGeometry,
-  horizontalSpacing = 180
+  horizontalSpacing = 220
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
   for (let i = 0; i < nodeCount; i++) {
@@ -126,7 +134,7 @@ export function computeInitialGraph(
     }
 
     const nodes: CustomFlowNode[] = [];
-    const edges: Edge[] = [];
+    const edges: FlowEdge[] = [];
     const visited = new Map<ListNode, number>();
 
     let curr: ListNode | null = head;
@@ -156,7 +164,8 @@ export function computeInitialGraph(
       nodes.push({
         id: nodeId,
         type: 'linkedListNode',
-        position: { x: idx * 180 + 40, y: 80 },
+        position: { x: idx * 220 + 40, y: 80 },
+        zIndex: 10,
         data: {
           val: curr.val,
           pointers: idx === 0 ? ['head'] : [],
@@ -176,6 +185,8 @@ export function computeInitialGraph(
         sourceHandle: 'source-right',
         targetHandle: 'target-left',
         type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
         animated: false,
         style: { stroke: '#8A8A8A', strokeWidth: 2 },
         markerEnd: {
@@ -198,6 +209,7 @@ export function computeInitialGraph(
         sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
         targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
         type: 'cycleEdge',
+        zIndex: 1,
         animated: true,
         style: { stroke: '#FFA116', strokeWidth: 2.5 },
         markerEnd: {
@@ -215,7 +227,8 @@ export function computeInitialGraph(
       nodes.push({
         id: nullNodeId,
         type: 'linkedListNode',
-        position: { x: nodes.length * 180 + 40, y: 80 },
+        position: { x: nodes.length * 220 + 40, y: 80 },
+        zIndex: 10,
         data: {
           val: 'null',
           pointers: [],
@@ -230,6 +243,8 @@ export function computeInitialGraph(
         sourceHandle: 'source-right',
         targetHandle: 'target-left',
         type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
         animated: false,
         style: { stroke: '#8A8A8A', strokeWidth: 2 },
         markerEnd: {
@@ -247,7 +262,7 @@ export function computeInitialGraph(
   // 2. Implicit Linked List handling (Happy Number sequence or Find Duplicate array)
   if (problemInput.type === 'implicit') {
     const nodes: CustomFlowNode[] = [];
-    const edges: Edge[] = [];
+    const edges: FlowEdge[] = [];
 
     // Branch A: Array-backed implicit graph (Find the Duplicate Number, D-02, D-03)
     if (Array.isArray(problemInput.initialValue)) {
@@ -299,13 +314,14 @@ export function computeInitialGraph(
         cycleEndIndex: -1,
       };
 
-      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 180);
+      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 220);
 
       orderedIndices.forEach((idx, i) => {
         nodes.push({
           id: `node-${idx}`,
           type: 'linkedListNode',
-          position: positions[i] ?? { x: i * 180 + 40, y: 80 },
+          position: positions[i] ?? { x: i * 220 + 40, y: 80 },
+          zIndex: 10,
           data: {
             val: nums[idx],
             pointers: idx === 0 ? ['head'] : [],
@@ -327,6 +343,7 @@ export function computeInitialGraph(
               sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
               targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
               type: 'cycleEdge',
+              zIndex: 1,
               animated: true,
               style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
               markerEnd: {
@@ -344,6 +361,8 @@ export function computeInitialGraph(
               sourceHandle: 'source-right',
               targetHandle: 'target-left',
               type: 'smoothstep',
+              pathOptions: { borderRadius: 12, offset: 24 },
+              zIndex: 1,
               style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
               markerEnd: {
                 type: MarkerType.ArrowClosed,
@@ -378,6 +397,7 @@ export function computeInitialGraph(
           sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
           targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
           type: 'cycleEdge',
+          zIndex: 1,
           animated: true,
           style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
           markerEnd: {
@@ -396,7 +416,8 @@ export function computeInitialGraph(
       nodes.push({
         id: nodeId,
         type: 'linkedListNode',
-        position: { x: i * 180 + 40, y: 80 },
+        position: { x: i * 220 + 40, y: 80 },
+        zIndex: 10,
         data: {
           val: currentVal,
           pointers: i === 0 ? ['head', 'n'] : [],
@@ -411,6 +432,8 @@ export function computeInitialGraph(
           sourceHandle: 'source-right',
           targetHandle: 'target-left',
           type: 'smoothstep',
+          pathOptions: { borderRadius: 12, offset: 24 },
+          zIndex: 1,
           style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
           markerEnd: {
             type: MarkerType.ArrowClosed,
@@ -445,7 +468,8 @@ export function computeInitialGraph(
       nodes.push({
         id: truncNodeId,
         type: 'linkedListNode',
-        position: { x: i * 180 + 40, y: 80 },
+        position: { x: i * 220 + 40, y: 80 },
+        zIndex: 10,
         data: {
           val: '…',
           pointers: ['truncated'],
@@ -457,6 +481,8 @@ export function computeInitialGraph(
         source: `node-${i - 1}`,
         target: truncNodeId,
         type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
         animated: true,
         style: { stroke: '#FFA116', strokeDasharray: '4 4' },
         markerEnd: {

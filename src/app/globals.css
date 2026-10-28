@@ -139,6 +139,13 @@ input[type="submit"]:active:not(:disabled),
 
 .react-flow__node {
   cursor: var(--cursor-pointer) !important;
+  z-index: 10 !important;
+}
+
+.react-flow__edges,
+.react-flow__edge,
+.react-flow__edge-path {
+  z-index: 1 !important;
 }
 
 /* =========================================================================
@@ -313,6 +320,13 @@ html.dark .monaco-editor .algo-error-line {
   box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.25) !important;
   pointer-events: none !important;
   z-index: 6 !important;
+}
+
+.algo-error-text,
+.monaco-editor .algo-error-text,
+.monaco-editor .view-line span.algo-error-text {
+  color: #F87171 !important;
+  font-weight: 500 !important;
 }
 
 .algo-error-glyph,
@@ -615,8 +629,14 @@ html.dark .monaco-editor .algo-error-line {
 /* Sash container and interaction zone */
 [class*="sash-module_sash"],
 .sash {
-  z-index: 40 !important;
+  z-index: 20 !important;
   transition: background-color 0.15s ease-out, border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+
+body.mobile-editor-open [class*="sash-module_sash"],
+body.mobile-editor-open .sash {
+  display: none !important;
+  pointer-events: none !important;
 }
 
 /* Vertical sash */

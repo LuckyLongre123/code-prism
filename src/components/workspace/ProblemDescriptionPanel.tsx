@@ -140,7 +140,8 @@ export function ProblemDescriptionPanel({
                       key={idx}
                       className="rounded-lg border border-border bg-background p-2.5 sm:p-3.5 md:p-4 text-xs sm:text-[13.5px] font-mono space-y-2 shadow-2xs transition-colors hover:border-border/90"
                     >
-                      <div className="flex items-center justify-between font-sans">
+                      <div className="flex items-center gap-2 font-sans mb-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-diff-text,#2dd4bf)]" />
                         <span className="font-semibold text-foreground text-xs sm:text-sm">
                           Example {idx + 1}:
                         </span>
@@ -151,7 +152,7 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Input:
                           </span>
-                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-foreground break-all">
+                          <code className="rounded bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-extrabold break-all">
                             {example.input}
                           </code>
                         </div>
@@ -160,7 +161,7 @@ export function ProblemDescriptionPanel({
                           <span className="font-semibold text-muted font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                             Output:
                           </span>
-                          <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-foreground font-semibold break-all">
+                          <code className="rounded bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] text-[var(--theme-diff-text)] font-extrabold break-all">
                             {example.output}
                           </code>
                         </div>
@@ -193,12 +194,12 @@ export function ProblemDescriptionPanel({
                 <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted">
                   Constraints
                 </h2>
-                <div className="rounded-lg border border-border bg-background/70 p-2.5 sm:p-3.5 shadow-2xs">
+                <div className="rounded-lg border border-[var(--theme-diff-border)] bg-[var(--theme-diff-bg)] p-2.5 sm:p-3.5 shadow-2xs">
                   <ul className="space-y-2 text-xs sm:text-sm">
                     {problem.constraints.map((constraint, idx) => (
                       <li key={idx} className="flex items-start gap-2 text-foreground/90">
-                        <span className="text-muted select-none mt-0.5 font-mono">•</span>
-                        <code className="rounded bg-panel-border/70 border border-border/50 px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] font-medium text-foreground break-all">
+                        <span className="text-[var(--theme-diff-text)] select-none mt-0.5 font-mono">•</span>
+                        <code className="rounded bg-background/80 border border-[var(--theme-diff-border)] px-1.5 py-0.5 font-mono text-xs sm:text-[13.5px] font-semibold text-[var(--theme-diff-text)] break-all">
                           {constraint}
                         </code>
                       </li>

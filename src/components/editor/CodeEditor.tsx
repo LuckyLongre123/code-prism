@@ -189,6 +189,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const breakpointDecorationsRef = useRef<string[]>([]);
   const errorDecorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const errorDecorationsRef = useRef<string[]>([]);
+  const userHasEditedSinceErrorRef = useRef<boolean>(false);
+  const inFlightRef = useRef<boolean>(false);
 
   // Dynamically toggle readOnly and clear active line deltaDecorations when exiting debug mode
   useEffect(() => {
@@ -314,16 +316,29 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
+    // If user has edited/typed since the last error, suppress red line decoration completely
+    if (userHasEditedSinceErrorRef.current) {
+      if (errorDecorationsCollectionRef.current) {
+        errorDecorationsCollectionRef.current.clear();
+      }
+      if (errorDecorationsRef.current.length > 0) {
+        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, []);
+      }
+      return;
+    }
+
     const errLine =
       executionResult?.error?.line ??
       ((currentFrame?.error || currentFrame?.event === 'error') ? currentFrame?.line : undefined);
 
     if (errLine && errLine > 0 && errLine <= model.getLineCount() && !isRunning) {
+      const maxCol = model.getLineMaxColumn(errLine);
       const decorationOptions = {
-        range: new monaco.Range(errLine, 1, errLine, 1),
+        range: new monaco.Range(errLine, 1, errLine, maxCol),
         options: {
           isWholeLine: true,
           className: 'algo-error-line',
+          inlineClassName: 'algo-error-text',
           glyphMarginClassName: 'algo-error-glyph',
           overviewRuler: {
             color: '#EF4444',
@@ -407,24 +422,30 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   }, [problem, code, language, setCurrentProblem, setCurrentCode, setActiveLanguage]);
 
   const handleRun = useCallback(() => {
-    if (isRunning) return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+    userHasEditedSinceErrorRef.current = false;
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
     }
     saveProblemCode(problem.id, languageRef.current, codeRef.current);
-    runExecution(problem, codeRef.current).catch((err: any) => {
-      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
-        const remaining = err.secondsRemaining ?? 3;
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(
-            new CustomEvent('algotrace:rate-limit', {
-              detail: { secondsRemaining: remaining },
-            })
-          );
+    runExecution(problem, codeRef.current)
+      .catch((err: any) => {
+        if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+          const remaining = err.secondsRemaining ?? 3;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(
+              new CustomEvent('algotrace:rate-limit', {
+                detail: { secondsRemaining: remaining },
+              })
+            );
+          }
         }
-      }
-    });
+      })
+      .finally(() => {
+        inFlightRef.current = false;
+      });
 
     // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
@@ -436,7 +457,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         }
       }, 50);
     }
-  }, [problem, isRunning, runExecution]);
+  }, [problem, runExecution]);
 
   // Listen to runTrigger changes from Navbar Run button
   const prevRunTrigger = useRef(runTrigger);
@@ -512,10 +533,12 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
     // Helper to universally unlock readOnly and clear error decoration when user interacts to edit
     const unlockEditor = () => {
+      userHasEditedSinceErrorRef.current = true;
       if (useExecutionStore.getState().isDebugMode) {
         useExecutionStore.getState().setIsDebugMode(false);
       }
       editor.updateOptions({ readOnly: false });
+      useExecutionStore.getState().clearError();
       if (errorDecorationsCollectionRef.current) {
         errorDecorationsCollectionRef.current.clear();
       }
@@ -615,8 +638,11 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     });
 
     editor.onKeyDown((e) => {
-      // Universal unlock on keydown if in debug mode
-      if (useExecutionStore.getState().isDebugMode) {
+      // Universal unlock on keydown if in debug mode or error is present
+      if (
+        useExecutionStore.getState().isDebugMode ||
+        Boolean(useExecutionStore.getState().executionResult?.error)
+      ) {
         unlockEditor();
       }
       // Never allow Space or typing keystrokes inside Monaco to be intercepted by window shortcuts
@@ -755,6 +781,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               return;
             }
 
+            userHasEditedSinceErrorRef.current = true;
             if (errorDecorationsCollectionRef.current) {
               errorDecorationsCollectionRef.current.clear();
             }
@@ -762,6 +789,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
               errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
             }
             useExecutionStore.getState().setIsDebugMode(false);
+            useExecutionStore.getState().clearError();
 
             setSaveStatus('saving');
             setCode(nextVal);

@@ -184,7 +184,7 @@ export function EditorToolbar({
               onClick={onToggleFullscreen}
               title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
               aria-label="Full Screen"
-              className="flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95"
+              className="hidden md:flex items-center gap-1.5 rounded px-2 sm:px-2.5 py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
             >
               {isFullscreen ? (
                 <Minimize2 className="h-4 w-4 text-muted-fg" />

@@ -13,7 +13,8 @@ import {
     X
 } from 'lucide-react';
 import React, { useState } from 'react';
-import { Rnd } from 'react-rnd';
+import { motion, useDragControls } from 'framer-motion';
+import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 
 export function ResizableNodeInspector() {
   const inspectedNodeId = useExecutionStore((state) => state.inspectedNodeId);
@@ -22,7 +23,35 @@ export function ResizableNodeInspector() {
   const currentStep = useExecutionStore((state) => state.currentStep);
 
   const [isMinimized, setIsMinimized] = useState(false);
-  const inspectorRndRef = React.useRef<Rnd>(null);
+  const dragControls = useDragControls();
+
+  const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640;
+  const defaultWidth = typeof window !== 'undefined'
+    ? isMobileScreen
+      ? Math.min(340, window.innerWidth - 24)
+      : 360
+    : 360;
+  const defaultHeight = 320;
+  const defaultX = typeof window !== 'undefined'
+    ? isMobileScreen
+      ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
+      : Math.max(20, window.innerWidth - 400)
+    : 400;
+  const defaultY = isMobileScreen ? 48 : 80;
+
+  const {
+    size,
+    handleResizeRight,
+    handleResizeBottom,
+    handleResizeBottomRight,
+  } = usePanelResize({
+    initialWidth: defaultWidth,
+    initialHeight: defaultHeight,
+    minWidth: 280,
+    minHeight: 180,
+    maxWidth: 700,
+    maxHeight: 700,
+  });
 
   if (!inspectedNodeId) return null;
 
@@ -54,71 +83,31 @@ export function ResizableNodeInspector() {
     });
   }
 
-  const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640;
-  const defaultWidth = typeof window !== 'undefined'
-    ? isMobileScreen
-      ? Math.min(340, window.innerWidth - 24)
-      : 360
-    : 360;
-  const defaultHeight = 320;
-  const defaultX = typeof window !== 'undefined'
-    ? isMobileScreen
-      ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
-      : Math.max(20, window.innerWidth - 400)
-    : 400;
-  const defaultY = isMobileScreen ? 48 : 80;
-
   return (
-    <Rnd
-      ref={inspectorRndRef}
-      default={{
-        x: defaultX,
-        y: defaultY,
-        width: defaultWidth,
-        height: isMinimized ? 42 : defaultHeight,
+    <motion.div
+      drag
+      dragControls={dragControls}
+      dragListener={false}
+      dragMomentum={false}
+      className="nodrag absolute z-[70] select-none shadow-2xl pointer-events-auto"
+      style={{
+        top: defaultY,
+        left: defaultX,
+        width: size.width,
+        height: isMinimized ? 'auto' : size.height,
       }}
-      minWidth={280}
-      minHeight={isMinimized ? 42 : 200}
-      maxWidth={600}
-      maxHeight={600}
-      dragHandleClassName="node-inspector-drag-handle"
-      cancel="button, input, select, .no-drag"
-      onDragStop={(e, data) => {
-        const container =
-          document.getElementById('visualizer-canvas-container') ||
-          inspectorRndRef.current?.getSelfElement()?.closest('#visualizer-canvas-container') ||
-          inspectorRndRef.current?.getSelfElement()?.parentElement?.parentElement ||
-          document.body;
-        const currentElem = inspectorRndRef.current?.getSelfElement();
-        const elemW = currentElem?.offsetWidth || defaultWidth;
-        const elemH = currentElem?.offsetHeight || (isMinimized ? 42 : defaultHeight);
-        const maxW = Math.max(0, container.clientWidth - elemW);
-        const maxH = Math.max(0, container.clientHeight - elemH);
-        const clampedX = Math.max(0, Math.min(maxW, data.x));
-        const clampedY = Math.max(0, Math.min(maxH, data.y));
-        if (data.x !== clampedX || data.y !== clampedY) {
-          inspectorRndRef.current?.updatePosition({ x: clampedX, y: clampedY });
-        }
-      }}
-      enableResizing={
-        isMinimized
-          ? false
-          : {
-              top: true,
-              right: true,
-              bottom: true,
-              left: true,
-              topRight: true,
-              bottomRight: true,
-              bottomLeft: true,
-              topLeft: true,
-            }
-      }
-      className="z-[70] select-none shadow-2xl pointer-events-auto"
     >
       <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl pointer-events-auto">
         {/* Header with Drag Handle, Title & Window Controls */}
-        <div className="node-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-grab active:cursor-grabbing pointer-events-auto select-none gap-2">
+        <div
+          onPointerDown={(e) => {
+            const target = e.target as HTMLElement;
+            if (target.closest('button, input, select, [role="button"]')) return;
+            dragControls.start(e);
+          }}
+          style={{ touchAction: 'none' }}
+          className="node-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-grab active:cursor-grabbing pointer-events-auto select-none gap-2"
+        >
           <div className="flex items-center gap-2 min-w-0">
             <GripHorizontal className="h-3.5 w-3.5 text-muted shrink-0 pointer-events-none" />
             <Database className="h-3.5 w-3.5 text-easy shrink-0 pointer-events-none" />
@@ -279,6 +268,13 @@ export function ResizableNodeInspector() {
           </div>
         )}
       </div>
-    </Rnd>
+      {!isMinimized && (
+        <PanelResizeGrip
+          onResizeBottomRight={handleResizeBottomRight}
+          onResizeRight={handleResizeRight}
+          onResizeBottom={handleResizeBottom}
+        />
+      )}
+    </motion.div>
   );
 }

@@ -53,7 +53,9 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
   return (
     <div
-      className={`relative flex h-full w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
+      className={`relative flex w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
+        isVisualizerCollapsed ? 'h-10 max-h-10' : 'h-full'
+      } ${
         isFullscreen ? 'fixed inset-0 z-50 h-screen w-screen bg-background' : ''
       }`}
     >
@@ -102,7 +104,7 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
         {/* Action Controls */}
         <div className="flex items-center gap-1 text-muted">
-          {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
+          {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
             <button
               type="button"
               onClick={() => setIsTrackerOpen(true)}
@@ -133,6 +135,7 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
           )}
 
           <button
+            id="visualizer-maximize-btn"
             type="button"
             onClick={toggleVisualizerMaximize}
             className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all cursor-pointer"
@@ -142,12 +145,14 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
           </button>
 
           <button
+            id="visualizer-collapse-btn"
             type="button"
             onClick={toggleVisualizerCollapse}
             className="rounded p-1 hover:bg-panel-hover hover:text-foreground transition-all cursor-pointer"
-            title={isVisualizerCollapsed ? 'Expand' : 'Collapse'}
+            title={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
+            aria-label={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
           >
-            {isVisualizerCollapsed ? <ChevronDown className="h-4 w-4" /> : <ChevronUp className="h-4 w-4" />}
+            {isVisualizerCollapsed ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
           </button>
         </div>
       </div>

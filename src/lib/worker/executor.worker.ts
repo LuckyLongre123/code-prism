@@ -693,9 +693,16 @@ export function safeSanitizePayload<T>(payload: T): T {
 
 // In Web Worker context, listen for message events
 if (typeof self !== 'undefined' && 'addEventListener' in self) {
+  try {
+    self.postMessage({ type: 'WORKER_READY' });
+  } catch {
+    // Safe ignore
+  }
+
   self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
     if (event.data?.type === 'EXECUTE') {
       try {
+        self.postMessage({ type: 'EXECUTION_START' });
         const response = await executeSandbox(event.data);
         const safePayload = safeSanitizePayload(response);
         self.postMessage(safePayload);

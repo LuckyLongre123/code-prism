@@ -32,6 +32,18 @@ function WorkspaceLayoutInner({
     }
   }, [isExecuting]);
 
+  // Toggle mobile-editor-open class on body to cleanly hide underlying resize sashes/ribbons
+  useEffect(() => {
+    if (isEditorModalOpen) {
+      document.body.classList.add('mobile-editor-open');
+    } else {
+      document.body.classList.remove('mobile-editor-open');
+    }
+    return () => {
+      document.body.classList.remove('mobile-editor-open');
+    };
+  }, [isEditorModalOpen]);
+
   const handleOpenEditor = () => {
     setIsOpeningEditor(true);
     setTimeout(() => {
@@ -149,7 +161,7 @@ function WorkspaceLayoutInner({
               maxSize={isVisualizerCollapsed ? 40 : undefined}
               priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
               preferredSize={isVisualizerCollapsed ? 40 : '50%'}
-              className={`flex flex-col bg-panel overflow-hidden ${isVisualizerCollapsed ? 'pane-collapsed h-10 max-h-10' : 'h-full'
+              className={`flex flex-col bg-panel overflow-hidden ${isVisualizerCollapsed ? 'pane-collapsed h-10 max-h-10' : 'h-full min-h-[200px]'
                 }`}
             >
               <div id="mobile-bottom-panel" className="h-full w-full flex flex-col">
@@ -164,7 +176,7 @@ function WorkspaceLayoutInner({
           role="dialog"
           aria-modal={isEditorModalOpen}
           aria-label="Fullscreen Code Editor"
-          className={`fixed inset-0 z-40 bg-background pt-12 flex flex-col transition-opacity duration-150 ${
+          className={`fixed inset-0 z-[45] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
             isEditorModalOpen
               ? 'opacity-100 pointer-events-auto visible'
               : 'opacity-0 pointer-events-none invisible'

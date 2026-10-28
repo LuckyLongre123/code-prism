@@ -411,6 +411,10 @@ function VisualizerFlowCanvas({
         edges={edges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
+        defaultEdgeOptions={{
+          type: 'smoothstep',
+          zIndex: 1,
+        }}
         fitView
         fitViewOptions={{ padding: 0.25, minZoom: 0.75, maxZoom: 1.2 }}
         minZoom={0.65}
@@ -446,8 +450,8 @@ function VisualizerFlowCanvas({
       {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
 
-      {/* Floating "Show Tracker" button when debugging is active but dock is closed */}
-      {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
+      {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
+      {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"
@@ -751,9 +755,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
   }
 
   return (
-    <div className="flex h-full flex-col bg-panel">
+    <div className={`flex flex-col bg-panel ${isVisualizerCollapsed ? 'h-10 max-h-10 overflow-hidden' : 'h-full'}`}>
       {/* Top Header Tabs matching LeetCode Panel Tabs */}
-      <div className="flex h-11 sm:h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0">
+      <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0">
         <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           <button
             type="button"
@@ -804,8 +808,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
           {activeTab === 'visualizer' && (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Show Tracker Button (only when actively debugging and dock is dismissed) */}
-              {isDebugMode && !isTrackerOpen && (
+              {/* Show Tracker Button (when actively debugging or frames exist and dock is dismissed) */}
+              {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
                 <button
                   type="button"
                   onClick={() => {
@@ -895,8 +899,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             </div>
           )}
 
-          {/* Universal Panel Maximize within Split-Pane Layout (react-resizable-panels) across ALL tabs */}
+          {/* Universal Panel Maximize within Split-Pane Layout across ALL tabs */}
           <button
+            id="visualizer-maximize-btn"
             type="button"
             onClick={toggleVisualizerMaximize}
             className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
@@ -911,6 +916,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
           </button>
 
           <button
+            id="visualizer-collapse-btn"
             type="button"
             onClick={toggleVisualizerCollapse}
             className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
@@ -918,9 +924,9 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             aria-label={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
           >
             {isVisualizerCollapsed ? (
-              <ChevronDown className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
-            ) : (
               <ChevronUp className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
+            ) : (
+              <ChevronDown className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
             )}
           </button>
         </div>

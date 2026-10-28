@@ -495,6 +495,9 @@ export function transformUserCode(
     const result = Babel.transform(sourceCode, {
       presets,
       plugins: [plugin],
+      parserOpts: {
+        plugins: isJavaScript ? [] : ['typescript'],
+      },
       filename,
       retainLines: true,
     });

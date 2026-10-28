@@ -28,7 +28,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
     return (
       <div
         style={activeStyle}
-        className={`relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-background/40 text-muted select-none shadow-2xs transition-all ${
+        className={`relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-panel text-muted select-none shadow-2xs transition-all ${
           isActive ? 'ring-2 ring-offset-2 ring-offset-background' : ''
         }`}
       >

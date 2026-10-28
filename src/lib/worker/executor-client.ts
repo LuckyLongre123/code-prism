@@ -86,34 +86,52 @@ export async function executeCode(
       worker.onerror = null;
     };
 
-    // Authoritative 2000ms Watchdog Timer
-    watchdogTimer = setTimeout(() => {
+    const startExecutionWatchdog = (timeoutMs = MAX_EXECUTION_TIME) => {
+      if (watchdogTimer) clearTimeout(watchdogTimer);
+      watchdogTimer = setTimeout(() => {
+        if (isSettled) return;
+        isSettled = true;
+        cleanup();
+
+        // Forcibly terminate unresponsive worker thread
+        terminateWorker();
+
+        const timeoutError = translateRuntimeError(
+          new Error('TimeLimitExceeded: Execution timed out (2000ms).')
+        );
+
+        resolve({
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          framesMap: {},
+          output: null,
+          error: timeoutError,
+          executionTimeMs: MAX_EXECUTION_TIME,
+        });
+      }, timeoutMs);
+    };
+
+    // Initial startup watchdog: gives generous grace period for worker script compilation & download
+    startExecutionWatchdog(8000);
+
+    worker.onmessage = (event: MessageEvent<any>) => {
+      const data = event.data;
+      if (!data) return;
+
+      if (data.type === 'WORKER_READY') {
+        return;
+      }
+
+      if (data.type === 'EXECUTION_START') {
+        // Worker has received request and began executing user code — arm authoritative 2000ms watchdog
+        startExecutionWatchdog(MAX_EXECUTION_TIME);
+        return;
+      }
+
       if (isSettled) return;
       isSettled = true;
       cleanup();
-
-      // Forcibly terminate unresponsive worker thread
-      terminateWorker();
-
-      const timeoutError = translateRuntimeError(
-        new Error('TimeLimitExceeded: Execution timed out (2000ms).')
-      );
-
-      resolve({
-        type: 'EXECUTION_RESULT',
-        frames: [],
-        framesMap: {},
-        output: null,
-        error: timeoutError,
-        executionTimeMs: MAX_EXECUTION_TIME,
-      });
-    }, MAX_EXECUTION_TIME);
-
-    worker.onmessage = (event: MessageEvent<ExecuteResponse>) => {
-      if (isSettled) return;
-      isSettled = true;
-      cleanup();
-      resolve(event.data);
+      resolve(data);
     };
 
     worker.onerror = (err: ErrorEvent) => {
@@ -137,6 +155,9 @@ export async function executeCode(
       problemId: request.problemId || request.problemDef?.id || '',
       activeTestCase: request.activeTestCase,
       allTestCases: request.allTestCases,
+            engineConfig: request.engineConfig,
+      breakpoints: request.breakpoints,
+      language: request.language,
     };
 
     // Strict Web Worker dispatch rate limit: max 2 runs per 5 seconds

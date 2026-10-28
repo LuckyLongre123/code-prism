@@ -1,80 +1,169 @@
 'use client';
 
 import React, { createContext, useContext, useRef, useState, useCallback } from 'react';
-import type { PanelImperativeHandle } from 'react-resizable-panels';
+import type { AllotmentHandle } from 'allotment';
 
 interface WorkspacePanelContextType {
-  visualizerPanelRef: React.RefObject<PanelImperativeHandle | null>;
+  verticalAllotmentRef: React.RefObject<AllotmentHandle | null>;
   isVisualizerMaximized: boolean;
   isVisualizerCollapsed: boolean;
   toggleVisualizerMaximize: () => void;
   toggleVisualizerCollapse: () => void;
   setIsVisualizerCollapsed: (collapsed: boolean) => void;
   setIsVisualizerMaximized: (maximized: boolean) => void;
+  onSizesChange: (sizes: number[]) => void;
 }
 
 const WorkspacePanelContext = createContext<WorkspacePanelContextType | null>(null);
 
+function getContainerHeight(): number {
+  if (typeof window === 'undefined') return 800;
+  const el =
+    document.getElementById('algo-trace-vertical-group') ||
+    document.getElementById('mobile-editor-visualizer-split') ||
+    document.getElementById('mobile-algo-trace-vertical-group');
+  if (el && el.clientHeight > 0) {
+    return el.clientHeight;
+  }
+  return Math.max(400, window.innerHeight - 48);
+}
+
 export function WorkspacePanelProvider({ children }: { children: React.ReactNode }) {
-  const visualizerPanelRef = useRef<PanelImperativeHandle | null>(null);
+  const verticalAllotmentRef = useRef<AllotmentHandle | null>(null);
   const [isVisualizerMaximized, setIsVisualizerMaximized] = useState(false);
   const [isVisualizerCollapsed, setIsVisualizerCollapsed] = useState(false);
 
-  const toggleVisualizerCollapse = useCallback(() => {
-    const panel = visualizerPanelRef.current;
-    if (panel) {
-      if (panel.isCollapsed()) {
-        panel.expand();
-        setIsVisualizerCollapsed(false);
-      } else {
-        panel.collapse();
+  // Store previous sizes in pixels before collapse or maximize
+  const previousSizesRef = useRef<number[] | null>(null);
+  const currentSizesRef = useRef<number[] | null>(null);
+  // Flag to prevent Allotment onChange from overriding programmatic collapse/expand
+  const isTransitioningRef = useRef(false);
+
+  const onSizesChange = useCallback((sizes: number[]) => {
+    if (isTransitioningRef.current) return;
+    if (sizes && sizes.length >= 2) {
+      const bottomSize = sizes[1];
+      // Only record valid split when neither collapsed nor maximized and bottom panel is reasonably sized
+      if (!isVisualizerCollapsed && !isVisualizerMaximized && bottomSize >= 80) {
+        currentSizesRef.current = sizes;
+        previousSizesRef.current = sizes;
+      }
+      // If user manually drags divider with mouse down to collapsed height (<= 44px)
+      if (bottomSize <= 44 && !isVisualizerCollapsed) {
         setIsVisualizerCollapsed(true);
-        setIsVisualizerMaximized(false);
+      } else if (bottomSize > 70 && isVisualizerCollapsed) {
+        setIsVisualizerCollapsed(false);
+      }
+    }
+  }, [isVisualizerCollapsed, isVisualizerMaximized]);
+
+  const setCollapsed = useCallback((collapsed: boolean) => {
+    const allotment = verticalAllotmentRef.current;
+    isTransitioningRef.current = true;
+
+    if (collapsed) {
+      // COLLAPSE: save current height first, then collapse to 40px (tabs header)
+      if (!isVisualizerMaximized && currentSizesRef.current && currentSizesRef.current.length >= 2) {
+        if (currentSizesRef.current[1] >= 80) {
+          previousSizesRef.current = [...currentSizesRef.current];
+        }
+      }
+      setIsVisualizerMaximized(false);
+      setIsVisualizerCollapsed(true);
+      if (allotment) {
+        const totalHeight = getContainerHeight();
+        const bottomHeight = 40;
+        const topHeight = Math.max(100, totalHeight - bottomHeight);
+        allotment.resize([topHeight, bottomHeight]);
+        requestAnimationFrame(() => {
+          try {
+            allotment.resize([topHeight, bottomHeight]);
+          } catch {}
+        });
       }
     } else {
-      // Fallback for mobile / non-resizable layout
-      setIsVisualizerCollapsed((prev) => {
-        const next = !prev;
-        if (next) setIsVisualizerMaximized(false);
-        return next;
+      // EXPAND: restore previous height or default 50%
+      setIsVisualizerCollapsed(false);
+      const applyExpand = () => {
+        if (allotment) {
+          const totalHeight = getContainerHeight();
+          let prevBottom = previousSizesRef.current?.[1];
+          if (!prevBottom || prevBottom < 80) {
+            prevBottom = Math.round(totalHeight * 0.5);
+          }
+          // Ensure top pane has at least 100px (its minSize)
+          prevBottom = Math.min(prevBottom, Math.max(80, totalHeight - 100));
+          const prevTop = totalHeight - prevBottom;
+          try {
+            allotment.resize([prevTop, prevBottom]);
+          } catch {}
+        }
+      };
+
+      applyExpand();
+      requestAnimationFrame(() => {
+        applyExpand();
+        setTimeout(applyExpand, 50);
       });
     }
-  }, []);
+
+    setTimeout(() => {
+      isTransitioningRef.current = false;
+    }, 400);
+  }, [isVisualizerMaximized]);
+
+  const toggleVisualizerCollapse = useCallback(() => {
+    setCollapsed(!isVisualizerCollapsed);
+  }, [setCollapsed, isVisualizerCollapsed]);
 
   const toggleVisualizerMaximize = useCallback(() => {
-    const panel = visualizerPanelRef.current;
-    if (panel) {
-      if (isVisualizerMaximized) {
-        panel.resize('40%');
-        setIsVisualizerMaximized(false);
-      } else {
-        if (panel.isCollapsed()) {
-          panel.expand();
-          setIsVisualizerCollapsed(false);
+    const allotment = verticalAllotmentRef.current;
+    isTransitioningRef.current = true;
+
+    if (isVisualizerMaximized) {
+      // RESTORE: restore previous split size
+      setIsVisualizerMaximized(false);
+      if (allotment) {
+        const totalHeight = getContainerHeight();
+        let prevBottom = previousSizesRef.current?.[1];
+        if (!prevBottom || prevBottom < 80) {
+          prevBottom = Math.round(totalHeight * 0.4);
         }
-        panel.resize('85%');
-        setIsVisualizerMaximized(true);
+        prevBottom = Math.min(prevBottom, Math.max(80, totalHeight - 100));
+        const prevTop = totalHeight - prevBottom;
+        allotment.resize([prevTop, prevBottom]);
       }
     } else {
-      // Fallback for mobile / non-resizable layout
-      setIsVisualizerMaximized((prev) => {
-        const next = !prev;
-        if (next) setIsVisualizerCollapsed(false);
-        return next;
-      });
+      // MAXIMIZE: save current size first, expand bottom panel to 100%
+      if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
+        if (currentSizesRef.current[1] >= 80) {
+          previousSizesRef.current = [...currentSizesRef.current];
+        }
+      }
+      setIsVisualizerCollapsed(false);
+      setIsVisualizerMaximized(true);
+      if (allotment) {
+        const totalHeight = getContainerHeight();
+        allotment.resize([0, totalHeight]);
+      }
     }
-  }, [isVisualizerMaximized]);
+
+    setTimeout(() => {
+      isTransitioningRef.current = false;
+    }, 300);
+  }, [isVisualizerMaximized, isVisualizerCollapsed]);
 
   return (
     <WorkspacePanelContext.Provider
       value={{
-        visualizerPanelRef,
+        verticalAllotmentRef,
         isVisualizerMaximized,
         isVisualizerCollapsed,
         toggleVisualizerMaximize,
         toggleVisualizerCollapse,
-        setIsVisualizerCollapsed,
+        setIsVisualizerCollapsed: setCollapsed,
         setIsVisualizerMaximized,
+        onSizesChange,
       }}
     >
       {children}
@@ -85,15 +174,15 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 export function useWorkspacePanels() {
   const context = useContext(WorkspacePanelContext);
   if (!context) {
-    // Graceful fallback if rendered outside provider
     return {
-      visualizerPanelRef: { current: null },
+      verticalAllotmentRef: { current: null },
       isVisualizerMaximized: false,
       isVisualizerCollapsed: false,
       toggleVisualizerMaximize: () => {},
       toggleVisualizerCollapse: () => {},
       setIsVisualizerCollapsed: () => {},
       setIsVisualizerMaximized: () => {},
+      onSizesChange: () => {},
     };
   }
   return context;

@@ -234,10 +234,6 @@ export function ExecutionResultCard({
   onSelectTestCase,
 }: ExecutionResultCardProps) {
   const isRunning = useExecutionStore((state) => state.isRunning);
-  if (isRunning) {
-    return <TestResultSkeleton />;
-  }
-
   const [selectedCaseIdx, setSelectedCaseIdx] = useState<number>(activeTestCaseIndex);
   const [isStackExpanded, setIsStackExpanded] = useState<boolean>(false);
   const [showDiff, setShowDiff] = useState<boolean>(true);
@@ -363,6 +359,10 @@ export function ExecutionResultCard({
     if (!result.error?.stack) return [];
     return result.error.stack.split('\n').filter((l) => l.trim().length > 0);
   }, [result.error?.stack]);
+
+  if (isRunning) {
+    return <TestResultSkeleton />;
+  }
 
   const hasLongStack = stackLines.length > 5;
   const displayedStack = isStackExpanded ? stackLines : stackLines.slice(0, 5);

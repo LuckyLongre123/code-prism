@@ -91,7 +91,7 @@ export function ProblemDescriptionRenderer({
             return;
           }
           return (
-            <code className="bg-zinc-800/50 text-teal-400 border border-zinc-700/40 px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-medium shadow-2xs break-all mx-0.5 align-baseline select-text">
+            <code className="bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] text-[var(--theme-diff-text)] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-extrabold shadow-2xs break-all mx-0.5 align-baseline select-text">
               {domToReact(domNode.children as DOMNode[], options)}
             </code>
           );
@@ -107,7 +107,7 @@ export function ProblemDescriptionRenderer({
               <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 my-4 font-mono text-xs sm:text-[13.5px] space-y-2.5 shadow-sm select-text">
                 {parsed.title && (
                   <div className="text-sm font-semibold text-foreground font-sans mb-1 flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-400" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[var(--theme-diff-text)]" />
                     <span>{parsed.title}</span>
                   </div>
                 )}
@@ -172,7 +172,7 @@ export function ProblemDescriptionRenderer({
         ) {
           return (
             <span className="inline-flex items-center gap-2 font-sans font-semibold text-foreground text-sm tracking-tight mt-5 mb-1.5">
-              <span className="inline-block h-2 w-2 rounded-full bg-teal-400" />
+              <span className="inline-block h-2 w-2 rounded-full bg-[var(--theme-diff-text)]" />
               <span>{domToReact(domNode.children as DOMNode[], options)}</span>
             </span>
           );
@@ -242,7 +242,7 @@ export function ProblemDescriptionRenderer({
               href={domNode.attribs?.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-teal-400 hover:text-teal-300 underline underline-offset-2 transition-colors font-medium"
+              className="text-[var(--theme-diff-text)] hover:opacity-80 underline underline-offset-2 transition-colors font-medium"
             >
               {domToReact(domNode.children as DOMNode[], options)}
             </a>
@@ -274,7 +274,7 @@ export function ProblemDescriptionRenderer({
             if (!isCodeBlock) {
               return (
                 <code
-                  className="bg-zinc-800/50 text-teal-400 border border-zinc-700/40 px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-medium shadow-2xs break-all mx-0.5 align-baseline select-text"
+                  className="bg-[var(--theme-diff-bg,rgba(0,184,163,0.1))] text-[var(--theme-diff-text)] border border-[var(--theme-diff-border,rgba(0,184,163,0.25))] px-1.5 py-0.5 rounded-md font-mono text-[13px] inline-block font-extrabold shadow-2xs break-all mx-0.5 align-baseline select-text"
                   {...props}
                 >
                   {children}
@@ -322,7 +322,7 @@ export function ProblemDescriptionRenderer({
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-teal-400 hover:text-teal-300 underline underline-offset-2 transition-colors font-medium"
+              className="text-[var(--theme-diff-text)] hover:opacity-80 underline underline-offset-2 transition-colors font-medium"
             >
               {children}
             </a>

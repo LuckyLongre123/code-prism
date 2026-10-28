@@ -10,10 +10,12 @@ import {
   ListFilter,
   ArrowRight,
   SlidersHorizontal,
+  RotateCcw,
+  Sparkles,
 } from 'lucide-react';
 import { getAllProblems } from '@/problems/registry';
-import { useProblemStore } from '@/lib/store/problem-store';
-import { ProblemDef, Difficulty } from '@/types';
+import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
+import { Difficulty } from '@/types';
 
 interface ProblemListDropdownProps {
   isOpen: boolean;
@@ -28,11 +30,92 @@ export function ProblemListDropdown({
 }: ProblemListDropdownProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | 'solved' | 'unsolved'>('all');
+  const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [readyToSolveOnly, setReadyToSolveOnly] = useState<boolean>(false);
+  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+
   const panelRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const filterPopoverRef = useRef<HTMLDivElement>(null);
+  const filterBtnRef = useRef<HTMLButtonElement>(null);
 
-  const problems = useMemo(() => getAllProblems(), []);
+  // Read problems from persisted cache store
+  const cachedProblems = useProblemStore((state) => state.cachedProblems);
+  const initProblemCache = useProblemStore((state) => state.initProblemCache);
   const isSolved = useProblemStore((state) => state.isSolved);
+
+  // Initialize DB problem cache on mount (only fetches from DB once)
+  useEffect(() => {
+    initProblemCache();
+  }, [initProblemCache]);
+
+  const problems: CachedProblemItem[] = useMemo(() => {
+    if (cachedProblems && cachedProblems.length > 0) {
+      return cachedProblems;
+    }
+    return getAllProblems().map((p) => ({
+      id: p.id,
+      slug: p.slug || p.id,
+      title: p.title,
+      questionNumber: p.questionNumber || p.order || 1,
+      difficulty: p.difficulty,
+      category: p.category,
+      topic: p.category,
+      visualizerType: p.visualizerType,
+      isImplemented: p.isImplemented,
+    }));
+  }, [cachedProblems]);
+
+  // Derive unique topics
+  const availableTopics = useMemo(() => {
+    const topicSet = new Set<string>();
+    for (const p of problems) {
+      const top = p.topic || p.category;
+      if (top) topicSet.add(top);
+    }
+    const priority = [
+      'Linked List',
+      'Tree',
+      'Graph',
+      'Dynamic Programming',
+      'Array',
+      'String',
+      'Stack',
+      'Heap',
+      'Binary Search',
+      'Two Pointers',
+      'Sliding Window',
+    ];
+    const list = Array.from(topicSet);
+    list.sort((a, b) => {
+      const aIdx = priority.findIndex((p) => a.toLowerCase().includes(p.toLowerCase()));
+      const bIdx = priority.findIndex((p) => b.toLowerCase().includes(p.toLowerCase()));
+      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+      if (aIdx !== -1) return -1;
+      if (bIdx !== -1) return 1;
+      return a.localeCompare(b);
+    });
+    return list;
+  }, [problems]);
+
+  // Count active filters
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (selectedDifficulty !== 'all') count++;
+    if (selectedStatus !== 'all') count++;
+    if (selectedTopic !== 'all') count++;
+    if (readyToSolveOnly) count++;
+    return count;
+  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToSolveOnly]);
+
+  const handleResetFilters = () => {
+    setSelectedDifficulty('all');
+    setSelectedStatus('all');
+    setSelectedTopic('all');
+    setReadyToSolveOnly(false);
+    setSearchQuery('');
+  };
 
   // Focus search input when opened
   useEffect(() => {
@@ -43,6 +126,7 @@ export function ProblemListDropdown({
       return () => clearTimeout(timer);
     } else {
       setSearchQuery('');
+      setIsFilterOpen(false);
     }
   }, [isOpen]);
 
@@ -50,12 +134,16 @@ export function ProblemListDropdown({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
-        onClose();
+        if (isFilterOpen) {
+          setIsFilterOpen(false);
+        } else {
+          onClose();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isFilterOpen, onClose]);
 
   // Close on click outside panel
   useEffect(() => {
@@ -65,7 +153,6 @@ export function ProblemListDropdown({
         panelRef.current &&
         !panelRef.current.contains(e.target as Node)
       ) {
-        // Check if the click was on the trigger button (avoid immediate toggle reopen)
         const target = e.target as HTMLElement;
         if (!target.closest('#problem-list-toggle-btn')) {
           onClose();
@@ -76,22 +163,76 @@ export function ProblemListDropdown({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isOpen, onClose]);
 
-  // Filter problems by search query and difficulty
+  // Close filter popover on click outside popover
+  useEffect(() => {
+    const handleFilterOutsideClick = (e: MouseEvent) => {
+      if (
+        isFilterOpen &&
+        filterPopoverRef.current &&
+        !filterPopoverRef.current.contains(e.target as Node) &&
+        filterBtnRef.current &&
+        !filterBtnRef.current.contains(e.target as Node)
+      ) {
+        setIsFilterOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleFilterOutsideClick);
+    return () => document.removeEventListener('mousedown', handleFilterOutsideClick);
+  }, [isFilterOpen]);
+
+  // In-memory instant filtering
   const filteredProblems = useMemo(() => {
     return problems.filter((problem) => {
-      const matchesSearch =
-        searchQuery.trim() === '' ||
-        problem.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        problem.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        problem.dataStructureCategory.toLowerCase().includes(searchQuery.toLowerCase());
+      // 1. Search Query
+      if (searchQuery.trim() !== '') {
+        const q = searchQuery.toLowerCase();
+        const matchesTitle = problem.title.toLowerCase().includes(q);
+        const matchesCategory = (problem.category || '').toLowerCase().includes(q);
+        const matchesTopic = (problem.topic || '').toLowerCase().includes(q);
+        const matchesNum = String(problem.questionNumber).includes(q);
+        if (!matchesTitle && !matchesCategory && !matchesTopic && !matchesNum) {
+          return false;
+        }
+      }
 
-      const matchesDifficulty =
-        selectedDifficulty === 'all' ||
-        problem.difficulty.toLowerCase() === selectedDifficulty.toLowerCase();
+      // 2. Difficulty
+      if (selectedDifficulty !== 'all') {
+        if (problem.difficulty.toLowerCase() !== selectedDifficulty.toLowerCase()) {
+          return false;
+        }
+      }
 
-      return matchesSearch && matchesDifficulty;
+      // 3. Status
+      if (selectedStatus !== 'all') {
+        const solved = isSolved(problem.id);
+        if (selectedStatus === 'solved' && !solved) return false;
+        if (selectedStatus === 'unsolved' && solved) return false;
+      }
+
+      // 4. Topic
+      if (selectedTopic !== 'all') {
+        const pTopic = (problem.topic || problem.category || '').toLowerCase();
+        if (!pTopic.includes(selectedTopic.toLowerCase())) {
+          return false;
+        }
+      }
+
+      // 5. Ready to Solve / Curated
+      if (readyToSolveOnly && !problem.isImplemented) {
+        return false;
+      }
+
+      return true;
     });
-  }, [problems, searchQuery, selectedDifficulty]);
+  }, [
+    problems,
+    searchQuery,
+    selectedDifficulty,
+    selectedStatus,
+    selectedTopic,
+    readyToSolveOnly,
+    isSolved,
+  ]);
 
   if (!isOpen) return null;
 
@@ -123,9 +264,9 @@ export function ProblemListDropdown({
         role="dialog"
         aria-modal="true"
         aria-label="Problem List"
-        className="fixed top-0 left-0 z-50 flex h-[100dvh] w-[100vw] max-w-full flex-col bg-background text-foreground shadow-2xl animate-in slide-in-from-left duration-200 sm:top-12 sm:h-[calc(100vh-3rem)] sm:w-[420px] sm:bg-panel sm:border-r sm:border-border overflow-hidden"
+        className="fixed top-0 left-0 z-50 flex h-[100dvh] w-[100vw] max-w-full flex-col bg-background text-foreground shadow-2xl animate-in slide-in-from-left duration-200 sm:top-12 sm:h-[calc(100vh-3rem)] sm:w-[440px] sm:bg-panel sm:border-r sm:border-border overflow-hidden"
       >
-        {/* Top Header with Obvious Close Button */}
+        {/* Top Header with Close Button */}
         <div className="flex h-11 sm:h-12 items-center justify-between border-b border-border px-3 sm:px-4 select-none bg-panel sm:bg-transparent shrink-0">
           <div className="flex items-center gap-2">
             <ListFilter className="h-4 w-4 text-accent" />
@@ -148,49 +289,246 @@ export function ProblemListDropdown({
           </button>
         </div>
 
-        {/* Search & Filter Header */}
-        <div className="border-b border-border p-3 space-y-2.5 bg-panel">
-          <div className="relative flex items-center">
-            <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted" />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search problems..."
-              className="w-full rounded-md border border-border bg-background py-1.5 pr-8 pl-8.5 font-sans text-xs text-foreground placeholder:text-muted focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
-            />
-            {searchQuery && (
+        {/* Search & Filter Header with LeetCode Popover Filter */}
+        <div className="relative border-b border-border p-3 space-y-2 bg-panel">
+          <div className="flex items-center gap-2">
+            {/* Search Input */}
+            <div className="relative flex-1 flex items-center">
+              <Search className="pointer-events-none absolute left-3 h-3.5 w-3.5 text-muted" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search problems, topics..."
+                className="w-full rounded-md border border-border bg-background py-1.5 pr-8 pl-8.5 font-sans text-xs text-foreground placeholder:text-muted focus:border-lc-blue focus:ring-1 focus:ring-lc-blue/30 focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 text-muted hover:text-foreground cursor-pointer"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+
+            {/* LeetCode-style Filter Popover Trigger Button */}
+            <button
+              ref={filterBtnRef}
+              type="button"
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-all shrink-0 cursor-pointer ${
+                activeFilterCount > 0 || isFilterOpen
+                  ? 'border-accent/60 bg-accent/15 text-accent shadow-xs'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+              }`}
+              aria-expanded={isFilterOpen}
+              title="Filter Options"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span className="hidden xs:inline">Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white px-1">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          {/* Quick Filter Pills (All, Easy, Medium, Hard) */}
+          <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center gap-1">
+              {['all', 'easy', 'medium', 'hard'].map((diff) => (
+                <button
+                  key={diff}
+                  type="button"
+                  onClick={() => setSelectedDifficulty(diff)}
+                  className={`rounded px-2 py-0.5 font-medium capitalize transition-colors cursor-pointer ${
+                    selectedDifficulty === diff
+                      ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
+                      : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                  }`}
+                >
+                  {diff}
+                </button>
+              ))}
+            </div>
+
+            {activeFilterCount > 0 && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 text-muted hover:text-foreground"
+                onClick={handleResetFilters}
+                className="flex items-center gap-1 text-[11px] text-muted hover:text-accent transition-colors cursor-pointer"
               >
-                <X className="h-3 w-3" />
+                <RotateCcw className="h-2.5 w-2.5" />
+                <span>Reset ({activeFilterCount})</span>
               </button>
             )}
           </div>
 
-          {/* Quick Filter Pills (All, Easy, Medium, Hard) */}
-          <div className="flex items-center gap-1.5 text-[11px]">
-            <span className="text-muted text-[10px] uppercase font-mono mr-1">
-              Filter:
-            </span>
-            {['all', 'easy', 'medium', 'hard'].map((diff) => (
-              <button
-                key={diff}
-                type="button"
-                onClick={() => setSelectedDifficulty(diff)}
-                className={`rounded px-2 py-0.5 font-medium capitalize transition-colors ${
-                  selectedDifficulty === diff
-                    ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                    : 'text-muted hover:text-foreground hover:bg-panel-hover'
-                }`}
-              >
-                {diff}
-              </button>
-            ))}
-          </div>
+          {/* LeetCode Popover Filter Box */}
+          {isFilterOpen && (
+            <div
+              ref={filterPopoverRef}
+              className="absolute top-full left-3 right-3 sm:right-auto sm:w-[380px] mt-1 z-30 rounded-lg border border-border bg-panel p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-md"
+            >
+              {/* Popover Header */}
+              <div className="flex items-center justify-between pb-2 mb-2.5 border-b border-border/80">
+                <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
+                  <span>Problem Filters</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="flex items-center gap-1 text-[11px] font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
+                  title="Reset all filters"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              {/* Status Section */}
+              <div className="mb-3">
+                <div className="text-[10px] uppercase font-mono tracking-wider text-muted mb-1.5">
+                  Status
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 'all', label: 'All', icon: null },
+                    {
+                      id: 'solved',
+                      label: 'Solved',
+                      icon: <CheckCircle2 className="h-3 w-3 text-easy" />,
+                    },
+                    {
+                      id: 'unsolved',
+                      label: 'Unsolved',
+                      icon: <Circle className="h-3 w-3 text-muted/50" />,
+                    },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedStatus(item.id as any)}
+                      className={`flex items-center justify-center gap-1.5 py-1 px-2 rounded-md font-medium text-[11px] transition-colors cursor-pointer border ${
+                        selectedStatus === item.id
+                          ? 'border-accent/40 bg-accent/20 text-accent font-semibold shadow-xs'
+                          : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
+                      }`}
+                    >
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Difficulty Section */}
+              <div className="mb-3">
+                <div className="text-[10px] uppercase font-mono tracking-wider text-muted mb-1.5">
+                  Difficulty
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {[
+                    { id: 'all', label: 'All', color: 'text-foreground' },
+                    { id: 'easy', label: 'Easy', color: 'text-easy' },
+                    { id: 'medium', label: 'Medium', color: 'text-medium' },
+                    { id: 'hard', label: 'Hard', color: 'text-hard' },
+                  ].map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedDifficulty(item.id)}
+                      className={`flex items-center justify-center py-1 px-2 rounded-md font-medium text-[11px] transition-colors cursor-pointer border ${
+                        selectedDifficulty === item.id
+                          ? 'border-accent/40 bg-accent/20 text-foreground font-semibold shadow-xs'
+                          : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
+                      }`}
+                    >
+                      <span className={item.color}>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Topic / Category Section */}
+              <div className="mb-3">
+                <div className="flex items-center justify-between text-[10px] uppercase font-mono tracking-wider text-muted mb-1.5">
+                  <span>Topic</span>
+                  {selectedTopic !== 'all' && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedTopic('all')}
+                      className="text-[10px] text-accent hover:underline lowercase font-sans cursor-pointer"
+                    >
+                      clear
+                    </button>
+                  )}
+                </div>
+                <div className="max-h-24 overflow-y-auto flex flex-wrap gap-1 pr-1 custom-scrollbar">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTopic('all')}
+                    className={`py-0.5 px-2 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
+                      selectedTopic === 'all'
+                        ? 'border-accent/40 bg-accent/20 text-accent font-semibold'
+                        : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
+                    }`}
+                  >
+                    All Topics
+                  </button>
+                  {availableTopics.slice(0, 16).map((topic) => (
+                    <button
+                      key={topic}
+                      type="button"
+                      onClick={() =>
+                        setSelectedTopic(selectedTopic === topic ? 'all' : topic)
+                      }
+                      className={`py-0.5 px-2 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
+                        selectedTopic === topic
+                          ? 'border-accent/40 bg-accent/20 text-accent font-semibold'
+                          : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
+                      }`}
+                    >
+                      {topic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Curated / Interactive Visualizer Toggle */}
+              <div className="pt-2 border-t border-border/80 flex items-center justify-between">
+                <div className="flex flex-col">
+                  <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                    <Sparkles className="h-3 w-3 text-medium" />
+                    <span>Interactive Visualizer Ready</span>
+                  </span>
+                  <span className="text-[10px] text-muted">
+                    Show curated step-by-step problems
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={readyToSolveOnly}
+                  onClick={() => setReadyToSolveOnly(!readyToSolveOnly)}
+                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                    readyToSolveOnly ? 'bg-easy' : 'bg-border'
+                  }`}
+                >
+                  <span
+                    className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                      readyToSolveOnly ? 'translate-x-4' : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Problem List Items */}
@@ -200,18 +538,27 @@ export function ProblemListDropdown({
               <SlidersHorizontal className="h-8 w-8 text-muted/50 mb-2" />
               <p className="text-xs font-medium text-foreground">No problems found</p>
               <p className="text-[11px] text-muted mt-0.5">
-                Try adjusting your search query or filter.
+                Try adjusting your search query or filter options.
               </p>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="mt-3 px-3 py-1 text-xs font-medium text-accent border border-accent/40 rounded-md hover:bg-accent/10 transition-colors cursor-pointer"
+                >
+                  Reset all filters
+                </button>
+              )}
             </div>
           ) : (
-            filteredProblems.map((prob, index) => {
+            filteredProblems.map((prob) => {
               const solved = isSolved(prob.id);
-              const isActive = prob.id === currentProblemId;
+              const isActive = prob.id === currentProblemId || prob.slug === currentProblemId;
 
               return (
                 <Link
                   key={prob.id}
-                  href={`/workspace/${prob.id}`}
+                  href={`/workspace/${prob.slug || prob.id}`}
                   onClick={onClose}
                   className={`w-full group flex items-center justify-between px-4 py-3 transition-colors text-left cursor-pointer ${
                     isActive
@@ -229,20 +576,33 @@ export function ProblemListDropdown({
                       )}
                     </div>
 
-                    {/* Problem Index & Title */}
+                    {/* Problem Index, Title & Topic */}
                     <div className="truncate text-xs">
-                      <span className="text-muted font-mono mr-1.5">
-                        {index + 1}.
-                      </span>
-                      <span
-                        className={`truncate ${
-                          isActive
-                            ? 'text-foreground font-semibold'
-                            : 'text-foreground/90 group-hover:text-foreground'
-                        }`}
-                      >
-                        {prob.title}
-                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-muted font-mono shrink-0">
+                          {prob.questionNumber}.
+                        </span>
+                        <span
+                          className={`truncate ${
+                            isActive
+                              ? 'text-foreground font-semibold'
+                              : 'text-foreground/90 group-hover:text-foreground'
+                          }`}
+                        >
+                          {prob.title}
+                        </span>
+                        {prob.isImplemented && (
+                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-medium/15 text-medium px-1 py-0.2 text-[9px] font-medium">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            <span>Ready</span>
+                          </span>
+                        )}
+                      </div>
+                      {prob.category && (
+                        <div className="text-[10px] text-muted/70 truncate mt-0.5">
+                          {prob.category}
+                        </div>
+                      )}
                     </div>
                   </div>
 

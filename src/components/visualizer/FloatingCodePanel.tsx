@@ -14,7 +14,8 @@ import {
 } from 'lucide-react';
 import type * as monacoType from 'monaco-editor';
 import React, { useCallback, useEffect, useRef } from 'react';
-import { Rnd } from 'react-rnd';
+import { motion, useDragControls } from 'framer-motion';
+import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 
 interface FloatingCodePanelProps {
   problem: ProblemDef;
@@ -33,13 +34,15 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const theme = useThemeStore((state) => state.theme);
   const [activeTab, setActiveTab] = React.useState<'code' | 'variables'>('code');
 
+  const chipDragControls = useDragControls();
+  const panelDragControls = useDragControls();
+
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
   const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
-  const floatingRndRef = useRef<Rnd>(null);
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
@@ -154,6 +157,17 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     updateBreakpointDecorations();
   }, [updateBreakpointDecorations]);
 
+  // State Restoration: Automatically restore line highlight whenever panel reopens
+  useEffect(() => {
+    if (isFloatingCodeOpen) {
+      const timer = setTimeout(() => {
+        updateLineHighlight();
+        updateBreakpointDecorations();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isFloatingCodeOpen, updateLineHighlight, updateBreakpointDecorations]);
+
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
@@ -177,7 +191,18 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
 
     updateLineHighlight();
     updateBreakpointDecorations();
+    setTimeout(() => {
+      updateLineHighlight();
+      updateBreakpointDecorations();
+    }, 50);
   };
+
+  const monacoLanguage =
+    activeLanguage === 'cpp'
+      ? 'cpp'
+      : activeLanguage === 'javascript'
+        ? 'javascript'
+        : 'typescript';
 
   const [isMobile, setIsMobile] = React.useState(() => {
     if (typeof window === 'undefined') return false;
@@ -191,6 +216,25 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, []);
+
+  const defaultWidth = typeof window !== 'undefined' ? (isMobile ? window.innerWidth - 24 : 440) : 440;
+  const defaultHeight = isMobile ? 260 : 380;
+  const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, window.innerWidth - 470)) : 600;
+  const defaultY = isMobile ? 50 : 60;
+
+  const {
+    size,
+    handleResizeRight,
+    handleResizeBottom,
+    handleResizeBottomRight,
+  } = usePanelResize({
+    initialWidth: defaultWidth,
+    initialHeight: defaultHeight,
+    minWidth: 320,
+    minHeight: 220,
+    maxWidth: 900,
+    maxHeight: 800,
+  });
 
   // Only render when Visualizer is in Fullscreen mode
   if (!isFullscreen) {
@@ -227,26 +271,27 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     }
 
     return (
-      <Rnd
-        default={{
-          x: typeof window !== 'undefined' ? Math.max(16, window.innerWidth - 220) : 600,
-          y: 56,
-          width: 'auto',
-          height: 'auto',
+      <motion.div
+        drag
+        dragControls={chipDragControls}
+        dragListener={false}
+        dragMomentum={false}
+        className="nodrag absolute z-[45] pointer-events-auto"
+        style={{
+          top: 56,
+          right: 20,
         }}
-        enableResizing={false}
-        disableDragging={false}
-        dragHandleClassName="floating-code-chip-handle"
-        className="z-[45] pointer-events-auto"
       >
         <button
           type="button"
           onClick={() => setIsFloatingCodeOpen(true)}
+          onPointerDown={(e) => chipDragControls.start(e)}
+          style={{ touchAction: 'none' }}
           className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all hover:scale-105 active:scale-95 cursor-grab active:cursor-grabbing group select-none pointer-events-auto"
           title="Restore Execution Code Panel (C)"
           aria-label="Restore Execution Code Panel"
         >
-          <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0 cursor-grab active:cursor-grabbing" />
+          <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0 pointer-events-none" />
           <span>{functionSignature}</span>
           {activeLine && (
             <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full bg-easy/20 text-easy font-mono pointer-events-none">
@@ -254,26 +299,22 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
             </span>
           )}
         </button>
-      </Rnd>
+      </motion.div>
     );
   }
 
-  const monacoLanguage =
-    activeLanguage === 'cpp'
-      ? 'cpp'
-      : activeLanguage === 'javascript'
-        ? 'javascript'
-        : 'typescript';
-
-  const defaultWidth = typeof window !== 'undefined' ? (isMobile ? window.innerWidth - 24 : 440) : 440;
-  const defaultHeight = isMobile ? 260 : 380;
-  const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, window.innerWidth - 470)) : 600;
-  const defaultY = isMobile ? 50 : 60;
-
   const panelHeader = (
-    <div className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-grab active:cursor-grabbing text-xs select-none gap-2 pointer-events-auto">
-      <div className="flex items-center gap-2 overflow-hidden min-w-0 pointer-events-none">
-        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 cursor-grab active:cursor-grabbing" />}
+    <div
+      onPointerDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, select, [role="button"]')) return;
+        panelDragControls.start(e);
+      }}
+      style={{ touchAction: 'none' }}
+      className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-grab active:cursor-grabbing text-xs select-none gap-2 pointer-events-auto"
+    >
+      <div className="flex items-center gap-2 overflow-hidden min-w-0">
+        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />}
         <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
           <button
             type="button"
@@ -375,40 +416,27 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   }
 
   return (
-    <Rnd
-      ref={floatingRndRef}
-      default={{
-        x: defaultX,
-        y: defaultY,
-        width: defaultWidth,
-        height: defaultHeight,
+    <motion.div
+      drag
+      dragControls={panelDragControls}
+      dragListener={false}
+      dragMomentum={false}
+      className="nodrag absolute z-[45] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
+      style={{
+        top: defaultY,
+        left: defaultX,
+        width: size.width,
+        height: size.height,
       }}
-      minWidth={280}
-      minHeight={200}
-      dragHandleClassName="floating-code-panel-header"
-      cancel="button, input, select, .monaco-editor, .monaco-scrollable-element"
-      onDragStop={(e, data) => {
-        const container =
-          document.getElementById('visualizer-canvas-container') ||
-          floatingRndRef.current?.getSelfElement()?.closest('#visualizer-canvas-container') ||
-          floatingRndRef.current?.getSelfElement()?.parentElement?.parentElement ||
-          document.body;
-        const currentElem = floatingRndRef.current?.getSelfElement();
-        const elemW = currentElem?.offsetWidth || defaultWidth;
-        const elemH = currentElem?.offsetHeight || defaultHeight;
-        const maxW = Math.max(0, container.clientWidth - elemW);
-        const maxH = Math.max(0, container.clientHeight - elemH);
-        const clampedX = Math.max(0, Math.min(maxW, data.x));
-        const clampedY = Math.max(0, Math.min(maxH, data.y));
-        if (data.x !== clampedX || data.y !== clampedY) {
-          floatingRndRef.current?.updatePosition({ x: clampedX, y: clampedY });
-        }
-      }}
-      className="z-[45] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
     >
       {panelHeader}
       {panelContent}
-    </Rnd>
+      <PanelResizeGrip
+        onResizeBottomRight={handleResizeBottomRight}
+        onResizeRight={handleResizeRight}
+        onResizeBottom={handleResizeBottom}
+      />
+    </motion.div>
   );
 }
 

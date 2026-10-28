@@ -55,8 +55,7 @@ describe('ProblemDescriptionRenderer (Dynamic LeetCode HTML Transformer)', () =>
       );
 
       // Verify pill classes on <code>
-      expect(html).toContain('bg-zinc-800/50');
-      expect(html).toContain('text-teal-400');
+      expect(html).toContain('text-[var(--theme-diff-text)]');
       expect(html).toContain('px-1.5 py-0.5 rounded-md font-mono text-[13px]');
       expect(html).toContain('list1');
       expect(html).toContain('list2');

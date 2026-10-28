@@ -53,6 +53,7 @@ export interface ExecutionStore {
   isRunning: boolean;
   isExecuting: boolean;
   setIsExecuting: (isExecuting: boolean) => void;
+  clearError: () => void;
   executionResult: ExecuteResponse | null;
   activeTab: ExecutionActiveTab;
   activeTestCaseIndex: number;
@@ -184,7 +185,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set((s) => ({
       runTimestamps: [...valid, now],
       runTrigger: s.runTrigger + 1,
-      isRunning: true,
       isExecuting: true,
     }));
   },
@@ -232,7 +232,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
     set((s) => ({
       runTimestamps: [...valid, now],
-      isRunning: true,
       isExecuting: true,
     }));
 
@@ -275,6 +274,16 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   isRunning: false,
   isExecuting: false,
   setIsExecuting: (isExecuting) => set({ isExecuting }),
+  clearError: () =>
+    set((state) => {
+      if (!state.executionResult?.error) return state;
+      return {
+        executionResult: {
+          ...state.executionResult,
+          error: null,
+        },
+      };
+    }),
   executionResult: null,
   activeTab: 'testcase',
   activeTestCaseIndex: 0,
@@ -922,7 +931,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   },
 
   setPlaybackSpeed: (speed: number) => {
-    const valid = [0.5, 1, 2, 4];
+    const valid = [0.25, 0.5, 1, 2, 4];
     set({ playbackSpeed: valid.includes(speed) ? speed : 1 });
   },
 

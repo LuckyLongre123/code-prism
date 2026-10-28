@@ -4,18 +4,64 @@ import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
+import { getAllProblems } from '@/problems/registry';
+import { Difficulty } from '@/types';
+
+export interface CachedProblemItem {
+  id: string;
+  slug: string;
+  title: string;
+  questionNumber: number;
+  difficulty: Difficulty;
+  category: string;
+  topic?: string;
+  subTopic?: string;
+  visualizerType?: string;
+  isImplemented?: boolean;
+}
+
+function getInitialLocalProblems(): CachedProblemItem[] {
+  try {
+    const list = getAllProblems();
+    return list.map((p) => ({
+      id: p.id,
+      slug: p.slug || p.id,
+      title: p.title,
+      questionNumber: p.questionNumber || p.order || 1,
+      difficulty: p.difficulty,
+      category: p.category,
+      topic: p.category,
+      visualizerType: p.visualizerType,
+      isImplemented: p.isImplemented,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 interface ProblemStore {
   solvedProblemIds: string[];
   markSolved: (id: string) => void;
   markUnsolved: (id: string) => void;
   toggleSolved: (id: string) => void;
   isSolved: (id: string) => boolean;
+
+  // Cached problem list from DB/registry
+  cachedProblems: CachedProblemItem[];
+  hasCachedFromDb: boolean;
+  isCacheLoading: boolean;
+  initProblemCache: () => Promise<void>;
+  setCachedProblems: (problems: CachedProblemItem[]) => void;
 }
 
 export const useProblemStore = create<ProblemStore>()(
   persist(
     (set, get) => ({
       solvedProblemIds: [],
+      cachedProblems: [],
+      hasCachedFromDb: false,
+      isCacheLoading: false,
+
       markSolved: (id: string) => {
         set((state) => ({
           solvedProblemIds: state.solvedProblemIds.includes(id)
@@ -39,10 +85,65 @@ export const useProblemStore = create<ProblemStore>()(
       isSolved: (id: string) => {
         return get().solvedProblemIds.includes(id);
       },
+
+      setCachedProblems: (problems: CachedProblemItem[]) => {
+        set({ cachedProblems: problems });
+      },
+
+      initProblemCache: async () => {
+        const state = get();
+        // If already cached from DB and we have items, do not re-fetch
+        if (state.hasCachedFromDb && state.cachedProblems.length > 0) {
+          return;
+        }
+
+        // If cachedProblems is empty, populate immediately from local registry
+        if (state.cachedProblems.length === 0) {
+          const initial = getInitialLocalProblems();
+          set({ cachedProblems: initial });
+        }
+
+        // Fetch all problems from DB once
+        set({ isCacheLoading: true });
+        try {
+          const res = await fetch('/api/problems?limit=350');
+          if (res.ok) {
+            const json = await res.json();
+            if (json.success && Array.isArray(json.data) && json.data.length > 0) {
+              const dbProblems: CachedProblemItem[] = json.data.map((item: any) => ({
+                id: item.slug,
+                slug: item.slug,
+                title: item.title,
+                questionNumber: item.questionNumber || 1,
+                difficulty: item.difficulty,
+                category: item.category || item.topic || 'General',
+                topic: item.topic || item.category || 'General',
+                subTopic: item.subTopic,
+                visualizerType: item.visualizerType,
+                isImplemented: item.isImplemented,
+              }));
+              set({
+                cachedProblems: dbProblems,
+                hasCachedFromDb: true,
+                isCacheLoading: false,
+              });
+              return;
+            }
+          }
+        } catch {
+          // If fetch fails (offline/dev), keep initial local registry
+        }
+        set({ isCacheLoading: false });
+      },
     }),
     {
       name: 'algotrace-problem-store',
       storage: createJSONStorage(() => safeLocalStorage),
+      partialize: (state) => ({
+        solvedProblemIds: state.solvedProblemIds,
+        cachedProblems: state.cachedProblems,
+        hasCachedFromDb: state.hasCachedFromDb,
+      }),
     }
   )
 );
