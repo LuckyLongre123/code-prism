@@ -11,6 +11,7 @@ import { EmptyState } from '../workspace/EmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
+  Code2,
   Sliders,
   Play,
   Maximize2,
@@ -41,6 +42,8 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
+  const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
   const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
   const {
@@ -260,6 +263,24 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
             <div className="relative h-full w-full overflow-hidden">
+              {/* Corner Controls */}
+              <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={toggleFloatingCode}
+                  className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+                    isFloatingCodeOpen
+                      ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+                      : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+                  }`}
+                  title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
+                  aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
+                >
+                  <Code2 className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Code</span>
+                </button>
+              </div>
+
               <div
                 aria-hidden={!isDebugMode}
                 className={

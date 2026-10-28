@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'bun:test';
 import { translateRuntimeError } from '../error-translator';
 import { executeSandbox } from '../executor.worker';
-import { MAX_EXECUTION_TIME } from '../executor-client';
+import { MAX_EXECUTION_TIME, INIT_TIMEOUT, EXEC_TIMEOUT } from '../executor-client';
 import { linkedListCycle } from '@/problems/linked-list-cycle';
 
 describe('Error Translator & Execution Limits', () => {
@@ -61,7 +61,30 @@ describe('Error Translator & Execution Limits', () => {
     expect(lastFrame.event).toBe('error');
   });
 
-  it('declares authoritative watchdog timeout at 2000ms', () => {
+  it('declares authoritative watchdog timeout constants', () => {
     expect(MAX_EXECUTION_TIME).toBe(2000);
+    expect(EXEC_TIMEOUT).toBe(2000);
+    expect(INIT_TIMEOUT).toBe(20000);
+  });
+
+  it('translates engine initialization network timeout into descriptive Network Error', () => {
+    const error = new Error(
+      'Network Error: Engine initialization timed out. Your internet might be too slow to download the execution dependencies.'
+    );
+    const translated = translateRuntimeError(error);
+
+    expect(translated.type).toBe('RuntimeError');
+    expect(translated.message).toContain('Network Error: Engine initialization timed out');
+    expect(translated.message).toContain('Your internet might be too slow');
+    expect(translated.hint).toContain('internet connection');
+  });
+
+  it('translates execution code TLE into Time Limit Exceeded', () => {
+    const error = new Error('Time Limit Exceeded: Code took too long to execute');
+    const translated = translateRuntimeError(error);
+
+    expect(translated.type).toBe('TimeLimitExceeded');
+    expect(translated.message).toBe('Time Limit Exceeded: Code took too long to execute');
+    expect(translated.hint).toContain('reachable exit condition');
   });
 });

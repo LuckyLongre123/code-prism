@@ -40,7 +40,7 @@ export function EmptyState({
   if (effectiveStatus === 'wrong_answer' && executionResult?.batchValidation) {
     const bv = executionResult.batchValidation;
     const results = bv.results || [];
-    const firstFailIdx = results.findIndex((r) => r.passed !== true);
+    const firstFailIdx = results.findIndex((r: any) => r.passed !== true);
     if (firstFailIdx !== -1 && bv.totalCount) {
       detailLine = `Test ${firstFailIdx + 1} of ${bv.totalCount}`;
     }

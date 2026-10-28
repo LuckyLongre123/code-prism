@@ -5,7 +5,9 @@ import {
 } from './executor.worker';
 import { translateRuntimeError } from './error-translator';
 
-export const MAX_EXECUTION_TIME = 2000;
+export const INIT_TIMEOUT = 20000;
+export const EXEC_TIMEOUT = 2000;
+export const MAX_EXECUTION_TIME = EXEC_TIMEOUT;
 
 let activeWorker: Worker | null = null;
 
@@ -76,6 +78,7 @@ export async function executeCode(
   return new Promise<ExecuteResponse>((resolve) => {
     let watchdogTimer: any = null;
     let isSettled = false;
+    let hasExecutionStarted = false;
 
     const cleanup = () => {
       if (watchdogTimer) {
@@ -86,18 +89,34 @@ export async function executeCode(
       worker.onerror = null;
     };
 
-    const startExecutionWatchdog = (timeoutMs = MAX_EXECUTION_TIME) => {
-      if (watchdogTimer) clearTimeout(watchdogTimer);
-      watchdogTimer = setTimeout(() => {
-        if (isSettled) return;
-        isSettled = true;
-        cleanup();
+    const handleTimeout = () => {
+      if (isSettled) return;
+      isSettled = true;
+      cleanup();
 
-        // Forcibly terminate unresponsive worker thread
-        terminateWorker();
+      // Forcibly terminate unresponsive worker thread
+      terminateWorker();
 
+      if (!hasExecutionStarted) {
+        // Init timeout (20s) triggered before user code began executing
+        const networkError = translateRuntimeError(
+          new Error(
+            'Network Error: Engine initialization timed out. Your internet might be too slow to download the execution dependencies.'
+          )
+        );
+
+        resolve({
+          type: 'EXECUTION_RESULT',
+          frames: [],
+          framesMap: {},
+          output: null,
+          error: networkError,
+          executionTimeMs: INIT_TIMEOUT,
+        });
+      } else {
+        // Strict execution timeout (2s) triggered while user code was running
         const timeoutError = translateRuntimeError(
-          new Error('TimeLimitExceeded: Execution timed out (2000ms).')
+          new Error('Time Limit Exceeded: Code took too long to execute')
         );
 
         resolve({
@@ -106,13 +125,13 @@ export async function executeCode(
           framesMap: {},
           output: null,
           error: timeoutError,
-          executionTimeMs: MAX_EXECUTION_TIME,
+          executionTimeMs: EXEC_TIMEOUT,
         });
-      }, timeoutMs);
+      }
     };
 
-    // Initial startup watchdog: gives generous grace period for worker script compilation & download
-    startExecutionWatchdog(8000);
+    // Initial startup watchdog: 20000ms allowed for Web Worker to download dependencies & initialize Babel
+    watchdogTimer = setTimeout(handleTimeout, INIT_TIMEOUT);
 
     worker.onmessage = (event: MessageEvent<any>) => {
       const data = event.data;
@@ -123,8 +142,11 @@ export async function executeCode(
       }
 
       if (data.type === 'EXECUTION_START') {
-        // Worker has received request and began executing user code — arm authoritative 2000ms watchdog
-        startExecutionWatchdog(MAX_EXECUTION_TIME);
+        // Worker has finished downloading & preparing dependencies and has begun executing user code
+        // Arm strict EXEC_TIMEOUT (2000ms) watchdog
+        hasExecutionStarted = true;
+        if (watchdogTimer) clearTimeout(watchdogTimer);
+        watchdogTimer = setTimeout(handleTimeout, EXEC_TIMEOUT);
         return;
       }
 

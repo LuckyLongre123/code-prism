@@ -86,16 +86,36 @@ export function translateRuntimeError(
     };
   }
 
+  // 2.5 Network Error / Worker Initialization Timeout
+  if (
+    rawMessage.includes('Engine initialization timed out') ||
+    rawMessage.startsWith('Network Error')
+  ) {
+    return {
+      type: 'RuntimeError',
+      message:
+        'Network Error: Engine initialization timed out. Your internet might be too slow to download the execution dependencies.',
+      line: undefined,
+      stack: rawStack,
+      hint: 'The execution engine dependencies could not be loaded in time. Check your internet connection and try running again.',
+    };
+  }
+
   // 3. Time Limit Exceeded (Deterministic 10M op limit or 2000ms Watchdog termination)
   if (
     rawMessage.includes('TimeLimitExceeded') ||
     rawMessage.includes('Time Limit Exceeded') ||
     rawMessage.includes('timed out')
   ) {
-    const isWatchdog = rawMessage.includes('2000ms') || rawMessage.includes('timed out');
+    const isWatchdog =
+      rawMessage.includes('2000ms') ||
+      rawMessage.includes('timed out') ||
+      rawMessage.includes('Code took too long to execute');
     return {
       type: 'TimeLimitExceeded',
-      message: isWatchdog
+      message: rawMessage.includes('Code took too long to execute')
+        ? 'Time Limit Exceeded: Code took too long to execute'
+        : isWatchdog
         ? 'Execution timed out (2000ms). Infinite CPU loop detected.'
         : 'Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating.',
       line,

@@ -20,3 +20,4 @@
 ## Verification
 - TypeScript check (`tsc --noEmit`): Passed with 0 errors.
 - Unit tests (`bun test`): All 248 tests passed across 50 test files (including new `empty-state.test.tsx`).
+

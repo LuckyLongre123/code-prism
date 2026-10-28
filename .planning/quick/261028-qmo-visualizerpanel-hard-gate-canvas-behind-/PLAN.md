@@ -36,3 +36,4 @@ Hard-gate the VisualizerPanel canvas strictly behind `isDebugMode` and implement
 - [ ] Task 3: Create `src/components/workspace/VisualizerPanel.tsx` and integrate with `VisualizerMount.tsx`, `LinkedListVisualizer.tsx`, and visualizer engines.
 - [ ] Task 4: Add unit tests verifying hard-gate and empty states across all execution statuses.
 - [ ] Task 5: Run TypeScript compilation and full test suite.
+

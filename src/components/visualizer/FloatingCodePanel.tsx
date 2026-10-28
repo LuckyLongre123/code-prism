@@ -47,7 +47,6 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const chipDragControls = useDragControls();
   const panelDragControls = useDragControls();
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
@@ -255,30 +254,45 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
         : 'typescript';
 
   const defaultWidth = typeof window !== 'undefined' ? (isMobile ? window.innerWidth - 24 : 440) : 440;
-  const defaultHeight = isMobile ? 260 : 380;
-  const defaultX = typeof window !== 'undefined' ? (isMobile ? 12 : Math.max(16, window.innerWidth - 470)) : 600;
-  const defaultY = isMobile ? 50 : 60;
+  const defaultHeight = isMobile ? 280 : 320;
+  const defaultX = isMobile ? 12 : 20;
+  const defaultY = isMobile ? 50 : 20;
 
   const {
     size,
+    setSize,
     handleResizeRight,
     handleResizeBottom,
     handleResizeBottomRight,
   } = usePanelResize({
     initialWidth: defaultWidth,
     initialHeight: defaultHeight,
-    minWidth: 320,
-    minHeight: 220,
+    minWidth: 400,
+    minHeight: 300,
     maxWidth: 900,
     maxHeight: 800,
   });
+
+  const [resetCount, setResetCount] = React.useState(0);
+
+  React.useEffect(() => {
+    const handleReset = () => {
+      setResetCount((c) => c + 1);
+      setSize({
+        width: typeof window !== 'undefined' && isMobile ? window.innerWidth - 24 : 440,
+        height: isMobile ? 280 : 320,
+      });
+    };
+    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
+    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+  }, [isMobile, setSize]);
 
   // Only render when Visualizer is in Fullscreen mode (on mobile) or when open on desktop
   if (isMobile && !isFullscreen) {
     return null;
   }
 
-  if (!isMobile && !isFullscreen && !isFloatingCodeOpen) {
+  if (!isFloatingCodeOpen) {
     return null;
   }
 
@@ -286,61 +300,6 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const fnMatch = problem.starterCode?.match(/function\s+([a-zA-Z0-9_$]+)/);
   const functionName = fnMatch ? fnMatch[1] : problem.id.replace(/-/g, '_');
   const functionSignature = `</> ${functionName}()`;
-
-  // Recoverable & Minimizable Code Panel Chip
-  if (!isFloatingCodeOpen) {
-    if (isMobile) {
-      return (
-        <div className="absolute top-12 right-2.5 z-40 animate-in fade-in slide-in-from-top-1">
-          <button
-            type="button"
-            onClick={() => setIsFloatingCodeOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all active:scale-95 cursor-pointer"
-            title="Restore Execution Code Panel (C)"
-            aria-label="Restore Execution Code Panel"
-          >
-            <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
-            <span>{functionSignature}</span>
-            {activeLine && (
-              <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full bg-easy/20 text-easy font-mono">
-                L{activeLine}
-              </span>
-            )}
-          </button>
-        </div>
-      );
-    }
-
-    return (
-      <motion.div
-        drag
-        dragControls={chipDragControls}
-        dragListener={false}
-        dragMomentum={false}
-        className="nodrag absolute z-[45] pointer-events-auto"
-        style={{
-          top: 56,
-          right: 20,
-        }}
-      >
-        <div
-          onPointerDown={(e) => chipDragControls.start(e)}
-          style={{ touchAction: 'none' }}
-          className="floating-code-chip-handle flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-easy/50 bg-panel/95 hover:bg-panel text-easy shadow-xl backdrop-blur-md text-xs font-mono font-semibold tracking-wide transition-all cursor-grab active:cursor-grabbing group select-none pointer-events-auto"
-          title="Draggable function anchor"
-          aria-label="Draggable function anchor"
-        >
-          <Code2 className="h-3.5 w-3.5 group-hover:scale-110 transition-transform text-easy shrink-0 pointer-events-none" />
-          <span>{functionSignature}</span>
-          {activeLine && (
-            <span className="flex items-center gap-1 text-[10px] px-1.5 py-0.2 rounded-full bg-easy/20 text-easy font-mono pointer-events-none">
-              L{activeLine}
-            </span>
-          )}
-        </div>
-      </motion.div>
-    );
-  }
 
   const panelHeader = (
     <div
@@ -465,6 +424,7 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
 
   return (
     <motion.div
+      key={`floating-code-panel-${resetCount}`}
       drag
       dragControls={panelDragControls}
       dragListener={false}

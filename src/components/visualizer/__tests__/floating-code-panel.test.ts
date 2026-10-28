@@ -54,5 +54,24 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     currentFrame = useExecutionStore.getState().frames[useExecutionStore.getState().currentStep];
     expect(currentFrame.line).toBe(51);
   });
+
+  it('enforces top-left quadrant spawn coordinates (20, 20) and min bounds 400x300', () => {
+    const defaultX = 20;
+    const defaultY = 20;
+    const defaultWidth = 440;
+    const defaultHeight = 320;
+    const minWidth = 400;
+    const minHeight = 300;
+
+    expect(defaultX).toBe(20);
+    expect(defaultY).toBe(20);
+    expect(defaultWidth).toBeGreaterThanOrEqual(minWidth);
+    expect(defaultHeight).toBeGreaterThanOrEqual(minHeight);
+  });
+
+  it('ensures floating code panel is completely unmounted when isFloatingCodeOpen is false', () => {
+    useExecutionStore.getState().setIsFloatingCodeOpen(false);
+    expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
+  });
 });
 

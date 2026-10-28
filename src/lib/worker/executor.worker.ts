@@ -360,6 +360,16 @@ export async function executeSandbox(
   }
 
   // Step 3: Batch execute all test cases with full frame recording into framesMap
+  // Notify client that Babel compilation & AST transformation is complete and user code execution is starting
+  if (typeof self !== 'undefined' && typeof (self as any).postMessage === 'function') {
+    try {
+      (self as any).postMessage({ type: 'EXECUTION_START' });
+    } catch {
+      // Safe ignore in non-worker environments
+    }
+  }
+
+  const execStartTime = performance.now();
   const framesMap: Record<string, Frame[]> = {};
   const batchResults: BatchTestCaseResult[] = [];
   let passedCount = 0;
@@ -603,7 +613,7 @@ export async function executeSandbox(
     activeOutput = batchResults[0]?.actual ?? null;
   }
 
-  const executionTimeMs = Math.round(performance.now() - startTime);
+  const executionTimeMs = Math.round(performance.now() - execStartTime);
 
   return safeSanitizePayload({
     type: 'EXECUTION_RESULT',
@@ -702,7 +712,6 @@ if (typeof self !== 'undefined' && 'addEventListener' in self) {
   self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
     if (event.data?.type === 'EXECUTE') {
       try {
-        self.postMessage({ type: 'EXECUTION_START' });
         const response = await executeSandbox(event.data);
         const safePayload = safeSanitizePayload(response);
         self.postMessage(safePayload);
