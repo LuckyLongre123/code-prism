@@ -118,6 +118,8 @@ Resume file: none
 | 60 | Critical mobile UX: rebuild mobile editor with native textarea overlay architecture | 2026-10-28 | 17490a1 | Complete | .planning/quick/261028-critical-mobile-native-textarea-editor |
 | 61 | UI/UX enhancement: editor behavior toggle and warning modal | 2026-10-28 | pending | Complete | .planning/quick/261028-editor-behavior-toggle-warning-modal |
 | 62 | UI refactor: optimize floating read-only code panel for desktop debugging | 2026-10-28 | 99746c7 | Complete | .planning/quick/261028-pwa-ui-refactor-optimize-floating-read-only- |
+| 63 | Auto-reset workspace layout on stop debug | 2026-10-28 | 45d8c74 | Complete | .planning/quick/261028-auto-reset-workspace-layout-stop-debug |
+| 64 | VisualizerPanel: hard-gate canvas behind debug mode + 5 execution-aware empty states + workspace layout bug fixes | 2026-10-28 | pending | Complete | .planning/quick/261028-qmo-visualizerpanel-hard-gate-canvas-behind- |
 
 ---
 *Initialized: 2026-10-09*

@@ -22,7 +22,7 @@ import { useKeyboardShortcuts } from '../player/useKeyboardShortcuts';
 import { useWorkspacePanels } from '../workspace/WorkspacePanelContext';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
-import { VisualizerEmptyState } from './VisualizerEmptyState';
+import { EmptyState } from '../workspace/EmptyState';
 import {
   Eye,
   Terminal,
@@ -261,6 +261,19 @@ function VisualizerFlowCanvas({
       fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
     }
   }, [nodes.length, fitView]);
+
+  // On isDebugMode flip to true, call fitView on the next tick so the graph frames correctly after leaving visibility:hidden
+  const isDebugModeCanvas = useExecutionStore((state) => state.isDebugMode);
+  const prevDebugModeCanvasRef = React.useRef(isDebugModeCanvas);
+  useEffect(() => {
+    if (!prevDebugModeCanvasRef.current && isDebugModeCanvas) {
+      const timer = setTimeout(() => {
+        fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+    prevDebugModeCanvasRef.current = isDebugModeCanvas;
+  }, [isDebugModeCanvas, fitView]);
 
   // Dynamically call fitView on container / window resize so graph never renders off-screen
   useEffect(() => {
@@ -888,12 +901,12 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative">
           {activeTab === 'visualizer' && (
-            <>
-              {!hasActiveSession && <VisualizerEmptyState />}
+            <div className="relative h-full w-full overflow-hidden">
               <div
+                aria-hidden={!isDebugMode}
                 className={
-                  !hasActiveSession
-                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                  !isDebugMode
+                    ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
                     : 'relative h-full w-full'
                 }
               >
@@ -905,7 +918,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
                   />
                 </ReactFlowProvider>
               </div>
-            </>
+              {!isDebugMode && <EmptyState />}
+            </div>
           )}
 
         {(activeTab === 'testcase' || activeTab === ('testcases' as any)) && (

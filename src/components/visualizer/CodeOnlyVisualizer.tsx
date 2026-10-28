@@ -4,7 +4,7 @@ import React, { useEffect } from 'react';
 import { ProblemDef } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
-import { VisualizerEmptyState } from './VisualizerEmptyState';
+import { EmptyState } from '../workspace/EmptyState';
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
@@ -173,12 +173,12 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <>
-              {!hasActiveSession && <VisualizerEmptyState />}
+            <div className="relative h-full w-full overflow-hidden">
               <div
+                aria-hidden={!isDebugMode}
                 className={
-                  !hasActiveSession
-                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                  !isDebugMode
+                    ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
                     : 'flex h-full w-full flex-col p-6 overflow-auto font-mono text-xs'
                 }
               >
@@ -226,7 +226,8 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
                   </div>
                 )}
               </div>
-            </>
+              {!isDebugMode && <EmptyState />}
+            </div>
           )}
 
           {activeTab === 'testcase' && (

@@ -7,7 +7,7 @@ import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
-import { VisualizerEmptyState } from './VisualizerEmptyState';
+import { EmptyState } from '../workspace/EmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
@@ -259,12 +259,12 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <>
-              {!hasActiveSession && <VisualizerEmptyState />}
+            <div className="relative h-full w-full overflow-hidden">
               <div
+                aria-hidden={!isDebugMode}
                 className={
-                  !hasActiveSession
-                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                  !isDebugMode
+                    ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
                     : 'flex h-full w-full flex-col items-center justify-center p-6 overflow-auto'
                 }
               >
@@ -386,8 +386,9 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                   Step {currentStep} / {Math.max(0, frames.length - 1)}
                 </div>
               )}
+              </div>
+              {!isDebugMode && <EmptyState />}
             </div>
-          </>
           )}
 
           {activeTab === 'testcase' && (

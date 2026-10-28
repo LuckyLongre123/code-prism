@@ -19,7 +19,7 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
       isTrackerOpen: true,
       isPlayerOpen: true,
       visualizerFullscreen: true,
-      frames: [{ step: 0, line: 1, message: 'Test frame' }],
+      frames: [{ step: 0, line: 1, message: 'Test frame' } as any],
     });
 
     expect(useExecutionStore.getState().isDebugMode).toBe(true);

@@ -17,7 +17,7 @@ import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
-import { VisualizerEmptyState } from './VisualizerEmptyState';
+import { EmptyState } from '../workspace/EmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
@@ -400,12 +400,12 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <>
-              {!hasActiveSession && <VisualizerEmptyState />}
+            <div className="relative h-full w-full overflow-hidden">
               <div
+                aria-hidden={!isDebugMode}
                 className={
-                  !hasActiveSession
-                    ? 'opacity-0 pointer-events-none absolute inset-0 -z-10'
+                  !isDebugMode
+                    ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
                     : 'h-full w-full'
                 }
               >
@@ -429,7 +429,8 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                   </div>
                 </ReactFlowProvider>
               </div>
-            </>
+              {!isDebugMode && <EmptyState />}
+            </div>
           )}
 
           {activeTab === 'testcase' && (

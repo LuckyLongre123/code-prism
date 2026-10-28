@@ -22,8 +22,19 @@ export class RateLimitError extends Error {
   }
 }
 
+export type ExecutionStatus =
+  | 'idle'
+  | 'running'
+  | 'accepted'
+  | 'wrong_answer'
+  | 'compile_error'
+  | 'syntax_error'
+  | 'runtime_error';
+
 export interface ExecutionStore {
   // Navigation & UI trigger state
+  status: ExecutionStatus;
+  setStatus: (status: ExecutionStatus) => void;
   runTrigger: number;
   runTimestamps: number[];
   triggerRun: () => void;
@@ -126,7 +137,44 @@ export interface ExecutionStore {
   resetExecution: () => void;
 }
 
+export function deriveExecutionStatus(response: ExecuteResponse): ExecutionStatus {
+  if (response.error) {
+    const errorType = response.error.type || '';
+    const errorMsg = response.error.message || '';
+    if (
+      errorType === 'CompilationError' ||
+      errorType === 'SyntaxError' ||
+      errorMsg.includes('Compilation') ||
+      errorMsg.includes('Syntax error')
+    ) {
+      return 'compile_error';
+    }
+    return 'runtime_error';
+  }
+
+  if (response.batchValidation) {
+    const bv = response.batchValidation;
+    if (typeof bv.passedCount === 'number' && typeof bv.totalCount === 'number') {
+      if (bv.passedCount !== bv.totalCount) return 'wrong_answer';
+    }
+    if (Array.isArray(bv.results) && bv.results.length > 0) {
+      const anyFailed = bv.results.some((r) => r.passed !== true);
+      if (anyFailed) return 'wrong_answer';
+      const allPassed = bv.results.every((r) => r.passed === true);
+      return allPassed ? 'accepted' : 'wrong_answer';
+    }
+  }
+
+  if (response.validation && response.validation.passed === true) {
+    return 'accepted';
+  }
+
+  return 'wrong_answer';
+}
+
 export const useExecutionStore = create<ExecutionStore>((set, get) => ({
+  status: 'idle',
+  setStatus: (status) => set({ status }),
   runTrigger: 0,
   runTimestamps: [],
   checkRateLimit: () => {
@@ -593,6 +641,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           isRunning: false,
           isExecuting: false,
+          status: 'compile_error',
           activeTab: 'result',
           executionResult: {
             type: 'EXECUTION_RESULT',
@@ -609,6 +658,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
+      status: 'running',
       editorFullscreen: false,
       visualizerFullscreen: false,
       activeTab: 'result',
@@ -639,6 +689,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: caseFrames,
         framesMap: response.framesMap ?? {},
         executionResult: response,
+        status: deriveExecutionStatus(response),
         isRunning: false,
         isExecuting: false,
         editorFullscreen: false,
@@ -662,6 +713,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         framesMap: {},
         executionResult: errorResponse,
+        status: 'runtime_error',
         isRunning: false,
         isExecuting: false,
         editorFullscreen: false,
@@ -716,6 +768,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           framesMap: {},
           isRunning: false,
           isExecuting: false,
+          status: 'compile_error',
           activeTab: 'result',
           visualizerFullscreen: false,
           isPlayerOpen: false,
@@ -739,6 +792,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
+      status: 'running',
       editorFullscreen: false,
       visualizerFullscreen: true,
       runMessage: 'Tracing pointers...',
@@ -759,6 +813,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           isRunning: false,
           isExecuting: false,
+          status: 'runtime_error',
           activeTab: 'testcase',
           visualizerFullscreen: false,
           isDebugMode: false,
@@ -811,6 +866,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           framesMap: {},
           executionResult: response,
+          status: deriveExecutionStatus(response),
           isRunning: false,
           isExecuting: false,
           activeTab: 'result',
@@ -835,6 +891,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: caseFrames,
         framesMap: response.framesMap ?? {},
         executionResult: response,
+        status: deriveExecutionStatus(response),
         isRunning: false,
         isExecuting: false,
         activeTab: 'visualizer',
@@ -863,6 +920,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         framesMap: {},
         executionResult: errorResponse,
+        status: 'runtime_error',
         isRunning: false,
         isExecuting: false,
         activeTab: 'result',
@@ -968,6 +1026,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       activeTab: 'visualizer',
       isRunning: false,
       isExecuting: false,
+      status: 'idle',
       runMessage: null,
       executionResult: null,
     });
@@ -1030,6 +1089,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   reset: () =>
     set({
+      status: 'idle',
       frames: [],
       framesMap: {},
       isRunning: false,

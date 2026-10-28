@@ -103,6 +103,9 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
     }, 300);
   }, [isDescriptionMaximized]);
 
@@ -217,6 +220,9 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     setTimeout(() => {
       isTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
     }, 300);
   }, [isVisualizerMaximized, isVisualizerCollapsed]);
 
@@ -238,6 +244,9 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
       }
       setTimeout(() => {
         isTransitioningRef.current = false;
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('resize'));
+        }
       }, 300);
     };
 

@@ -97,16 +97,6 @@ function WorkspaceLayoutInner({
   // Mobile & Tablet (< lg): Vertical Split / Stack
   // Order: 1. Problem Description (Top), 2. Prominent Open Editor Card (Middle) & 3. Visualizer/Testcases (Bottom)
   if (!isDesktop) {
-    if (isVisualizerMaximized) {
-      return (
-        <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
-          <section className="h-full w-full flex flex-col bg-panel" aria-label="Visualizer Maximized">
-            {bottomRightPanel}
-          </section>
-        </div>
-      );
-    }
-
     if (isDescriptionMaximized) {
       return (
         <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
@@ -138,8 +128,8 @@ function WorkspaceLayoutInner({
             id="mobile-algo-trace-vertical-group"
             vertical
             defaultSizes={[50, 50]}
-            minSize={40}
-            separator={true}
+            minSize={isVisualizerMaximized ? 0 : 40}
+            separator={!isVisualizerMaximized}
             className="h-full w-full"
             onChange={(sizes) => {
               if (sizes.length >= 2) {
@@ -149,10 +139,9 @@ function WorkspaceLayoutInner({
           >
             {/* 2. Monaco Editor - Replaced with prominent 'Open Editor' card in mobile layout */}
             <Allotment.Pane
-              visible={!isVisualizerMaximized}
-              minSize={100}
+              minSize={isVisualizerMaximized ? 0 : 100}
               priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-              preferredSize="50%"
+              preferredSize={isVisualizerMaximized ? '0%' : '50%'}
               className="flex flex-col h-full bg-panel overflow-hidden"
             >
               <div className="flex flex-col items-center justify-center h-full w-full p-6 text-center bg-panel select-none">
@@ -191,7 +180,13 @@ function WorkspaceLayoutInner({
             <Allotment.Pane
               minSize={40}
               priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
-              preferredSize={isVisualizerCollapsed ? 40 : '50%'}
+              preferredSize={
+                isVisualizerMaximized
+                  ? '100%'
+                  : isVisualizerCollapsed
+                    ? 40
+                    : '50%'
+              }
               className="flex flex-col bg-panel overflow-hidden h-full min-h-[40px]"
             >
               <div id="mobile-bottom-panel" className="h-full w-full flex flex-col">
@@ -288,18 +283,17 @@ function WorkspaceLayoutInner({
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
         <Allotment.Pane
-          visible={!isDescriptionMaximized}
           minSize={isDescriptionMaximized ? 0 : 350}
           preferredSize={isDescriptionMaximized ? '0%' : '60%'}
-          className="flex flex-col h-full overflow-hidden"
+          className="flex flex-col h-full bg-panel overflow-hidden"
         >
           <Allotment
             ref={verticalAllotmentRef}
             id="algo-trace-vertical-group"
             vertical
             defaultSizes={[60, 40]}
-            minSize={40}
-            separator={true}
+            minSize={isVisualizerMaximized ? 0 : 40}
+            separator={!isVisualizerMaximized}
             className="h-full w-full"
             onChange={(sizes) => {
               if (sizes.length >= 2) {
@@ -309,10 +303,9 @@ function WorkspaceLayoutInner({
           >
             {/* Top Right Panel: Monaco Editor & Toolbar */}
             <Allotment.Pane
-              visible={!isVisualizerMaximized}
-              minSize={100}
+              minSize={isVisualizerMaximized ? 0 : 100}
               priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-              preferredSize="60%"
+              preferredSize={isVisualizerMaximized ? '0%' : '60%'}
               className="flex flex-col h-full bg-panel overflow-hidden"
             >
               {topRightPanel}
