@@ -5,6 +5,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 
 export type CursorStyle = 'default' | 'crosshair' | 'code' | 'custom';
+export type EditorBehavior = 'auto' | 'phone' | 'desktop';
 
 export interface ColorPreset {
   name: string;
@@ -75,6 +76,10 @@ export interface SettingsState {
   setCursorColor: (color: string) => void;
   setCustomCursorImage: (dataUrl: string | null) => void;
 
+  // Editor Behavior Mode
+  editorBehavior: EditorBehavior;
+  setEditorBehavior: (behavior: EditorBehavior) => void;
+
   resetVisualPreferences: () => void;
 }
 
@@ -95,6 +100,9 @@ export const useSettingsStore = create<SettingsState>()(
       setCursorColor: (cursorColor) => set({ cursorColor }),
       setCustomCursorImage: (customCursorImage) => set({ customCursorImage }),
 
+      editorBehavior: 'auto',
+      setEditorBehavior: (editorBehavior) => set({ editorBehavior }),
+
       resetVisualPreferences: () =>
         set({
           clickEffectEnabled: true,
@@ -103,6 +111,7 @@ export const useSettingsStore = create<SettingsState>()(
           cursorStyle: DEFAULT_CURSOR_STYLE,
           cursorColor: DEFAULT_CURSOR_COLOR,
           customCursorImage: null,
+          editorBehavior: 'auto',
         }),
     }),
     {

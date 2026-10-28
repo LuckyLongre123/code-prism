@@ -1,10 +1,12 @@
 'use client';
 
 import { LocalVariablesPanel } from '@/components/player/LocalVariablesPanel';
+import { PanelResizeGrip, usePanelResize } from '@/lib/hooks/usePanelResize';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { ProblemDef } from '@/types';
 import Editor, { Monaco, OnMount } from '@monaco-editor/react';
+import { motion, useDragControls } from 'framer-motion';
 import {
   CircleDot,
   Code2,
@@ -14,8 +16,6 @@ import {
 } from 'lucide-react';
 import type * as monacoType from 'monaco-editor';
 import React, { useCallback, useEffect, useRef } from 'react';
-import { motion, useDragControls } from 'framer-motion';
-import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 
 interface FloatingCodePanelProps {
   problem: ProblemDef;
@@ -159,7 +159,22 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
 
   // State Restoration: Automatically restore line highlight whenever panel reopens
   useEffect(() => {
-    if (isFloatingCodeOpen) {
+    if (!isFloatingCodeOpen) {
+      if (decorationsCollectionRef.current) {
+        try {
+          decorationsCollectionRef.current.clear();
+        } catch {
+          // ignore
+        }
+      }
+      decorationsCollectionRef.current = null;
+      breakpointCollectionRef.current = null;
+      lineDecorationsRef.current = [];
+      breakpointDecorationsRef.current = [];
+      editorRef.current = null;
+    } else {
+      updateLineHighlight();
+      updateBreakpointDecorations();
       const timer = setTimeout(() => {
         updateLineHighlight();
         updateBreakpointDecorations();
@@ -171,6 +186,11 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+
+    if (typeof editor.createDecorationsCollection === 'function') {
+      decorationsCollectionRef.current = editor.createDecorationsCollection();
+      breakpointCollectionRef.current = editor.createDecorationsCollection();
+    }
 
     // Allow toggling breakpoints directly from floating panel gutter
     editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
@@ -320,8 +340,8 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
             type="button"
             onClick={() => setActiveTab('code')}
             className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'code'
-                ? 'bg-panel text-foreground shadow-sm font-semibold'
-                : 'text-muted hover:text-foreground'
+              ? 'bg-panel text-foreground shadow-sm font-semibold'
+              : 'text-muted hover:text-foreground'
               }`}
           >
             <Code2 className="h-3 w-3 text-easy" />
@@ -331,8 +351,8 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
             type="button"
             onClick={() => setActiveTab('variables')}
             className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${activeTab === 'variables'
-                ? 'bg-panel text-foreground shadow-sm font-semibold'
-                : 'text-muted hover:text-foreground'
+              ? 'bg-panel text-foreground shadow-sm font-semibold'
+              : 'text-muted hover:text-foreground'
               }`}
           >
             <Variable className="h-3 w-3 text-medium" />
@@ -439,4 +459,3 @@ export function FloatingCodePanel({ problem }: FloatingCodePanelProps) {
     </motion.div>
   );
 }
-

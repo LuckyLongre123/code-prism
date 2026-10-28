@@ -52,6 +52,10 @@ export default function SettingsPage() {
     setCursorColor,
     setCustomCursorImage,
 
+    // Editor Behavior
+    editorBehavior,
+    setEditorBehavior,
+
     resetVisualPreferences,
   } = useSettingsStore();
 
@@ -617,7 +621,59 @@ export default function SettingsPage() {
           </div>
         </section>
 
-        {/* Section 4: Privacy & Storage */}
+        {/* Section 4: Editor Behavior Mode */}
+        <section className="rounded-xl border border-border bg-panel p-4 sm:p-6 shadow-xs flex flex-col gap-4">
+          <div className="flex flex-col gap-1">
+            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-accent" />
+              <span>Editor Behavior</span>
+            </h2>
+            <p className="text-xs text-muted leading-relaxed">
+              Customize how Monaco editor handles touch and keyboard interactions on mobile and desktop.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {[
+              {
+                id: 'auto',
+                title: 'Auto (Recommended)',
+                desc: 'Optimized touch mode on screens < 768px, desktop mode on larger screens',
+              },
+              {
+                id: 'phone',
+                title: 'Phone Mode',
+                desc: 'Strict touch-friendly options (disabled drag, links & hover) with autocomplete',
+              },
+              {
+                id: 'desktop',
+                title: 'Desktop Mode',
+                desc: 'Full desktop Monaco capabilities with context menu and drag & drop enabled',
+              },
+            ].map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                onClick={() => setEditorBehavior(mode.id as any)}
+                className={`flex flex-col items-start p-3.5 rounded-lg border text-left transition-all cursor-pointer ${
+                  editorBehavior === mode.id
+                    ? 'border-accent bg-accent/10 shadow-xs'
+                    : 'border-border bg-background/50 hover:bg-panel-hover text-muted hover:text-foreground'
+                }`}
+              >
+                <div className="flex items-center justify-between w-full mb-1">
+                  <span className={`text-xs font-semibold ${editorBehavior === mode.id ? 'text-accent' : 'text-foreground'}`}>
+                    {mode.title}
+                  </span>
+                  {editorBehavior === mode.id && <Check className="h-3.5 w-3.5 text-accent" />}
+                </div>
+                <span className="text-[11px] text-muted leading-normal">{mode.desc}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* Section 5: Privacy & Storage */}
         <section className="rounded-xl border border-border bg-panel p-4 sm:p-6 shadow-xs flex flex-col gap-3">
           <div className="flex items-center gap-2.5 border-b border-border pb-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-easy/10 text-easy border border-easy/20">

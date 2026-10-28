@@ -61,7 +61,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   return (
     <div
       data-difficulty={problem.difficulty.toLowerCase()}
-      className="h-[100dvh] w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200"
+      className="h-[100dvh] w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200 pt-12 sm:pt-0"
     >
       <Navbar />
 

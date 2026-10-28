@@ -158,11 +158,9 @@ function WorkspaceLayoutInner({
             {/* 3. Visualizer / Testcases */}
             <Allotment.Pane
               minSize={40}
-              maxSize={isVisualizerCollapsed ? 40 : undefined}
               priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
               preferredSize={isVisualizerCollapsed ? 40 : '50%'}
-              className={`flex flex-col bg-panel overflow-hidden ${isVisualizerCollapsed ? 'pane-collapsed h-10 max-h-10' : 'h-full min-h-[200px]'
-                }`}
+              className="flex flex-col bg-panel overflow-hidden h-full min-h-[40px]"
             >
               <div id="mobile-bottom-panel" className="h-full w-full flex flex-col">
                 {bottomRightPanel}
@@ -176,7 +174,7 @@ function WorkspaceLayoutInner({
           role="dialog"
           aria-modal={isEditorModalOpen}
           aria-label="Fullscreen Code Editor"
-          className={`fixed inset-0 z-[45] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
+          className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
             isEditorModalOpen
               ? 'opacity-100 pointer-events-auto visible'
               : 'opacity-0 pointer-events-none invisible'
@@ -263,7 +261,6 @@ function WorkspaceLayoutInner({
             {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
             <Allotment.Pane
               minSize={40}
-              maxSize={isVisualizerCollapsed ? 40 : undefined}
               priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
               preferredSize={
                 isVisualizerMaximized
@@ -272,8 +269,7 @@ function WorkspaceLayoutInner({
                     ? 40
                     : '40%'
               }
-              className={`flex flex-col bg-panel overflow-hidden ${isVisualizerCollapsed ? 'pane-collapsed h-10 max-h-10' : 'h-full'
-                }`}
+              className="flex flex-col bg-panel overflow-hidden h-full min-h-[40px]"
             >
               {bottomRightPanel}
             </Allotment.Pane>

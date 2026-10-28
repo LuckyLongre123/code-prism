@@ -700,14 +700,6 @@ body.mobile-editor-open .sash {
   box-shadow: 0 0 10px var(--theme-diff-text, #2dd4bf), 0 0 4px var(--theme-diff-border, rgba(45, 212, 191, 0.5)) !important;
 }
 
-/* Strict clamp for collapsed bottom visualizer pane (eliminates dead empty space) */
-.split-view-view.pane-collapsed,
-[class*="split-view-view"].pane-collapsed {
-  height: 40px !important;
-  max-height: 40px !important;
-  overflow: hidden !important;
-}
-
 /* Mobile & Touch Viewport: Thick, touch-friendly horizontal resize handle directly above the Bottom Panel */
 @media (max-width: 1023px) {
   :root {
@@ -781,3 +773,8 @@ body.mobile-editor-open .sash {
   }
 }
 
+
+.leetcode-error-line-bg,
+.monaco-editor .leetcode-error-line-bg {
+  background-color: rgba(248, 97, 92, 0.15) !important;
+}

@@ -1,19 +1,20 @@
 'use client';
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
-import Editor, { Monaco, OnMount, BeforeMount } from '@monaco-editor/react';
-import type * as monacoType from 'monaco-editor';
-import { ProblemDef } from '@/types';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
-import { setupMonaco } from '@/lib/monaco/setup';
-import { EditorToolbar, EditorLanguage, SaveStatus } from './EditorToolbar';
 import { Toast } from '@/components/ui/Toast';
+import { setupMonaco } from '@/lib/monaco/setup';
 import {
   loadProblemCode,
-  saveProblemCode,
   resetProblemCode,
+  saveProblemCode,
 } from '@/lib/storage/safe-storage';
+import { RateLimitError, useExecutionStore } from '@/lib/store/execution-store';
+import { useSettingsStore } from '@/lib/store/settings-store';
+import { useThemeStore } from '@/lib/store/theme-store';
+import { ProblemDef } from '@/types';
+import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
+import type * as monacoType from 'monaco-editor';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
 
 interface CodeEditorProps {
   problem: ProblemDef;
@@ -49,6 +50,22 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [toastVisible, setToastVisible] = useState<boolean>(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const editorBehavior = useSettingsStore((state) => state.editorBehavior);
+  const [isMobileScreen, setIsMobileScreen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.innerWidth < 768;
+  });
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobileScreen(window.innerWidth < 768);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const isPhoneMode = editorBehavior === 'phone' || (editorBehavior === 'auto' && isMobileScreen);
 
   const languageRef = useRef<EditorLanguage>(language);
   languageRef.current = language;
@@ -337,7 +354,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         range: new monaco.Range(errLine, 1, errLine, maxCol),
         options: {
           isWholeLine: true,
-          className: 'algo-error-line',
+          className: 'leetcode-error-line-bg',
           inlineClassName: 'algo-error-text',
           glyphMarginClassName: 'algo-error-glyph',
           overviewRuler: {
@@ -743,9 +760,8 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   return (
     <div
-      className={`flex h-full flex-col bg-panel transition-all ${
-        isFullscreen ? 'fixed inset-0 z-50 p-2 shadow-2xl' : ''
-      }`}
+      className={`flex h-full flex-col bg-panel transition-all ${isFullscreen ? 'fixed inset-0 z-50 p-2 shadow-2xl' : ''
+        }`}
     >
       {/* Top Toolbar */}
       <EditorToolbar
@@ -800,9 +816,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
           saveViewState={false}
           options={{
             readOnly: isDebugMode,
-            fontSize: 15,
-            lineHeight: 22,
-            glyphMargin: true,
+            fontSize: isPhoneMode ? 14 : 15,
+            lineHeight: isPhoneMode ? 20 : 22,
+            glyphMargin: !isPhoneMode,
             fontFamily:
               'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
             tabSize: 2,
@@ -822,6 +838,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             },
             cursorBlinking: 'smooth',
             cursorSmoothCaretAnimation: 'on',
+            contextmenu: !isPhoneMode,
+            dragAndDrop: !isPhoneMode,
+            selectionClipboard: !isPhoneMode,
+            links: !isPhoneMode,
+            hover: { enabled: isPhoneMode ? 'off' : 'on' },
+            selectOnLineNumbers: !isPhoneMode,
+            columnSelection: !isPhoneMode,
             suggestOnTriggerCharacters: true,
             quickSuggestions: {
               other: true,
