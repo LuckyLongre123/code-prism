@@ -120,6 +120,7 @@ Resume file: none
 | 62 | UI refactor: optimize floating read-only code panel for desktop debugging | 2026-10-28 | 99746c7 | Complete | .planning/quick/261028-pwa-ui-refactor-optimize-floating-read-only- |
 | 63 | Auto-reset workspace layout on stop debug | 2026-10-28 | 45d8c74 | Complete | .planning/quick/261028-auto-reset-workspace-layout-stop-debug |
 | 64 | VisualizerPanel: hard-gate canvas behind debug mode + 5 execution-aware empty states + workspace layout bug fixes | 2026-10-28 | 9305c3e | Complete | .planning/quick/261028-qmo-visualizerpanel-hard-gate-canvas-behind- |
+| 65 | Fix floating code panel spawn position, remove canvas draggable anchor pill, and distinguish network timeout from execution TLE in worker watchdog | 2026-10-28 | 2e41877 | Complete | .planning/quick/261028-fix-floating-panel-spawn-and-worker-watchdog |
 
 ---
 *Initialized: 2026-10-09*
