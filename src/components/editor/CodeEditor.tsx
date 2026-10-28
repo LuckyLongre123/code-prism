@@ -15,6 +15,7 @@ import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
 import type * as monacoType from 'monaco-editor';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
+import { MobileNativeEditor } from './MobileNativeEditor';
 
 interface CodeEditorProps {
   problem: ProblemDef;
@@ -67,6 +68,13 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const isPhoneMode = editorBehavior === 'phone' || (editorBehavior === 'auto' && isMobileScreen);
 
+  // Clear isHydratingRef when phone mode is active, since Monaco's handleOnMount does not run in that mode
+  useEffect(() => {
+    if (isPhoneMode) {
+      isHydratingRef.current = false;
+    }
+  }, [isPhoneMode]);
+
   const languageRef = useRef<EditorLanguage>(language);
   languageRef.current = language;
 
@@ -96,14 +104,16 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       saveTimeoutRef.current = null;
     }
     setSaveStatus('saving');
-    const currentVal = editorRef.current?.getValue() ?? codeRef.current;
+    const currentVal = isPhoneMode
+      ? codeRef.current
+      : (editorRef.current?.getValue() ?? codeRef.current);
     codeRef.current = currentVal;
     setCode(currentVal);
 
     saveProblemCode(problem.id, languageRef.current, currentVal);
     setSaveStatus('saved');
     triggerSaveToast();
-  }, [problem.id, triggerSaveToast]);
+  }, [problem.id, isPhoneMode, triggerSaveToast]);
 
   const debouncedSave = useCallback(
     (lang: EditorLanguage, val: string) => {
@@ -689,7 +699,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
     // 3. Immediately persist the outgoing language code
     const outgoingLang = languageRef.current;
-    const currentVal = editorRef.current?.getValue() ?? codeRef.current;
+    const currentVal = isPhoneMode
+      ? codeRef.current
+      : (editorRef.current?.getValue() ?? codeRef.current);
     saveProblemCode(problem.id, outgoingLang, currentVal);
 
     // 4. Load the target code for incoming language (either cached or default starter)
@@ -776,103 +788,134 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         saveStatus={saveStatus}
       />
 
-      {/* Monaco Editor Buffer with unique key */}
+      {/* Editor Buffer: Native Mobile Editor on phone / Monaco on desktop */}
       <div key={`editor-container-${problem.id}`} className="relative flex-1 overflow-hidden bg-background">
         <Toast message="Code saved locally" isVisible={toastVisible} />
-        <Editor
-          key={problem.id}
-          height="100%"
-          language={language}
-          value={code}
-          theme={isDark ? 'leetcode-dark' : 'vs'}
-          beforeMount={handleBeforeMount}
-          onMount={handleOnMount}
-          onChange={(newVal) => {
-            if (isSwitchingRef.current || isHydratingRef.current) {
-              return;
-            }
-            const nextVal = newVal ?? '';
-            if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
-              programmaticValueRef.current = null;
-              return;
-            }
+        {isPhoneMode ? (
+          <MobileNativeEditor
+            value={code}
+            language={language}
+            readOnly={isDebugMode}
+            activeLine={isDebugMode ? activeLine : undefined}
+            errorLine={executionResult?.error?.line}
+            onChange={(nextVal) => {
+              if (isSwitchingRef.current || isHydratingRef.current) {
+                return;
+              }
+              if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
+                programmaticValueRef.current = null;
+                return;
+              }
 
-            userHasEditedSinceErrorRef.current = true;
-            if (errorDecorationsCollectionRef.current) {
-              errorDecorationsCollectionRef.current.clear();
-            }
-            if (editorRef.current && errorDecorationsRef.current.length > 0) {
-              errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
-            }
-            useExecutionStore.getState().setIsDebugMode(false);
-            useExecutionStore.getState().clearError();
+              userHasEditedSinceErrorRef.current = true;
+              if (errorDecorationsCollectionRef.current) {
+                errorDecorationsCollectionRef.current.clear();
+              }
+              useExecutionStore.getState().setIsDebugMode(false);
+              useExecutionStore.getState().clearError();
 
-            setSaveStatus('saving');
-            setCode(nextVal);
-            codeRef.current = nextVal;
-            debouncedSave(languageRef.current, nextVal);
-          }}
-          keepCurrentModel={false}
-          saveViewState={false}
-          options={{
-            readOnly: isDebugMode,
-            fontSize: isPhoneMode ? 14 : 15,
-            lineHeight: isPhoneMode ? 20 : 22,
-            glyphMargin: !isPhoneMode,
-            fontFamily:
-              'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
-            tabSize: 2,
-            minimap: { enabled: false },
-            lineNumbers: 'on',
-            lineNumbersMinChars: 3,
-            scrollBeyondLastLine: false,
-            wordWrap: 'on',
-            automaticLayout: true,
-            padding: { top: 12, bottom: 12 },
-            scrollbar: {
-              alwaysConsumeMouseWheel: false,
-              vertical: 'auto',
-              horizontal: 'auto',
-              verticalScrollbarSize: 8,
-              horizontalScrollbarSize: 8,
-            },
-            cursorBlinking: 'smooth',
-            cursorSmoothCaretAnimation: 'on',
-            contextmenu: !isPhoneMode,
-            dragAndDrop: !isPhoneMode,
-            selectionClipboard: !isPhoneMode,
-            links: !isPhoneMode,
-            hover: { enabled: isPhoneMode ? 'off' : 'on' },
-            selectOnLineNumbers: !isPhoneMode,
-            columnSelection: !isPhoneMode,
-            suggestOnTriggerCharacters: true,
-            quickSuggestions: {
-              other: true,
-              comments: false,
-              strings: false,
-            },
-            wordBasedSuggestions: 'currentDocument',
-            acceptSuggestionOnCommitCharacter: true,
-            acceptSuggestionOnEnter: 'on',
-            tabCompletion: 'on',
-            suggest: {
-              snippetsPreventQuickSuggestions: false,
-              showWords: true,
-              showClasses: true,
-              showFunctions: true,
-              showVariables: true,
-              showProperties: true,
-              showKeywords: true,
-              showSnippets: true,
-            },
-            mouseWheelZoom: false,
-          }}
-          loading={
-            <div className="flex h-full items-center justify-center bg-background text-xs text-muted">
-              <span>Loading Monaco Editor...</span>
-            </div>
-          }
-        />
+              setSaveStatus('saving');
+              setCode(nextVal);
+              codeRef.current = nextVal;
+              debouncedSave(languageRef.current, nextVal);
+            }}
+          />
+        ) : (
+          <Editor
+            key={problem.id}
+            height="100%"
+            language={language}
+            value={code}
+            theme={isDark ? 'leetcode-dark' : 'vs'}
+            beforeMount={handleBeforeMount}
+            onMount={handleOnMount}
+            onChange={(newVal) => {
+              if (isSwitchingRef.current || isHydratingRef.current) {
+                return;
+              }
+              const nextVal = newVal ?? '';
+              if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
+                programmaticValueRef.current = null;
+                return;
+              }
+
+              userHasEditedSinceErrorRef.current = true;
+              if (errorDecorationsCollectionRef.current) {
+                errorDecorationsCollectionRef.current.clear();
+              }
+              if (editorRef.current && errorDecorationsRef.current.length > 0) {
+                errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+              }
+              useExecutionStore.getState().setIsDebugMode(false);
+              useExecutionStore.getState().clearError();
+
+              setSaveStatus('saving');
+              setCode(nextVal);
+              codeRef.current = nextVal;
+              debouncedSave(languageRef.current, nextVal);
+            }}
+            keepCurrentModel={false}
+            saveViewState={false}
+            options={{
+              readOnly: isDebugMode,
+              fontSize: 15,
+              lineHeight: 22,
+              glyphMargin: true,
+              fontFamily:
+                'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+              tabSize: 2,
+              minimap: { enabled: false },
+              lineNumbers: 'on',
+              lineNumbersMinChars: 3,
+              scrollBeyondLastLine: false,
+              wordWrap: 'on',
+              automaticLayout: true,
+              padding: { top: 12, bottom: 12 },
+              scrollbar: {
+                alwaysConsumeMouseWheel: false,
+                vertical: 'auto',
+                horizontal: 'auto',
+                verticalScrollbarSize: 8,
+                horizontalScrollbarSize: 8,
+              },
+              cursorBlinking: 'smooth',
+              cursorSmoothCaretAnimation: 'on',
+              contextmenu: true,
+              dragAndDrop: true,
+              selectionClipboard: true,
+              links: true,
+              hover: { enabled: 'on' },
+              selectOnLineNumbers: true,
+              columnSelection: true,
+              suggestOnTriggerCharacters: true,
+              quickSuggestions: {
+                other: true,
+                comments: false,
+                strings: false,
+              },
+              wordBasedSuggestions: 'currentDocument',
+              acceptSuggestionOnCommitCharacter: true,
+              acceptSuggestionOnEnter: 'on',
+              tabCompletion: 'on',
+              suggest: {
+                snippetsPreventQuickSuggestions: false,
+                showWords: true,
+                showClasses: true,
+                showFunctions: true,
+                showVariables: true,
+                showProperties: true,
+                showKeywords: true,
+                showSnippets: true,
+              },
+              mouseWheelZoom: false,
+            }}
+            loading={
+              <div className="flex h-full items-center justify-center bg-background text-xs text-muted">
+                <span>Loading Monaco Editor...</span>
+              </div>
+            }
+          />
+        )}
       </div>
     </div>
   );
