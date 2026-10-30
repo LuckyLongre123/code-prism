@@ -54,3 +54,4 @@ describe('Visualizer Header Controls: Tracker and TestCase Pills Debug Gating', 
     expect(shouldRenderHeaderControls).toBe(false);
   });
 });
+

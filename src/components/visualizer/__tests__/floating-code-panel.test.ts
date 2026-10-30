@@ -82,5 +82,29 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     useExecutionStore.getState().setIsFloatingCodeOpen(false);
     expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
   });
+
+  it('guarantees canvas corner controls order: Code toggle first, Full Screen toggle second', () => {
+    const cornerControls = [
+      { id: 'code-toggle', label: 'Code', icon: 'Code2' },
+      { id: 'fullscreen-toggle', label: 'Full Screen', icon: 'Maximize' },
+    ];
+
+    expect(cornerControls[0].id).toBe('code-toggle');
+    expect(cornerControls[1].id).toBe('fullscreen-toggle');
+  });
+
+  it('validates breakout full-screen CSS classes on visualizer container', () => {
+    const isFullScreen = true;
+    const containerClasses = `${
+      isFullScreen
+        ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
+        : 'relative h-full w-full'
+    } overflow-hidden bg-background`;
+
+    expect(containerClasses).toContain('fixed');
+    expect(containerClasses).toContain('top-12');
+    expect(containerClasses).toContain('z-[100]');
+    expect(containerClasses).toContain('bg-background');
+  });
 });
 

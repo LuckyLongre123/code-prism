@@ -31,6 +31,8 @@ import {
   Trash2,
   Code,
   HelpCircle,
+  Maximize,
+  Minimize,
   Maximize2,
   Minimize2,
   ChevronUp,
@@ -302,13 +304,43 @@ function VisualizerFlowCanvas({
     };
   }, [fitView]);
 
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
+  // Escape key handler to exit canvas full screen
+  useEffect(() => {
+    if (!isFullScreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullScreen(false);
+        setTimeout(() => {
+          fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+        }, 50);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullScreen, fitView]);
+
+  // Reset full screen on workspace layout reset (Stop Debug)
+  useEffect(() => {
+    const handleReset = () => {
+      setIsFullScreen(false);
+    };
+    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
+    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+  }, []);
+
   const isDark = theme === 'dark';
 
   return (
     <div
       ref={containerRef}
       id="visualizer-canvas-container"
-      className="relative h-full w-full overflow-hidden bg-background"
+      className={`${
+        isFullScreen
+          ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
+          : 'relative h-full w-full'
+      } overflow-hidden bg-background`}
     >
       {/* Corner Controls */}
       <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
@@ -325,6 +357,27 @@ function VisualizerFlowCanvas({
         >
           <Code2 className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Code</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            const next = !isFullScreen;
+            setIsFullScreen(next);
+            setTimeout(() => {
+              fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
+            }, 50);
+          }}
+          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+            isFullScreen
+              ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+              : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+          }`}
+          title={isFullScreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
+          aria-label={isFullScreen ? 'Exit Full Screen' : 'Full Screen'}
+        >
+          {isFullScreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+          <span className="hidden sm:inline">{isFullScreen ? 'Exit' : 'Full Screen'}</span>
         </button>
       </div>
 

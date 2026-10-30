@@ -289,6 +289,25 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
   }, [isSmallScreen, setSize]);
 
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const prevDebugModeRef = useRef(isDebugMode);
+
+  useEffect(() => {
+    // When entering debug mode, reset spawn position to default top-left quadrant
+    if (!prevDebugModeRef.current && isDebugMode) {
+      setResetCount((c) => c + 1);
+      setSize({
+        width: typeof window !== 'undefined' && isSmallScreen ? Math.min(360, window.innerWidth - 32) : 440,
+        height: isSmallScreen ? 280 : 320,
+      });
+    }
+    prevDebugModeRef.current = isDebugMode;
+  }, [isDebugMode, isSmallScreen, setSize]);
+
+  useEffect(() => {
+    setResetCount((c) => c + 1);
+  }, [problem.id]);
+
   if (!isFloatingCodeOpen) {
     return null;
   }
@@ -423,9 +442,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       dragControls={panelDragControls}
       dragListener={false}
       dragMomentum={false}
-      dragConstraints={containerRef}
-      dragElastic={0.08}
-      className="nodrag absolute z-[45] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
+      className="nodrag absolute z-[50] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
       style={{
         top: defaultY,
         left: defaultX,

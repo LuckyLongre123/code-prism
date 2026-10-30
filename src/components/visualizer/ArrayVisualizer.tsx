@@ -14,6 +14,8 @@ import {
   Code2,
   Sliders,
   Play,
+  Maximize,
+  Minimize,
   Maximize2,
   Minimize2,
   ChevronDown,
@@ -45,6 +47,29 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
   const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
+  const [isFullScreen, setIsFullScreen] = React.useState(false);
+
+  // Escape key handler to exit canvas full screen
+  useEffect(() => {
+    if (!isFullScreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsFullScreen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFullScreen]);
+
+  // Reset full screen on workspace layout reset (Stop Debug)
+  useEffect(() => {
+    const handleReset = () => {
+      setIsFullScreen(false);
+    };
+    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
+    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+  }, []);
+
   const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
   const {
@@ -268,7 +293,13 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
       {!isVisualizerCollapsed && (
         <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <div className="relative h-full w-full overflow-hidden">
+            <div
+              className={`${
+                isFullScreen
+                  ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
+                  : 'relative h-full w-full'
+              } overflow-hidden`}
+            >
               {/* Corner Controls */}
               <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
                 <button
@@ -284,6 +315,21 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
                 >
                   <Code2 className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Code</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsFullScreen((prev) => !prev)}
+                  className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+                    isFullScreen
+                      ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+                      : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+                  }`}
+                  title={isFullScreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
+                  aria-label={isFullScreen ? 'Exit Full Screen' : 'Full Screen'}
+                >
+                  {isFullScreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
+                  <span className="hidden sm:inline">{isFullScreen ? 'Exit' : 'Full Screen'}</span>
                 </button>
               </div>
 

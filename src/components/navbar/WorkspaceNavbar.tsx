@@ -215,7 +215,7 @@ export function WorkspaceNavbar() {
   };
 
   return (
-    <header className="fixed sm:sticky top-0 left-0 z-[60] h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
+    <header className="fixed sm:sticky top-0 left-0 z-[110] h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
       <div className="flex h-full w-full items-center justify-between px-2 sm:px-5">
         {/* Left Side: Brand Logo, Divider, Problem List Dropdown & Navigation Arrows */}
         <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
