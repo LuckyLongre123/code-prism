@@ -122,6 +122,7 @@ Resume file: none
 | 64 | VisualizerPanel: hard-gate canvas behind debug mode + 5 execution-aware empty states + workspace layout bug fixes | 2026-10-28 | 9305c3e | Complete | .planning/quick/261028-qmo-visualizerpanel-hard-gate-canvas-behind- |
 | 65 | Fix floating code panel spawn position, remove canvas draggable anchor pill, and distinguish network timeout from execution TLE in worker watchdog | 2026-10-28 | 2e41877 | Complete | .planning/quick/261028-fix-floating-panel-spawn-and-worker-watchdog |
 | 66 | Fix debug session crash on editor click by locking Monaco read-only in debug mode and bypassing click state resets | 2026-10-28 | ab03b48 | Complete | .planning/quick/261028-fix-editor-debug-click-crash |
+| 67 | Fix TS2393 duplicate function implementation error by forcing module scope and updating compiler options | 2026-10-30 | 9f0b52b | Complete | .planning/quick/261030-fix-ts2393-duplicate-function-error |
 
 ---
 *Initialized: 2026-10-09*
