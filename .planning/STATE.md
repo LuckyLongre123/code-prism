@@ -131,6 +131,7 @@ Resume file: none
 | 73 | Anchor floating code panel in default top-left quadrant with dedicated isolated Monaco model path | 2026-10-30 | 6ea2f7d | Complete | .planning/quick/261030-anchor-floating-code-panel-top-left |
 | 74 | Add test case selector to full-screen visualizer corner action bar | 2026-10-30 | 161ed61 | Complete | .planning/quick/261030-fullscreen-testcase-selector |
 | 75 | Restore dedicated mobile debug panel layout and isolate from desktop floating window | 2026-10-30 | 79b9377 | Complete | .planning/quick/261030-restore-mobile-debug-layout-isolation |
+| 76 | Force and lock full-screen debug mode on mobile/tablet and hide full-screen toggle on small screens | 2026-10-30 | 1e5f2e8 | Complete | .planning/quick/261030-force-lock-fullscreen-debug-mobile |
 
 ---
 *Initialized: 2026-10-09*
