@@ -124,6 +124,7 @@ Resume file: none
 | 66 | Fix debug session crash on editor click by locking Monaco read-only in debug mode and bypassing click state resets | 2026-10-28 | ab03b48 | Complete | .planning/quick/261028-fix-editor-debug-click-crash |
 | 67 | Fix TS2393 duplicate function implementation error by forcing module scope and updating compiler options | 2026-10-30 | 9f0b52b | Complete | .planning/quick/261030-fix-ts2393-duplicate-function-error |
 | 68 | Adjust default horizontal panel split ratio to 28/72 on entering debug mode | 2026-10-30 | b9d0613 | Complete | .planning/quick/261030-adjust-debug-panel-split-ratio |
+| 69 | Fix floating read-only code panel default spawn position and debug mode visibility | 2026-10-30 | e2a514e | Complete | .planning/quick/261030-fix-floating-code-panel-visibility |
 
 ---
 *Initialized: 2026-10-09*
