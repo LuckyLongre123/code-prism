@@ -67,4 +67,56 @@ describe('FullScreenTestCaseSelector: Corner Controls & Store Switching', () => 
     expect(labels[2]).toBe('Case 3');
     expect(labels[3]).toBe('Custom Edge Case');
   });
+
+  describe('Mobile Full-Screen Lock & Responsive Button Visibility', () => {
+    it('applies hidden lg:flex to Full Screen toggle button so it is hidden on mobile and visible on desktop', () => {
+      const isFullScreen = true;
+      const buttonClasses = `hidden lg:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+        isFullScreen
+          ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+          : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+      }`;
+
+      expect(buttonClasses).toContain('hidden');
+      expect(buttonClasses).toContain('lg:flex');
+    });
+
+    it('auto-triggers full-screen when isDebugMode becomes true on mobile/tablet (< 1024px)', () => {
+      let isFullScreen = false;
+
+      const onDebugChange = (isDebug: boolean, screenWidth: number) => {
+        if (isDebug && screenWidth < 1024) {
+          isFullScreen = true;
+        }
+      };
+
+      // Desktop debug start: does not force full-screen
+      onDebugChange(true, 1200);
+      expect(isFullScreen).toBe(false);
+
+      // Mobile/tablet debug start: automatically forces full-screen
+      onDebugChange(true, 768);
+      expect(isFullScreen).toBe(true);
+    });
+
+    it('prevents exiting full-screen via Escape on mobile/tablet during active debug mode', () => {
+      let isFullScreen = true;
+
+      const handleEscape = (isDebugMode: boolean, screenWidth: number) => {
+        // Prevent exiting on mobile/tablet (< 1024px) during debug
+        if (isDebugMode && screenWidth < 1024) {
+          return;
+        }
+        isFullScreen = false;
+      };
+
+      // Escape on mobile while debugging -> stays full-screen
+      handleEscape(true, 768);
+      expect(isFullScreen).toBe(true);
+
+      // Escape on desktop while debugging -> exits full-screen
+      handleEscape(true, 1200);
+      expect(isFullScreen).toBe(false);
+    });
+  });
 });

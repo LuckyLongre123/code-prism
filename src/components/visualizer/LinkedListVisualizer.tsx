@@ -307,11 +307,22 @@ function VisualizerFlowCanvas({
 
   const isFullScreen = isFullscreen;
 
-  // Escape key handler to exit canvas full screen
+  // Auto-trigger and lock full screen on mobile/tablet (< 1024px) when entering debug mode
+  useEffect(() => {
+    if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setVisualizerFullscreen(true);
+    }
+  }, [isDebugMode, setVisualizerFullscreen]);
+
+  // Escape key handler to exit canvas full screen (desktop only during debug mode)
   useEffect(() => {
     if (!isFullScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Prevent exiting full-screen on mobile/tablet during active debug mode
+        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+          return;
+        }
         setVisualizerFullscreen(false);
         setTimeout(() => {
           fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
@@ -320,7 +331,7 @@ function VisualizerFlowCanvas({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullScreen, setVisualizerFullscreen, fitView]);
+  }, [isFullScreen, isDebugMode, setVisualizerFullscreen, fitView]);
 
   const isDark = theme === 'dark';
 
@@ -365,7 +376,7 @@ function VisualizerFlowCanvas({
               fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
             }, 50);
           }}
-          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+          className={`hidden lg:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
             isFullScreen
               ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
               : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
@@ -515,17 +526,21 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
 
-  // Escape key listener to exit visualizer fullscreen
+  // Escape key listener to exit visualizer fullscreen (desktop only during debug mode)
   useEffect(() => {
     if (!isVisualizerFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // Prevent exiting full-screen on mobile/tablet during active debug mode
+        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+          return;
+        }
         useExecutionStore.getState().setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVisualizerFullscreen]);
+  }, [isVisualizerFullscreen, isDebugMode]);
 
   // Combined list of static + dynamically added custom test cases, with input overrides merged
   const allTestCases = useMemo<TestCase[]>(() => {

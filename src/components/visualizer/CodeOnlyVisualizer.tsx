@@ -49,17 +49,20 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
 
-  // Escape key listener to exit visualizer fullscreen
+  // Escape key listener to exit visualizer fullscreen (desktop only during debug mode)
   useEffect(() => {
     if (!isFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+          return;
+        }
         useExecutionStore.getState().setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen]);
+  }, [isFullscreen, isDebugMode]);
 
   const allTestCases = problem.testCases || [];
   const activeTestCase = allTestCases[activeCaseIndex] || allTestCases[0];

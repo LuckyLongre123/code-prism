@@ -23,6 +23,10 @@ export function VisualizerPanel({
 
   useEffect(() => {
     if (!prevDebugModeRef.current && isDebugMode) {
+      // Auto-trigger full screen on mobile/tablet (< 1024px) when entering debug mode
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        useExecutionStore.getState().setVisualizerFullscreen(true);
+      }
       // On isDebugMode flip to true, trigger next tick callback
       const timer = setTimeout(() => {
         onDebugModeActivated?.();

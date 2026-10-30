@@ -59,17 +59,27 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
   const isFullScreen = isFullscreen;
 
-  // Escape key handler to exit canvas full screen
+  // Auto-trigger and lock full screen on mobile/tablet (< 1024px) when entering debug mode
+  useEffect(() => {
+    if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setVisualizerFullscreen(true);
+    }
+  }, [isDebugMode, setVisualizerFullscreen]);
+
+  // Escape key handler to exit canvas full screen (desktop only during debug mode)
   useEffect(() => {
     if (!isFullScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+          return;
+        }
         setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullScreen, setVisualizerFullscreen]);
+  }, [isFullScreen, isDebugMode, setVisualizerFullscreen]);
 
   const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
@@ -80,17 +90,20 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
 
-  // Escape key listener to exit visualizer fullscreen
+  // Escape key listener to exit visualizer fullscreen (desktop only during debug mode)
   useEffect(() => {
     if (!isFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+          return;
+        }
         useExecutionStore.getState().setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullscreen]);
+  }, [isFullscreen, isDebugMode]);
 
   const allTestCases = problem.testCases || [];
   const activeTestCase = allTestCases[activeCaseIndex] || allTestCases[0];
@@ -459,7 +472,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                 <button
                   type="button"
                   onClick={() => setVisualizerFullscreen(!isFullscreen)}
-                  className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+                  className={`hidden lg:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
                     isFullScreen
                       ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
                       : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
