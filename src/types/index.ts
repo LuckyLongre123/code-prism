@@ -76,6 +76,11 @@ export type FrameEventType =
  * 2. For v1 stability, full snapshots are stored per frame (no delta reconstruction)
  *    to eliminate synchronization bugs in time-travel scrubbers.
  */
+export interface CallStackFrame {
+  name: string;
+  callerLine: number;
+}
+
 export interface Frame {
   step: number;
   line: number;
@@ -113,11 +118,7 @@ export interface Frame {
     }
   >;
   /** Tracked recursive function call stack */
-  callStack?: {
-    fnName: string;
-    args: unknown[];
-    line: number;
-  }[];
+  callStack?: CallStackFrame[];
   /** Step-level stdout captured in this execution frame */
   stdout?: string[];
 }

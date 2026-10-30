@@ -140,6 +140,20 @@ export function translateRuntimeError(
     };
   }
 
+  // 4.5 Maximum call stack size exceeded (Infinite recursion)
+  if (
+    rawMessage.includes('Maximum call stack size') ||
+    rawMessage.includes('call stack size of')
+  ) {
+    return {
+      type: 'RangeError',
+      message: `StackOverflowError: Maximum call stack size (1000) exceeded${line ? ` at line ${line}` : ''}. Infinite recursion detected.`,
+      line,
+      stack: rawStack,
+      hint: 'Ensure your recursive function has a reachable base case that returns without making another recursive call.',
+    };
+  }
+
   // 5. Reference Error (Undefined variables like 'hed is not defined')
   if (
     error instanceof ReferenceError ||

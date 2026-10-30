@@ -1,4 +1,4 @@
-import { Frame, NodeData } from '@/types';
+import { CallStackFrame, Frame, NodeData } from '@/types';
 import {
   isProxyNode,
   isListNodeLike,
@@ -8,6 +8,8 @@ import {
 } from './proxy-node';
 
 export const MAX_FRAMES = 1000;
+export const MAX_STACK_DEPTH = 1000;
+export const MAX_OP_WATCHDOG = 50000;
 
 export interface NodeTracker {
   recordMutation(
@@ -41,6 +43,9 @@ export class ExecutionTracker implements NodeTracker {
   private initialPointers: Record<string, string | null> = {};
   private allActivePointers: Record<string, string | null> = {};
   private scopeStack: ScopeFrame[] = [];
+  private callStack: CallStackFrame[] = [];
+  private lastErrorCallStack: CallStackFrame[] | null = null;
+  private totalOpWatchdog: number = 0;
   private heapArrays: Record<string, HeapArrayState> = {};
 
   private readOnlyArrays: Set<string> = new Set();
@@ -109,6 +114,49 @@ export class ExecutionTracker implements NodeTracker {
       this.scopeStack.pop();
       this.syncCurrentScope();
     }
+  }
+
+  public pushFrame(name: string): void {
+    if (this.totalOpWatchdog++ >= MAX_OP_WATCHDOG) {
+      const msg = `Maximum operations watchdog limit of ${MAX_OP_WATCHDOG} exceeded`;
+      this.recordError(msg, this.currentLine);
+      throw new Error(`StepLimitExceeded: ${msg}`);
+    }
+    if (this.callStack.length >= MAX_STACK_DEPTH) {
+      const errorMsg = `Maximum call stack size of ${MAX_STACK_DEPTH} exceeded in ${name}()`;
+      this.recordError(errorMsg, this.currentLine);
+      throw new RangeError(errorMsg);
+    }
+    this.callStack.push({
+      name,
+      callerLine: this.currentLine,
+    });
+  }
+
+  public popFrame(): void {
+    if (this.callStack.length > 0) {
+      this.callStack.pop();
+    }
+  }
+
+  public recordErrorStack(err?: unknown): void {
+    if (!this.lastErrorCallStack) {
+      this.lastErrorCallStack = this.snapshotCallStack();
+    }
+  }
+
+  public snapshotCallStack(): CallStackFrame[] {
+    const len = this.callStack.length;
+    if (len === 0) return [];
+    if (len <= 50) {
+      return [...this.callStack];
+    }
+    // Cap snapshot to avoid O(N) GC thrashing while preserving base and top frames (Patch 4)
+    return [
+      this.callStack[0],
+      { name: `... ${len - 49} frames ...`, callerLine: this.callStack[1]?.callerLine ?? 1 },
+      ...this.callStack.slice(-48),
+    ];
   }
 
   private syncCurrentScope(): void {
@@ -301,6 +349,10 @@ export class ExecutionTracker implements NodeTracker {
         error,
         mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
         heapArrays: this.snapshotHeapArrays(),
+        callStack:
+          event === 'error' && this.lastErrorCallStack
+            ? this.lastErrorCallStack
+            : this.snapshotCallStack(),
       });
       return true;
     }
@@ -344,6 +396,7 @@ export class ExecutionTracker implements NodeTracker {
       mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
       heapArrays: this.snapshotHeapArrays(),
       stdout: stdoutSnapshot,
+      callStack: this.snapshotCallStack(),
     });
     return true;
   }
@@ -516,6 +569,9 @@ export class ExecutionTracker implements NodeTracker {
     this.heapArrays = {};
     this.readOnlyArrays.clear();
     this.lastMutatedEdge = undefined;
+    this.callStack = [];
+    this.lastErrorCallStack = null;
+    this.totalOpWatchdog = 0;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;
@@ -549,6 +605,9 @@ export class ExecutionTracker implements NodeTracker {
     this.heapArrays = {};
     this.readOnlyArrays.clear();
     this.lastMutatedEdge = undefined;
+    this.callStack = [];
+    this.lastErrorCallStack = null;
+    this.totalOpWatchdog = 0;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;
@@ -602,6 +661,9 @@ export class ExecutionTracker implements NodeTracker {
     this.heapArrays = {};
     this.readOnlyArrays.clear();
     this.lastMutatedEdge = undefined;
+    this.callStack = [];
+    this.lastErrorCallStack = null;
+    this.totalOpWatchdog = 0;
     this.frames = [];
     this.stepCount = 0;
     this.totalExecutionSteps = 0;

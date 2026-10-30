@@ -399,11 +399,17 @@ export async function executeSandbox(
       (self as any).ListNode = ListNodeClass;
       (self as any).TreeNode = TreeNodeClass;
       (self as any).Node = GenericNodeClass;
+      (self as any).__pushFrame = (name: string) => tracker.pushFrame(name);
+      (self as any).__popFrame = () => tracker.popFrame();
+      (self as any).__recordErrorStack = (err: unknown) => tracker.recordErrorStack(err);
     }
     if (typeof globalThis !== 'undefined') {
       (globalThis as any).ListNode = ListNodeClass;
       (globalThis as any).TreeNode = TreeNodeClass;
       (globalThis as any).Node = GenericNodeClass;
+      (globalThis as any).__pushFrame = (name: string) => tracker.pushFrame(name);
+      (globalThis as any).__popFrame = () => tracker.popFrame();
+      (globalThis as any).__recordErrorStack = (err: unknown) => tracker.recordErrorStack(err);
     }
 
     const tcStdout: string[] = [];

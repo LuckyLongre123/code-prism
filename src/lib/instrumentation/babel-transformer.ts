@@ -205,12 +205,28 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           path.node.body.body.unshift(createOpGuard());
         },
 
+        // Async Guard: reject await expressions (Patch 2)
+        AwaitExpression(path: any) {
+          throw new TransformError(
+            'await expressions are not supported in algorithmic visualizer sandbox',
+            getLine(path.node)
+          );
+        },
+
         // Recursively instrument ALL function bodies (FunctionDeclaration, FunctionExpression, ArrowFunctionExpression)
         Function(path: any) {
           if (path.node.__algoTraceFnVisited) return;
           path.node.__algoTraceFnVisited = true;
 
           const fnLine = getLine(path.node);
+
+          // Async Guard: reject async functions and generator functions (Patch 2)
+          if (path.node.async || path.node.generator) {
+            throw new TransformError(
+              'Async functions and generators are not supported in algorithmic visualizer sandbox',
+              fnLine
+            );
+          }
 
           // Convert concise arrow body (e.g. x => x + 1) to block body
           if (!t.isBlockStatement(path.node.body)) {
@@ -219,11 +235,32 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
             ]);
           }
 
-          let fnName = 'anonymous';
+          // Safe function name resolution with explicit !computed checks (Patch 1 & Requirement 3)
+          let fnName = '<anonymous>';
           if (path.node.id && t.isIdentifier(path.node.id)) {
             fnName = path.node.id.name;
           } else if (path.parent && t.isVariableDeclarator(path.parent) && t.isIdentifier(path.parent.id)) {
             fnName = path.parent.id.name;
+          } else if (path.parent && t.isObjectProperty(path.parent) && !path.parent.computed) {
+            if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
+            else if (t.isStringLiteral(path.parent.key)) fnName = path.parent.key.value;
+          } else if (
+            path.parent &&
+            (t.isObjectMethod(path.parent) || t.isClassMethod(path.parent)) &&
+            !path.parent.computed
+          ) {
+            if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
+            else if (t.isStringLiteral(path.parent.key)) fnName = path.parent.key.value;
+          } else if (path.parent && t.isAssignmentExpression(path.parent)) {
+            if (t.isIdentifier(path.parent.left)) {
+              fnName = path.parent.left.name;
+            } else if (
+              t.isMemberExpression(path.parent.left) &&
+              !path.parent.left.computed &&
+              t.isIdentifier(path.parent.left.property)
+            ) {
+              fnName = path.parent.left.property.name;
+            }
           }
 
           // Parameter tracing: dynamically bind user parameter names
@@ -272,6 +309,22 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           );
           pushScopeStmt.__algoTraceLine = true;
 
+          const pushFrameStmt = t.expressionStatement(
+            t.logicalExpression(
+              '&&',
+              t.identifier('__trace'),
+              t.logicalExpression(
+                '&&',
+                t.memberExpression(t.identifier('__trace'), t.identifier('pushFrame')),
+                t.callExpression(
+                  t.memberExpression(t.identifier('__trace'), t.identifier('pushFrame')),
+                  [t.stringLiteral(fnName)]
+                )
+              )
+            )
+          );
+          pushFrameStmt.__algoTraceLine = true;
+
           const popScopeStmt = t.expressionStatement(
             t.logicalExpression(
               '&&',
@@ -288,14 +341,52 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           );
           popScopeStmt.__algoTraceLine = true;
 
+          const popFrameStmt = t.expressionStatement(
+            t.logicalExpression(
+              '&&',
+              t.identifier('__trace'),
+              t.logicalExpression(
+                '&&',
+                t.memberExpression(t.identifier('__trace'), t.identifier('popFrame')),
+                t.callExpression(
+                  t.memberExpression(t.identifier('__trace'), t.identifier('popFrame')),
+                  []
+                )
+              )
+            )
+          );
+          popFrameStmt.__algoTraceLine = true;
+
+          // Error Unwinding Catch Clause (Requirement 1): snapshot stack at point of failure
+          const catchClause = t.catchClause(
+            t.identifier('__err'),
+            t.blockStatement([
+              t.expressionStatement(
+                t.logicalExpression(
+                  '&&',
+                  t.identifier('__trace'),
+                  t.logicalExpression(
+                    '&&',
+                    t.memberExpression(t.identifier('__trace'), t.identifier('recordErrorStack')),
+                    t.callExpression(
+                      t.memberExpression(t.identifier('__trace'), t.identifier('recordErrorStack')),
+                      [t.identifier('__err')]
+                    )
+                  )
+                )
+              ),
+              t.throwStatement(t.identifier('__err')),
+            ])
+          );
+
           const tryFinally = t.tryStatement(
             t.blockStatement([entryLineStmt, ...paramStmts, ...path.node.body.body]),
-            null,
-            t.blockStatement([popScopeStmt])
+            catchClause,
+            t.blockStatement([popScopeStmt, popFrameStmt])
           );
           (tryFinally as any).__algoTraceOpGuard = true;
 
-          path.node.body.body = [createOpGuard(), pushScopeStmt, tryFinally];
+          path.node.body.body = [createOpGuard(), pushScopeStmt, pushFrameStmt, tryFinally];
         },
 
         // Instrument if statements
@@ -553,6 +644,8 @@ export function transformUserCode(
   var Node = (__trace && __trace.__Node) || (typeof globalThis !== 'undefined' ? globalThis.Node : ListNode);
   var _Node = Node;
   var __opCount = 0;
+  var setTimeout = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic visualizer sandbox'); };
+  var setInterval = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic visualizer sandbox'); };
 ${transformedCode}
   return ${targetFunction}(...__inputs);
 })`;

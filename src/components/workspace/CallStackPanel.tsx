@@ -8,17 +8,21 @@ import {
   Minus,
   Square,
   X,
-  Activity,
   AlertCircle,
-  Terminal,
 } from 'lucide-react';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
-import { ProblemDef } from '@/types';
+import { CallStackFrame, ProblemDef } from '@/types';
 
 export interface CallStackPanelProps {
   problem?: ProblemDef;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export interface CollapsedParentFrame {
+  name: string;
+  callerLine: number;
+  count: number;
 }
 
 export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
@@ -57,6 +61,59 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
       ? activeFrame.error
       : activeFrame.error.message
     : null;
+
+  // Extract live call stack array from current frame (Requirement 2 & Patch 4)
+  const rawStack: CallStackFrame[] = useMemo(() => {
+    return activeFrame?.callStack ?? [];
+  }, [activeFrame?.callStack]);
+
+  // Format display name for functions (e.g. hasCycle(head), dfs(), <anonymous>())
+  const formatFnName = (name: string): string => {
+    if (name === '<anonymous>') return '<anonymous>()';
+    if (problem && functionSignature.startsWith(`${name}(`)) {
+      return functionSignature;
+    }
+    if (!name.endsWith('()') && !name.endsWith(')')) {
+      return `${name}()`;
+    }
+    return name;
+  };
+
+  // Stack analysis: separate active top frame and collapse consecutive identical parent frames (Patch 5)
+  const { topFrameName, collapsedParents, totalStackCount } = useMemo(() => {
+    if (rawStack.length === 0) {
+      return {
+        topFrameName: functionSignature,
+        collapsedParents: [] as CollapsedParentFrame[],
+        totalStackCount: 2, // Default top function + <global>
+      };
+    }
+
+    const top = rawStack[rawStack.length - 1];
+    const topName = formatFnName(top.name);
+    const parentFrames = rawStack.slice(0, -1);
+
+    const parents: CollapsedParentFrame[] = [];
+    for (const p of parentFrames) {
+      const last = parents[parents.length - 1];
+      if (last && last.name === p.name) {
+        last.count += 1;
+        last.callerLine = p.callerLine;
+      } else {
+        parents.push({
+          name: p.name,
+          callerLine: p.callerLine,
+          count: 1,
+        });
+      }
+    }
+
+    return {
+      topFrameName: topName,
+      collapsedParents: parents,
+      totalStackCount: rawStack.length + 1, // Number of stack frames + <global>
+    };
+  }, [rawStack, functionSignature]);
 
   // Responsive dimensions & initial spawn position (bottom-left, above timeline player dock)
   const defaultWidth = 280;
@@ -109,7 +166,7 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
       }}
     >
       <div className="flex h-full w-full flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md text-foreground font-sans overflow-hidden shadow-2xl pointer-events-auto transition-colors">
-        {/* Header with Drag Handle, Title & Window Controls */}
+        {/* Header with Drag Handle, Title, Stack Depth Counter & Window Controls */}
         <div
           onPointerDown={(e) => {
             const target = e.target as HTMLElement;
@@ -125,8 +182,11 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
             <span className="font-semibold text-foreground text-xs truncate pointer-events-none">
               Call Stack
             </span>
-            <span className="rounded-full bg-easy/20 border border-easy/40 text-easy px-1.5 py-0.2 text-[10px] font-mono font-medium shrink-0">
-              2
+            <span
+              className="rounded-full bg-easy/20 border border-easy/40 text-easy px-1.5 py-0.2 text-[10px] font-mono font-medium shrink-0"
+              title={`Total stack frames: ${totalStackCount}`}
+            >
+              {totalStackCount}
             </span>
           </div>
 
@@ -165,7 +225,7 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
         {/* Stack Frames Body */}
         {!isMinimized && (
           <div className="flex-1 flex flex-col overflow-y-auto p-2 gap-1.5 font-mono text-xs">
-            {/* Frame 0: Currently Executing Active Function */}
+            {/* Top Frame: Currently Executing Active Function */}
             <div
               className={`flex flex-col gap-1 rounded-lg border p-2 transition-all ${
                 hasError
@@ -180,8 +240,8 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
                       hasError ? 'bg-hard animate-pulse' : 'bg-easy animate-pulse'
                     }`}
                   />
-                  <span className="font-semibold text-xs truncate text-foreground" title={functionSignature}>
-                    {functionSignature}
+                  <span className="font-semibold text-xs truncate text-foreground" title={topFrameName}>
+                    {topFrameName}
                   </span>
                 </div>
                 <span
@@ -208,8 +268,58 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
               )}
             </div>
 
-            {/* Frame 1: Global Execution Context */}
-            <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/40 p-2 text-muted hover:border-border transition-colors">
+            {/* Suspended Parent Frames (Reversed order: newest caller to oldest) */}
+            {collapsedParents
+              .slice()
+              .reverse()
+              .map((parent, idx) => {
+                // If it's the truncated marker (Patch 4)
+                if (parent.name.startsWith('...')) {
+                  return (
+                    <div
+                      key={`truncated-${idx}`}
+                      className="flex items-center justify-center py-1 text-[11px] font-mono text-muted/60 italic border-y border-dashed border-border/40 my-0.5 select-none"
+                    >
+                      {parent.name}
+                    </div>
+                  );
+                }
+
+                const pName = formatFnName(parent.name);
+                return (
+                  <div
+                    key={`${parent.name}-${parent.callerLine}-${idx}`}
+                    className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/30 p-2 text-muted hover:border-border transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span className="h-2 w-2 rounded-full bg-muted/40 shrink-0" />
+                        <span className="font-medium text-xs truncate text-foreground/80" title={pName}>
+                          {pName}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        {parent.count > 1 && (
+                          <span className="rounded bg-accent/20 border border-accent/40 text-accent px-1.5 py-0.2 text-[10px] font-mono font-semibold">
+                            × {parent.count} frames
+                          </span>
+                        )}
+                        <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-border bg-panel text-muted">
+                          Suspended
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-[11px] text-muted/70 pl-3.5">
+                      <span>Line {parent.callerLine}</span>
+                      <span className="text-[10px] text-muted/50">caller</span>
+                    </div>
+                  </div>
+                );
+              })}
+
+            {/* Bottom Frame: Global Execution Context */}
+            <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/20 p-2 text-muted hover:border-border transition-colors">
               <div className="flex items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="h-2 w-2 rounded-full bg-muted/50 shrink-0" />
