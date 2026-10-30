@@ -17,6 +17,7 @@ interface WorkspacePanelContextType {
   setIsVisualizerMaximized: (maximized: boolean) => void;
   setIsDescriptionMaximized: (maximized: boolean) => void;
   resetWorkspaceLayout: () => void;
+  setDebugHorizontalSplit: () => void;
   onSizesChange: (sizes: number[]) => void;
   onHorizontalSizesChange: (sizes: number[]) => void;
 }
@@ -306,6 +307,40 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     }, 300);
   }, []);
 
+  // Set horizontal split ratio for Debug Mode: Left Panel 28% (within 25% - 30%), Right Column 72% (70% - 75%)
+  const setDebugHorizontalSplit = useCallback(() => {
+    isHorizontalTransitioningRef.current = true;
+    setIsDescriptionMaximized(false);
+
+    const applyDebugSizes = () => {
+      const totalWidth = getContainerWidth();
+      // Exactly 28% left (within 25% - 30% range) and 72% right (within 70% - 75% range)
+      const leftWidth = Math.round(totalWidth * 0.28);
+      const rightWidth = totalWidth - leftWidth;
+
+      if (horizontalAllotmentRef.current) {
+        try {
+          horizontalAllotmentRef.current.resize([leftWidth, rightWidth]);
+        } catch {}
+        currentHorizontalSizesRef.current = [leftWidth, rightWidth];
+        previousHorizontalSizesRef.current = [leftWidth, rightWidth];
+      }
+    };
+
+    applyDebugSizes();
+    requestAnimationFrame(() => {
+      applyDebugSizes();
+      setTimeout(applyDebugSizes, 50);
+    });
+
+    setTimeout(() => {
+      isHorizontalTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 300);
+  }, []);
+
   // Listen for programmatic reset workspace layout event
   React.useEffect(() => {
     const handleReset = () => {
@@ -314,6 +349,15 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     window.addEventListener('algotrace:reset-workspace-layout', handleReset);
     return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
   }, [resetWorkspaceLayout]);
+
+  // Listen for programmatic debug workspace layout event
+  React.useEffect(() => {
+    const handleDebug = () => {
+      setDebugHorizontalSplit();
+    };
+    window.addEventListener('algotrace:debug-workspace-layout', handleDebug);
+    return () => window.removeEventListener('algotrace:debug-workspace-layout', handleDebug);
+  }, [setDebugHorizontalSplit]);
 
   // Escape key restores panels when maximized
   React.useEffect(() => {
@@ -346,6 +390,7 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         setIsVisualizerMaximized,
         setIsDescriptionMaximized,
         resetWorkspaceLayout,
+        setDebugHorizontalSplit,
         onSizesChange,
         onHorizontalSizesChange,
       }}
@@ -371,6 +416,7 @@ export function useWorkspacePanels() {
       setIsVisualizerMaximized: () => {},
       setIsDescriptionMaximized: () => {},
       resetWorkspaceLayout: () => {},
+      setDebugHorizontalSplit: () => {},
       onSizesChange: () => {},
       onHorizontalSizesChange: () => {},
     };

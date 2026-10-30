@@ -64,4 +64,35 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
     onDebugChange(false);
     expect(didReset).toBe(false);
   });
+
+  it('triggers debug mode horizontal split (25% - 30% left, 70% - 75% right) on debug start', () => {
+    let prevDebug = false;
+    let didAdjustDebug = false;
+    let splitSizes: [number, number] | null = null;
+
+    const onDebugChange = (isDebug: boolean, totalWidth = 1200) => {
+      if (!prevDebug && isDebug) {
+        didAdjustDebug = true;
+        const leftWidth = Math.round(totalWidth * 0.28);
+        const rightWidth = totalWidth - leftWidth;
+        splitSizes = [leftWidth, rightWidth];
+      }
+      prevDebug = isDebug;
+    };
+
+    onDebugChange(true, 1200);
+    expect(didAdjustDebug).toBe(true);
+    expect(splitSizes).not.toBeNull();
+    const [left, right] = splitSizes!;
+    const leftRatio = left / 1200;
+    const rightRatio = right / 1200;
+
+    // Must be within 25% - 30% range for left panel
+    expect(leftRatio).toBeGreaterThanOrEqual(0.25);
+    expect(leftRatio).toBeLessThanOrEqual(0.30);
+
+    // Must be within 70% - 75% range for right column
+    expect(rightRatio).toBeGreaterThanOrEqual(0.70);
+    expect(rightRatio).toBeLessThanOrEqual(0.75);
+  });
 });

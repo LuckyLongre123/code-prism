@@ -71,19 +71,25 @@ function WorkspaceLayoutInner({
     isVisualizerMaximized,
     setIsVisualizerCollapsed,
     resetWorkspaceLayout,
+    setDebugHorizontalSplit,
     onSizesChange,
     onHorizontalSizesChange,
   } = useWorkspacePanels();
 
-  // Auto-reset workspace layout when exiting debug mode (Stop Debug)
+  // Auto-adjust workspace layout when entering or exiting debug mode
   useEffect(() => {
-    // Trigger reset ONLY when isDebugMode transitions from true to false
+    // When entering debug mode: shrink Left Panel to 28% (25% - 30%) and expand Right Column to 72% (70% - 75%)
+    if (!prevDebugModeRef.current && isDebugMode) {
+      setDebugHorizontalSplit();
+    }
+
+    // Auto-reset workspace layout when exiting debug mode (Stop Debug)
     if (prevDebugModeRef.current && !isDebugMode) {
       resetWorkspaceLayout();
       setIsEditorModalOpen(false);
     }
     prevDebugModeRef.current = isDebugMode;
-  }, [isDebugMode, resetWorkspaceLayout]);
+  }, [isDebugMode, setDebugHorizontalSplit, resetWorkspaceLayout]);
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
   React.useEffect(() => {
@@ -263,7 +269,7 @@ function WorkspaceLayoutInner({
         ref={horizontalAllotmentRef}
         id="algo-trace-horizontal-group"
         defaultSizes={[50, 50]}
-        minSize={isDescriptionMaximized ? 0 : 250}
+        minSize={isDescriptionMaximized ? 0 : 200}
         separator={!isDescriptionMaximized}
         className="h-full w-full"
         onChange={(sizes) => {
@@ -274,7 +280,7 @@ function WorkspaceLayoutInner({
       >
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
         <Allotment.Pane
-          minSize={280}
+          minSize={isDescriptionMaximized ? 0 : 200}
           preferredSize={isDescriptionMaximized ? '100%' : '40%'}
           className="flex flex-col h-full bg-panel overflow-hidden"
         >
