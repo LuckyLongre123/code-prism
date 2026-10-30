@@ -6,6 +6,7 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
+import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
 import { EmptyState } from '../workspace/EmptyState';
 import { ExecutionResultCard } from './ExecutionResultCard';
@@ -301,7 +302,12 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
               } overflow-hidden`}
             >
               {/* Corner Controls */}
-              <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+              <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-3">
+                {/* Full-Screen Test Case Selector */}
+                {isFullScreen && allTestCases && allTestCases.length > 0 && (
+                  <FullScreenTestCaseSelector testCases={allTestCases} />
+                )}
+
                 <button
                   type="button"
                   onClick={toggleFloatingCode}

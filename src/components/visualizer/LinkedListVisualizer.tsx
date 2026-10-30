@@ -48,6 +48,7 @@ import { ExecutionResultCard } from './ExecutionResultCard';
 import { TestResultSkeleton } from './TestResultSkeleton';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { ResizableNodeInspector } from './ResizableNodeInspector';
+import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
 
 interface LinkedListVisualizerProps {
   problem: ProblemDef;
@@ -343,7 +344,12 @@ function VisualizerFlowCanvas({
       } overflow-hidden bg-background`}
     >
       {/* Corner Controls */}
-      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
+      <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-3">
+        {/* Full-Screen Test Case Selector */}
+        {isFullScreen && allTestCases && allTestCases.length > 0 && (
+          <FullScreenTestCaseSelector testCases={allTestCases} />
+        )}
+
         <button
           type="button"
           onClick={toggleFloatingCode}
