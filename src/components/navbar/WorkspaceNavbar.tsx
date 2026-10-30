@@ -205,6 +205,17 @@ export function WorkspaceNavbar() {
         window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
       }
       triggerDebug();
+
+      // Auto-scroll on small screens (<1024px) to the Visualizer bottom panel
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+        setTimeout(() => {
+          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          if (bottomPanel) {
+            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }, 50);
+      }
     } catch (err: any) {
       if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
         const remaining = err.secondsRemaining ?? 3;

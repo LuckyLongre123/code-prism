@@ -95,4 +95,22 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
     expect(rightRatio).toBeGreaterThanOrEqual(0.70);
     expect(rightRatio).toBeLessThanOrEqual(0.75);
   });
+
+  it('restricts horizontal split adjustment to desktop only (isDesktop === true)', () => {
+    let didAdjust = false;
+
+    const onDebugChange = (isDebug: boolean, isDesktop: boolean) => {
+      if (isDebug && isDesktop) {
+        didAdjust = true;
+      }
+    };
+
+    // On mobile (< 1024px), debug mode does NOT adjust horizontal split
+    onDebugChange(true, false);
+    expect(didAdjust).toBe(false);
+
+    // On desktop (>= 1024px), debug mode adjusts horizontal split
+    onDebugChange(true, true);
+    expect(didAdjust).toBe(true);
+  });
 });

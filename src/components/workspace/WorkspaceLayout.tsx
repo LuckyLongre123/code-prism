@@ -76,20 +76,24 @@ function WorkspaceLayoutInner({
     onHorizontalSizesChange,
   } = useWorkspacePanels();
 
-  // Auto-adjust workspace layout when entering or exiting debug mode
+  // Auto-adjust workspace layout when entering or exiting debug mode (desktop only)
   useEffect(() => {
-    // When entering debug mode: shrink Left Panel to 28% (25% - 30%) and expand Right Column to 72% (70% - 75%)
+    // When entering debug mode on desktop: shrink Left Panel to 28% (25% - 30%) and expand Right Column to 72% (70% - 75%)
     if (!prevDebugModeRef.current && isDebugMode) {
-      setDebugHorizontalSplit();
+      if (isDesktop) {
+        setDebugHorizontalSplit();
+      }
     }
 
     // Auto-reset workspace layout when exiting debug mode (Stop Debug)
     if (prevDebugModeRef.current && !isDebugMode) {
-      resetWorkspaceLayout();
+      if (isDesktop) {
+        resetWorkspaceLayout();
+      }
       setIsEditorModalOpen(false);
     }
     prevDebugModeRef.current = isDebugMode;
-  }, [isDebugMode, setDebugHorizontalSplit, resetWorkspaceLayout]);
+  }, [isDebugMode, isDesktop, setDebugHorizontalSplit, resetWorkspaceLayout]);
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
   React.useEffect(() => {

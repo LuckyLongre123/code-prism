@@ -305,14 +305,14 @@ function VisualizerFlowCanvas({
     };
   }, [fitView]);
 
-  const [isFullScreen, setIsFullScreen] = useState(false);
+  const isFullScreen = isFullscreen;
 
   // Escape key handler to exit canvas full screen
   useEffect(() => {
     if (!isFullScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsFullScreen(false);
+        setVisualizerFullscreen(false);
         setTimeout(() => {
           fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
         }, 50);
@@ -320,16 +320,7 @@ function VisualizerFlowCanvas({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullScreen, fitView]);
-
-  // Reset full screen on workspace layout reset (Stop Debug)
-  useEffect(() => {
-    const handleReset = () => {
-      setIsFullScreen(false);
-    };
-    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
-    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
-  }, []);
+  }, [isFullScreen, setVisualizerFullscreen, fitView]);
 
   const isDark = theme === 'dark';
 
@@ -369,7 +360,7 @@ function VisualizerFlowCanvas({
           type="button"
           onClick={() => {
             const next = !isFullScreen;
-            setIsFullScreen(next);
+            setVisualizerFullscreen(next);
             setTimeout(() => {
               fitView({ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 });
             }, 50);

@@ -36,14 +36,14 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   const theme = useThemeStore((state) => state.theme);
   const [activeTab, setActiveTab] = React.useState<'code' | 'variables'>('code');
 
-  const [isSmallScreen, setIsSmallScreen] = React.useState(() => {
+  const [isMobile, setIsMobile] = React.useState(() => {
     if (typeof window === 'undefined') return false;
-    return window.innerWidth < 640;
+    return window.innerWidth < 768;
   });
 
   React.useEffect(() => {
     const handleResize = () => {
-      setIsSmallScreen(window.innerWidth < 640);
+      setIsMobile(window.innerWidth < 768);
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
@@ -114,7 +114,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [decorationOptions]);
       }
 
-      if (!isSmallScreen) {
+      if (!isMobile) {
         editor.revealLineInCenter(activeLine);
       } else {
         editor.revealLineInCenterIfOutsideViewport(activeLine);
@@ -127,7 +127,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
     }
-  }, [frames, activeLine, breakpoints, isSmallScreen]);
+  }, [frames, activeLine, breakpoints, isMobile]);
 
   // Update breakpoint glyphs in floating read-only editor
   const updateBreakpointDecorations = useCallback(() => {
@@ -177,7 +177,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
 
   // Enhance Execution Line Visibility: Auto-scroll Monaco to active line on step change (desktop only)
   useEffect(() => {
-    if (isSmallScreen) return;
+    if (isMobile) return;
     const editor = editorRef.current;
     if (!editor) return;
     const model = editor.getModel();
@@ -186,7 +186,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     if (activeLine && activeLine > 0 && activeLine <= model.getLineCount()) {
       editor.revealLineInCenter(activeLine);
     }
-  }, [currentStep, activeLine, isSmallScreen]);
+  }, [currentStep, activeLine, isMobile]);
 
   // State Restoration: Automatically restore line highlight whenever panel reopens
   useEffect(() => {
@@ -255,10 +255,10 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         ? 'javascript'
         : 'typescript';
 
-  const defaultWidth = typeof window !== 'undefined' ? (isSmallScreen ? Math.min(360, window.innerWidth - 32) : 440) : 440;
-  const defaultHeight = isSmallScreen ? 280 : 320;
-  const defaultX = isSmallScreen ? 12 : 20;
-  const defaultY = isSmallScreen ? 16 : 20;
+  const defaultWidth = 440;
+  const defaultHeight = 320;
+  const defaultX = 20;
+  const defaultY = 20;
 
   const {
     size,
@@ -281,13 +281,13 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     const handleReset = () => {
       setResetCount((c) => c + 1);
       setSize({
-        width: typeof window !== 'undefined' && isSmallScreen ? Math.min(360, window.innerWidth - 32) : 440,
-        height: isSmallScreen ? 280 : 320,
+        width: 440,
+        height: 320,
       });
     };
     window.addEventListener('algotrace:reset-workspace-layout', handleReset);
     return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
-  }, [isSmallScreen, setSize]);
+  }, [setSize]);
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const prevDebugModeRef = useRef(isDebugMode);
@@ -297,16 +297,21 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     if (!prevDebugModeRef.current && isDebugMode) {
       setResetCount((c) => c + 1);
       setSize({
-        width: typeof window !== 'undefined' && isSmallScreen ? Math.min(360, window.innerWidth - 32) : 440,
-        height: isSmallScreen ? 280 : 320,
+        width: 440,
+        height: 320,
       });
     }
     prevDebugModeRef.current = isDebugMode;
-  }, [isDebugMode, isSmallScreen, setSize]);
+  }, [isDebugMode, setSize]);
 
   useEffect(() => {
     setResetCount((c) => c + 1);
   }, [problem.id]);
+
+  // Only render when Visualizer is in Fullscreen mode (on mobile) or when open on desktop
+  if (isMobile && !isFullscreen) {
+    return null;
+  }
 
   if (!isFloatingCodeOpen) {
     return null;
@@ -320,16 +325,19 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   const panelHeader = (
     <div
       onPointerDown={(e) => {
+        if (isMobile) return;
         const target = e.target as HTMLElement;
         if (target.closest('button, input, select, [role="button"]')) return;
         panelDragControls.start(e);
       }}
-      style={{ touchAction: 'none' }}
-      className="floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 cursor-grab active:cursor-grabbing text-xs select-none gap-2 pointer-events-auto"
+      style={{ touchAction: isMobile ? 'auto' : 'none' }}
+      className={`floating-code-panel-header flex items-center justify-between px-3 py-2 border-b border-border/80 bg-panel-hover/60 text-xs select-none gap-2 pointer-events-auto ${
+        isMobile ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+      }`}
     >
       <div className="flex items-center gap-2 overflow-hidden min-w-0">
-        {!isSmallScreen && <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />}
-        {isSmallScreen ? (
+        {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />}
+        {isMobile ? (
           <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
             <button
               type="button"
@@ -428,7 +436,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   );
 
   const panelContent =
-    isSmallScreen && activeTab === 'variables' ? (
+    isMobile && activeTab === 'variables' ? (
       <div className="flex-1 min-h-0 w-full h-full overflow-y-auto bg-background/50">
         <LocalVariablesPanel />
       </div>
@@ -436,6 +444,17 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       editorCanvas
     );
 
+  // Mobile layout: Fixed top sheet overlay across the screen
+  if (isMobile) {
+    return (
+      <div className="fixed inset-x-2 top-13 z-[45] flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2 pointer-events-auto">
+        {panelHeader}
+        {panelContent}
+      </div>
+    );
+  }
+
+  // Desktop layout: Draggable & Resizable floating window
   return (
     <motion.div
       key={`floating-code-panel-${resetCount}`}
@@ -444,11 +463,12 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       dragControls={panelDragControls}
       dragListener={false}
       dragMomentum={false}
+      dragConstraints={containerRef}
       className="nodrag absolute z-[50] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
       style={{
         top: defaultY,
         left: defaultX,
-        width: isSmallScreen ? Math.min(size.width, typeof window !== 'undefined' ? window.innerWidth - 32 : size.width) : size.width,
+        width: size.width,
         height: size.height,
         maxWidth: 'calc(100% - 24px)',
         maxHeight: 'calc(100% - 32px)',

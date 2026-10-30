@@ -46,30 +46,22 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const setVisualizerFullscreen = useExecutionStore((state) => state.setVisualizerFullscreen);
   const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
-  const [isFullScreen, setIsFullScreen] = React.useState(false);
+  const isFullScreen = isFullscreen;
 
   // Escape key handler to exit canvas full screen
   useEffect(() => {
     if (!isFullScreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsFullScreen(false);
+        setVisualizerFullscreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isFullScreen]);
-
-  // Reset full screen on workspace layout reset (Stop Debug)
-  useEffect(() => {
-    const handleReset = () => {
-      setIsFullScreen(false);
-    };
-    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
-    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
-  }, []);
+  }, [isFullScreen, setVisualizerFullscreen]);
 
   const hasActiveSession = isDebugMode || (frames && frames.length > 0);
 
@@ -325,7 +317,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
                 <button
                   type="button"
-                  onClick={() => setIsFullScreen((prev) => !prev)}
+                  onClick={() => setVisualizerFullscreen(!isFullscreen)}
                   className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
                     isFullScreen
                       ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'

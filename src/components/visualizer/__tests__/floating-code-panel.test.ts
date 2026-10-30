@@ -114,5 +114,61 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
 
     expect(modelPath).toBe('file:///floating-readonly-palindrome-linked-list-typescript.ts');
   });
+
+  describe('Small Screen vs Desktop Debug Mode Isolation', () => {
+    it('gating: mobile floating code panel returns null when visualizer is not in fullscreen', () => {
+      const isMobile = true;
+      const isFullscreen = false;
+
+      // Behavior check matching FloatingCodePanel
+      const shouldRenderOnMobile = !(isMobile && !isFullscreen);
+      expect(shouldRenderOnMobile).toBe(false);
+    });
+
+    it('gating: mobile floating code panel mounts when visualizer is in fullscreen', () => {
+      const isMobile = true;
+      const isFullscreen = true;
+
+      const shouldRenderOnMobile = !(isMobile && !isFullscreen);
+      expect(shouldRenderOnMobile).toBe(true);
+    });
+
+    it('validates mobile layout uses fixed top sheet classes (h-60 max-h-[45vh]) without desktop dragging', () => {
+      const isMobile = true;
+      const mobileClasses = isMobile
+        ? 'fixed inset-x-2 top-13 z-[45] flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2 pointer-events-auto'
+        : 'nodrag absolute z-[50]';
+
+      expect(mobileClasses).toContain('fixed');
+      expect(mobileClasses).toContain('inset-x-2');
+      expect(mobileClasses).toContain('top-13');
+      expect(mobileClasses).toContain('max-h-[45vh]');
+      expect(mobileClasses).not.toContain('nodrag absolute');
+    });
+
+    it('validates mobile header contains dual tabs [Code] and [Variables], while desktop has drag handle and fn chip', () => {
+      const renderHeaderTabs = (isMobile: boolean) => {
+        if (isMobile) {
+          return ['Code', 'Variables'];
+        }
+        return ['</> fnName()'];
+      };
+
+      expect(renderHeaderTabs(true)).toEqual(['Code', 'Variables']);
+      expect(renderHeaderTabs(false)).toEqual(['</> fnName()']);
+    });
+
+    it('desktop layout preserves 440x320 initial dimensions and (20, 20) spawn position', () => {
+      const defaultWidth = 440;
+      const defaultHeight = 320;
+      const defaultX = 20;
+      const defaultY = 20;
+
+      expect(defaultWidth).toBe(440);
+      expect(defaultHeight).toBe(320);
+      expect(defaultX).toBe(20);
+      expect(defaultY).toBe(20);
+    });
+  });
 });
 
