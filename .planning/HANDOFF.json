@@ -1,8 +1,8 @@
 {
   "version": "1.0",
-  "timestamp": "2026-10-26T19:51:00+05:30",
-  "phase": "quick-54",
-  "phase_name": "mobile-editor-ux-and-tle-fix",
+  "timestamp": "2026-10-30T20:12:00+05:30",
+  "phase": "quick-79",
+  "phase_name": "dynamic-call-stack-tracking",
   "phase_dir": ".planning",
   "plan": 1,
   "task": 1,
@@ -11,44 +11,37 @@
   "completed_tasks": [
     {
       "id": 1,
-      "name": "Fix TLE on small screens, Spacebar interception, Read-only error line lock, Mobile editor scroll lock, and Difficulty code pill theme colors",
-      "status": "done"
+      "name": "Implement dynamic call stack tracking with AST instrumentation, rich metadata, error unwinding preservation, and UI frame collapsing",
+      "status": "done",
+      "commit": "2ca245d"
     }
   ],
-  "remaining_tasks": [
-    {
-      "id": 2,
-      "name": "In-browser mobile viewport verification of all 5 fixes",
-      "status": "not_started"
-    }
-  ],
+  "remaining_tasks": [],
   "blockers": [],
   "human_actions_pending": [],
   "decisions": [
     {
-      "decision": "Use two-phase worker watchdog with EXECUTION_START heartbeat",
-      "rationale": "Prevents killing worker thread during Next.js dev chunk download/compilation on small screens while retaining strict 2000ms timeout for actual user code loops"
+      "decision": "Use try...catch...finally in Babel AST to preserve call stack before error unwinding",
+      "rationale": "Prevents finally blocks from popping stack frames prior to error recording, ensuring deep stack is visible on crash frames",
+      "phase": "quick-79"
     },
     {
-      "decision": "Auto-unlock readOnly via onDidAttemptReadOnlyEdit and onKeyDown in CodeEditor",
-      "rationale": "Allows user to immediately type and fix code on the error line instead of being locked out by debug mode"
+      "decision": "Enforce MAX_STACK_DEPTH = 1000 and MAX_OP_WATCHDOG = 50000",
+      "rationale": "Protects worker from OOM allocations on infinite recursion and runaway while-loops",
+      "phase": "quick-79"
     },
     {
-      "decision": "Define --theme-diff-text, --theme-diff-bg, --theme-diff-border in globals.css under [data-difficulty]",
-      "rationale": "Restores problem difficulty styling (easy=teal, medium=amber, hard=rose) across problem description code tags and resize sash ribbons"
+      "decision": "Collapse consecutive identical function frames in CallStackPanel UI",
+      "rationale": "Prevents DOM lag and rendering thrashing when recursive functions execute dozens or hundreds of frames deep",
+      "phase": "quick-79"
+    },
+    {
+      "decision": "Shadow setTimeout and setInterval inside instrumented function wrapper",
+      "rationale": "Safely blocks async timer APIs in user code sandbox without mutating globalThis on the host environment",
+      "phase": "quick-79"
     }
   ],
-  "uncommitted_files": [
-    "src/lib/worker/executor-client.ts",
-    "src/lib/worker/executor.worker.ts",
-    "src/lib/store/execution-store.ts",
-    "src/components/player/useKeyboardShortcuts.ts",
-    "src/components/editor/CodeEditor.tsx",
-    "src/components/workspace/WorkspaceLayout.tsx",
-    "src/components/workspace/ProblemDescriptionRenderer.tsx",
-    "src/components/workspace/ProblemDescriptionPanel.tsx",
-    "src/app/globals.css"
-  ],
-  "next_action": "Resume session with in-browser validation on http://localhost:3000/workspace/linked-list-cycle in mobile view (width < 1024px)",
-  "context_notes": "All 5 reported bugs have been resolved in the codebase, with bunx tsc --noEmit (0 errors) and bun test (218 passing) verified."
+  "uncommitted_files": [],
+  "next_action": "Check .planning/ROADMAP.md or pick next quick task / milestone phase via /gsd-progress",
+  "context_notes": "All planned call stack functionality is completed, fully tested (305/305 tests pass), and cleanly committed."
 }
