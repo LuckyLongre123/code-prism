@@ -205,36 +205,40 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
         {/* Action Controls */}
         <div className="flex items-center gap-1 text-muted">
-          {/* Tracker recovery button */}
-          {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
-            <button
-              type="button"
-              onClick={() => setIsTrackerOpen(true)}
-              className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 transition-all cursor-pointer mr-1"
-            >
-              <Play className="h-3 w-3 fill-current" />
-              <span>Tracker</span>
-            </button>
-          )}
-
-          {/* Testcase Switcher Pills */}
-          {allTestCases.length > 0 && (
-            <div className="hidden sm:flex items-center gap-0.5 rounded-md border border-border/80 bg-background/50 p-0.5 mr-2">
-              {allTestCases.map((tc, idx) => (
+          {activeTab === 'visualizer' && isDebugMode && (
+            <>
+              {/* Tracker recovery button */}
+              {!isTrackerOpen && !isPlayerOpen && (
                 <button
-                  key={tc.id || idx}
                   type="button"
-                  onClick={() => setActiveCaseIndex(idx)}
-                  className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                    activeCaseIndex === idx
-                      ? 'bg-easy text-background font-semibold shadow-xs'
-                      : 'text-muted hover:text-foreground'
-                  }`}
+                  onClick={() => setIsTrackerOpen(true)}
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 transition-all cursor-pointer mr-1"
                 >
-                  Case {idx + 1}
+                  <Play className="h-3 w-3 fill-current" />
+                  <span>Tracker</span>
                 </button>
-              ))}
-            </div>
+              )}
+
+              {/* Testcase Switcher Pills */}
+              {allTestCases.length > 0 && (
+                <div className="hidden sm:flex items-center gap-0.5 rounded-md border border-border/80 bg-background/50 p-0.5 mr-2">
+                  {allTestCases.map((tc, idx) => (
+                    <button
+                      key={tc.id || idx}
+                      type="button"
+                      onClick={() => setActiveCaseIndex(idx)}
+                      className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
+                        activeCaseIndex === idx
+                          ? 'bg-easy text-background font-semibold shadow-xs'
+                          : 'text-muted hover:text-foreground'
+                      }`}
+                    >
+                      Case {idx + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
           )}
 
           <button

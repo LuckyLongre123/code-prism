@@ -771,10 +771,10 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
         {/* Right Action Icons matching LeetCode Header with Functional Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
-          {activeTab === 'visualizer' && (
+          {activeTab === 'visualizer' && isDebugMode && (
             <div className="flex items-center gap-1.5 sm:gap-2">
-              {/* Show Tracker Button (when actively debugging or frames exist and dock is dismissed) */}
-              {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
+              {/* Show Tracker Button (when actively debugging and dock is dismissed) */}
+              {!isTrackerOpen && !isPlayerOpen && (
                 <button
                   type="button"
                   onClick={() => {
