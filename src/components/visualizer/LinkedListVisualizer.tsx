@@ -389,8 +389,8 @@ function VisualizerFlowCanvas({
         />
       </ReactFlow>
 
-      {/* Draggable & Resizable Floating Code Panel (Fullscreen Mode) */}
-      <FloatingCodePanel problem={problem} />
+      {/* Draggable & Resizable Floating Code Panel */}
+      <FloatingCodePanel problem={problem} containerRef={containerRef} />
 
       {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
       <ResizableNodeInspector />

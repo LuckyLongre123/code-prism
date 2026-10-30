@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ProblemDef } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
@@ -26,6 +26,7 @@ export interface CodeOnlyVisualizerProps {
 
 export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
   useKeyboardShortcuts();
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const activeTab = useExecutionStore((state) => state.activeTab);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
@@ -67,6 +68,7 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
   return (
     <div
+      ref={containerRef}
       className={`relative flex w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
         isVisualizerCollapsed ? 'h-10 max-h-10' : 'h-full'
       }`}
@@ -270,7 +272,7 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
       )}
 
       {/* Floating Code Panel & Time Travel Dock */}
-      <FloatingCodePanel problem={problem} />
+      <FloatingCodePanel problem={problem} containerRef={containerRef} />
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
     </div>
   );

@@ -908,6 +908,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isDebugMode: true,
+        isFloatingCodeOpen: true,
         currentStep: 0,
         runMessage: null,
       });

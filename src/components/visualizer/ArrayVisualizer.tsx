@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { ProblemDef } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
@@ -29,6 +29,7 @@ export interface ArrayVisualizerProps {
 
 export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   useKeyboardShortcuts();
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const activeTab = useExecutionStore((state) => state.activeTab);
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
@@ -154,6 +155,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
   return (
     <div
+      ref={containerRef}
       className={`relative flex w-full flex-col bg-panel border-t border-border overflow-hidden select-none transition-all ${
         isVisualizerCollapsed ? 'h-10 max-h-10' : 'h-full'
       }`}
@@ -452,7 +454,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
       )}
 
       {/* Floating Code Panel & Time Travel Dock */}
-      <FloatingCodePanel problem={problem} />
+      <FloatingCodePanel problem={problem} containerRef={containerRef} />
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
     </div>
   );

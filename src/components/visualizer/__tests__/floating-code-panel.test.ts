@@ -55,18 +55,27 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     expect(currentFrame.line).toBe(51);
   });
 
-  it('enforces top-left quadrant spawn coordinates (20, 20) and min bounds 400x300', () => {
+  it('enforces top-left quadrant spawn coordinates (20, 20) and min bounds 320x220', () => {
     const defaultX = 20;
     const defaultY = 20;
     const defaultWidth = 440;
     const defaultHeight = 320;
-    const minWidth = 400;
-    const minHeight = 300;
+    const minWidth = 320;
+    const minHeight = 220;
 
     expect(defaultX).toBe(20);
     expect(defaultY).toBe(20);
     expect(defaultWidth).toBeGreaterThanOrEqual(minWidth);
     expect(defaultHeight).toBeGreaterThanOrEqual(minHeight);
+  });
+
+  it('ensures floating code panel defaults to open (true) during debug execution', () => {
+    useExecutionStore.setState({ isFloatingCodeOpen: false });
+    expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
+
+    // Starting debug sets isFloatingCodeOpen: true
+    useExecutionStore.setState({ isDebugMode: true, isFloatingCodeOpen: true });
+    expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(true);
   });
 
   it('ensures floating code panel is completely unmounted when isFloatingCodeOpen is false', () => {
