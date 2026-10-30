@@ -292,7 +292,11 @@ export async function executeSandbox(
   request: ExecuteRequest
 ): Promise<ExecuteResponse> {
   const startTime = performance.now();
-  const { code, activeTestCase, allTestCases = [activeTestCase] } = request;
+  const rawCode = request.code || '';
+  const code = rawCode.includes('export ')
+    ? rawCode
+    : `${rawCode}\nexport {};`;
+  const { activeTestCase, allTestCases = [activeTestCase] } = request;
   let problemDef = request.problemDef;
   if (!problemDef && request.engineConfig) {
     problemDef = createUniversalProblemDef(
@@ -301,7 +305,7 @@ export async function executeSandbox(
       'Medium',
       'Universal',
       '',
-      { typescript: request.code, javascript: request.code, cpp: '' },
+      { typescript: code, javascript: code, cpp: '' },
       (request.allTestCases as any) || [request.activeTestCase as any],
       request.engineConfig
     );

@@ -615,9 +615,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         ? monaco.editor.getModelMarkers({ resource: model.uri })
         : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
 
-      // Filter for critical TS errors (MarkerSeverity.Error is 8)
+      // Filter for critical TS errors (MarkerSeverity.Error is 8), ignoring duplicate function implementation (TS2393) from global script scope
       const tsErrors = markers.filter(
-        (m: any) => m.severity === 8 || (m.severity as any) === 'Error'
+        (m: any) =>
+          (m.severity === 8 || (m.severity as any) === 'Error') &&
+          m.code !== 2393 &&
+          m.code !== '2393' &&
+          !m.message?.includes('Duplicate function implementation')
       );
 
       if (tsErrors.length > 0) {
@@ -740,9 +744,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         ? monaco.editor.getModelMarkers({ resource: model.uri })
         : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
 
-      // Filter for critical TS errors (MarkerSeverity.Error is 8)
+      // Filter for critical TS errors (MarkerSeverity.Error is 8), ignoring duplicate function implementation (TS2393) from global script scope
       const tsErrors = markers.filter(
-        (m: any) => m.severity === 8 || (m.severity as any) === 'Error'
+        (m: any) =>
+          (m.severity === 8 || (m.severity as any) === 'Error') &&
+          m.code !== 2393 &&
+          m.code !== '2393' &&
+          !m.message?.includes('Duplicate function implementation')
       );
 
       if (tsErrors.length > 0) {

@@ -67,10 +67,21 @@ export function resetWorkerDispatchRateLimit(): void {
 export async function executeCode(
   request: ExecuteRequest
 ): Promise<ExecuteResponse> {
+  // Ensure user code is treated as an isolated ES module across runs (avoids TS2393 duplicate function implementation)
+  const userCode = request.code || '';
+  const codeWithModuleScope = userCode.includes('export ')
+    ? userCode
+    : `${userCode}\nexport {};`;
+
+  const scopedRequest: ExecuteRequest = {
+    ...request,
+    code: codeWithModuleScope,
+  };
+
   // If running in an environment without Worker support (e.g. Bun test runner or SSR),
   // execute directly in the sandbox context.
   if (typeof window === 'undefined' || typeof Worker === 'undefined') {
-    return executeSandbox(request);
+    return executeSandbox(scopedRequest);
   }
 
   const worker = getOrCreateWorker();
@@ -173,11 +184,11 @@ export async function executeCode(
 
     const serializableRequest: ExecuteRequest = {
       type: 'EXECUTE',
-      code: request.code,
+      code: codeWithModuleScope,
       problemId: request.problemId || request.problemDef?.id || '',
       activeTestCase: request.activeTestCase,
       allTestCases: request.allTestCases,
-            engineConfig: request.engineConfig,
+      engineConfig: request.engineConfig,
       breakpoints: request.breakpoints,
       language: request.language,
     };

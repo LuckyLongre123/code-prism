@@ -72,11 +72,15 @@ export function setupMonaco(monaco: Monaco): void {
     moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
     noEmit: true,
     esModuleInterop: true,
+    isolatedModules: true,
+    moduleDetection: 3,
   });
 
   jsDefaults.setCompilerOptions({
     target: monaco.languages.typescript.ScriptTarget.ES2020,
     allowNonTsExtensions: true,
+    isolatedModules: true,
+    moduleDetection: 3,
   });
 
   // 3. Inject ListNode class declaration into global scope
