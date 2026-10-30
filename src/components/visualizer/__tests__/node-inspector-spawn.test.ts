@@ -71,3 +71,4 @@ describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
     expect(style.maxHeight).toBe('calc(100% - 32px)');
   });
 });
+

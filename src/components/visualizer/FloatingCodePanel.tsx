@@ -395,6 +395,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     <div className="flex-1 min-h-0 w-full h-full overflow-hidden bg-background/50">
       <Editor
         height="100%"
+        path={`file:///floating-readonly-${problem.id}-${activeLanguage}.ts`}
         language={monacoLanguage}
         value={displayCode}
         theme={theme === 'dark' ? 'vs-dark' : 'light'}
@@ -438,6 +439,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   return (
     <motion.div
       key={`floating-code-panel-${resetCount}`}
+      initial={false}
       drag
       dragControls={panelDragControls}
       dragListener={false}

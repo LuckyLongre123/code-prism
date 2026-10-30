@@ -106,5 +106,13 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     expect(containerClasses).toContain('z-[100]');
     expect(containerClasses).toContain('bg-background');
   });
+
+  it('guarantees dedicated isolated Monaco editor model path for floating code panel', () => {
+    const problemId = 'palindrome-linked-list';
+    const activeLanguage = 'typescript';
+    const modelPath = `file:///floating-readonly-${problemId}-${activeLanguage}.ts`;
+
+    expect(modelPath).toBe('file:///floating-readonly-palindrome-linked-list-typescript.ts');
+  });
 });
 

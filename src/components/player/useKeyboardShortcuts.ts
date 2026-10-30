@@ -173,8 +173,8 @@ export function useKeyboardShortcuts() {
         return;
       }
 
-      // 'c' or 'C': Toggle Floating Code Panel when in Fullscreen
-      if ((e.key === 'c' || e.key === 'C') && state.visualizerFullscreen) {
+      // 'c' or 'C': Toggle Floating Code Panel when in Debug Mode or Fullscreen
+      if ((e.key === 'c' || e.key === 'C') && (state.visualizerFullscreen || state.isDebugMode)) {
         e.preventDefault();
         state.toggleFloatingCode();
         return;
