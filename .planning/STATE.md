@@ -130,6 +130,7 @@ Resume file: none
 | 72 | Fix node inspector spawn position to (350, 20) adjacent to code panel and enforce strict parent canvas bounds | 2026-10-30 | 99e9498 | Complete | .planning/quick/261030-fix-node-inspector-spawn-and-bounds |
 | 73 | Anchor floating code panel in default top-left quadrant with dedicated isolated Monaco model path | 2026-10-30 | 6ea2f7d | Complete | .planning/quick/261030-anchor-floating-code-panel-top-left |
 | 74 | Add test case selector to full-screen visualizer corner action bar | 2026-10-30 | 161ed61 | Complete | .planning/quick/261030-fullscreen-testcase-selector |
+| 75 | Restore dedicated mobile debug panel layout and isolate from desktop floating window | 2026-10-30 | 79b9377 | Complete | .planning/quick/261030-restore-mobile-debug-layout-isolation |
 
 ---
 *Initialized: 2026-10-09*
