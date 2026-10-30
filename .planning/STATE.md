@@ -127,6 +127,7 @@ Resume file: none
 | 69 | Fix floating read-only code panel default spawn position and debug mode visibility | 2026-10-30 | e2a514e | Complete | .planning/quick/261030-fix-floating-code-panel-visibility |
 | 70 | Hide tracker and testcase pills in visualizer tab header when not in debug mode | 2026-10-30 | 4a6769b | Complete | .planning/quick/261030-hide-tracker-pills-outside-debug |
 | 71 | Fix floating code panel default spawn position in top-left canvas quadrant, eliminate offscreen dragConstraints fling, and add canvas full-screen toggle | 2026-10-30 | 3985470 | Complete | .planning/quick/261030-fix-floating-code-panel-spawn-and-fullscreen |
+| 72 | Fix node inspector spawn position to (350, 20) adjacent to code panel and enforce strict parent canvas bounds | 2026-10-30 | 99e9498 | Complete | .planning/quick/261030-fix-node-inspector-spawn-and-bounds |
 
 ---
 *Initialized: 2026-10-09*
