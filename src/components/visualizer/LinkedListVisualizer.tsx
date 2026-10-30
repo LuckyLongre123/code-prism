@@ -446,7 +446,7 @@ function VisualizerFlowCanvas({
       <FloatingCodePanel problem={problem} containerRef={containerRef} />
 
       {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
-      <ResizableNodeInspector />
+      <ResizableNodeInspector containerRef={containerRef} />
 
       {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}

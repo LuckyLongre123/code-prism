@@ -1028,6 +1028,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isPlayerOpen: false,
       isFloatingCodeOpen: false,
       visualizerFullscreen: false,
+      inspectedNodeId: null,
       frames: [],
       framesMap: {},
       isPlaying: false,

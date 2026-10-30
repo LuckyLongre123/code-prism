@@ -16,7 +16,11 @@ import React, { useState } from 'react';
 import { motion, useDragControls } from 'framer-motion';
 import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 
-export function ResizableNodeInspector() {
+export interface ResizableNodeInspectorProps {
+  containerRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorProps = {}) {
   const inspectedNodeId = useExecutionStore((state) => state.inspectedNodeId);
   const setInspectedNodeId = useExecutionStore((state) => state.setInspectedNodeId);
   const frames = useExecutionStore((state) => state.frames);
@@ -29,25 +33,31 @@ export function ResizableNodeInspector() {
   const defaultWidth = typeof window !== 'undefined'
     ? isMobileScreen
       ? Math.min(340, window.innerWidth - 24)
-      : 360
-    : 360;
-  const defaultHeight = 320;
+      : 340
+    : 340;
+  const defaultHeight = isMobileScreen ? 280 : 320;
+
+  const containerW =
+    containerRef?.current?.clientWidth ??
+    (typeof window !== 'undefined' ? window.innerWidth * 0.5 : 800);
+
   const defaultX = typeof window !== 'undefined'
     ? isMobileScreen
       ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
-      : Math.max(20, window.innerWidth - 400)
-    : 400;
-  const defaultY = isMobileScreen ? 48 : 80;
+      : Math.max(20, Math.min(350, Math.round(containerW - defaultWidth - 20)))
+    : 350;
+  const defaultY = isMobileScreen ? 16 : 20;
 
   const {
     size,
+    setSize,
     handleResizeRight,
     handleResizeBottom,
     handleResizeBottomRight,
   } = usePanelResize({
     initialWidth: defaultWidth,
     initialHeight: defaultHeight,
-    minWidth: 280,
+    minWidth: 260,
     minHeight: 180,
     maxWidth: 700,
     maxHeight: 700,
@@ -85,16 +95,23 @@ export function ResizableNodeInspector() {
 
   return (
     <motion.div
+      key={`node-inspector-${inspectedNodeId}`}
       drag
       dragControls={dragControls}
       dragListener={false}
       dragMomentum={false}
+      dragConstraints={containerRef}
+      dragElastic={0.05}
       className="nodrag absolute z-[70] select-none shadow-2xl pointer-events-auto"
       style={{
         top: defaultY,
         left: defaultX,
-        width: size.width,
+        width: isMobileScreen
+          ? Math.min(size.width, typeof window !== 'undefined' ? window.innerWidth - 24 : size.width)
+          : size.width,
         height: isMinimized ? 'auto' : size.height,
+        maxWidth: 'calc(100% - 24px)',
+        maxHeight: 'calc(100% - 32px)',
       }}
     >
       <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#262626]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl pointer-events-auto">
