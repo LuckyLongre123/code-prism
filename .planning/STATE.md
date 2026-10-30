@@ -132,7 +132,7 @@ Resume file: none
 | 74 | Add test case selector to full-screen visualizer corner action bar | 2026-10-30 | 161ed61 | Complete | .planning/quick/261030-fullscreen-testcase-selector |
 | 75 | Restore dedicated mobile debug panel layout and isolate from desktop floating window | 2026-10-30 | 79b9377 | Complete | .planning/quick/261030-restore-mobile-debug-layout-isolation |
 | 76 | Force and lock full-screen debug mode on mobile/tablet and hide full-screen toggle on small screens | 2026-10-30 | 1e5f2e8 | Complete | .planning/quick/261030-force-lock-fullscreen-debug-mobile |
-| 77 | Prevent Monaco editor theme reset on tab switch and enforce JetBrains Mono font | 2026-10-30 | pending | Complete | .planning/quick/261030-fix-monaco-theme-reset-tab-switch |
+| 77 | Prevent Monaco editor theme reset on tab switch and enforce JetBrains Mono font | 2026-10-30 | 42f1ee1 | Complete | .planning/quick/261030-fix-monaco-theme-reset-tab-switch |
 
 ---
 *Initialized: 2026-10-09*
