@@ -109,6 +109,9 @@ export interface ExecutionStore {
   isFloatingCodeOpen: boolean;
   setIsFloatingCodeOpen: (open: boolean) => void;
   toggleFloatingCode: () => void;
+  isCallStackOpen: boolean;
+  setIsCallStackOpen: (open: boolean) => void;
+  toggleCallStack: () => void;
 
   // Node Inspector & Canvas Focus
   focusedNodeId: string | null;
@@ -909,6 +912,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isDebugMode: true,
         isFloatingCodeOpen: true,
+        isCallStackOpen: true,
         currentStep: 0,
         runMessage: null,
       });
@@ -1027,6 +1031,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       isPlayerOpen: false,
       isFloatingCodeOpen: false,
+      isCallStackOpen: true,
       visualizerFullscreen: false,
       inspectedNodeId: null,
       frames: [],
@@ -1092,6 +1097,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleFloatingCode: () =>
     set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
 
+  isCallStackOpen: true,
+  setIsCallStackOpen: (open: boolean) => set({ isCallStackOpen: open }),
+  toggleCallStack: () =>
+    set((state) => ({ isCallStackOpen: !state.isCallStackOpen })),
+
   focusedNodeId: null,
   setFocusedNodeId: (id: string | null) => set({ focusedNodeId: id }),
   inspectedNodeId: null,
@@ -1117,6 +1127,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       autoFollow: true,
       visualizerFullscreen: false,
+      isCallStackOpen: true,
       focusedNodeId: null,
       inspectedNodeId: null,
     }),

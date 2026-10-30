@@ -6,6 +6,7 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
 import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
 import { FloatingCodePanel } from './FloatingCodePanel';
+import { CallStackPanel } from '@/components/workspace/CallStackPanel';
 import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
 import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
 import { EmptyState } from '../workspace/EmptyState';
@@ -13,6 +14,7 @@ import { ExecutionResultCard } from './ExecutionResultCard';
 import {
   Code,
   Code2,
+  Layers,
   Sliders,
   Play,
   Maximize,
@@ -49,6 +51,8 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
   const setVisualizerFullscreen = useExecutionStore((state) => state.setVisualizerFullscreen);
   const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
+  const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
+  const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
   const isFullScreen = isFullscreen;
 
   // Auto-trigger and lock full screen on mobile/tablet (< 1024px) when entering debug mode
@@ -330,6 +334,21 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
                 <button
                   type="button"
+                  onClick={toggleCallStack}
+                  className={`hidden md:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+                    isCallStackOpen
+                      ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+                      : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+                  }`}
+                  title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                  aria-label={isCallStackOpen ? 'Hide Call Stack' : 'Show Call Stack'}
+                >
+                  <Layers className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Stack</span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setVisualizerFullscreen(!isFullscreen)}
                   className={`hidden lg:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
                     isFullScreen
@@ -516,6 +535,7 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
       {/* Floating Code Panel & Time Travel Dock */}
       <FloatingCodePanel problem={problem} containerRef={containerRef} />
+      <CallStackPanel problem={problem} containerRef={containerRef} />
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
     </div>
   );

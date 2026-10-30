@@ -42,12 +42,14 @@ import {
   Loader2,
   Play,
   Code2,
+  Layers,
 } from 'lucide-react';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { ExecutionResultCard } from './ExecutionResultCard';
 import { TestResultSkeleton } from './TestResultSkeleton';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { ResizableNodeInspector } from './ResizableNodeInspector';
+import { CallStackPanel } from '@/components/workspace/CallStackPanel';
 import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
 
 interface LinkedListVisualizerProps {
@@ -178,6 +180,8 @@ function VisualizerFlowCanvas({
   const setIsPlayerOpen = useExecutionStore((state) => state.setIsPlayerOpen);
   const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
   const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
+  const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
+  const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const focusedNodeId = useExecutionStore((state) => state.focusedNodeId);
@@ -369,6 +373,21 @@ function VisualizerFlowCanvas({
 
         <button
           type="button"
+          onClick={toggleCallStack}
+          className={`hidden md:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
+            isCallStackOpen
+              ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
+              : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
+          }`}
+          title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+          aria-label={isCallStackOpen ? 'Hide Call Stack' : 'Show Call Stack'}
+        >
+          <Layers className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Stack</span>
+        </button>
+
+        <button
+          type="button"
           onClick={() => {
             const next = !isFullScreen;
             setVisualizerFullscreen(next);
@@ -455,6 +474,9 @@ function VisualizerFlowCanvas({
 
       {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
       <ResizableNodeInspector containerRef={containerRef} />
+
+      {/* Draggable & Resizable Call Stack Visualizer */}
+      <CallStackPanel problem={problem} containerRef={containerRef} />
 
       {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}

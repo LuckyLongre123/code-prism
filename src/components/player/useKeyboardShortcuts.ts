@@ -179,6 +179,13 @@ export function useKeyboardShortcuts() {
         state.toggleFloatingCode();
         return;
       }
+
+      // 's' or 'S': Toggle Call Stack Panel when in Debug Mode or Fullscreen
+      if ((e.key === 's' || e.key === 'S') && (state.visualizerFullscreen || state.isDebugMode)) {
+        e.preventDefault();
+        state.toggleCallStack();
+        return;
+      }
     };
 
     window.addEventListener('keydown', handleKeyDown);

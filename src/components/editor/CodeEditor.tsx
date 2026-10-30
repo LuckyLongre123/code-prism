@@ -1,6 +1,7 @@
 'use client';
 
 import { Toast } from '@/components/ui/Toast';
+import { EditorSkeleton } from '@/components/workspace/WorkspaceSkeletons';
 import { setupMonaco } from '@/lib/monaco/setup';
 import {
   loadProblemCode,
@@ -16,7 +17,6 @@ import type * as monacoType from 'monaco-editor';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
 import { MobileNativeEditor } from './MobileNativeEditor';
-import { EditorSkeleton } from '@/components/workspace/WorkspaceSkeletons';
 
 interface CodeEditorProps {
   problem: ProblemDef;
@@ -541,6 +541,28 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
     monacoRef.current = monaco;
     setupMonaco(monaco);
+
+    const compilerOptions = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+
+    monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
+      ...compilerOptions,
+      noUnusedLocals: false,
+      noUnusedParameters: false,
+    });
+
+    // THE BULLETPROOF FIX: Explicitly ignore warning codes 6133 and 6138
+    monaco.languages.typescript.typescriptDefaults.setDiagnosticsOptions({
+      noSemanticValidation: false,
+      noSyntaxValidation: false,
+      diagnosticCodesToIgnore: [6133, 6138],
+    });
+
+    // JavaScript ke liye bhi apply kar do, in case user TS se JS switch kare
+    monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
+      noSemanticValidation: false,
+      noSyntaxValidation: false,
+      diagnosticCodesToIgnore: [6133, 6138],
+    });
   };
 
   // Synchronize active problem, current code, and active language into execution store
@@ -882,11 +904,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   return (
     <div
-      className={`flex h-full flex-col transition-all ${
-        isFullscreen
-          ? 'fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col'
-          : 'bg-panel'
-      }`}
+      className={`flex h-full flex-col transition-all ${isFullscreen
+        ? 'fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col'
+        : 'bg-panel'
+        }`}
     >
       {/* Top Toolbar */}
       <EditorToolbar
