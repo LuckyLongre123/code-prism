@@ -608,7 +608,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers() ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
-    if (state.activeLanguage === 'typescript' && monaco?.editor) {
+    if (state.activeLanguage === 'typescript' && typeof monaco?.editor?.getModelMarkers === 'function') {
       const activeEditor = state.activeEditor;
       const model = activeEditor?.getModel();
       const markers = model

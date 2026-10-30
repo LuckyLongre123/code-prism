@@ -187,8 +187,16 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   }, [problem.id, getSavedOrStarterCode]);
 
   const theme = useThemeStore((state) => state.theme);
+  const activeTab = useExecutionStore((state) => state.activeTab);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
+
+  // Enforce custom theme on mount, theme change, or tab switch
+  useEffect(() => {
+    if (monacoRef.current) {
+      monacoRef.current.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
+    }
+  }, [theme, activeTab]);
 
   // Relayout editor and notify listeners when fullscreen toggles
   useEffect(() => {
@@ -242,8 +250,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       fontSize: 15,
       lineHeight: 22,
       glyphMargin: true,
-      fontFamily:
-        'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+      fontFamily: "'JetBrains Mono', monospace",
       tabSize: 2,
       minimap: { enabled: false },
       lineNumbers: 'on',
@@ -653,6 +660,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     isHydratingRef.current = true;
     editorRef.current = editor;
     monacoRef.current = monaco;
+    monaco.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
     setActiveEditor(editor);
 
     // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)

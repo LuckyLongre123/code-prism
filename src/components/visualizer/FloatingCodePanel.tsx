@@ -2,10 +2,11 @@
 
 import { LocalVariablesPanel } from '@/components/player/LocalVariablesPanel';
 import { PanelResizeGrip, usePanelResize } from '@/lib/hooks/usePanelResize';
+import { setupMonaco } from '@/lib/monaco/setup';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { ProblemDef } from '@/types';
-import Editor, { Monaco, OnMount } from '@monaco-editor/react';
+import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
 import { motion, useDragControls } from 'framer-motion';
 import {
   CircleDot,
@@ -214,9 +215,14 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     }
   }, [isFloatingCodeOpen, updateLineHighlight, updateBreakpointDecorations]);
 
+  const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
+    setupMonaco(monaco);
+  };
+
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
+    monaco.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
 
     if (typeof editor.createDecorationsCollection === 'function') {
       decorationsCollectionRef.current = editor.createDecorationsCollection();
@@ -247,6 +253,13 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       updateBreakpointDecorations();
     }, 50);
   };
+
+  // Synchronize theme dynamically if theme toggles while panel is open
+  useEffect(() => {
+    if (monacoRef.current) {
+      monacoRef.current.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
+    }
+  }, [theme]);
 
   const monacoLanguage =
     activeLanguage === 'cpp'
@@ -406,7 +419,8 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         path={`file:///floating-readonly-${problem.id}-${activeLanguage}.ts`}
         language={monacoLanguage}
         value={displayCode}
-        theme={theme === 'dark' ? 'vs-dark' : 'light'}
+        theme={theme === 'dark' ? 'leetcode-dark' : 'vs'}
+        beforeMount={handleBeforeMount}
         onMount={handleOnMount}
         loading={
           <div className="flex h-full w-full items-center justify-center bg-background/50 text-xs text-muted">
@@ -428,8 +442,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
           automaticLayout: true,
           folding: true,
           renderLineHighlight: 'none',
-          fontFamily:
-            'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+          fontFamily: "'JetBrains Mono', monospace",
         }}
       />
     </div>

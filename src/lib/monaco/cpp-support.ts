@@ -553,6 +553,7 @@ function getStlSuggestions(monaco: Monaco): RawSuggestion[] {
  */
 export function setupCppSupport(monaco: Monaco): void {
   if (cppRegistered) return;
+  if (!monaco?.languages?.setLanguageConfiguration) return;
   cppRegistered = true;
 
   // 1. Language Configuration for C++

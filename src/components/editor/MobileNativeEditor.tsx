@@ -471,8 +471,7 @@ export function MobileNativeEditor({
               aria-hidden="true"
               className="pointer-events-none m-0 absolute inset-0 py-3 px-3 font-mono text-[14px] leading-[20px] whitespace-pre tab-2 z-1 select-none"
               style={{
-                fontFamily:
-                  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+                fontFamily: "'JetBrains Mono', monospace",
                 fontSize: '14px',
                 lineHeight: '20px',
                 padding: '12px',
@@ -504,8 +503,7 @@ export function MobileNativeEditor({
               spellCheck={false}
               className="relative block w-full py-3 px-3 font-mono text-[14px] leading-[20px] whitespace-pre tab-2 resize-none outline-none border-none z-2 select-text"
               style={{
-                fontFamily:
-                  'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace',
+                fontFamily: "'JetBrains Mono', monospace",
                 fontSize: '14px',
                 lineHeight: '20px',
                 padding: '12px',

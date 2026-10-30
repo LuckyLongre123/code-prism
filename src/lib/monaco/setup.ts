@@ -1,4 +1,5 @@
 import type { Monaco } from '@monaco-editor/react';
+import { loader } from '@monaco-editor/react';
 import { setupCppSupport } from './cpp-support';
 
 /**
@@ -14,6 +15,8 @@ export const LEETCODE_DARK_THEME: Parameters<Monaco['editor']['defineTheme']>[1]
     { token: 'string', foreground: '2CBB5D' },
     { token: 'identifier', foreground: 'EFF1F6' },
     { token: 'type', foreground: '0A84FF' },
+    { token: 'delimiter', foreground: 'B0B0B0' },
+    { token: 'operator', foreground: 'FFA116' },
   ],
   colors: {
     'editor.background': '#1A1A1A',
@@ -56,36 +59,44 @@ export function getMonaco(): Monaco | null {
  */
 export function setupMonaco(monaco: Monaco): void {
   setMonaco(monaco);
+
+  // 1. Always ensure LeetCode dark theme is registered on the active Monaco instance
+  try {
+    monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
+  } catch {
+    // Ignore duplicate or disposed theme definition errors
+  }
+
   if (monacoInitialized) return;
   monacoInitialized = true;
 
-  // 1. Register LeetCode dark theme
-  monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
-
   // 2. Configure TypeScript & JavaScript compiler options
-  const tsDefaults = monaco.languages.typescript.typescriptDefaults;
-  const jsDefaults = monaco.languages.typescript.javascriptDefaults;
+  const tsDefaults = monaco.languages?.typescript?.typescriptDefaults;
+  const jsDefaults = monaco.languages?.typescript?.javascriptDefaults;
 
-  tsDefaults.setCompilerOptions({
-    target: monaco.languages.typescript.ScriptTarget.ES2020,
+  const target = monaco.languages?.typescript?.ScriptTarget?.ES2020 ?? 7;
+  const moduleResolution = monaco.languages?.typescript?.ModuleResolutionKind?.NodeJs ?? 2;
+
+  tsDefaults?.setCompilerOptions?.({
+    target,
     allowNonTsExtensions: true,
-    moduleResolution: monaco.languages.typescript.ModuleResolutionKind.NodeJs,
+    moduleResolution,
     noEmit: true,
     esModuleInterop: true,
     isolatedModules: true,
     moduleDetection: 3,
   });
 
-  jsDefaults.setCompilerOptions({
-    target: monaco.languages.typescript.ScriptTarget.ES2020,
+  jsDefaults?.setCompilerOptions?.({
+    target,
     allowNonTsExtensions: true,
     isolatedModules: true,
     moduleDetection: 3,
   });
 
   // 3. Inject ListNode class declaration into global scope
-  tsDefaults.addExtraLib(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
-  jsDefaults.addExtraLib(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
+  tsDefaults?.addExtraLib?.(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
+  jsDefaults?.addExtraLib?.(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
 
   // 4. Register C++ language configuration, IntelliSense completions, and hover documentation
   setupCppSupport(monaco);
@@ -172,4 +183,9 @@ function installMonacoErrorSuppression(): void {
 // Auto-install immediately on client load
 if (typeof window !== 'undefined') {
   installMonacoErrorSuppression();
+  loader.init().then((monaco) => {
+    setupMonaco(monaco);
+  }).catch(() => {
+    // Suppress SSR/headless environment errors
+  });
 }
