@@ -19,3 +19,4 @@ When switching between 'Testcase' and 'Visualizer' tabs in the bottom panel, the
 1. `bun test src/components/editor/__tests__/monaco-theme-consistency.test.ts`
 2. `node node_modules/typescript/bin/tsc --noEmit`
 3. `bun test`
+

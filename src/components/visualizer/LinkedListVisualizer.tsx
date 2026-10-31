@@ -469,14 +469,14 @@ function VisualizerFlowCanvas({
         />
       </ReactFlow>
 
-      {/* Draggable & Resizable Floating Code Panel */}
-      <FloatingCodePanel problem={problem} containerRef={containerRef} />
+      {/* Draggable & Resizable Floating Code Panel (Debug Only) */}
+      {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
 
-      {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) */}
-      <ResizableNodeInspector containerRef={containerRef} />
+      {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) (Debug Only) */}
+      {isDebugMode && <ResizableNodeInspector containerRef={containerRef} />}
 
-      {/* Draggable & Resizable Call Stack Visualizer */}
-      <CallStackPanel problem={problem} containerRef={containerRef} />
+      {/* Draggable & Resizable Call Stack Visualizer (Debug Only) */}
+      {isDebugMode && <CallStackPanel problem={problem} containerRef={containerRef} />}
 
       {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}

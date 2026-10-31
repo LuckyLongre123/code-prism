@@ -16,3 +16,4 @@
    - `monaco-theme-consistency.test.ts`: 5/5 tests passing.
    - `node node_modules/typescript/bin/tsc --noEmit`: 0 errors.
    - `bun test`: All 313 tests across 56 files passing.
+

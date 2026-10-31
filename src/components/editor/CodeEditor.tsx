@@ -190,13 +190,6 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
 
-  // Enforce locked custom Tokyo Night theme on mount (isolated from tab switches)
-  useEffect(() => {
-    if (monacoRef.current) {
-      monacoRef.current.editor.setTheme('tokyo-night');
-    }
-  }, []);
-
   // Relayout editor and notify listeners when fullscreen toggles
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -268,6 +261,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       },
       cursorBlinking: 'smooth',
       cursorSmoothCaretAnimation: 'on',
+      'semanticHighlighting.enabled': false,
       // In desktop mode, remove artificial restrictions and ensure native mouse/selection behaviors
       contextmenu: !isPhoneBehavior,
       dragAndDrop: !isPhoneBehavior,
@@ -358,7 +352,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     };
   }, []);
 
-  // Monaco Line Highlighting & 50ms Debounced Inline Evaluation InjectedText
+  // Monaco Line Highlighting: Dynamically highlight the currently executing line
   const updateLineHighlight = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
@@ -367,23 +361,12 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
-    if (inlineEvalDebounceTimerRef.current) {
-      clearTimeout(inlineEvalDebounceTimerRef.current);
-      inlineEvalDebounceTimerRef.current = null;
-    }
-
     if (!isDebugMode || !frames || frames.length === 0 || !activeLine) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
-      if (inlineEvalCollectionRef.current) {
-        inlineEvalCollectionRef.current.clear();
-      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
-      }
-      if (inlineEvalDecorationsRef.current.length > 0) {
-        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
       }
       return;
     }
@@ -413,69 +396,82 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       }
 
       editor.revealLineInCenterIfOutsideViewport(activeLine);
-
-      // Debounce InjectedText evaluation update by 50ms to prevent editor lag during rapid scrubbing
-      if (inlineEvaluation && inlineEvaluation.formattedText) {
-        inlineEvalDebounceTimerRef.current = setTimeout(() => {
-          if (!editorRef.current || !monacoRef.current) return;
-          const currentModel = editorRef.current.getModel();
-          if (!currentModel || currentModel.isDisposed()) return;
-          if (activeLine > currentModel.getLineCount()) return;
-
-          const lineMaxCol = currentModel.getLineMaxColumn(activeLine);
-          let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
-          if (inlineEvaluation.conditionResult === true) {
-            inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
-          } else if (inlineEvaluation.conditionResult === false) {
-            inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
-          }
-
-          const evalDecoration = {
-            range: new monaco.Range(activeLine, lineMaxCol, activeLine, lineMaxCol),
-            options: {
-              isWholeLine: false,
-              after: {
-                content: '  ' + inlineEvaluation.formattedText,
-                inlineClassName: inlineClass,
-              },
-            },
-          };
-
-          if (typeof editorRef.current.createDecorationsCollection === 'function') {
-            if (!inlineEvalCollectionRef.current) {
-              inlineEvalCollectionRef.current = editorRef.current.createDecorationsCollection();
-            }
-            inlineEvalCollectionRef.current.set([evalDecoration]);
-          } else {
-            inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(
-              inlineEvalDecorationsRef.current,
-              [evalDecoration]
-            );
-          }
-        }, 50);
-      } else {
-        if (inlineEvalCollectionRef.current) {
-          inlineEvalCollectionRef.current.clear();
-        }
-        if (inlineEvalDecorationsRef.current.length > 0) {
-          inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
-        }
-      }
     } else {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
-      if (inlineEvalCollectionRef.current) {
-        inlineEvalCollectionRef.current.clear();
-      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+      }
+    }
+  }, [frames, activeLine, breakpoints, isDebugMode]);
+
+  // Dedicated Inline Variable Evaluation Effect (Directly driven by currentFrame)
+  useEffect(() => {
+    const editor = editorRef.current;
+    const monaco = monacoRef.current;
+    if (!editor || !monaco) return;
+
+    const model = editor.getModel();
+    if (!model || model.isDisposed()) return;
+
+    const clearInlineDecorations = () => {
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
       }
       if (inlineEvalDecorationsRef.current.length > 0) {
         inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
       }
+    };
+
+    if (!isDebugMode || !currentFrame || !currentFrame.line) {
+      clearInlineDecorations();
+      return;
     }
-  }, [frames, activeLine, inlineEvaluation, breakpoints, isDebugMode]);
+
+    const frameLine = currentFrame.line;
+    if (frameLine <= 0 || frameLine > model.getLineCount()) {
+      clearInlineDecorations();
+      return;
+    }
+
+    const inlineEval = currentFrame.inlineEvaluation;
+    if (!inlineEval || !inlineEval.formattedText) {
+      clearInlineDecorations();
+      return;
+    }
+
+    const lineMaxCol = model.getLineMaxColumn(frameLine);
+    let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
+    if (inlineEval.conditionResult === true) {
+      inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
+    } else if (inlineEval.conditionResult === false) {
+      inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
+    }
+
+    const evalDecoration = {
+      range: new monaco.Range(frameLine, lineMaxCol, frameLine, lineMaxCol),
+      options: {
+        isWholeLine: false,
+        after: {
+          content: '  ' + inlineEval.formattedText,
+          inlineClassName: inlineClass,
+        },
+      },
+    };
+
+    if (typeof editor.createDecorationsCollection === 'function') {
+      if (!inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection();
+      }
+      inlineEvalCollectionRef.current.set([evalDecoration]);
+    } else {
+      inlineEvalDecorationsRef.current = editor.deltaDecorations(
+        inlineEvalDecorationsRef.current,
+        [evalDecoration]
+      );
+    }
+  }, [currentFrame, isDebugMode]);
 
   // Monaco Breakpoints: Render red circular glyph margin indicators for set breakpoints
   const updateBreakpointDecorations = useCallback(() => {

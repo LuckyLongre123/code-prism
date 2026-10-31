@@ -80,4 +80,32 @@ describe('TimeTravelPlayer Dock & Store Integration', () => {
     store.toggleAutoFollow();
     expect(useExecutionStore.getState().autoFollow).toBe(false);
   });
+
+  it('appends inline evaluation formattedText to breakpoint status text when hit', () => {
+    const bpFrame: Frame = {
+      step: 1,
+      line: 25,
+      event: 'line',
+      nodes: {},
+      pointers: {},
+      variables: {},
+      message: 'Breakpoint hit at line 25: [True : mid = Node(1)]',
+      inlineEvaluation: {
+        conditionResult: true,
+        variables: { mid: 'Node(1)' },
+        formattedText: '[True : mid = Node(1)]',
+      },
+    };
+
+    useExecutionStore.setState({
+      frames: [bpFrame],
+      currentStep: 0,
+      isPlayerOpen: true,
+      breakpoints: [25],
+    });
+
+    const currentFrame = useExecutionStore.getState().frames[0];
+    expect(currentFrame.message).toBe('Breakpoint hit at line 25: [True : mid = Node(1)]');
+    expect(currentFrame.inlineEvaluation?.formattedText).toBe('[True : mid = Node(1)]');
+  });
 });

@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete)
-stopped_at: Quick Task 83 complete - Monaco editor theme reset/blink eliminated via global tokyo-night registration, locked theme prop, and strict React.memo / useMemo workspace isolation (313 tests passing, 0 TS errors)
-last_updated: "2026-10-26T19:51:00+05:30"
+stopped_at: Quick Task 85 complete - Fix Monaco editor theme drop on tab switch by isolating floating editor, disabling semantic tokens, and enforcing single global theme registration (317 tests passing, 0 TS errors)
+last_updated: "2026-10-31T22:15:00+05:30"
 resume_file: .planning/.continue-here.md
 ---
 
@@ -138,7 +138,9 @@ Resume file: none
 | 80 | Fix Call Stack header badge count and enforce horizontal linked list layout stability with vertical Y pinning | 2026-10-31 | uncommitted (sandboxed) | Complete | .planning/quick/261031-call-stack-badge-and-layout-stability |
 | 81 | Fix Monaco Editor blinks/reloads on bottom tab switch via memoization, callback stabilization, and activeTab subscription isolation | 2026-10-31 | uncommitted (sandboxed) | Complete | .planning/quick/261031-fix-monaco-tab-switch-blink |
 | 82 | Inline Variable Evaluation at Breakpoints & Stepping via AST watch targets, Value-Centric Node(v) formatting, and debounced Monaco InjectedText | 2026-10-31 | uncommitted (sandboxed) | Complete | .planning/quick/261031-inline-variable-evaluation |
-| 83 | Monaco editor theme reset/blink eliminated via global tokyo-night registration, locked theme prop, and strict React.memo / useMemo workspace isolation | 2026-10-31 | uncommitted (sandboxed) | Complete | .planning/quick/261031-fix-monaco-theme-reset-tab-switch |
+| 83 | Monaco editor theme reset/blink eliminated via global tokyo-night registration, locked theme prop, and strict React.memo / useMemo workspace isolation | 2026-10-31 | uncommitted | Complete | .planning/quick/261031-fix-monaco-theme-reset-tab-switch |
+| 84 | Fix inline evaluation text rendering in Monaco editor, fail-safe payload evaluation, and tracker status text formatting | 2026-10-31 | uncommitted | Complete | .planning/quick/261031-fix-inline-evaluation-rendering |
+| 85 | Fix Monaco editor theme drop on tab switch by isolating floating editor, disabling semantic tokens, and enforcing single global theme registration | 2026-10-31 | uncommitted | Complete | .planning/quick/261031-fix-monaco-theme-reset-tab-switch |
 
 ---
 *Initialized: 2026-10-09*

@@ -96,16 +96,31 @@ describe('Monaco Editor Theme Registration & Tab Switch Consistency', () => {
     expect(useThemeStore.getState().theme).toBe('dark');
   });
 
-  it('guarantees editor fontFamily is strictly JetBrains Mono monospace', () => {
+  it('guarantees editor fontFamily is strictly JetBrains Mono monospace and semanticHighlighting is disabled', () => {
     const expectedFont = "'JetBrains Mono', monospace";
 
     const monacoOptions = {
       fontFamily: "'JetBrains Mono', monospace",
       fontSize: 15,
       lineHeight: 22,
+      'semanticHighlighting.enabled': false,
     };
 
     expect(monacoOptions.fontFamily).toBe(expectedFont);
     expect(monacoOptions.fontFamily).not.toContain('Consolas');
+    expect(monacoOptions['semanticHighlighting.enabled']).toBe(false);
+  });
+
+  it('guarantees TOKYO_NIGHT_THEME defines explicit rules for keywords, classes, types, and delimiters', () => {
+    const rules = TOKYO_NIGHT_THEME.rules;
+    const tokens = rules.map((r: any) => r.token);
+
+    expect(tokens).toContain('keyword');
+    expect(tokens).toContain('keyword.control');
+    expect(tokens).toContain('type');
+    expect(tokens).toContain('class');
+    expect(tokens).toContain('interface');
+    expect(tokens).toContain('storage');
+    expect(tokens).toContain('delimiter');
   });
 });

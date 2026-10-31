@@ -11,6 +11,7 @@ export const TOKYO_NIGHT_THEME: Parameters<Monaco['editor']['defineTheme']>[1] =
   base: 'vs-dark',
   inherit: true,
   rules: [
+    { token: '', foreground: 'EFF1F6' },
     { token: 'comment', foreground: '8A8A8A', fontStyle: 'italic' },
     { token: 'keyword', foreground: 'FFA116' },
     { token: 'keyword.control', foreground: 'FFA116' },
@@ -22,11 +23,15 @@ export const TOKYO_NIGHT_THEME: Parameters<Monaco['editor']['defineTheme']>[1] =
     { token: 'storage.type', foreground: 'FFA116' },
     { token: 'storage.modifier', foreground: 'FFA116' },
     { token: 'variable.language', foreground: 'FFA116' },
+    { token: 'variable.language.this', foreground: 'FFA116' },
     { token: 'number', foreground: '00B8A3' },
     { token: 'string', foreground: '2CBB5D' },
     { token: 'identifier', foreground: 'EFF1F6' },
+    { token: 'function', foreground: 'EFF1F6' },
     { token: 'type', foreground: '0A84FF' },
     { token: 'type.identifier', foreground: '0A84FF' },
+    { token: 'class', foreground: '0A84FF' },
+    { token: 'interface', foreground: '0A84FF' },
     { token: 'delimiter', foreground: 'B0B0B0' },
     { token: 'operator', foreground: 'FFA116' },
   ],
@@ -58,12 +63,19 @@ let themesRegistered = false;
 let activeMonaco: Monaco | null = null;
 
 export function registerMonacoThemes(monaco: Monaco): void {
-  if (themesRegistered) return;
+  if (themesRegistered) {
+    try {
+      monaco.editor.setTheme('tokyo-night');
+    } catch {
+      // Safe no-op
+    }
+    return;
+  }
+  themesRegistered = true;
   try {
     monaco.editor.defineTheme('tokyo-night', TOKYO_NIGHT_THEME);
     monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
     monaco.editor.setTheme('tokyo-night');
-    themesRegistered = true;
   } catch {
     // Ignore duplicate or disposed theme definition errors
   }

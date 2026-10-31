@@ -135,4 +135,64 @@ describe('Feature: Inline Variable Evaluation at Breakpoints & Steps', () => {
     // Prototype target shouldn't be extracted as watch target
     expect(transformed).not.toContain('"obj.__proto__"');
   });
+
+  it('captures inline evaluation and appends formattedText to message on while (mid) breakpoint', () => {
+    const code = `
+      function whileTest(head) {
+        let mid = head;
+        while (mid) {
+          return mid.val;
+        }
+        return -1;
+      }
+    `;
+
+    const transformed = transformUserCode(code, 'whileTest', 'javascript');
+    expect(transformed).toContain('__trace.evalCond');
+
+    const n1 = new ListNode(1);
+    const tracker = new ExecutionTracker([4]); // Breakpoint on while (mid) at line 4
+    tracker.init(
+      {
+        node_0: { id: 'node_0', value: 1, nextId: null, isOrphaned: false },
+      },
+      { head: 'node_0' }
+    );
+
+    const proxiedHead = wrapLinkedList(n1, tracker);
+    const runner = new Function('__inputs', '__trace', `return ${transformed}(__inputs, __trace);`);
+    const output = runner([proxiedHead], tracker);
+
+    expect(output).toBe(1);
+
+    const frames = tracker.getFrames();
+    const bpFrame = frames.find((f) => f.line === 4);
+    expect(bpFrame).toBeDefined();
+    expect(bpFrame?.inlineEvaluation).toBeDefined();
+    expect(bpFrame!.inlineEvaluation!.conditionResult).toBe(true);
+    expect(bpFrame!.inlineEvaluation!.variables['mid']).toBe('Node(1)');
+    expect(bpFrame!.inlineEvaluation!.formattedText).toBe('[True : mid = Node(1)]');
+    // Message should be formatted with evaluation text
+    expect(bpFrame!.message).toBe('Breakpoint hit at line 4: [True : mid = Node(1)]');
+  });
+
+  it('fails silently if getter or evaluation throws an internal error, still emitting the frame', () => {
+    const tracker = new ExecutionTracker([10]);
+    tracker.init({}, { head: null });
+
+    // Intentionally pass an invalid getter that throws an uncaught error
+    const brokenGetters: [string, () => any][] = [
+      ['crashingVar', () => { throw new Error('Uncaught getter explosion'); }],
+    ];
+
+    // evalCond should never crash the engine
+    expect(() => {
+      tracker.evalCond(true, 10, brokenGetters);
+    }).not.toThrow();
+
+    const frames = tracker.getFrames();
+    const bpFrame = frames.find((f) => f.line === 10);
+    expect(bpFrame).toBeDefined();
+    expect(bpFrame?.message).toContain('Breakpoint hit at line 10');
+  });
 });

@@ -104,6 +104,22 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public getFrames(): Frame[] {
+    try {
+      if (this.pendingInlineEvaluation && this.frames.length > 0) {
+        const last = this.frames[this.frames.length - 1];
+        if (!last.inlineEvaluation) {
+          const resolved = this.resolveInlineEvaluation(last.line, this.breakpoints.includes(last.line));
+          if (resolved) {
+            last.inlineEvaluation = resolved;
+            if (resolved.formattedText && last.message?.startsWith('Breakpoint hit at line') && !last.message.includes(': [')) {
+              last.message = `${last.message}: ${resolved.formattedText}`;
+            }
+          }
+        }
+      }
+    } catch {
+      // Fail silently
+    }
     return this.frames;
   }
 
@@ -356,97 +372,117 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   private resolveInlineEvaluation(lineNum: number, isAtBreakpoint: boolean): InlineEvaluation | undefined {
-    if (this.pendingInlineEvaluation && this.pendingInlineEvaluation.line === lineNum) {
-      const pending = this.pendingInlineEvaluation;
-      this.pendingInlineEvaluation = undefined;
-      const varsMap: Record<string, string | number | boolean | null> = {};
-      const formattedPairs: string[] = [];
+    try {
+      if (
+        this.pendingInlineEvaluation &&
+        (this.pendingInlineEvaluation.line === lineNum || isAtBreakpoint)
+      ) {
+        const pending = this.pendingInlineEvaluation;
+        this.pendingInlineEvaluation = undefined;
+        const varsMap: Record<string, string | number | boolean | null> = {};
+        const formattedPairs: string[] = [];
 
-      // If there's an assignedVar, include it first
-      if (pending.assignedVar) {
-        const formatted = this.formatInlineValue(pending.assignedVar.value);
-        const rawVal = pending.assignedVar.value;
-        varsMap[pending.assignedVar.name] =
-          typeof rawVal === 'number' || typeof rawVal === 'boolean' || rawVal === null
-            ? rawVal
-            : formatted;
-        formattedPairs.push(`${pending.assignedVar.name} = ${formatted}`);
-      }
-
-      // Safely evaluate getters
-      for (const [targetName, getter] of pending.getters) {
-        if (pending.assignedVar && targetName === pending.assignedVar.name) {
-          continue;
-        }
-        try {
-          const val = getter();
-          if (val !== undefined) {
-            const formatted = this.formatInlineValue(val);
-            varsMap[targetName] =
-              typeof val === 'number' || typeof val === 'boolean' || val === null
-                ? val
+        // If there's an assignedVar, include it first
+        if (pending.assignedVar) {
+          try {
+            const formatted = this.formatInlineValue(pending.assignedVar.value);
+            const rawVal = pending.assignedVar.value;
+            varsMap[pending.assignedVar.name] =
+              typeof rawVal === 'number' || typeof rawVal === 'boolean' || rawVal === null
+                ? rawVal
                 : formatted;
-            formattedPairs.push(`${targetName} = ${formatted}`);
+            formattedPairs.push(`${pending.assignedVar.name} = ${formatted}`);
+          } catch {
+            // Safe ignore
           }
-        } catch {
-          // Ignored safely
         }
-      }
 
-      let formattedText = '';
-      if (pending.isCondition) {
-        const boolText = pending.conditionResult ? 'True' : 'False';
-        if (formattedPairs.length > 0) {
-          formattedText = `[${boolText} : ${formattedPairs.join(', ')}]`;
+        // Safely evaluate getters
+        for (const [targetName, getter] of pending.getters) {
+          if (pending.assignedVar && targetName === pending.assignedVar.name) {
+            continue;
+          }
+          try {
+            const val = getter();
+            if (val !== undefined) {
+              const formatted = this.formatInlineValue(val);
+              varsMap[targetName] =
+                typeof val === 'number' || typeof val === 'boolean' || val === null
+                  ? val
+                  : formatted;
+              formattedPairs.push(`${targetName} = ${formatted}`);
+            }
+          } catch {
+            // Ignored safely
+          }
+        }
+
+        let formattedText = '';
+        if (pending.isCondition) {
+          const boolText = pending.conditionResult ? 'True' : 'False';
+          if (formattedPairs.length > 0) {
+            formattedText = `[${boolText} : ${formattedPairs.join(', ')}]`;
+          } else {
+            formattedText = `[${boolText}]`;
+          }
         } else {
-          formattedText = `[${boolText}]`;
+          if (formattedPairs.length > 0) {
+            formattedText = `[${formattedPairs.join(', ')}]`;
+          }
         }
-      } else {
-        if (formattedPairs.length > 0) {
-          formattedText = `[${formattedPairs.join(', ')}]`;
+
+        if (formattedText) {
+          return {
+            conditionResult: pending.isCondition ? pending.conditionResult : undefined,
+            variables: varsMap,
+            formattedText,
+          };
         }
+        return undefined;
       }
 
-      if (formattedText) {
-        return {
-          conditionResult: pending.isCondition ? pending.conditionResult : undefined,
-          variables: varsMap,
-          formattedText,
-        };
+      if (isAtBreakpoint) {
+        // Fallback for breakpoint lines without direct AST getter
+        const varMap: Record<string, string | number | boolean | null> = {};
+        const pairs: string[] = [];
+        for (const [pName, nodeId] of Object.entries(this.currentPointers)) {
+          try {
+            if (nodeId && this.currentNodes[nodeId]) {
+              const formatted = `Node(${this.currentNodes[nodeId].value})`;
+              varMap[pName] = formatted;
+              pairs.push(`${pName} = ${formatted}`);
+            } else if (nodeId === null) {
+              varMap[pName] = null;
+              pairs.push(`${pName} = null`);
+            }
+          } catch {
+            // Safe ignore
+          }
+        }
+        for (const [vName, vVal] of Object.entries(this.currentVariables)) {
+          try {
+            if (vVal !== undefined && typeof vVal !== 'function') {
+              const formatted = this.formatInlineValue(vVal);
+              varMap[vName] =
+                typeof vVal === 'number' || typeof vVal === 'boolean' || vVal === null
+                  ? vVal
+                  : formatted;
+              pairs.push(`${vName} = ${formatted}`);
+            }
+          } catch {
+            // Safe ignore
+          }
+        }
+        if (pairs.length > 0) {
+          return {
+            variables: varMap,
+            formattedText: `[${pairs.slice(0, 5).join(', ')}]`,
+          };
+        }
       }
+    } catch {
+      // Safe fallback - fail silently so frame emission is never halted
       return undefined;
-    }
-
-    if (isAtBreakpoint) {
-      // Fallback for breakpoint lines without direct AST getter
-      const varMap: Record<string, string | number | boolean | null> = {};
-      const pairs: string[] = [];
-      for (const [pName, nodeId] of Object.entries(this.currentPointers)) {
-        if (nodeId && this.currentNodes[nodeId]) {
-          const formatted = `Node(${this.currentNodes[nodeId].value})`;
-          varMap[pName] = formatted;
-          pairs.push(`${pName} = ${formatted}`);
-        } else if (nodeId === null) {
-          varMap[pName] = null;
-          pairs.push(`${pName} = null`);
-        }
-      }
-      for (const [vName, vVal] of Object.entries(this.currentVariables)) {
-        if (vVal !== undefined && typeof vVal !== 'function') {
-          const formatted = this.formatInlineValue(vVal);
-          varMap[vName] =
-            typeof vVal === 'number' || typeof vVal === 'boolean' || vVal === null
-              ? vVal
-              : formatted;
-          pairs.push(`${vName} = ${formatted}`);
-        }
-      }
-      if (pairs.length > 0) {
-        return {
-          variables: varMap,
-          formattedText: `[${pairs.slice(0, 5).join(', ')}]`,
-        };
-      }
     }
 
     return undefined;
@@ -476,7 +512,21 @@ export class ExecutionTracker implements NodeTracker {
       isAtBreakpoint
     ) {
       this.stepCount++;
-      const inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+      let inlineEvaluation: InlineEvaluation | undefined = undefined;
+      try {
+        inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+      } catch {
+        // Fail silently
+      }
+
+      if (
+        inlineEvaluation?.formattedText &&
+        message?.startsWith('Breakpoint hit at line') &&
+        !message.includes(': [')
+      ) {
+        message = `${message}: ${inlineEvaluation.formattedText}`;
+      }
+
       this.frames.push({
         step: this.stepCount,
         line: lineNum,
@@ -524,7 +574,21 @@ export class ExecutionTracker implements NodeTracker {
     this.pendingStdout = [];
 
     this.stepCount++;
-    const inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+    let inlineEvaluation: InlineEvaluation | undefined = undefined;
+    try {
+      inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+    } catch {
+      // Fail silently
+    }
+
+    if (
+      inlineEvaluation?.formattedText &&
+      message?.startsWith('Breakpoint hit at line') &&
+      !message.includes(': [')
+    ) {
+      message = `${message}: ${inlineEvaluation.formattedText}`;
+    }
+
     this.frames.push({
       step: this.stepCount,
       line: lineNum,
@@ -978,22 +1042,32 @@ export class ExecutionTracker implements NodeTracker {
   ): any {
     this.currentLine = lineNum;
 
-    this.pendingInlineEvaluation = {
-      isCondition: true,
-      conditionResult: Boolean(testVal),
-      line: lineNum,
-      getters: getters || [],
-    };
+    try {
+      this.pendingInlineEvaluation = {
+        isCondition: true,
+        conditionResult: Boolean(testVal),
+        line: lineNum,
+        getters: getters || [],
+      };
 
-    // If line(lineNum) already emitted a frame for this breakpoint/step, upgrade it with condition eval:
-    if (this.frames.length > 0 && this.frames[this.frames.length - 1].line === lineNum) {
-      const lastFrame = this.frames[this.frames.length - 1];
-      const resolved = this.resolveInlineEvaluation(lineNum, this.breakpoints.includes(lineNum));
-      if (resolved) {
-        lastFrame.inlineEvaluation = resolved;
+      // If line(lineNum) already emitted a frame for this breakpoint/step, upgrade it with condition eval:
+      if (this.frames.length > 0 && this.frames[this.frames.length - 1].line === lineNum) {
+        const lastFrame = this.frames[this.frames.length - 1];
+        const resolved = this.resolveInlineEvaluation(lineNum, this.breakpoints.includes(lineNum));
+        if (resolved) {
+          lastFrame.inlineEvaluation = resolved;
+          if (
+            resolved.formattedText &&
+            lastFrame.message?.startsWith('Breakpoint hit at line')
+          ) {
+            lastFrame.message = `Breakpoint hit at line ${lineNum}: ${resolved.formattedText}`;
+          }
+        }
+      } else if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
+        this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
       }
-    } else if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
-      this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
+    } catch {
+      // Fail silently but preserve execution
     }
 
     return testVal;

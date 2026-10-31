@@ -103,6 +103,21 @@ export function TimeTravelPlayer() {
   const currentFrame = frames[currentStep];
   const isAtBreakpoint = Boolean(currentFrame?.line && breakpoints.includes(currentFrame.line));
 
+  const displayMessage = React.useMemo(() => {
+    if (!currentFrame) {
+      return `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
+    }
+    const rawMsg = currentFrame.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
+    if (
+      currentFrame.inlineEvaluation?.formattedText &&
+      rawMsg.startsWith('Breakpoint hit at line') &&
+      !rawMsg.includes(': [')
+    ) {
+      return `${rawMsg}: ${currentFrame.inlineEvaluation.formattedText}`;
+    }
+    return rawMsg;
+  }, [currentFrame, currentStep, totalSteps]);
+
 
   // When frames are loading or empty during testcase switch, keep the player dock mounted
   if (totalSteps === 0) {
@@ -178,9 +193,9 @@ export function TimeTravelPlayer() {
           )}
           <span
             className="font-mono text-xs text-muted-foreground break-words flex-1 leading-snug line-clamp-2 max-h-[2.6rem] overflow-hidden"
-            title={currentFrame?.message || undefined}
+            title={displayMessage}
           >
-            {currentFrame?.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`}
+            {displayMessage}
           </span>
         </div>
 

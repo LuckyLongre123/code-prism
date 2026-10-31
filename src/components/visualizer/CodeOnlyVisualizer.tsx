@@ -278,8 +278,8 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
         </div>
       )}
 
-      {/* Floating Code Panel & Time Travel Dock */}
-      <FloatingCodePanel problem={problem} containerRef={containerRef} />
+      {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
+      {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
       {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
     </div>
   );
