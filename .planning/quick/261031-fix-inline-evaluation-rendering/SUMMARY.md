@@ -19,3 +19,4 @@
 - `bun test src/components/player/__tests__/time-travel-player.test.ts`: 4/4 passing.
 - `node node_modules/typescript/bin/tsc --noEmit`: 0 errors.
 - `bun test`: All 316 tests across 56 files passing.
+

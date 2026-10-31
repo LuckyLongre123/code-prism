@@ -21,3 +21,4 @@ The Monaco Editor UI was not displaying injected text next to breakpoints (e.g.,
 2. `bun test src/components/player/__tests__/time-travel-player.test.ts`
 3. `node node_modules/typescript/bin/tsc --noEmit`
 4. `bun test` (all 316 tests pass)
+
