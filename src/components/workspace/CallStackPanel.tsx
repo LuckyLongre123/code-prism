@@ -83,9 +83,9 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
   const { topFrameName, collapsedParents, totalStackCount } = useMemo(() => {
     if (rawStack.length === 0) {
       return {
-        topFrameName: functionSignature,
+        topFrameName: null,
         collapsedParents: [] as CollapsedParentFrame[],
-        totalStackCount: 2, // Default top function + <global>
+        totalStackCount: 1, // Only <global> execution frame
       };
     }
 
@@ -108,10 +108,16 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
       }
     }
 
+    // Calculate exact stack depth accounting for potential truncation marker (... X frames ...)
+    const exactStackDepth = rawStack.reduce((acc, f) => {
+      const match = f.name.match(/\.\.\.\s+(\d+)\s+frames\s+\.\.\./);
+      return acc + (match ? parseInt(match[1], 10) : 1);
+    }, 0);
+
     return {
       topFrameName: topName,
       collapsedParents: parents,
-      totalStackCount: rawStack.length + 1, // Number of stack frames + <global>
+      totalStackCount: exactStackDepth + 1, // Active frame + all suspended frames + <global>
     };
   }, [rawStack, functionSignature]);
 
@@ -226,47 +232,49 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
         {!isMinimized && (
           <div className="flex-1 flex flex-col overflow-y-auto p-2 gap-1.5 font-mono text-xs">
             {/* Top Frame: Currently Executing Active Function */}
-            <div
-              className={`flex flex-col gap-1 rounded-lg border p-2 transition-all ${
-                hasError
-                  ? 'border-hard/50 bg-hard/10 text-hard'
-                  : 'border-easy/40 bg-easy/5 text-foreground'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
+            {topFrameName && (
+              <div
+                className={`flex flex-col gap-1 rounded-lg border p-2 transition-all ${
+                  hasError
+                    ? 'border-hard/50 bg-hard/10 text-hard'
+                    : 'border-easy/40 bg-easy/5 text-foreground'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1.5">
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`h-2 w-2 rounded-full shrink-0 ${
+                        hasError ? 'bg-hard animate-pulse' : 'bg-easy animate-pulse'
+                      }`}
+                    />
+                    <span className="font-semibold text-xs truncate text-foreground" title={topFrameName}>
+                      {topFrameName}
+                    </span>
+                  </div>
                   <span
-                    className={`h-2 w-2 rounded-full shrink-0 ${
-                      hasError ? 'bg-hard animate-pulse' : 'bg-easy animate-pulse'
+                    className={`px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0 ${
+                      hasError
+                        ? 'bg-hard/20 border-hard/40 text-hard'
+                        : 'bg-easy/20 border-easy/40 text-easy'
                     }`}
-                  />
-                  <span className="font-semibold text-xs truncate text-foreground" title={topFrameName}>
-                    {topFrameName}
+                  >
+                    {hasError ? 'Error' : 'Active'}
                   </span>
                 </div>
-                <span
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0 ${
-                    hasError
-                      ? 'bg-hard/20 border-hard/40 text-hard'
-                      : 'bg-easy/20 border-easy/40 text-easy'
-                  }`}
-                >
-                  {hasError ? 'Error' : 'Active'}
-                </span>
-              </div>
 
-              <div className="flex items-center justify-between text-[11px] text-muted pl-3.5">
-                <span>Line {currentLine}</span>
-                <span className="text-[10px] text-muted/70">step {currentStep}</span>
-              </div>
-
-              {hasError && errorMsg && (
-                <div className="mt-1 flex items-start gap-1 rounded bg-hard/15 px-2 py-1 text-[10px] text-hard font-sans">
-                  <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
-                  <span className="line-clamp-2">{errorMsg}</span>
+                <div className="flex items-center justify-between text-[11px] text-muted pl-3.5">
+                  <span>Line {currentLine}</span>
+                  <span className="text-[10px] text-muted/70">step {currentStep}</span>
                 </div>
-              )}
-            </div>
+
+                {hasError && errorMsg && (
+                  <div className="mt-1 flex items-start gap-1 rounded bg-hard/15 px-2 py-1 text-[10px] text-hard font-sans">
+                    <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
+                    <span className="line-clamp-2">{errorMsg}</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Suspended Parent Frames (Reversed order: newest caller to oldest) */}
             {collapsedParents
@@ -299,11 +307,9 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
                         </span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
-                        {parent.count > 1 && (
-                          <span className="rounded bg-accent/20 border border-accent/40 text-accent px-1.5 py-0.2 text-[10px] font-mono font-semibold">
-                            × {parent.count} frames
-                          </span>
-                        )}
+                        <span className="rounded bg-accent/20 border border-accent/40 text-accent px-1.5 py-0.2 text-[10px] font-mono font-semibold">
+                          {parent.count > 1 ? `× ${parent.count} frames` : '1 frame'}
+                        </span>
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-border bg-panel text-muted">
                           Suspended
                         </span>
@@ -319,23 +325,52 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
               })}
 
             {/* Bottom Frame: Global Execution Context */}
-            <div className="flex flex-col gap-1 rounded-lg border border-border/60 bg-background/20 p-2 text-muted hover:border-border transition-colors">
+            <div
+              className={`flex flex-col gap-1 rounded-lg border p-2 transition-colors ${
+                hasError && !topFrameName
+                  ? 'border-hard/50 bg-hard/10 text-hard'
+                  : 'border-border/60 bg-background/20 text-muted hover:border-border'
+              }`}
+            >
               <div className="flex items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="h-2 w-2 rounded-full bg-muted/50 shrink-0" />
-                  <span className="font-medium text-xs truncate text-muted">
+                  <span
+                    className={`h-2 w-2 rounded-full shrink-0 ${
+                      hasError && !topFrameName ? 'bg-hard animate-pulse' : 'bg-muted/50'
+                    }`}
+                  />
+                  <span
+                    className={`font-medium text-xs truncate ${
+                      hasError && !topFrameName ? 'text-hard' : 'text-muted'
+                    }`}
+                  >
                     &lt;global&gt;
                   </span>
                 </div>
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-border bg-panel text-muted shrink-0">
-                  Global
+                <span
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono border shrink-0 ${
+                    hasError && !topFrameName
+                      ? 'bg-hard/20 border-hard/40 text-hard'
+                      : 'border-border bg-panel text-muted'
+                  }`}
+                >
+                  {hasError && !topFrameName ? 'Error' : 'Global'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-muted/70 pl-3.5">
-                <span>Line 1</span>
-                <span className="text-[10px] text-muted/50">script entry</span>
+                <span>Line {hasError && !topFrameName ? currentLine : 1}</span>
+                <span className="text-[10px] text-muted/50">
+                  {hasError && !topFrameName ? `step ${currentStep}` : 'script entry'}
+                </span>
               </div>
+
+              {hasError && !topFrameName && errorMsg && (
+                <div className="mt-1 flex items-start gap-1 rounded bg-hard/15 px-2 py-1 text-[10px] text-hard font-sans">
+                  <AlertCircle className="h-3 w-3 shrink-0 mt-0.5" />
+                  <span className="line-clamp-2">{errorMsg}</span>
+                </div>
+              )}
             </div>
           </div>
         )}

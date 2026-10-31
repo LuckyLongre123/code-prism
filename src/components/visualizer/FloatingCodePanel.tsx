@@ -56,11 +56,24 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   const monacoRef = useRef<Monaco | null>(null);
   const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
+  const inlineEvalCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const inlineEvalDecorationsRef = useRef<string[]>([]);
+  const inlineEvalDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
+  const inlineEvaluation = currentFrame?.inlineEvaluation;
+
+  // Clean up inline evaluation debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (inlineEvalDebounceTimerRef.current) {
+        clearTimeout(inlineEvalDebounceTimerRef.current);
+      }
+    };
+  }, []);
 
   // Resolve active starter code fallback
   const fallbackCode =
@@ -72,7 +85,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
 
   const displayCode = currentCode || fallbackCode;
 
-  // Update executing line highlight in floating read-only editor
+  // Update executing line highlight & 50ms debounced inline evaluation InjectedText
   const updateLineHighlight = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
@@ -81,12 +94,23 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
+    if (inlineEvalDebounceTimerRef.current) {
+      clearTimeout(inlineEvalDebounceTimerRef.current);
+      inlineEvalDebounceTimerRef.current = null;
+    }
+
     if (!frames || frames.length === 0 || !activeLine) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+      }
+      if (inlineEvalDecorationsRef.current.length > 0) {
+        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
       }
       return;
     }
@@ -97,7 +121,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         range: new monaco.Range(activeLine, 1, activeLine, 1),
         options: {
           isWholeLine: true,
-          className: 'algo-executing-line',
+          className: 'algo-executing-line algo-inline-eval-active-line',
           glyphMarginClassName: isBreakpoint ? undefined : 'algo-executing-glyph',
           overviewRuler: {
             color: '#00B8A3',
@@ -120,15 +144,69 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       } else {
         editor.revealLineInCenterIfOutsideViewport(activeLine);
       }
+
+      // Debounce InjectedText evaluation update by 50ms to prevent editor lag during rapid scrubbing
+      if (inlineEvaluation && inlineEvaluation.formattedText) {
+        inlineEvalDebounceTimerRef.current = setTimeout(() => {
+          if (!editorRef.current || !monacoRef.current) return;
+          const currentModel = editorRef.current.getModel();
+          if (!currentModel || currentModel.isDisposed()) return;
+          if (activeLine > currentModel.getLineCount()) return;
+
+          const lineMaxCol = currentModel.getLineMaxColumn(activeLine);
+          let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
+          if (inlineEvaluation.conditionResult === true) {
+            inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
+          } else if (inlineEvaluation.conditionResult === false) {
+            inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
+          }
+
+          const evalDecoration = {
+            range: new monaco.Range(activeLine, lineMaxCol, activeLine, lineMaxCol),
+            options: {
+              isWholeLine: false,
+              after: {
+                content: '  ' + inlineEvaluation.formattedText,
+                inlineClassName: inlineClass,
+              },
+            },
+          };
+
+          if (typeof editorRef.current.createDecorationsCollection === 'function') {
+            if (!inlineEvalCollectionRef.current) {
+              inlineEvalCollectionRef.current = editorRef.current.createDecorationsCollection();
+            }
+            inlineEvalCollectionRef.current.set([evalDecoration]);
+          } else {
+            inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(
+              inlineEvalDecorationsRef.current,
+              [evalDecoration]
+            );
+          }
+        }, 50);
+      } else {
+        if (inlineEvalCollectionRef.current) {
+          inlineEvalCollectionRef.current.clear();
+        }
+        if (inlineEvalDecorationsRef.current.length > 0) {
+          inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
+        }
+      }
     } else {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
+      if (inlineEvalDecorationsRef.current.length > 0) {
+        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
+      }
     }
-  }, [frames, activeLine, breakpoints, isMobile]);
+  }, [frames, activeLine, inlineEvaluation, breakpoints, isMobile]);
 
   // Update breakpoint glyphs in floating read-only editor
   const updateBreakpointDecorations = useCallback(() => {
@@ -222,7 +300,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
-    monaco.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
+    monaco.editor.setTheme('tokyo-night');
 
     if (typeof editor.createDecorationsCollection === 'function') {
       decorationsCollectionRef.current = editor.createDecorationsCollection();
@@ -254,12 +332,12 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     }, 50);
   };
 
-  // Synchronize theme dynamically if theme toggles while panel is open
+  // Enforce locked custom Tokyo Night theme if mounted while panel is open
   useEffect(() => {
     if (monacoRef.current) {
-      monacoRef.current.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
+      monacoRef.current.editor.setTheme('tokyo-night');
     }
-  }, [theme]);
+  }, []);
 
   const monacoLanguage =
     activeLanguage === 'cpp'
@@ -419,7 +497,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         path={`file:///floating-readonly-${problem.id}-${activeLanguage}.ts`}
         language={monacoLanguage}
         value={displayCode}
-        theme={theme === 'dark' ? 'leetcode-dark' : 'vs'}
+        theme="tokyo-night"
         beforeMount={handleBeforeMount}
         onMount={handleOnMount}
         loading={

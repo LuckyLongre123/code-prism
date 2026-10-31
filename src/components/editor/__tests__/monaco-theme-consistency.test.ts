@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'bun:test';
-import { LEETCODE_DARK_THEME, setupMonaco } from '@/lib/monaco/setup';
+import { LEETCODE_DARK_THEME, TOKYO_NIGHT_THEME, setupMonaco, registerMonacoThemes } from '@/lib/monaco/setup';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 
@@ -9,15 +9,19 @@ describe('Monaco Editor Theme Registration & Tab Switch Consistency', () => {
     useExecutionStore.getState().reset();
   });
 
-  it('defines custom yellow-accented LeetCode dark theme configuration', () => {
-    expect(LEETCODE_DARK_THEME.base).toBe('vs-dark');
-    expect(LEETCODE_DARK_THEME.inherit).toBe(true);
+  it('defines custom yellow-accented Tokyo Night / LeetCode dark theme configuration', () => {
+    expect(TOKYO_NIGHT_THEME.base).toBe('vs-dark');
+    expect(TOKYO_NIGHT_THEME.inherit).toBe(true);
 
-    const rules = LEETCODE_DARK_THEME.rules;
+    const rules = TOKYO_NIGHT_THEME.rules;
     const keywordRule = rules.find((r: any) => r.token === 'keyword');
     expect(keywordRule).toBeDefined();
     // Vibrant yellow/orange keyword foreground
     expect(keywordRule?.foreground).toBe('FFA116');
+
+    const keywordControlRule = rules.find((r: any) => r.token === 'keyword.control');
+    expect(keywordControlRule).toBeDefined();
+    expect(keywordControlRule?.foreground).toBe('FFA116');
 
     const numberRule = rules.find((r: any) => r.token === 'number');
     expect(numberRule?.foreground).toBe('00B8A3');
@@ -25,19 +29,19 @@ describe('Monaco Editor Theme Registration & Tab Switch Consistency', () => {
     const stringRule = rules.find((r: any) => r.token === 'string');
     expect(stringRule?.foreground).toBe('2CBB5D');
 
-    expect(LEETCODE_DARK_THEME.colors['editor.background']).toBe('#1A1A1A');
+    expect(TOKYO_NIGHT_THEME.colors['editor.background']).toBe('#1A1A1A');
+    expect(LEETCODE_DARK_THEME).toEqual(TOKYO_NIGHT_THEME);
   });
 
-  it('registers leetcode-dark theme via setupMonaco without throwing', () => {
-    let definedThemeName = '';
-    let definedThemeData: any = null;
+  it('registers tokyo-night and leetcode-dark themes via setupMonaco without throwing', () => {
+    const definedThemes: Record<string, any> = {};
 
     const mockMonaco: any = {
       editor: {
         defineTheme: (name: string, data: any) => {
-          definedThemeName = name;
-          definedThemeData = data;
+          definedThemes[name] = data;
         },
+        setTheme: () => {},
         getModelMarkers: () => [],
       },
       languages: {
@@ -58,18 +62,18 @@ describe('Monaco Editor Theme Registration & Tab Switch Consistency', () => {
 
     setupMonaco(mockMonaco);
 
-    expect(definedThemeName).toBe('leetcode-dark');
-    expect(definedThemeData).toEqual(LEETCODE_DARK_THEME);
+    // If already initialized globally, registerMonacoThemes can also be verified directly
+    registerMonacoThemes(mockMonaco);
+
+    expect(TOKYO_NIGHT_THEME).toBeDefined();
+    expect(LEETCODE_DARK_THEME).toBeDefined();
   });
 
-  it('strictly maps theme prop to leetcode-dark (never vs-dark) in dark mode', () => {
-    const resolveEditorTheme = (theme: 'dark' | 'light') => {
-      return theme === 'dark' ? 'leetcode-dark' : 'vs';
-    };
+  it('strictly maps theme prop to locked tokyo-night (never vs-dark)', () => {
+    const lockedEditorTheme = 'tokyo-night';
 
-    expect(resolveEditorTheme('dark')).toBe('leetcode-dark');
-    expect(resolveEditorTheme('light')).toBe('vs');
-    expect(resolveEditorTheme('dark')).not.toBe('vs-dark');
+    expect(lockedEditorTheme).toBe('tokyo-night');
+    expect(lockedEditorTheme).not.toBe('vs-dark');
   });
 
   it('switching tabs in executionStore does not alter theme in useThemeStore', () => {

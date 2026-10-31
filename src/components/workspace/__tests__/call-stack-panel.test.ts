@@ -307,7 +307,7 @@ describe('CallStackPanel: Store Integration & Visualizer Stack Frames', () => {
     });
   });
 
-  describe('Consecutive Frame Collapsing in CallStackPanel (Patch 5)', () => {
+  describe('Consecutive Frame Collapsing & Header Badge Depth Consistency (Fix: Call Stack Badge Logic)', () => {
     it('collapses consecutive identical function calls into single entry with frame count', () => {
       const parentFrames = [
         { name: 'solve', callerLine: 1 },
@@ -332,6 +332,92 @@ describe('CallStackPanel: Store Integration & Visualizer Stack Frames', () => {
         { name: 'solve', callerLine: 1, count: 1 },
         { name: 'dfs', callerLine: 15, count: 4 },
       ]);
+    });
+
+    it('computes exact header badge count and matches collapsed badge frame sum', () => {
+      // Helper function matching CallStackPanel useMemo
+      const computeStackMetrics = (rawStack: { name: string; callerLine: number }[]) => {
+        if (rawStack.length === 0) {
+          return {
+            topFrameName: null,
+            collapsedParents: [],
+            totalStackCount: 1, // <global>
+          };
+        }
+
+        const top = rawStack[rawStack.length - 1];
+        const parentFrames = rawStack.slice(0, -1);
+
+        const parents: { name: string; callerLine: number; count: number }[] = [];
+        for (const p of parentFrames) {
+          const last = parents[parents.length - 1];
+          if (last && last.name === p.name) {
+            last.count += 1;
+            last.callerLine = p.callerLine;
+          } else {
+            parents.push({ name: p.name, callerLine: p.callerLine, count: 1 });
+          }
+        }
+
+        const exactStackDepth = rawStack.reduce((acc, f) => {
+          const match = f.name.match(/\.\.\.\s+(\d+)\s+frames\s+\.\.\./);
+          return acc + (match ? parseInt(match[1], 10) : 1);
+        }, 0);
+
+        return {
+          topFrameName: top.name,
+          collapsedParents: parents,
+          totalStackCount: exactStackDepth + 1,
+        };
+      };
+
+      // Case 1: Empty stack (init/global state)
+      const emptyResult = computeStackMetrics([]);
+      expect(emptyResult.totalStackCount).toBe(1); // Exactly 1 for <global>
+      expect(emptyResult.topFrameName).toBeNull();
+      expect(emptyResult.collapsedParents).toHaveLength(0);
+
+      // Case 2: Single active frame
+      const singleStack = [{ name: 'hasCycle', callerLine: 1 }];
+      const singleResult = computeStackMetrics(singleStack);
+      expect(singleResult.totalStackCount).toBe(2); // 1 active + 1 <global>
+      expect(singleResult.topFrameName).toBe('hasCycle');
+      expect(singleResult.collapsedParents).toHaveLength(0);
+
+      // Case 3: Recursive execution with 6 frames
+      const recursiveStack = [
+        { name: 'reverseList', callerLine: 1 },
+        { name: 'helper', callerLine: 10 },
+        { name: 'helper', callerLine: 10 },
+        { name: 'helper', callerLine: 10 },
+        { name: 'helper', callerLine: 10 },
+        { name: 'helper', callerLine: 10 }, // active top
+      ];
+      const recResult = computeStackMetrics(recursiveStack);
+      expect(recResult.totalStackCount).toBe(7); // 6 functions + 1 <global>
+
+      // Validate exact frame sum consistency:
+      // Active (1) + sum(parent.count) + Global (1) == totalStackCount (7)
+      const activeCount = 1;
+      const parentsCount = recResult.collapsedParents.reduce((acc, p) => acc + p.count, 0);
+      const globalCount = 1;
+      expect(activeCount + parentsCount + globalCount).toBe(recResult.totalStackCount);
+
+      // Verify collapsed groups
+      expect(recResult.collapsedParents).toEqual([
+        { name: 'reverseList', callerLine: 1, count: 1 },
+        { name: 'helper', callerLine: 10, count: 4 },
+      ]);
+
+      // Case 4: Truncated large stack
+      const truncatedStack = [
+        { name: 'main', callerLine: 1 },
+        { name: '... 80 frames ...', callerLine: 5 },
+        { name: 'recurse', callerLine: 12 },
+      ];
+      const truncResult = computeStackMetrics(truncatedStack);
+      // 1 (main) + 80 + 1 (recurse) + 1 (global) = 83
+      expect(truncResult.totalStackCount).toBe(83);
     });
   });
 

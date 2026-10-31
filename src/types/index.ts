@@ -81,6 +81,12 @@ export interface CallStackFrame {
   callerLine: number;
 }
 
+export interface InlineEvaluation {
+  conditionResult?: boolean;
+  variables: Record<string, string | number | boolean | null>;
+  formattedText: string;
+}
+
 export interface Frame {
   step: number;
   line: number;
@@ -121,6 +127,8 @@ export interface Frame {
   callStack?: CallStackFrame[];
   /** Step-level stdout captured in this execution frame */
   stdout?: string[];
+  /** Inline variable & condition evaluation for debugger annotations */
+  inlineEvaluation?: InlineEvaluation;
 }
 
 /**

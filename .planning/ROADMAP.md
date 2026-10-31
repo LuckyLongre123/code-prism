@@ -135,3 +135,16 @@
 
 *Roadmap created: 2026-10-09*
 *Next step: /gsd-discuss-phase 1*
+
+---
+
+## Backlog
+
+### Phase 999.1: V2 Vision: Global IDE & Auto-Detect Visualizer (BACKLOG)
+
+**Goal:** Implement a full VS Code-like multi-file workspace. The visualizer must automatically detect data structures and algorithm patterns dynamically to debug any generic DSA code safely, while strictly sandboxing against risky/spam code.
+**Requirements:** TBD
+**Plans:** 0 plans
+
+Plans:
+- [ ] TBD (promote with /gsd-review-backlog when ready)

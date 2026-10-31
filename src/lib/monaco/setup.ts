@@ -3,18 +3,30 @@ import { loader } from '@monaco-editor/react';
 import { setupCppSupport } from './cpp-support';
 
 /**
- * Custom LeetCode Dark Theme for Monaco Editor
+ * Custom Tokyo Night / LeetCode Dark Theme for Monaco Editor
+ * Features vibrant yellow keywords (#FFA116), blue types (#0A84FF), green strings (#2CBB5D),
+ * and teal numbers (#00B8A3) on a deep dark (#1A1A1A) background.
  */
-export const LEETCODE_DARK_THEME: Parameters<Monaco['editor']['defineTheme']>[1] = {
+export const TOKYO_NIGHT_THEME: Parameters<Monaco['editor']['defineTheme']>[1] = {
   base: 'vs-dark',
   inherit: true,
   rules: [
     { token: 'comment', foreground: '8A8A8A', fontStyle: 'italic' },
     { token: 'keyword', foreground: 'FFA116' },
+    { token: 'keyword.control', foreground: 'FFA116' },
+    { token: 'keyword.control.if', foreground: 'FFA116' },
+    { token: 'keyword.control.return', foreground: 'FFA116' },
+    { token: 'keyword.operator', foreground: 'FFA116' },
+    { token: 'keyword.other', foreground: 'FFA116' },
+    { token: 'storage', foreground: 'FFA116' },
+    { token: 'storage.type', foreground: 'FFA116' },
+    { token: 'storage.modifier', foreground: 'FFA116' },
+    { token: 'variable.language', foreground: 'FFA116' },
     { token: 'number', foreground: '00B8A3' },
     { token: 'string', foreground: '2CBB5D' },
     { token: 'identifier', foreground: 'EFF1F6' },
     { token: 'type', foreground: '0A84FF' },
+    { token: 'type.identifier', foreground: '0A84FF' },
     { token: 'delimiter', foreground: 'B0B0B0' },
     { token: 'operator', foreground: 'FFA116' },
   ],
@@ -31,6 +43,8 @@ export const LEETCODE_DARK_THEME: Parameters<Monaco['editor']['defineTheme']>[1]
   },
 };
 
+export const LEETCODE_DARK_THEME = TOKYO_NIGHT_THEME;
+
 const LIST_NODE_DECLARATION = `
 declare class ListNode {
   val: number;
@@ -40,7 +54,20 @@ declare class ListNode {
 `;
 
 let monacoInitialized = false;
+let themesRegistered = false;
 let activeMonaco: Monaco | null = null;
+
+export function registerMonacoThemes(monaco: Monaco): void {
+  if (themesRegistered) return;
+  try {
+    monaco.editor.defineTheme('tokyo-night', TOKYO_NIGHT_THEME);
+    monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
+    monaco.editor.setTheme('tokyo-night');
+    themesRegistered = true;
+  } catch {
+    // Ignore duplicate or disposed theme definition errors
+  }
+}
 
 export function setMonaco(monaco: Monaco): void {
   activeMonaco = monaco;
@@ -60,12 +87,8 @@ export function getMonaco(): Monaco | null {
 export function setupMonaco(monaco: Monaco): void {
   setMonaco(monaco);
 
-  // 1. Always ensure LeetCode dark theme is registered on the active Monaco instance
-  try {
-    monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
-  } catch {
-    // Ignore duplicate or disposed theme definition errors
-  }
+  // 1. Ensure Tokyo Night / LeetCode dark themes are registered once globally
+  registerMonacoThemes(monaco);
 
   if (monacoInitialized) return;
   monacoInitialized = true;

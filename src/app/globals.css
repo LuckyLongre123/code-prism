@@ -279,6 +279,91 @@ html.dark .monaco-editor .algo-executing-line {
 }
 
 /* =========================================================================
+   Monaco Editor Inline Variable Evaluation Badges (InjectedText)
+   ========================================================================= */
+.algo-inline-eval-active-line,
+.monaco-editor .algo-inline-eval-active-line {
+  background: linear-gradient(90deg, rgba(0, 184, 163, 0.28) 0%, rgba(10, 132, 255, 0.16) 45%, rgba(255, 161, 22, 0.08) 95%, transparent 100%) !important;
+}
+
+.dark .algo-inline-eval-active-line,
+html.dark .algo-inline-eval-active-line,
+.dark .monaco-editor .algo-inline-eval-active-line,
+html.dark .monaco-editor .algo-inline-eval-active-line {
+  background: linear-gradient(90deg, rgba(0, 184, 163, 0.38) 0%, rgba(10, 132, 255, 0.22) 45%, rgba(255, 161, 22, 0.10) 95%, transparent 100%) !important;
+}
+
+.algo-inline-eval-badge {
+  display: inline-block !important;
+  font-style: italic !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  line-height: 1.4 !important;
+  padding: 1px 7px !important;
+  margin-left: 12px !important;
+  border-radius: 4px !important;
+  white-space: nowrap !important;
+  max-width: 65ch !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  vertical-align: middle !important;
+  user-select: none !important;
+  pointer-events: none !important;
+  transition: opacity 0.1s ease !important;
+}
+
+/* Conditional True Evaluation */
+.algo-inline-eval-true,
+.monaco-editor .algo-inline-eval-true {
+  color: #00B8A3 !important;
+  background-color: rgba(0, 184, 163, 0.12) !important;
+  border: 1px solid rgba(0, 184, 163, 0.35) !important;
+}
+
+.dark .algo-inline-eval-true,
+html.dark .algo-inline-eval-true,
+.dark .monaco-editor .algo-inline-eval-true,
+html.dark .monaco-editor .algo-inline-eval-true {
+  color: #2dd4bf !important;
+  background-color: rgba(45, 212, 191, 0.16) !important;
+  border: 1px solid rgba(45, 212, 191, 0.4) !important;
+}
+
+/* Conditional False Evaluation */
+.algo-inline-eval-false,
+.monaco-editor .algo-inline-eval-false {
+  color: #F8615C !important;
+  background-color: rgba(248, 97, 92, 0.12) !important;
+  border: 1px solid rgba(248, 97, 92, 0.35) !important;
+}
+
+.dark .algo-inline-eval-false,
+html.dark .algo-inline-eval-false,
+.dark .monaco-editor .algo-inline-eval-false,
+html.dark .monaco-editor .algo-inline-eval-false {
+  color: #fb7185 !important;
+  background-color: rgba(251, 113, 133, 0.16) !important;
+  border: 1px solid rgba(251, 113, 133, 0.4) !important;
+}
+
+/* Non-Conditional Variables / Assignment Evaluation */
+.algo-inline-eval-muted,
+.monaco-editor .algo-inline-eval-muted {
+  color: #71717A !important;
+  background-color: rgba(113, 113, 122, 0.12) !important;
+  border: 1px solid rgba(113, 113, 122, 0.28) !important;
+}
+
+.dark .algo-inline-eval-muted,
+html.dark .algo-inline-eval-muted,
+.dark .monaco-editor .algo-inline-eval-muted,
+html.dark .monaco-editor .algo-inline-eval-muted {
+  color: #A1A1AA !important;
+  background-color: rgba(161, 161, 170, 0.15) !important;
+  border: 1px solid rgba(161, 161, 170, 0.3) !important;
+}
+
+/* =========================================================================
    Monaco Editor Interactive Breakpoint Glyph
    ========================================================================= */
 .algo-breakpoint-glyph,

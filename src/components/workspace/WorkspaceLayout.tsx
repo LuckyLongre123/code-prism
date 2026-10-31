@@ -15,7 +15,7 @@ interface WorkspaceLayoutProps {
   bottomRightPanel: React.ReactNode;
 }
 
-function WorkspaceLayoutInner({
+const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   leftPanel,
   topRightPanel,
   bottomRightPanel,
@@ -341,17 +341,17 @@ function WorkspaceLayoutInner({
       </Allotment>
     </div>
   );
-}
+});
 
 /**
  * Nested 3-Panel LeetCode-style Workspace Layout
  * - Outer Horizontal Split: Left (Problem Details) vs. Right (Editor & Visualizer)
  * - Inner Vertical Split: Top-Right (Monaco Editor) vs. Bottom-Right (Visualizer Canvas)
  */
-export function WorkspaceLayout(props: WorkspaceLayoutProps) {
+export const WorkspaceLayout = React.memo(function WorkspaceLayout(props: WorkspaceLayoutProps) {
   return (
     <WorkspacePanelProvider>
       <WorkspaceLayoutInner {...props} />
     </WorkspacePanelProvider>
   );
-}
+});

@@ -78,6 +78,39 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
 
   const solved = isSolved(problem.id);
 
+  const leftPanel = React.useMemo(
+    () => (
+      <div className="order-1 flex flex-col h-full w-full">
+        <Suspense fallback={<DescriptionSkeleton />}>
+          <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+        </Suspense>
+      </div>
+    ),
+    [problem.id, solved]
+  );
+
+  const topRightPanel = React.useMemo(
+    () => (
+      <div className="order-2 flex flex-col h-full w-full">
+        <Suspense fallback={<EditorSkeleton />}>
+          <CodeEditor key={problem.id} problem={problem} />
+        </Suspense>
+      </div>
+    ),
+    [problem.id]
+  );
+
+  const bottomRightPanel = React.useMemo(
+    () => (
+      <div className="order-3 flex flex-col h-full w-full">
+        <Suspense fallback={<BottomPanelSkeleton />}>
+          <VisualizerMount key={problem.id} problem={problem} />
+        </Suspense>
+      </div>
+    ),
+    [problem.id]
+  );
+
   return (
     <div
       data-difficulty={problem.difficulty.toLowerCase()}
@@ -91,27 +124,9 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
         - Desktop (>= lg): 3-panel split layout via react-resizable-panels
       */}
       <WorkspaceLayout
-        leftPanel={
-          <div className="order-1 flex flex-col h-full w-full">
-            <Suspense fallback={<DescriptionSkeleton />}>
-              <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
-            </Suspense>
-          </div>
-        }
-        topRightPanel={
-          <div className="order-2 flex flex-col h-full w-full">
-            <Suspense fallback={<EditorSkeleton />}>
-              <CodeEditor key={problem.id} problem={problem} />
-            </Suspense>
-          </div>
-        }
-        bottomRightPanel={
-          <div className="order-3 flex flex-col h-full w-full">
-            <Suspense fallback={<BottomPanelSkeleton />}>
-              <VisualizerMount key={problem.id} problem={problem} />
-            </Suspense>
-          </div>
-        }
+        leftPanel={leftPanel}
+        topRightPanel={topRightPanel}
+        bottomRightPanel={bottomRightPanel}
       />
     </div>
   );

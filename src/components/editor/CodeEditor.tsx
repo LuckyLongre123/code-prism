@@ -14,7 +14,7 @@ import { useThemeStore } from '@/lib/store/theme-store';
 import { ProblemDef } from '@/types';
 import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
 import type * as monacoType from 'monaco-editor';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
 import { MobileNativeEditor } from './MobileNativeEditor';
 
@@ -22,7 +22,7 @@ interface CodeEditorProps {
   problem: ProblemDef;
 }
 
-export function CodeEditor({ problem }: CodeEditorProps) {
+function CodeEditorComponent({ problem }: CodeEditorProps) {
   const getStarterForLang = useCallback(
     (lang: EditorLanguage): string => {
       if (lang === 'javascript') {
@@ -187,16 +187,15 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   }, [problem.id, getSavedOrStarterCode]);
 
   const theme = useThemeStore((state) => state.theme);
-  const activeTab = useExecutionStore((state) => state.activeTab);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
   const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
 
-  // Enforce custom theme on mount, theme change, or tab switch
+  // Enforce locked custom Tokyo Night theme on mount (isolated from tab switches)
   useEffect(() => {
     if (monacoRef.current) {
-      monacoRef.current.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
+      monacoRef.current.editor.setTheme('tokyo-night');
     }
-  }, [theme, activeTab]);
+  }, []);
 
   // Relayout editor and notify listeners when fullscreen toggles
   useEffect(() => {
@@ -240,6 +239,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
+  const inlineEvaluation = currentFrame?.inlineEvaluation;
 
   const isPhoneBehavior = editorBehavior === 'phone';
 
@@ -311,6 +311,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
   const monacoRef = useRef<Monaco | null>(null);
   const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
+  const inlineEvalCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const inlineEvalDecorationsRef = useRef<string[]>([]);
+  const inlineEvalDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
   const errorDecorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
@@ -327,16 +330,35 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       });
     }
     if (!isDebugMode) {
+      if (inlineEvalDebounceTimerRef.current) {
+        clearTimeout(inlineEvalDebounceTimerRef.current);
+        inlineEvalDebounceTimerRef.current = null;
+      }
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
+      }
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
       }
       if (editorRef.current && lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editorRef.current.deltaDecorations(lineDecorationsRef.current, []);
       }
+      if (editorRef.current && inlineEvalDecorationsRef.current.length > 0) {
+        inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(inlineEvalDecorationsRef.current, []);
+      }
     }
   }, [isDebugMode]);
 
-  // Monaco Line Highlighting: Dynamically highlight the currently executing line as the scrubber/player plays
+  // Clean up inline evaluation debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (inlineEvalDebounceTimerRef.current) {
+        clearTimeout(inlineEvalDebounceTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Monaco Line Highlighting & 50ms Debounced Inline Evaluation InjectedText
   const updateLineHighlight = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
@@ -345,12 +367,23 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     const model = editor.getModel();
     if (!model || model.isDisposed()) return;
 
+    if (inlineEvalDebounceTimerRef.current) {
+      clearTimeout(inlineEvalDebounceTimerRef.current);
+      inlineEvalDebounceTimerRef.current = null;
+    }
+
     if (!isDebugMode || !frames || frames.length === 0 || !activeLine) {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+      }
+      if (inlineEvalDecorationsRef.current.length > 0) {
+        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
       }
       return;
     }
@@ -361,7 +394,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
         range: new monaco.Range(activeLine, 1, activeLine, 1),
         options: {
           isWholeLine: true,
-          className: 'algo-executing-line',
+          className: 'algo-executing-line algo-inline-eval-active-line',
           glyphMarginClassName: isBreakpoint ? undefined : 'algo-executing-glyph',
           overviewRuler: {
             color: '#00B8A3',
@@ -380,15 +413,69 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       }
 
       editor.revealLineInCenterIfOutsideViewport(activeLine);
+
+      // Debounce InjectedText evaluation update by 50ms to prevent editor lag during rapid scrubbing
+      if (inlineEvaluation && inlineEvaluation.formattedText) {
+        inlineEvalDebounceTimerRef.current = setTimeout(() => {
+          if (!editorRef.current || !monacoRef.current) return;
+          const currentModel = editorRef.current.getModel();
+          if (!currentModel || currentModel.isDisposed()) return;
+          if (activeLine > currentModel.getLineCount()) return;
+
+          const lineMaxCol = currentModel.getLineMaxColumn(activeLine);
+          let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
+          if (inlineEvaluation.conditionResult === true) {
+            inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
+          } else if (inlineEvaluation.conditionResult === false) {
+            inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
+          }
+
+          const evalDecoration = {
+            range: new monaco.Range(activeLine, lineMaxCol, activeLine, lineMaxCol),
+            options: {
+              isWholeLine: false,
+              after: {
+                content: '  ' + inlineEvaluation.formattedText,
+                inlineClassName: inlineClass,
+              },
+            },
+          };
+
+          if (typeof editorRef.current.createDecorationsCollection === 'function') {
+            if (!inlineEvalCollectionRef.current) {
+              inlineEvalCollectionRef.current = editorRef.current.createDecorationsCollection();
+            }
+            inlineEvalCollectionRef.current.set([evalDecoration]);
+          } else {
+            inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(
+              inlineEvalDecorationsRef.current,
+              [evalDecoration]
+            );
+          }
+        }, 50);
+      } else {
+        if (inlineEvalCollectionRef.current) {
+          inlineEvalCollectionRef.current.clear();
+        }
+        if (inlineEvalDecorationsRef.current.length > 0) {
+          inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
+        }
+      }
     } else {
       if (decorationsCollectionRef.current) {
         decorationsCollectionRef.current.clear();
       }
+      if (inlineEvalCollectionRef.current) {
+        inlineEvalCollectionRef.current.clear();
+      }
       if (lineDecorationsRef.current.length > 0) {
         lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
       }
+      if (inlineEvalDecorationsRef.current.length > 0) {
+        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
+      }
     }
-  }, [frames, activeLine, breakpoints]);
+  }, [frames, activeLine, inlineEvaluation, breakpoints, isDebugMode]);
 
   // Monaco Breakpoints: Render red circular glyph margin indicators for set breakpoints
   const updateBreakpointDecorations = useCallback(() => {
@@ -538,7 +625,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     };
   }, []);
 
-  const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
+  const handleBeforeMount: BeforeMount = useCallback((monaco: Monaco) => {
     monacoRef.current = monaco;
     setupMonaco(monaco);
 
@@ -563,7 +650,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
       noSyntaxValidation: false,
       diagnosticCodesToIgnore: [6133, 6138],
     });
-  };
+  }, []);
 
   // Synchronize active problem, current code, and active language into execution store
   useEffect(() => {
@@ -678,96 +765,75 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     editorRef.current?.getAction('editor.action.fontZoomOut')?.run();
   }, []);
 
-  const handleOnMount: OnMount = (editor, monaco) => {
-    isHydratingRef.current = true;
-    editorRef.current = editor;
-    monacoRef.current = monaco;
-    monaco.editor.setTheme(theme === 'dark' ? 'leetcode-dark' : 'vs');
-    setActiveEditor(editor);
+  const handleOnMount: OnMount = useCallback(
+    (editor, monaco) => {
+      isHydratingRef.current = true;
+      editorRef.current = editor;
+      monacoRef.current = monaco;
+      monaco.editor.setTheme('tokyo-night');
+      setActiveEditor(editor);
 
-    // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)
-    const unlockEditor = () => {
-      // In active debug session, editor MUST remain strictly locked/readOnly and MUST NOT exit debug mode or alter execution status
-      if (useExecutionStore.getState().isDebugMode) {
-        return;
-      }
-      userHasEditedSinceErrorRef.current = true;
-      editor.updateOptions({ readOnly: false, domReadOnly: false });
-      useExecutionStore.getState().clearError();
-      if (errorDecorationsCollectionRef.current) {
-        errorDecorationsCollectionRef.current.clear();
-      }
-      if (editorRef.current && errorDecorationsRef.current.length > 0) {
-        errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
-      }
-    };
-
-    // Interactive Breakpoints: Listen to clicks in the glyph margin and line numbers gutter
-    editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
-      const targetType = e.target.type;
-      const isGlyphGutter =
-        targetType === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
-        targetType === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
-        (targetType as any) === 2 ||
-        (targetType as any) === 3;
-
-      if (isGlyphGutter) {
-        const line = e.target.position?.lineNumber;
-        if (line) {
-          useExecutionStore.getState().toggleBreakpoint(line);
+      // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)
+      const unlockEditor = () => {
+        // In active debug session, editor MUST remain strictly locked/readOnly and MUST NOT exit debug mode or alter execution status
+        if (useExecutionStore.getState().isDebugMode) {
+          return;
         }
-      } else {
-        // Universal unlock: clicking anywhere in editor content/margin clears error decorations when NOT in debug mode
-        if (!useExecutionStore.getState().isDebugMode) {
-          unlockEditor();
+        userHasEditedSinceErrorRef.current = true;
+        editor.updateOptions({ readOnly: false, domReadOnly: false });
+        useExecutionStore.getState().clearError();
+        if (errorDecorationsCollectionRef.current) {
+          errorDecorationsCollectionRef.current.clear();
         }
-      }
-    });
+        if (editorRef.current && errorDecorationsRef.current.length > 0) {
+          errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+        }
+      };
 
-    // Apply active execution line highlight and breakpoints immediately on mount
-    updateLineHighlight();
-    updateBreakpointDecorations();
+      // Interactive Breakpoints: Listen to clicks in the glyph margin and line numbers gutter
+      editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
+        const targetType = e.target.type;
+        const isGlyphGutter =
+          targetType === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
+          targetType === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
+          (targetType as any) === 2 ||
+          (targetType as any) === 3;
 
-    // Restore saved code from localStorage for active problem + language
-    const restored = getSavedOrStarterCode(languageRef.current);
-    programmaticValueRef.current = restored;
-    const currentModel = editor.getModel();
-    if (currentModel && !currentModel.isDisposed()) {
-      if (currentModel.getValue() !== restored) {
-        currentModel.setValue(restored);
-      }
-      monaco.editor.setModelLanguage(currentModel, languageRef.current);
-    }
-    setCode(restored);
-    codeRef.current = restored;
-
-    // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-      if (!useExecutionStore.getState().isRunning) {
-        try {
-          useExecutionStore.getState().triggerRun();
-        } catch (err: any) {
-          if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
-            const remaining = err.secondsRemaining ?? 3;
-            if (typeof window !== 'undefined') {
-              window.dispatchEvent(
-                new CustomEvent('algotrace:rate-limit', {
-                  detail: { secondsRemaining: remaining },
-                })
-              );
-            }
+        if (isGlyphGutter) {
+          const line = e.target.position?.lineNumber;
+          if (line) {
+            useExecutionStore.getState().toggleBreakpoint(line);
+          }
+        } else {
+          // Universal unlock: clicking anywhere in editor content/margin clears error decorations when NOT in debug mode
+          if (!useExecutionStore.getState().isDebugMode) {
+            unlockEditor();
           }
         }
-      }
-    });
+      });
 
-    // Register Ctrl+Shift+Enter / Cmd+Shift+Enter shortcut for Debug Code (EDIT-03)
-    editor.addCommand(
-      monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
-      () => {
+      // Apply active execution line highlight and breakpoints immediately on mount
+      updateLineHighlight();
+      updateBreakpointDecorations();
+
+      // Restore saved code from localStorage for active problem + language
+      const restored = getSavedOrStarterCode(languageRef.current);
+      programmaticValueRef.current = restored;
+      const currentModel = editor.getModel();
+      if (currentModel && !currentModel.isDisposed()) {
+        if (currentModel.getValue() !== restored) {
+          currentModel.setValue(restored);
+        }
+        monaco.editor.setModelLanguage(currentModel, languageRef.current);
+      }
+      setCode(restored);
+      codeRef.current = restored;
+
+      // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
         if (!useExecutionStore.getState().isRunning) {
           try {
-            useExecutionStore.getState().triggerDebug();
+            useExecutionStore.getState().triggerRun();
           } catch (err: any) {
             if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
               const remaining = err.secondsRemaining ?? 3;
@@ -781,41 +847,72 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             }
           }
         }
-      }
-    );
+      });
 
-    // Register Ctrl+S / Cmd+S shortcut for Save Code
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
-      handleExplicitSave();
-    });
+      // Register Ctrl+Shift+Enter / Cmd+Shift+Enter shortcut for Debug Code (EDIT-03)
+      editor.addCommand(
+        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+        () => {
+          if (!useExecutionStore.getState().isRunning) {
+            try {
+              useExecutionStore.getState().triggerDebug();
+            } catch (err: any) {
+              if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+                const remaining = err.secondsRemaining ?? 3;
+                if (typeof window !== 'undefined') {
+                  window.dispatchEvent(
+                    new CustomEvent('algotrace:rate-limit', {
+                      detail: { secondsRemaining: remaining },
+                    })
+                  );
+                }
+              }
+            }
+          }
+        }
+      );
 
-    // Auto-unlock read-only mode immediately when user attempts to edit or type to fix code (when not in debug mode)
-    editor.onDidAttemptReadOnlyEdit(() => {
-      if (!useExecutionStore.getState().isDebugMode) {
-        unlockEditor();
-      }
-    });
+      // Register Ctrl+S / Cmd+S shortcut for Save Code
+      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
+        handleExplicitSave();
+      });
 
-    editor.onKeyDown((e) => {
-      // Clear error on keydown only if NOT in debug mode and error is present
-      if (
-        !useExecutionStore.getState().isDebugMode &&
-        Boolean(useExecutionStore.getState().executionResult?.error)
-      ) {
-        unlockEditor();
-      }
-      // Never allow Space or typing keystrokes inside Monaco to be intercepted by window shortcuts
-      if (e.keyCode === monaco.KeyCode.Space || e.code === 'Space') {
-        e.stopPropagation();
-      }
-    });
+      // Auto-unlock read-only mode immediately when user attempts to edit or type to fix code (when not in debug mode)
+      editor.onDidAttemptReadOnlyEdit(() => {
+        if (!useExecutionStore.getState().isDebugMode) {
+          unlockEditor();
+        }
+      });
 
-    // Unblock saving once initial mount & restoration are fully settled
-    setTimeout(() => {
-      isHydratingRef.current = false;
-      programmaticValueRef.current = null;
-    }, 150);
-  };
+      editor.onKeyDown((e) => {
+        // Clear error on keydown only if NOT in debug mode and error is present
+        if (
+          !useExecutionStore.getState().isDebugMode &&
+          Boolean(useExecutionStore.getState().executionResult?.error)
+        ) {
+          unlockEditor();
+        }
+        // Never allow Space or typing keystrokes inside Monaco to be intercepted by window shortcuts
+        if (e.keyCode === monaco.KeyCode.Space || e.code === 'Space') {
+          e.stopPropagation();
+        }
+      });
+
+      // Unblock saving once initial mount & restoration are fully settled
+      setTimeout(() => {
+        isHydratingRef.current = false;
+        programmaticValueRef.current = null;
+      }, 150);
+    },
+    [
+      theme,
+      setActiveEditor,
+      updateLineHighlight,
+      updateBreakpointDecorations,
+      getSavedOrStarterCode,
+      handleExplicitSave,
+    ]
+  );
 
   const handleLanguageChange = (newLang: EditorLanguage) => {
     if (newLang === languageRef.current) return;
@@ -900,6 +997,38 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     }, 150);
   };
 
+  const handleEditorChange = useCallback(
+    (newVal: string | undefined) => {
+      if (isSwitchingRef.current || isHydratingRef.current) {
+        return;
+      }
+      // If in debug mode, strictly prevent edits or state overrides
+      if (useExecutionStore.getState().isDebugMode) {
+        return;
+      }
+      const nextVal = newVal ?? '';
+      if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
+        programmaticValueRef.current = null;
+        return;
+      }
+
+      userHasEditedSinceErrorRef.current = true;
+      if (errorDecorationsCollectionRef.current) {
+        errorDecorationsCollectionRef.current.clear();
+      }
+      if (editorRef.current && errorDecorationsRef.current.length > 0) {
+        errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+      }
+      useExecutionStore.getState().clearError();
+
+      setSaveStatus('saving');
+      setCode(nextVal);
+      codeRef.current = nextVal;
+      debouncedSave(languageRef.current, nextVal);
+    },
+    [debouncedSave]
+  );
+
   const isDark = theme === 'dark';
 
   return (
@@ -932,30 +1061,7 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             readOnly={isDebugMode}
             activeLine={isDebugMode ? activeLine : undefined}
             errorLine={executionResult?.error?.line}
-            onChange={(nextVal) => {
-              if (isSwitchingRef.current || isHydratingRef.current) {
-                return;
-              }
-              // If in debug mode, strictly prevent edits or state overrides
-              if (useExecutionStore.getState().isDebugMode) {
-                return;
-              }
-              if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
-                programmaticValueRef.current = null;
-                return;
-              }
-
-              userHasEditedSinceErrorRef.current = true;
-              if (errorDecorationsCollectionRef.current) {
-                errorDecorationsCollectionRef.current.clear();
-              }
-              useExecutionStore.getState().clearError();
-
-              setSaveStatus('saving');
-              setCode(nextVal);
-              codeRef.current = nextVal;
-              debouncedSave(languageRef.current, nextVal);
-            }}
+            onChange={handleEditorChange}
           />
         ) : (
           <Editor
@@ -963,37 +1069,10 @@ export function CodeEditor({ problem }: CodeEditorProps) {
             height="100%"
             language={language}
             value={code}
-            theme={isDark ? 'leetcode-dark' : 'vs'}
+            theme="tokyo-night"
             beforeMount={handleBeforeMount}
             onMount={handleOnMount}
-            onChange={(newVal) => {
-              if (isSwitchingRef.current || isHydratingRef.current) {
-                return;
-              }
-              // If in debug mode, strictly prevent edits or state overrides
-              if (useExecutionStore.getState().isDebugMode) {
-                return;
-              }
-              const nextVal = newVal ?? '';
-              if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
-                programmaticValueRef.current = null;
-                return;
-              }
-
-              userHasEditedSinceErrorRef.current = true;
-              if (errorDecorationsCollectionRef.current) {
-                errorDecorationsCollectionRef.current.clear();
-              }
-              if (editorRef.current && errorDecorationsRef.current.length > 0) {
-                errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
-              }
-              useExecutionStore.getState().clearError();
-
-              setSaveStatus('saving');
-              setCode(nextVal);
-              codeRef.current = nextVal;
-              debouncedSave(languageRef.current, nextVal);
-            }}
+            onChange={handleEditorChange}
             keepCurrentModel={false}
             saveViewState={false}
             options={monacoOptions}
@@ -1004,3 +1083,9 @@ export function CodeEditor({ problem }: CodeEditorProps) {
     </div>
   );
 }
+
+export const CodeEditor = memo(CodeEditorComponent, (prevProps, nextProps) => {
+  return prevProps.problem.id === nextProps.problem.id;
+});
+
+export default CodeEditor;

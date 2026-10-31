@@ -1,4 +1,4 @@
-import { CallStackFrame, Frame, NodeData } from '@/types';
+import { CallStackFrame, Frame, InlineEvaluation, NodeData } from '@/types';
 import {
   isProxyNode,
   isListNodeLike,
@@ -72,6 +72,13 @@ export class ExecutionTracker implements NodeTracker {
 
   private breakpoints: number[] = [];
   private pendingStdout: string[] = [];
+  private pendingInlineEvaluation?: {
+    isCondition: boolean;
+    conditionResult?: boolean;
+    line: number;
+    assignedVar?: { name: string; value: unknown };
+    getters: [string, () => any][];
+  };
 
   constructor(breakpoints: number[] = []) {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
@@ -315,6 +322,137 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
+   * Formats a variable value for inline evaluation display, adhering to Value-Centric Node(v) formatting.
+   */
+  public formatInlineValue(value: unknown): string {
+    if (value === null) return 'null';
+    if (value === undefined) return 'undefined';
+    if (typeof value === 'boolean') return String(value);
+    if (typeof value === 'number') return String(value);
+    if (typeof value === 'string') {
+      if (this.currentNodes[value]) {
+        return `Node(${this.currentNodes[value].value})`;
+      }
+      return JSON.stringify(value.length > 25 ? value.slice(0, 25) + '...' : value);
+    }
+    if (
+      isProxyNode(value) ||
+      isListNodeLike(value) ||
+      isTreeNodeLike(value) ||
+      (typeof value === 'object' && value !== null && 'val' in value)
+    ) {
+      const val = (value as any).val;
+      return val !== undefined ? `Node(${val})` : 'Node';
+    }
+    if (Array.isArray(value)) {
+      try {
+        const items = value.slice(0, 4).map((x) => this.formatInlineValue(x));
+        return `[${items.join(', ')}${value.length > 4 ? ', ...' : ''}]`;
+      } catch {
+        return '[Array]';
+      }
+    }
+    return String(value);
+  }
+
+  private resolveInlineEvaluation(lineNum: number, isAtBreakpoint: boolean): InlineEvaluation | undefined {
+    if (this.pendingInlineEvaluation && this.pendingInlineEvaluation.line === lineNum) {
+      const pending = this.pendingInlineEvaluation;
+      this.pendingInlineEvaluation = undefined;
+      const varsMap: Record<string, string | number | boolean | null> = {};
+      const formattedPairs: string[] = [];
+
+      // If there's an assignedVar, include it first
+      if (pending.assignedVar) {
+        const formatted = this.formatInlineValue(pending.assignedVar.value);
+        const rawVal = pending.assignedVar.value;
+        varsMap[pending.assignedVar.name] =
+          typeof rawVal === 'number' || typeof rawVal === 'boolean' || rawVal === null
+            ? rawVal
+            : formatted;
+        formattedPairs.push(`${pending.assignedVar.name} = ${formatted}`);
+      }
+
+      // Safely evaluate getters
+      for (const [targetName, getter] of pending.getters) {
+        if (pending.assignedVar && targetName === pending.assignedVar.name) {
+          continue;
+        }
+        try {
+          const val = getter();
+          if (val !== undefined) {
+            const formatted = this.formatInlineValue(val);
+            varsMap[targetName] =
+              typeof val === 'number' || typeof val === 'boolean' || val === null
+                ? val
+                : formatted;
+            formattedPairs.push(`${targetName} = ${formatted}`);
+          }
+        } catch {
+          // Ignored safely
+        }
+      }
+
+      let formattedText = '';
+      if (pending.isCondition) {
+        const boolText = pending.conditionResult ? 'True' : 'False';
+        if (formattedPairs.length > 0) {
+          formattedText = `[${boolText} : ${formattedPairs.join(', ')}]`;
+        } else {
+          formattedText = `[${boolText}]`;
+        }
+      } else {
+        if (formattedPairs.length > 0) {
+          formattedText = `[${formattedPairs.join(', ')}]`;
+        }
+      }
+
+      if (formattedText) {
+        return {
+          conditionResult: pending.isCondition ? pending.conditionResult : undefined,
+          variables: varsMap,
+          formattedText,
+        };
+      }
+      return undefined;
+    }
+
+    if (isAtBreakpoint) {
+      // Fallback for breakpoint lines without direct AST getter
+      const varMap: Record<string, string | number | boolean | null> = {};
+      const pairs: string[] = [];
+      for (const [pName, nodeId] of Object.entries(this.currentPointers)) {
+        if (nodeId && this.currentNodes[nodeId]) {
+          const formatted = `Node(${this.currentNodes[nodeId].value})`;
+          varMap[pName] = formatted;
+          pairs.push(`${pName} = ${formatted}`);
+        } else if (nodeId === null) {
+          varMap[pName] = null;
+          pairs.push(`${pName} = null`);
+        }
+      }
+      for (const [vName, vVal] of Object.entries(this.currentVariables)) {
+        if (vVal !== undefined && typeof vVal !== 'function') {
+          const formatted = this.formatInlineValue(vVal);
+          varMap[vName] =
+            typeof vVal === 'number' || typeof vVal === 'boolean' || vVal === null
+              ? vVal
+              : formatted;
+          pairs.push(`${vName} = ${formatted}`);
+        }
+      }
+      if (pairs.length > 0) {
+        return {
+          variables: varMap,
+          formattedText: `[${pairs.slice(0, 5).join(', ')}]`,
+        };
+      }
+    }
+
+    return undefined;
+  }
+
+  /**
    * Evaluates whether a candidate frame contains meaningful visual changes or significant variable updates.
    * Discards redundant consecutive micro-step frames where the visual graph has not changed,
    * while granting absolute immunity to user breakpoints.
@@ -338,6 +476,7 @@ export class ExecutionTracker implements NodeTracker {
       isAtBreakpoint
     ) {
       this.stepCount++;
+      const inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
       this.frames.push({
         step: this.stepCount,
         line: lineNum,
@@ -353,6 +492,7 @@ export class ExecutionTracker implements NodeTracker {
           event === 'error' && this.lastErrorCallStack
             ? this.lastErrorCallStack
             : this.snapshotCallStack(),
+        inlineEvaluation,
       });
       return true;
     }
@@ -384,6 +524,7 @@ export class ExecutionTracker implements NodeTracker {
     this.pendingStdout = [];
 
     this.stepCount++;
+    const inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
     this.frames.push({
       step: this.stepCount,
       line: lineNum,
@@ -397,6 +538,7 @@ export class ExecutionTracker implements NodeTracker {
       heapArrays: this.snapshotHeapArrays(),
       stdout: stdoutSnapshot,
       callStack: this.snapshotCallStack(),
+      inlineEvaluation,
     });
     return true;
   }
@@ -818,6 +960,46 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   /**
+   * Sets the current line number for tracking.
+   */
+  public setLine(lineNum: number): boolean {
+    this.currentLine = lineNum;
+    return true;
+  }
+
+  /**
+   * Evaluates condition expressions for inline debugging annotations,
+   * triggering breakpoint frame emissions if lineNum matches a breakpoint.
+   */
+  public evalCond(
+    testVal: any,
+    lineNum: number,
+    getters?: [string, () => any][]
+  ): any {
+    this.currentLine = lineNum;
+
+    this.pendingInlineEvaluation = {
+      isCondition: true,
+      conditionResult: Boolean(testVal),
+      line: lineNum,
+      getters: getters || [],
+    };
+
+    // If line(lineNum) already emitted a frame for this breakpoint/step, upgrade it with condition eval:
+    if (this.frames.length > 0 && this.frames[this.frames.length - 1].line === lineNum) {
+      const lastFrame = this.frames[this.frames.length - 1];
+      const resolved = this.resolveInlineEvaluation(lineNum, this.breakpoints.includes(lineNum));
+      if (resolved) {
+        lastFrame.inlineEvaluation = resolved;
+      }
+    } else if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
+      this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
+    }
+
+    return testVal;
+  }
+
+  /**
    * Records a line execution step.
    * If lineNum is an active user breakpoint, guarantees frame emission.
    */
@@ -836,7 +1018,13 @@ export class ExecutionTracker implements NodeTracker {
    * Intercepts variable assignment or declaration.
    * Tracks pointer references, array index pointers, and local variables.
    */
-  public setVar(name: string, value: unknown, lineNum: number, isDeclaration: boolean = false): unknown {
+  public setVar(
+    name: string,
+    value: unknown,
+    lineNum: number,
+    isDeclaration: boolean = false,
+    getters?: [string, () => any][]
+  ): unknown {
     // Never track functions as algorithm variables
     if (typeof value === 'function') {
       return value;
@@ -845,6 +1033,13 @@ export class ExecutionTracker implements NodeTracker {
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
+
+    this.pendingInlineEvaluation = {
+      isCondition: false,
+      line: lineNum,
+      assignedVar: { name, value },
+      getters: getters || [],
+    };
 
     let isPointer = false;
     let targetNodeId: string | null = null;
