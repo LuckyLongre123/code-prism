@@ -54,3 +54,4 @@ describe('Monaco Inline Evaluation InjectedText Contract', () => {
     expect(neutralDec.options.after.inlineClassName).toContain('algo-inline-eval-muted');
   });
 });
+

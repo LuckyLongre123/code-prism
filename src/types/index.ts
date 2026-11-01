@@ -54,6 +54,7 @@ export interface NodeData {
   isOrphaned?: boolean;
   isOutOfBounds?: boolean;
   invalidValueMessage?: string;
+  lastMutated?: { step: number; line: number };
   [key: string]: unknown;
 }
 

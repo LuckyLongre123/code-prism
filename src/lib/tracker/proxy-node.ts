@@ -127,6 +127,13 @@ export function createNodeProxy<T extends object>(
 
     set(target, prop, value, receiver) {
       const propStr = String(prop);
+      if (propStr === 'val' && typeof value === 'number') {
+        const targetId = (target as any).__id ?? nodeId;
+        if (targetId && tracker) {
+          tracker.recordValueMutation(targetId, value, tracker.getCurrentLine());
+        }
+        return Reflect.set(target, prop, value, receiver);
+      }
       if (WATCHED_POINTER_PROPS.has(propStr)) {
         const targetId = (target as any).__id ?? nodeId;
 

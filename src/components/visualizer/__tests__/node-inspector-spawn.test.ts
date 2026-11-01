@@ -94,7 +94,8 @@ describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
 
     const preview = computePathPreview('node_0', nodes);
     expect(preview.hasCycle).toBe(true);
-    expect(preview.items.map((i) => i.label)).toEqual(['1', '2', 'Node(1) ↺']);
+    expect(preview.items.map((i) => i.label)).toEqual(['1', '2', '[Cycle]']);
+    expect(preview.items[2].isCycle).toBe(true);
   });
 
   it('truncates path preview with ellipsis when list exceeds max hops', async () => {
@@ -110,6 +111,30 @@ describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
 
     const preview = computePathPreview('node_0', nodes);
     expect(preview.items.map((i) => i.label)).toEqual(['1', '2', '3', '4', '5', '...']);
+  });
+
+  it('verifies node lastMutated single reference update without array history bloat', async () => {
+    const { ExecutionTracker } = await import('@/lib/tracker/execution-tracker');
+    const tracker = new ExecutionTracker();
+    tracker.init(
+      {
+        node_0: { id: 'node_0', value: 1, nextId: 'node_1' },
+        node_1: { id: 'node_1', value: 2, nextId: null },
+      },
+      { head: 'node_0' }
+    );
+
+    const initialFrames = tracker.getFrames();
+    expect(initialFrames[0].nodes.node_0.lastMutated).toEqual({ step: 0, line: 1 });
+
+    tracker.line(10);
+    tracker.recordMutation('node_0', null, 10, 'next');
+    const mutatedFrames = tracker.getFrames();
+    const latestFrame = mutatedFrames[mutatedFrames.length - 1];
+    expect(latestFrame.nodes.node_0.lastMutated).toEqual({ step: latestFrame.step, line: 10 });
+    // Verify no history array is attached to the node
+    expect((latestFrame.nodes.node_0 as any).stateHistory).toBeUndefined();
+    expect((latestFrame.nodes.node_0 as any).history).toBeUndefined();
   });
 });
 

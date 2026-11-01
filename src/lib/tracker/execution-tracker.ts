@@ -738,7 +738,11 @@ export class ExecutionTracker implements NodeTracker {
 
     this.currentNodes = {};
     for (const [id, node] of Object.entries(initialNodes)) {
-      this.currentNodes[id] = { ...node, isOrphaned: false };
+      this.currentNodes[id] = {
+        ...node,
+        isOrphaned: false,
+        lastMutated: { step: 0, line: this.currentLine || 1 },
+      };
     }
 
     this.initialPointers = { ...initialPointers };
@@ -807,6 +811,7 @@ export class ExecutionTracker implements NodeTracker {
       value: initialValue,
       nextId: null,
       isOrphaned: false,
+      lastMutated: { step: 0, line: this.currentLine || 1 },
     };
     this.implicitValueToNodeId.set(initialValue, initialId);
     this.implicitNodeOrder.push(initialId);
@@ -867,6 +872,7 @@ export class ExecutionTracker implements NodeTracker {
         value: nums[i],
         nextId,
         isOrphaned: false,
+        lastMutated: { step: 0, line: this.currentLine || 1 },
       };
       this.implicitValueToNodeId.set(i, nodeId);
       this.implicitNodeOrder.push(nodeId);
@@ -1000,6 +1006,7 @@ export class ExecutionTracker implements NodeTracker {
       leftId,
       rightId,
       isOrphaned: false,
+      lastMutated: { step: this.stepCount + 1, line: this.currentLine },
     };
     return id;
   }
@@ -1277,6 +1284,8 @@ export class ExecutionTracker implements NodeTracker {
       (node as any)[prop + 'Id'] = newTargetId;
     }
 
+    node.lastMutated = { step: this.stepCount + 1, line: this.currentLine };
+
     if (invalidValueMessage) {
       node.invalidValueMessage = invalidValueMessage;
     } else {
@@ -1295,6 +1304,37 @@ export class ExecutionTracker implements NodeTracker {
       'mutation',
       this.currentLine,
       `Node ${targetId}.${prop} changed to ${newTargetId ?? (invalidValueMessage ? 'invalid value' : 'null')}`
+    );
+  }
+
+  /**
+   * Records a node value mutation intercepted by the Proxy setter.
+   */
+  public recordValueMutation(targetId: string, newValue: number, lineNum?: number): void {
+    if (lineNum !== undefined) {
+      this.currentLine = lineNum;
+    }
+
+    this.totalExecutionSteps++;
+    this.checkStepLimit();
+
+    if (!this.currentNodes[targetId]) {
+      this.currentNodes[targetId] = {
+        id: targetId,
+        value: newValue,
+        nextId: null,
+        isOrphaned: false,
+      };
+    }
+
+    const node = this.currentNodes[targetId];
+    node.value = newValue;
+    node.lastMutated = { step: this.stepCount + 1, line: this.currentLine };
+
+    this.maybePushFrame(
+      'mutation',
+      this.currentLine,
+      `Node ${targetId}.val changed to ${newValue}`
     );
   }
 
