@@ -3,21 +3,64 @@
 import { getPointerThemeColor } from '@/lib/graph/frame-layout';
 import { PanelResizeGrip, usePanelResize } from '@/lib/hooks/usePanelResize';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import { NodeData } from '@/types';
 import { motion, useDragControls } from 'framer-motion';
 import {
   ArrowRight,
+  Clock,
   Compass,
   Database,
   GripHorizontal,
   History,
-  Layers,
   Minus,
-  X
+  Route,
+  X,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 
 export interface ResizableNodeInspectorProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export interface PathItem {
+  label: string;
+  isCurrent?: boolean;
+  isNull?: boolean;
+}
+
+export function computePathPreview(
+  startId: string,
+  nodes?: Record<string, NodeData>
+): { items: PathItem[]; hasCycle?: boolean } {
+  if (!nodes || !nodes[startId]) {
+    return { items: [{ label: 'N/A' }] };
+  }
+
+  const items: PathItem[] = [];
+  const visited = new Set<string>();
+  let currId: string | null = startId;
+  const MAX_HOPS = 5;
+
+  while (currId && nodes[currId]) {
+    if (visited.has(currId)) {
+      items.push({ label: `Node(${nodes[currId].value}) ↺` });
+      return { items, hasCycle: true };
+    }
+    visited.add(currId);
+    items.push({
+      label: String(nodes[currId].value),
+      isCurrent: currId === startId,
+    });
+    currId = nodes[currId].nextId;
+
+    if (items.length >= MAX_HOPS && currId) {
+      items.push({ label: '...' });
+      return { items };
+    }
+  }
+
+  items.push({ label: 'null', isNull: true });
+  return { items };
 }
 
 export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorProps = {}) {
@@ -35,7 +78,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
       ? Math.min(340, window.innerWidth - 24)
       : 340
     : 340;
-  const defaultHeight = isMobileScreen ? 280 : 320;
+  const defaultHeight = isMobileScreen ? 280 : 330;
 
   const containerW =
     containerRef?.current?.clientWidth ??
@@ -63,35 +106,88 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
     maxHeight: 700,
   });
 
-  if (!inspectedNodeId) return null;
-
   const activeFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
-  const node = activeFrame?.nodes?.[inspectedNodeId];
+  const node = inspectedNodeId ? activeFrame?.nodes?.[inspectedNodeId] : undefined;
+  const nextNode = node?.nextId ? activeFrame?.nodes?.[node.nextId] : null;
   const pointers = activeFrame?.pointers ?? {};
 
   // Find all pointers currently referencing this node
-  const activePointers = Object.entries(pointers)
-    .filter(([, targetId]) => targetId === inspectedNodeId)
-    .map(([name]) => name);
+  const activePointers = useMemo(() => {
+    if (!inspectedNodeId) return [];
+    return Object.entries(pointers)
+      .filter(([, targetId]) => targetId === inspectedNodeId)
+      .map(([name]) => name);
+  }, [pointers, inspectedNodeId]);
 
-  // Compute historical value transitions across steps for this node
-  const valueHistory: { step: number; line: number; val: number; nextId: string | null }[] = [];
-  if (frames && frames.length > 0) {
+  // Compute Path Preview from current node
+  const pathPreview = useMemo(() => {
+    if (!inspectedNodeId || !activeFrame?.nodes) {
+      return { items: [{ label: 'N/A' }] };
+    }
+    return computePathPreview(inspectedNodeId, activeFrame.nodes);
+  }, [inspectedNodeId, activeFrame?.nodes]);
+
+  // Find the last frame up to currentStep that mutated this node
+  const lastMutation = useMemo(() => {
+    if (!inspectedNodeId || !frames || frames.length === 0 || currentStep < 0) return null;
+    let lastStep = -1;
+    let lastLine = -1;
+    let prevVal: number | undefined;
+    let prevNext: string | null | undefined;
+
+    for (let i = 0; i <= currentStep; i++) {
+      const f = frames[i];
+      const n = f.nodes?.[inspectedNodeId];
+      if (!n) continue;
+
+      if (prevVal === undefined) {
+        prevVal = n.value;
+        prevNext = n.nextId;
+        lastStep = f.step;
+        lastLine = f.line;
+      } else if (n.value !== prevVal || n.nextId !== prevNext) {
+        prevVal = n.value;
+        prevNext = n.nextId;
+        lastStep = f.step;
+        lastLine = f.line;
+      }
+    }
+
+    if (lastStep >= 0 && lastLine > 0) {
+      return { step: lastStep, line: lastLine };
+    }
+    return null;
+  }, [frames, currentStep, inspectedNodeId]);
+
+  // Compute historical value transitions across steps for this node (without engine IDs)
+  const valueHistory = useMemo(() => {
+    if (!inspectedNodeId || !frames || frames.length === 0) return [];
+    const history: { step: number; line: number; val: number; nextDesc: string }[] = [];
+
     frames.forEach((f) => {
       const n = f.nodes?.[inspectedNodeId];
       if (n) {
-        const last = valueHistory[valueHistory.length - 1];
-        if (!last || last.val !== n.value || last.nextId !== n.nextId) {
-          valueHistory.push({
+        const last = history[history.length - 1];
+        const nextVal = n.nextId && f.nodes?.[n.nextId] ? f.nodes[n.nextId].value : undefined;
+        const nextDesc = n.nextId ? (nextVal !== undefined ? `Node(${nextVal})` : 'Node') : 'null';
+
+        if (!last || last.val !== n.value || last.nextDesc !== nextDesc) {
+          history.push({
             step: f.step,
             line: f.line,
             val: n.value,
-            nextId: n.nextId,
+            nextDesc,
           });
         }
       }
     });
-  }
+
+    return history;
+  }, [frames, inspectedNodeId]);
+
+  if (!inspectedNodeId) return null;
+
+  const panelTitle = node !== undefined ? `Node (Value: ${node.value})` : 'Node Inspector';
 
   return (
     <motion.div
@@ -129,7 +225,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
             <GripHorizontal className="h-3.5 w-3.5 text-muted shrink-0 pointer-events-none" />
             <Database className="h-3.5 w-3.5 text-easy shrink-0 pointer-events-none" />
             <span className="font-semibold text-foreground truncate pointer-events-none">
-              Node Inspector — {inspectedNodeId}
+              {panelTitle}
             </span>
           </div>
 
@@ -171,7 +267,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
 
         {/* Inspector Body Content */}
         {!isMinimized && (
-          <div className="flex-1 overflow-y-auto p-3 space-y-4 text-xs">
+          <div className="flex-1 overflow-y-auto p-3 space-y-3.5 text-xs">
             {/* Primary Properties */}
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2">
@@ -179,7 +275,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
                   Value (.val)
                 </span>
                 <span className="text-base font-bold text-foreground">
-                  {node ? node.value : 'N/A'}
+                  {node !== undefined ? node.value : 'N/A'}
                 </span>
               </div>
 
@@ -187,24 +283,47 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
                 <span className="text-[10px] uppercase font-bold text-muted block mb-1">
                   Next Pointer (.next)
                 </span>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate min-h-[24px]">
                   {node?.nextId ? (
                     <>
-                      <ArrowRight className="h-3 w-3 text-easy shrink-0" />
-                      <span className="truncate">{node.nextId}</span>
+                      <ArrowRight className="h-3.5 w-3.5 text-easy shrink-0" />
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-easy/15 border border-easy/40 text-easy text-xs font-mono font-semibold">
+                        Node({nextNode ? nextNode.value : '?'})
+                      </span>
                     </>
                   ) : (
-                    <span className="italic text-muted/60">null</span>
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-muted/70 text-xs font-mono font-medium">
+                      null
+                    </span>
                   )}
                 </div>
               </div>
             </div>
 
-            {/* Referencing Pointers */}
+            {/* Last Mutated Info */}
+            <div className="flex items-center justify-between rounded-md border border-[#3A3A3A] bg-black/20 px-2.5 py-1.5 text-xs">
+              <span className="text-[10px] uppercase font-bold text-muted flex items-center gap-1.5">
+                <Clock className="h-3 w-3 text-amber-400 shrink-0" />
+                <span>Last Mutated</span>
+              </span>
+              <span className="text-xs font-mono font-semibold text-amber-300">
+                {lastMutation ? (
+                  lastMutation.step <= 1 ? (
+                    `Initial Input (Line ${lastMutation.line})`
+                  ) : (
+                    `Line ${lastMutation.line} (Step ${lastMutation.step})`
+                  )
+                ) : (
+                  <span className="text-muted/60 italic">Unchanged</span>
+                )}
+              </span>
+            </div>
+
+            {/* Active Pointers */}
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted mb-1.5">
                 <Compass className="h-3 w-3 text-easy" />
-                <span>Active Pointer References</span>
+                <span>Active Pointers</span>
               </div>
               {activePointers.length === 0 ? (
                 <div className="rounded-md border border-[#3A3A3A]/60 bg-black/10 p-2 text-center text-muted/60 italic text-[11px]">
@@ -232,31 +351,33 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
               )}
             </div>
 
-            {/* Reachability & Heap Status */}
+            {/* Path Preview */}
             <div>
               <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase text-muted mb-1.5">
-                <Layers className="h-3 w-3 text-medium" />
-                <span>Memory & Reachability</span>
+                <Route className="h-3 w-3 text-sky-400" />
+                <span>Path Preview</span>
               </div>
-              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2 space-y-1 text-[11px]">
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Heap Identifier:</span>
-                  <span className="text-foreground font-semibold">{inspectedNodeId}</span>
+              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap scrollbar-hide">
+                <div className="flex items-center gap-1.5">
+                  {pathPreview.items.map((item, idx) => (
+                    <React.Fragment key={idx}>
+                      {idx > 0 && <span className="text-muted/50 select-none">→</span>}
+                      {item.isNull ? (
+                        <span className="px-1.5 py-0.5 rounded bg-white/10 text-muted/70 text-[11px] font-mono">
+                          null
+                        </span>
+                      ) : item.isCurrent ? (
+                        <span className="px-1.5 py-0.5 rounded bg-easy/20 border border-easy/40 text-easy font-bold text-[11px]">
+                          {item.label}
+                        </span>
+                      ) : (
+                        <span className="text-foreground/90 font-medium text-[11px]">
+                          {item.label}
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))}
                 </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-muted">Reachability Status:</span>
-                  {node?.isOrphaned ? (
-                    <span className="text-amber-400 font-semibold">Orphaned (Severed)</span>
-                  ) : (
-                    <span className="text-emerald-400 font-semibold">Reachable</span>
-                  )}
-                </div>
-                {node?.invalidValueMessage && (
-                  <div className="flex items-center justify-between text-red-400">
-                    <span>Violation:</span>
-                    <span className="truncate max-w-[180px]">{node.invalidValueMessage}</span>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -275,7 +396,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
                     >
                       <span className="text-muted">Step {h.step} (L{h.line}):</span>
                       <span className="text-foreground font-semibold">
-                        val = {h.val}, next = {h.nextId || 'null'}
+                        val = {h.val}, next = {h.nextDesc}
                       </span>
                     </div>
                   ))}

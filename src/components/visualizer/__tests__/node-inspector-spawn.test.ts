@@ -70,5 +70,46 @@ describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
     expect(style.maxWidth).toBe('calc(100% - 24px)');
     expect(style.maxHeight).toBe('calc(100% - 32px)');
   });
+
+  it('computes linear path preview correctly terminating at null', async () => {
+    const { computePathPreview } = await import('../ResizableNodeInspector');
+    const nodes: Record<string, any> = {
+      node_0: { id: 'node_0', value: 1, nextId: 'node_1' },
+      node_1: { id: 'node_1', value: 2, nextId: 'node_2' },
+      node_2: { id: 'node_2', value: 3, nextId: null },
+    };
+
+    const preview = computePathPreview('node_0', nodes);
+    expect(preview.items.map((i) => i.label)).toEqual(['1', '2', '3', 'null']);
+    expect(preview.items[0].isCurrent).toBe(true);
+    expect(preview.items[3].isNull).toBe(true);
+  });
+
+  it('computes cyclic path preview detecting loop back to node', async () => {
+    const { computePathPreview } = await import('../ResizableNodeInspector');
+    const nodes: Record<string, any> = {
+      node_0: { id: 'node_0', value: 1, nextId: 'node_1' },
+      node_1: { id: 'node_1', value: 2, nextId: 'node_0' },
+    };
+
+    const preview = computePathPreview('node_0', nodes);
+    expect(preview.hasCycle).toBe(true);
+    expect(preview.items.map((i) => i.label)).toEqual(['1', '2', 'Node(1) ↺']);
+  });
+
+  it('truncates path preview with ellipsis when list exceeds max hops', async () => {
+    const { computePathPreview } = await import('../ResizableNodeInspector');
+    const nodes: Record<string, any> = {
+      node_0: { id: 'node_0', value: 1, nextId: 'node_1' },
+      node_1: { id: 'node_1', value: 2, nextId: 'node_2' },
+      node_2: { id: 'node_2', value: 3, nextId: 'node_3' },
+      node_3: { id: 'node_3', value: 4, nextId: 'node_4' },
+      node_4: { id: 'node_4', value: 5, nextId: 'node_5' },
+      node_5: { id: 'node_5', value: 6, nextId: null },
+    };
+
+    const preview = computePathPreview('node_0', nodes);
+    expect(preview.items.map((i) => i.label)).toEqual(['1', '2', '3', '4', '5', '...']);
+  });
 });
 

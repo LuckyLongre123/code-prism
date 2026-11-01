@@ -188,14 +188,14 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     const maxCol = model.getLineMaxColumn(frameLine);
     const range = new monaco.Range(frameLine, maxCol, frameLine, maxCol);
 
-    console.log('Injecting text:', inlineEval);
-
     const evalDecoration = {
       range: range,
       options: {
         description: 'inline-eval-badge',
+        showIfCollapsed: true,
+        stickiness: 1, // TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         after: {
-          content: '    ' + inlineEval.formattedText,
+          content: inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },

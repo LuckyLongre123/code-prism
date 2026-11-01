@@ -424,7 +424,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       }
     };
 
-    if (!isDebugMode || !currentFrame || !currentFrame.line) {
+    if (!currentFrame || !currentFrame.line) {
       clearInlineDecorations();
       return;
     }
@@ -451,14 +451,14 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     const maxCol = model.getLineMaxColumn(frameLine);
     const range = new monaco.Range(frameLine, maxCol, frameLine, maxCol);
 
-    console.log('Injecting text:', inlineEval);
-
     const evalDecoration = {
       range: range,
       options: {
         description: 'inline-eval-badge',
+        showIfCollapsed: true,
+        stickiness: 1, // TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         after: {
-          content: '    ' + inlineEval.formattedText,
+          content: inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
@@ -475,7 +475,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
         [evalDecoration]
       );
     }
-  }, [currentFrame, isDebugMode]);
+  }, [currentFrame]);
 
   useEffect(() => {
     updateInlineEvaluationDecorations();
