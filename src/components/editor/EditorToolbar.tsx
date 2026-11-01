@@ -82,11 +82,11 @@ export function EditorToolbar({
 
   return (
     <>
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-border bg-panel px-2.5 sm:px-3 select-none">
+      <div className="relative z-40 flex h-10 shrink-0 items-center justify-between border-b border-border bg-panel px-2.5 sm:px-3 select-none">
         {/* Left: Language Selection Dropdown & Zoom Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Scalable Language Dropdown Selector */}
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative z-50" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setDropdownOpen((prev) => !prev)}
@@ -105,7 +105,7 @@ export function EditorToolbar({
             {dropdownOpen && (
               <div
                 role="listbox"
-                className="absolute left-0 top-full z-30 mt-1 min-w-[130px] rounded-md border border-border bg-panel p-1 shadow-lg animate-in fade-in zoom-in-95 duration-100"
+                className="absolute left-0 top-full z-50 mt-1 min-w-[130px] rounded-md border border-border bg-panel p-1 shadow-2xl animate-in fade-in zoom-in-95 duration-100"
               >
                 {SUPPORTED_LANGUAGES.map((lang) => (
                   <button
@@ -177,7 +177,7 @@ export function EditorToolbar({
         {/* Right: Format, Reset, and Mode Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2">
           {/* Desktop-only Quick Toggle for Editor Mode (Visible on xl+ screens) */}
-          <div className="relative hidden xl:block" ref={modeDropdownRef}>
+          <div className="relative z-50 hidden xl:block" ref={modeDropdownRef}>
             <button
               type="button"
               onClick={() => setModeDropdownOpen((prev) => !prev)}
@@ -208,7 +208,7 @@ export function EditorToolbar({
             {modeDropdownOpen && (
               <div
                 role="listbox"
-                className="absolute right-0 top-full z-40 mt-1 w-64 rounded-lg border border-border bg-panel p-1.5 shadow-xl animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/40"
+                className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-border bg-panel p-1.5 shadow-2xl animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/40"
               >
                 <div className="pb-1 px-2 pt-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
                   Editor Mode

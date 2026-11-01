@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useMemo, useCallback, useEffect, useState } from 'react';
+import { useExecutionStore } from '@/lib/store/execution-store';
 
 export interface MobileNativeEditorProps {
   value: string;
@@ -9,6 +10,8 @@ export interface MobileNativeEditorProps {
   readOnly?: boolean;
   activeLine?: number;
   errorLine?: number;
+  breakpoints?: number[];
+  onToggleBreakpoint?: (line: number) => void;
 }
 
 // LeetCode Dark Theme Color Palette
@@ -171,6 +174,29 @@ export function measureLineWidth(line: string): number {
   return line.length * 9;
 }
 
+/**
+ * Generates display metadata and accessibility labels for gutter lines in MobileNativeEditor.
+ */
+export function getGutterLineProps(
+  lineNum: number,
+  breakpoints: number[],
+  activeLine?: number,
+  errorLine?: number
+) {
+  const isBreakpoint = breakpoints.includes(lineNum);
+  const isErr = errorLine === lineNum;
+  const isAct = activeLine === lineNum;
+  return {
+    isBreakpoint,
+    isErr,
+    isAct,
+    title: isBreakpoint
+      ? `Remove breakpoint (Line ${lineNum})`
+      : `Set breakpoint (Line ${lineNum})`,
+    ariaLabel: `Line ${lineNum}${isBreakpoint ? ' (Breakpoint)' : ''}`,
+  };
+}
+
 export function MobileNativeEditor({
   value,
   onChange,
@@ -178,7 +204,15 @@ export function MobileNativeEditor({
   readOnly = false,
   activeLine,
   errorLine,
+  breakpoints: propBreakpoints,
+  onToggleBreakpoint,
 }: MobileNativeEditorProps) {
+  const storeBreakpoints = useExecutionStore((state) => state.breakpoints);
+  const storeToggleBreakpoint = useExecutionStore((state) => state.toggleBreakpoint);
+
+  const breakpoints = propBreakpoints ?? storeBreakpoints ?? [];
+  const toggleBreakpoint = onToggleBreakpoint ?? storeToggleBreakpoint;
+
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -411,29 +445,53 @@ export function MobileNativeEditor({
         }}
       >
         <div className="relative flex min-h-full min-w-max">
-          {/* Sticky Line Numbers Gutter */}
+          {/* Sticky Interactive Line Numbers & Breakpoint Gutter */}
           <div
-            className="sticky left-0 z-20 flex flex-col items-end py-3 px-1.5 bg-[#1A1A1A] border-r border-[#303030] select-none shrink-0"
-            style={{ width: '40px', minWidth: '40px' }}
+            className="sticky left-0 z-20 flex flex-col items-end py-3 px-1 bg-[#1A1A1A] border-r border-[#303030] select-none shrink-0"
+            style={{ width: '48px', minWidth: '48px' }}
           >
             {Array.from({ length: totalLines }).map((_, idx) => {
               const lineNum = idx + 1;
-              const isErr = errorLine === lineNum;
-              const isAct = activeLine === lineNum;
+              const { isBreakpoint, isErr, isAct, title, ariaLabel } = getGutterLineProps(
+                lineNum,
+                breakpoints,
+                activeLine,
+                errorLine
+              );
               return (
-                <div
+                <button
                   key={lineNum}
-                  style={{ height: '20px', lineHeight: '20px', fontSize: '13px' }}
-                  className={`w-full text-right pr-1 font-mono transition-colors ${
+                  type="button"
+                  onClick={() => toggleBreakpoint(lineNum)}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    toggleBreakpoint(lineNum);
+                  }}
+                  title={title}
+                  aria-label={ariaLabel}
+                  style={{ height: '20px', lineHeight: '20px' }}
+                  className={`group relative flex w-full items-center justify-between px-1 font-mono text-[12px] cursor-pointer select-none transition-colors hover:bg-[#262626] active:bg-[#303030] ${
                     isErr
-                      ? 'text-red-400 font-bold bg-red-500/20 rounded-xs'
+                      ? 'text-red-400 font-bold bg-red-500/20'
                       : isAct
-                      ? 'text-[#00B8A3] font-bold bg-[#00B8A3]/20 rounded-xs'
+                      ? 'text-[#00B8A3] font-bold bg-[#00B8A3]/20'
                       : 'text-[#595959]'
                   }`}
                 >
-                  {lineNum}
-                </div>
+                  {/* Breakpoint Glyph Indicator */}
+                  <span className="flex h-3 w-3 items-center justify-center shrink-0">
+                    {isBreakpoint ? (
+                      <span className="h-2 w-2 rounded-full bg-red-500 shadow-[0_0_6px_rgba(239,68,68,0.7)] animate-in fade-in zoom-in-75 duration-75" />
+                    ) : (
+                      <span className="h-1.5 w-1.5 rounded-full bg-red-500/0 group-hover:bg-red-500/40 transition-colors" />
+                    )}
+                  </span>
+
+                  {/* Line Number */}
+                  <span className="flex-1 text-right pr-0.5">
+                    {lineNum}
+                  </span>
+                </button>
               );
             })}
           </div>

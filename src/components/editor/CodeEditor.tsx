@@ -800,11 +800,13 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
         const isGlyphGutter =
           targetType === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
           targetType === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
+          targetType === monaco.editor.MouseTargetType.GUTTER_LINE_DECORATIONS ||
           (targetType as any) === 2 ||
-          (targetType as any) === 3;
+          (targetType as any) === 3 ||
+          (targetType as any) === 4;
 
         if (isGlyphGutter) {
-          const line = e.target.position?.lineNumber;
+          const line = e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
           if (line) {
             useExecutionStore.getState().toggleBreakpoint(line);
           }
@@ -1078,6 +1080,8 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
             activeLine={isDebugMode ? activeLine : undefined}
             errorLine={executionResult?.error?.line}
             onChange={handleEditorChange}
+            breakpoints={breakpoints}
+            onToggleBreakpoint={(line) => useExecutionStore.getState().toggleBreakpoint(line)}
           />
         ) : (
           <Editor
