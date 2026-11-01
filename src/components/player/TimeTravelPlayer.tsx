@@ -107,13 +107,15 @@ export function TimeTravelPlayer() {
     if (!currentFrame) {
       return `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
     }
+    // If inline evaluation exists, render ONLY the evaluation string next to the red badge
+    if (currentFrame.inlineEvaluation?.formattedText) {
+      return currentFrame.inlineEvaluation.formattedText;
+    }
     const rawMsg = currentFrame.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
-    if (
-      currentFrame.inlineEvaluation?.formattedText &&
-      rawMsg.startsWith('Breakpoint hit at line') &&
-      !rawMsg.includes(': [')
-    ) {
-      return `${rawMsg}: ${currentFrame.inlineEvaluation.formattedText}`;
+    // Fallback cleanup: if message had redundant breakpoint hit prefix prepended, strip it
+    if (rawMsg.includes(': [')) {
+      const idx = rawMsg.indexOf(': [');
+      return rawMsg.slice(idx + 2);
     }
     return rawMsg;
   }, [currentFrame, currentStep, totalSteps]);

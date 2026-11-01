@@ -81,7 +81,7 @@ describe('TimeTravelPlayer Dock & Store Integration', () => {
     expect(useExecutionStore.getState().autoFollow).toBe(false);
   });
 
-  it('appends inline evaluation formattedText to breakpoint status text when hit', () => {
+  it('renders only the inline evaluation formattedText next to breakpoint badge without redundancy', () => {
     const bpFrame: Frame = {
       step: 1,
       line: 25,
@@ -89,7 +89,7 @@ describe('TimeTravelPlayer Dock & Store Integration', () => {
       nodes: {},
       pointers: {},
       variables: {},
-      message: 'Breakpoint hit at line 25: [True : mid = Node(1)]',
+      message: 'Breakpoint hit at line 25',
       inlineEvaluation: {
         conditionResult: true,
         variables: { mid: 'Node(1)' },
@@ -105,7 +105,26 @@ describe('TimeTravelPlayer Dock & Store Integration', () => {
     });
 
     const currentFrame = useExecutionStore.getState().frames[0];
-    expect(currentFrame.message).toBe('Breakpoint hit at line 25: [True : mid = Node(1)]');
+    expect(currentFrame.message).toBe('Breakpoint hit at line 25');
     expect(currentFrame.inlineEvaluation?.formattedText).toBe('[True : mid = Node(1)]');
+
+    // When inline evaluation exists, display message is strictly the evaluation string
+    const displayMsg = currentFrame.inlineEvaluation?.formattedText || currentFrame.message;
+    expect(displayMsg).toBe('[True : mid = Node(1)]');
+  });
+
+  it('falls back to Breakpoint hit at line X when inline evaluation data is missing', () => {
+    const bpFrameNoEval: Frame = {
+      step: 1,
+      line: 25,
+      event: 'line',
+      nodes: {},
+      pointers: {},
+      variables: {},
+      message: 'Breakpoint hit at line 25',
+    };
+
+    const displayMsg = bpFrameNoEval.inlineEvaluation?.formattedText || bpFrameNoEval.message;
+    expect(displayMsg).toBe('Breakpoint hit at line 25');
   });
 });

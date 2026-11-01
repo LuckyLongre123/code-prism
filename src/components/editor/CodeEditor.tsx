@@ -407,7 +407,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
   }, [frames, activeLine, breakpoints, isDebugMode]);
 
   // Dedicated Inline Variable Evaluation Effect (Directly driven by currentFrame)
-  useEffect(() => {
+  const updateInlineEvaluationDecorations = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
     if (!editor || !monaco) return;
@@ -441,7 +441,6 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       return;
     }
 
-    const lineMaxCol = model.getLineMaxColumn(frameLine);
     let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
     if (inlineEval.conditionResult === true) {
       inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
@@ -450,11 +449,11 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     }
 
     const evalDecoration = {
-      range: new monaco.Range(frameLine, lineMaxCol, frameLine, lineMaxCol),
+      range: new monaco.Range(frameLine, 1, frameLine, 1),
       options: {
-        isWholeLine: false,
+        isWholeLine: true,
         after: {
-          content: '  ' + inlineEval.formattedText,
+          content: '   ' + inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
@@ -462,7 +461,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
 
     if (typeof editor.createDecorationsCollection === 'function') {
       if (!inlineEvalCollectionRef.current) {
-        inlineEvalCollectionRef.current = editor.createDecorationsCollection();
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
       }
       inlineEvalCollectionRef.current.set([evalDecoration]);
     } else {
@@ -472,6 +471,10 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       );
     }
   }, [currentFrame, isDebugMode]);
+
+  useEffect(() => {
+    updateInlineEvaluationDecorations();
+  }, [updateInlineEvaluationDecorations]);
 
   // Monaco Breakpoints: Render red circular glyph margin indicators for set breakpoints
   const updateBreakpointDecorations = useCallback(() => {
@@ -809,8 +812,19 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       });
 
       // Apply active execution line highlight and breakpoints immediately on mount
+      if (typeof editor.createDecorationsCollection === 'function') {
+        decorationsCollectionRef.current = editor.createDecorationsCollection([]);
+        breakpointCollectionRef.current = editor.createDecorationsCollection([]);
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
+      }
       updateLineHighlight();
       updateBreakpointDecorations();
+      updateInlineEvaluationDecorations();
+      setTimeout(() => {
+        updateLineHighlight();
+        updateBreakpointDecorations();
+        updateInlineEvaluationDecorations();
+      }, 50);
 
       // Restore saved code from localStorage for active problem + language
       const restored = getSavedOrStarterCode(languageRef.current);
@@ -905,6 +919,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       setActiveEditor,
       updateLineHighlight,
       updateBreakpointDecorations,
+      updateInlineEvaluationDecorations,
       getSavedOrStarterCode,
       handleExplicitSave,
     ]
@@ -1061,16 +1076,17 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
           />
         ) : (
           <Editor
-            key={problem.id}
+            key={`editor-${problem.id}`}
             height="100%"
+            path={`file:///workspace-editor-${problem.id}-${language}.${language === 'cpp' ? 'cpp' : language === 'javascript' ? 'js' : 'ts'}`}
             language={language}
             value={code}
             theme="tokyo-night"
             beforeMount={handleBeforeMount}
             onMount={handleOnMount}
             onChange={handleEditorChange}
-            keepCurrentModel={false}
-            saveViewState={false}
+            keepCurrentModel={true}
+            saveViewState={true}
             options={monacoOptions}
             loading={<EditorSkeleton showToolbar={false} />}
           />

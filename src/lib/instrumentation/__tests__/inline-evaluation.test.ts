@@ -172,8 +172,8 @@ describe('Feature: Inline Variable Evaluation at Breakpoints & Steps', () => {
     expect(bpFrame!.inlineEvaluation!.conditionResult).toBe(true);
     expect(bpFrame!.inlineEvaluation!.variables['mid']).toBe('Node(1)');
     expect(bpFrame!.inlineEvaluation!.formattedText).toBe('[True : mid = Node(1)]');
-    // Message should be formatted with evaluation text
-    expect(bpFrame!.message).toBe('Breakpoint hit at line 4: [True : mid = Node(1)]');
+    // Fallback message remains clean 'Breakpoint hit at line X' without redundant evaluation concatenation
+    expect(bpFrame!.message).toBe('Breakpoint hit at line 4');
   });
 
   it('fails silently if getter or evaluation throws an internal error, still emitting the frame', () => {

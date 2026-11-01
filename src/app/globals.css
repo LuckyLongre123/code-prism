@@ -293,6 +293,7 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
   background: linear-gradient(90deg, rgba(0, 184, 163, 0.38) 0%, rgba(10, 132, 255, 0.22) 45%, rgba(255, 161, 22, 0.10) 95%, transparent 100%) !important;
 }
 
+/* JetBrains-Style Native Inline Variable Evaluation */
 .algo-inline-eval-badge,
 .monaco-editor .algo-inline-eval-badge,
 .monaco-editor span.algo-inline-eval-badge,
@@ -300,29 +301,30 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
   display: inline !important;
   font-style: italic !important;
   font-family: 'JetBrains Mono', monospace !important;
-  font-size: 12px !important;
-  font-weight: 600 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
   line-height: inherit !important;
-  padding: 1px 6px !important;
-  margin-left: 10px !important;
+  color: #737aa2 !important;
+  background-color: rgba(115, 122, 162, 0.14) !important;
+  border: 1px solid rgba(115, 122, 162, 0.3) !important;
   border-radius: 4px !important;
+  margin-left: 16px !important;
+  padding: 1px 6px !important;
   white-space: pre !important;
-  max-width: 70ch !important;
   user-select: none !important;
   pointer-events: none !important;
   vertical-align: baseline !important;
-  opacity: 0.95 !important;
-  transition: opacity 0.1s ease !important;
+  opacity: 0.9 !important;
 }
 
-/* Conditional True Evaluation */
+/* Conditional True Evaluation (Soft Teal Accent) */
 .algo-inline-eval-true,
 .monaco-editor .algo-inline-eval-true,
 .monaco-editor span.algo-inline-eval-true,
 .monaco-editor .view-line span.algo-inline-eval-true {
-  color: #00B8A3 !important;
-  background-color: rgba(0, 184, 163, 0.15) !important;
-  border: 1px solid rgba(0, 184, 163, 0.45) !important;
+  color: #2dd4bf !important;
+  background-color: rgba(45, 212, 191, 0.15) !important;
+  border: 1px solid rgba(45, 212, 191, 0.4) !important;
 }
 
 .dark .algo-inline-eval-true,
@@ -334,18 +336,18 @@ html.dark .monaco-editor span.algo-inline-eval-true,
 .dark .monaco-editor .view-line span.algo-inline-eval-true,
 html.dark .monaco-editor .view-line span.algo-inline-eval-true {
   color: #2dd4bf !important;
-  background-color: rgba(45, 212, 191, 0.18) !important;
-  border: 1px solid rgba(45, 212, 191, 0.5) !important;
+  background-color: rgba(45, 212, 191, 0.15) !important;
+  border: 1px solid rgba(45, 212, 191, 0.4) !important;
 }
 
-/* Conditional False Evaluation */
+/* Conditional False Evaluation (Soft Coral Accent) */
 .algo-inline-eval-false,
 .monaco-editor .algo-inline-eval-false,
 .monaco-editor span.algo-inline-eval-false,
 .monaco-editor .view-line span.algo-inline-eval-false {
-  color: #F8615C !important;
-  background-color: rgba(248, 97, 92, 0.15) !important;
-  border: 1px solid rgba(248, 97, 92, 0.45) !important;
+  color: #fb7185 !important;
+  background-color: rgba(251, 113, 133, 0.15) !important;
+  border: 1px solid rgba(251, 113, 133, 0.4) !important;
 }
 
 .dark .algo-inline-eval-false,
@@ -357,18 +359,18 @@ html.dark .monaco-editor span.algo-inline-eval-false,
 .dark .monaco-editor .view-line span.algo-inline-eval-false,
 html.dark .monaco-editor .view-line span.algo-inline-eval-false {
   color: #fb7185 !important;
-  background-color: rgba(251, 113, 133, 0.18) !important;
-  border: 1px solid rgba(251, 113, 133, 0.5) !important;
+  background-color: rgba(251, 113, 133, 0.15) !important;
+  border: 1px solid rgba(251, 113, 133, 0.4) !important;
 }
 
-/* Non-Conditional Variables / Assignment Evaluation */
+/* Non-Conditional Variables / Assignment Evaluation (Muted Slate) */
 .algo-inline-eval-muted,
 .monaco-editor .algo-inline-eval-muted,
 .monaco-editor span.algo-inline-eval-muted,
 .monaco-editor .view-line span.algo-inline-eval-muted {
-  color: #8B8B94 !important;
-  background-color: rgba(139, 139, 148, 0.14) !important;
-  border: 1px solid rgba(139, 139, 148, 0.35) !important;
+  color: #737aa2 !important;
+  background-color: rgba(115, 122, 162, 0.14) !important;
+  border: 1px solid rgba(115, 122, 162, 0.3) !important;
 }
 
 .dark .algo-inline-eval-muted,
@@ -379,9 +381,9 @@ html.dark .monaco-editor .algo-inline-eval-muted,
 html.dark .monaco-editor span.algo-inline-eval-muted,
 .dark .monaco-editor .view-line span.algo-inline-eval-muted,
 html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
-  color: #A1A1AA !important;
-  background-color: rgba(161, 161, 170, 0.16) !important;
-  border: 1px solid rgba(161, 161, 170, 0.38) !important;
+  color: #737aa2 !important;
+  background-color: rgba(115, 122, 162, 0.14) !important;
+  border: 1px solid rgba(115, 122, 162, 0.3) !important;
 }
 
 /* =========================================================================

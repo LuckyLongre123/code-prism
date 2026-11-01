@@ -144,7 +144,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
   }, [frames, activeLine, breakpoints, isMobile]);
 
   // Dedicated Inline Variable Evaluation Effect (Directly driven by currentFrame)
-  useEffect(() => {
+  const updateInlineEvaluationDecorations = useCallback(() => {
     const editor = editorRef.current;
     const monaco = monacoRef.current;
     if (!editor || !monaco) return;
@@ -178,7 +178,6 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       return;
     }
 
-    const lineMaxCol = model.getLineMaxColumn(frameLine);
     let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
     if (inlineEval.conditionResult === true) {
       inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
@@ -187,11 +186,11 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     }
 
     const evalDecoration = {
-      range: new monaco.Range(frameLine, lineMaxCol, frameLine, lineMaxCol),
+      range: new monaco.Range(frameLine, 1, frameLine, 1),
       options: {
-        isWholeLine: false,
+        isWholeLine: true,
         after: {
-          content: '  ' + inlineEval.formattedText,
+          content: '   ' + inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
@@ -199,7 +198,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
 
     if (typeof editor.createDecorationsCollection === 'function') {
       if (!inlineEvalCollectionRef.current) {
-        inlineEvalCollectionRef.current = editor.createDecorationsCollection();
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
       }
       inlineEvalCollectionRef.current.set([evalDecoration]);
     } else {
@@ -208,7 +207,11 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         [evalDecoration]
       );
     }
-  }, [currentFrame, isMobile]);
+  }, [currentFrame]);
+
+  useEffect(() => {
+    updateInlineEvaluationDecorations();
+  }, [updateInlineEvaluationDecorations]);
 
   // Update breakpoint glyphs in floating read-only editor
   const updateBreakpointDecorations = useCallback(() => {
@@ -287,13 +290,15 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     } else {
       updateLineHighlight();
       updateBreakpointDecorations();
+      updateInlineEvaluationDecorations();
       const timer = setTimeout(() => {
         updateLineHighlight();
         updateBreakpointDecorations();
+        updateInlineEvaluationDecorations();
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [isFloatingCodeOpen, updateLineHighlight, updateBreakpointDecorations]);
+  }, [isFloatingCodeOpen, updateLineHighlight, updateBreakpointDecorations, updateInlineEvaluationDecorations]);
 
   const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
     setupMonaco(monaco);
@@ -305,8 +310,9 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     monaco.editor.setTheme('tokyo-night');
 
     if (typeof editor.createDecorationsCollection === 'function') {
-      decorationsCollectionRef.current = editor.createDecorationsCollection();
-      breakpointCollectionRef.current = editor.createDecorationsCollection();
+      decorationsCollectionRef.current = editor.createDecorationsCollection([]);
+      breakpointCollectionRef.current = editor.createDecorationsCollection([]);
+      inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
     }
 
     // Allow toggling breakpoints directly from floating panel gutter
@@ -328,9 +334,11 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
 
     updateLineHighlight();
     updateBreakpointDecorations();
+    updateInlineEvaluationDecorations();
     setTimeout(() => {
       updateLineHighlight();
       updateBreakpointDecorations();
+      updateInlineEvaluationDecorations();
     }, 50);
   };
 
@@ -507,6 +515,8 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         theme="tokyo-night"
         beforeMount={handleBeforeMount}
         onMount={handleOnMount}
+        keepCurrentModel={true}
+        saveViewState={true}
         loading={
           <div className="flex h-full w-full items-center justify-center bg-background/50 text-xs text-muted">
             <Loader2 className="h-4 w-4 animate-spin text-easy mr-2" />

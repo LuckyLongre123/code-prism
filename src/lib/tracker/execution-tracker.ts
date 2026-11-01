@@ -111,9 +111,6 @@ export class ExecutionTracker implements NodeTracker {
           const resolved = this.resolveInlineEvaluation(last.line, this.breakpoints.includes(last.line));
           if (resolved) {
             last.inlineEvaluation = resolved;
-            if (resolved.formattedText && last.message?.startsWith('Breakpoint hit at line') && !last.message.includes(': [')) {
-              last.message = `${last.message}: ${resolved.formattedText}`;
-            }
           }
         }
       }
@@ -519,14 +516,6 @@ export class ExecutionTracker implements NodeTracker {
         // Fail silently
       }
 
-      if (
-        inlineEvaluation?.formattedText &&
-        message?.startsWith('Breakpoint hit at line') &&
-        !message.includes(': [')
-      ) {
-        message = `${message}: ${inlineEvaluation.formattedText}`;
-      }
-
       this.frames.push({
         step: this.stepCount,
         line: lineNum,
@@ -579,14 +568,6 @@ export class ExecutionTracker implements NodeTracker {
       inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
     } catch {
       // Fail silently
-    }
-
-    if (
-      inlineEvaluation?.formattedText &&
-      message?.startsWith('Breakpoint hit at line') &&
-      !message.includes(': [')
-    ) {
-      message = `${message}: ${inlineEvaluation.formattedText}`;
     }
 
     this.frames.push({
@@ -1056,12 +1037,6 @@ export class ExecutionTracker implements NodeTracker {
         const resolved = this.resolveInlineEvaluation(lineNum, this.breakpoints.includes(lineNum));
         if (resolved) {
           lastFrame.inlineEvaluation = resolved;
-          if (
-            resolved.formattedText &&
-            lastFrame.message?.startsWith('Breakpoint hit at line')
-          ) {
-            lastFrame.message = `Breakpoint hit at line ${lineNum}: ${resolved.formattedText}`;
-          }
         }
       } else if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
         this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
