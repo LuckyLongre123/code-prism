@@ -113,11 +113,13 @@ export interface ExecutionStore {
   setIsCallStackOpen: (open: boolean) => void;
   toggleCallStack: () => void;
 
-  // Node Inspector & Canvas Focus
+  // Node & Pointer Inspector & Canvas Focus
   focusedNodeId: string | null;
   setFocusedNodeId: (id: string | null) => void;
   inspectedNodeId: string | null;
   setInspectedNodeId: (id: string | null) => void;
+  inspectedPointerName: string | null;
+  setInspectedPointerName: (name: string | null) => void;
 
   // Actions
   triggerDebug: () => void;
@@ -1034,6 +1036,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isCallStackOpen: true,
       visualizerFullscreen: false,
       inspectedNodeId: null,
+      inspectedPointerName: null,
       frames: [],
       framesMap: {},
       isPlaying: false,
@@ -1105,7 +1108,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   focusedNodeId: null,
   setFocusedNodeId: (id: string | null) => set({ focusedNodeId: id }),
   inspectedNodeId: null,
-  setInspectedNodeId: (id: string | null) => set({ inspectedNodeId: id }),
+  setInspectedNodeId: (id: string | null) =>
+    set({
+      inspectedNodeId: id,
+      ...(id !== null ? { inspectedPointerName: null } : {}),
+    }),
+  inspectedPointerName: null,
+  setInspectedPointerName: (name: string | null) =>
+    set({
+      inspectedPointerName: name,
+      ...(name !== null ? { inspectedNodeId: null } : {}),
+    }),
 
   reset: () =>
     set({
@@ -1130,6 +1143,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isCallStackOpen: true,
       focusedNodeId: null,
       inspectedNodeId: null,
+      inspectedPointerName: null,
     }),
 
   resetExecution: () => get().reset(),

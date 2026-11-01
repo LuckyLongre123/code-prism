@@ -49,6 +49,7 @@ import { ExecutionResultCard } from './ExecutionResultCard';
 import { TestResultSkeleton } from './TestResultSkeleton';
 import { FloatingCodePanel } from './FloatingCodePanel';
 import { ResizableNodeInspector } from './ResizableNodeInspector';
+import { PointerInspector } from './PointerInspector';
 import { CallStackPanel } from '@/components/workspace/CallStackPanel';
 import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
 
@@ -474,8 +475,11 @@ function VisualizerFlowCanvas({
       {/* Draggable & Resizable Floating Code Panel (Debug Only) */}
       {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
 
-      {/* Draggable & Resizable Node & Pointer Inspector (VARS-02, D-15) (Debug Only) */}
+      {/* Draggable & Resizable Node Inspector (Debug Only) */}
       {isDebugMode && <ResizableNodeInspector containerRef={containerRef} />}
+
+      {/* Draggable & Resizable Dedicated Pointer Inspector (Debug Only) */}
+      {isDebugMode && <PointerInspector containerRef={containerRef} />}
 
       {/* Draggable & Resizable Call Stack Visualizer (Debug Only) */}
       {isDebugMode && <CallStackPanel problem={problem} containerRef={containerRef} />}

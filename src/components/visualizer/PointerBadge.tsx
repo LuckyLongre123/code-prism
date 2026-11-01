@@ -10,7 +10,7 @@ export interface PointerBadgeProps {
   nodeId?: string;
   nodeVal?: number | string | null;
   nextVal?: number | string | null;
-  onExpand?: (nodeId: string) => void;
+  onExpand?: (name: string) => void;
 }
 
 export function PointerBadge({
@@ -63,12 +63,10 @@ export function PointerBadge({
 
   const handleExpand = (e: React.SyntheticEvent) => {
     e.stopPropagation();
-    if (nodeId) {
-      if (onExpand) {
-        onExpand(nodeId);
-      } else {
-        useExecutionStore.getState().setInspectedNodeId(nodeId);
-      }
+    if (onExpand) {
+      onExpand(name);
+    } else {
+      useExecutionStore.getState().setInspectedPointerName(name);
     }
   };
 
