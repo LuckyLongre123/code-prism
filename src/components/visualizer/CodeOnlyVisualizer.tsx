@@ -180,15 +180,15 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
       {/* Main Tab Content */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
+        <div className="flex-1 min-h-0 h-full w-full overflow-hidden relative flex flex-col" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
-            <div className="relative h-full w-full overflow-hidden">
+            <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
               <div
                 aria-hidden={!isDebugMode}
                 className={
                   !isDebugMode
                     ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                    : 'flex h-full w-full flex-col p-6 overflow-auto font-mono text-xs'
+                    : 'flex flex-1 min-h-0 h-full w-full flex-col p-6 overflow-auto font-mono text-xs'
                 }
               >
                 <div className="flex items-center justify-between pb-3 border-b border-border/60 mb-4">

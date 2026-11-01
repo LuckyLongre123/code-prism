@@ -301,13 +301,13 @@ export function ArrayVisualizer({ problem }: ArrayVisualizerProps) {
 
       {/* Main Tab Content */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative" id="visualizer-canvas-container">
+        <div className="flex-1 min-h-0 h-full w-full overflow-hidden relative flex flex-col" id="visualizer-canvas-container">
           {activeTab === 'visualizer' && (
             <div
               className={`${
                 isFullScreen
                   ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
-                  : 'relative h-full w-full'
+                  : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
               } overflow-hidden`}
             >
               {/* Corner Controls */}

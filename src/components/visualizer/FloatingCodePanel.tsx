@@ -395,17 +395,19 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     const handleWindowResize = () => {
       if (containerRef?.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        setSize((prev) => {
-          const maxAllowedW = Math.max(320, rect.width - 40);
-          const maxAllowedH = Math.max(220, rect.height - 40);
-          if (prev.width > maxAllowedW || prev.height > maxAllowedH) {
-            return {
-              width: Math.min(prev.width, maxAllowedW),
-              height: Math.min(prev.height, maxAllowedH),
-            };
-          }
-          return prev;
-        });
+        if (rect.width > 0 && rect.height > 0) {
+          setSize((prev) => {
+            const maxAllowedW = Math.max(320, rect.width - 40);
+            const maxAllowedH = Math.max(220, rect.height - 40);
+            if (prev.width > maxAllowedW || prev.height > maxAllowedH) {
+              return {
+                width: Math.min(prev.width, maxAllowedW),
+                height: Math.min(prev.height, maxAllowedH),
+              };
+            }
+            return prev;
+          });
+        }
       }
     };
 

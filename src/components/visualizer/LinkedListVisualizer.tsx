@@ -345,8 +345,8 @@ function VisualizerFlowCanvas({
       id="visualizer-canvas-container"
       className={`${
         isFullScreen
-          ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col relative'
-          : 'relative h-full w-full'
+          ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
+          : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
       } overflow-hidden bg-background`}
     >
       {/* Corner Controls */}
@@ -439,6 +439,8 @@ function VisualizerFlowCanvas({
         edges={edges}
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
+        className="flex-1 min-h-0 h-full w-full"
+        style={{ width: '100%', height: '100%' }}
         defaultEdgeOptions={{
           type: 'smoothstep',
           zIndex: 1,
@@ -988,15 +990,15 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
 
       {/* Main Content Area */}
       {!isVisualizerCollapsed && (
-        <div className="flex-1 overflow-hidden relative">
+        <div className="flex-1 min-h-0 h-full w-full overflow-hidden relative flex flex-col">
           {activeTab === 'visualizer' && (
-            <div className="relative h-full w-full overflow-hidden">
+            <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
               <div
                 aria-hidden={!isDebugMode}
                 className={
                   !isDebugMode
                     ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                    : 'relative h-full w-full'
+                    : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
                 }
               >
                 <ReactFlowProvider>

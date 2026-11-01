@@ -1,20 +1,20 @@
 'use client';
 
 import { getPointerThemeColor } from '@/lib/graph/frame-layout';
+import { PanelResizeGrip, usePanelResize } from '@/lib/hooks/usePanelResize';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import { motion, useDragControls } from 'framer-motion';
 import {
-    ArrowRight,
-    Compass,
-    Database,
-    GripHorizontal,
-    History,
-    Layers,
-    Minus,
-    X
+  ArrowRight,
+  Compass,
+  Database,
+  GripHorizontal,
+  History,
+  Layers,
+  Minus,
+  X
 } from 'lucide-react';
 import React, { useState } from 'react';
-import { motion, useDragControls } from 'framer-motion';
-import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 
 export interface ResizableNodeInspectorProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
