@@ -449,17 +449,20 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     }
 
     const maxCol = model.getLineMaxColumn(frameLine);
+    const range = new monaco.Range(frameLine, maxCol, frameLine, maxCol);
+
+    console.log('Injecting text:', inlineEval);
+
     const evalDecoration = {
-      range: new monaco.Range(frameLine, maxCol, frameLine, maxCol),
+      range: range,
       options: {
+        description: 'inline-eval-badge',
         after: {
           content: '    ' + inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
     };
-
-    console.log('Injecting text:', inlineEval);
 
     if (typeof editor.createDecorationsCollection === 'function') {
       if (!inlineEvalCollectionRef.current) {

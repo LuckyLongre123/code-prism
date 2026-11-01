@@ -298,27 +298,17 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
 .monaco-editor .algo-inline-eval-badge,
 .monaco-editor span.algo-inline-eval-badge,
 .monaco-editor .view-line span.algo-inline-eval-badge {
-  display: inline !important;
-  visibility: visible !important;
   font-style: italic !important;
   font-family: 'JetBrains Mono', monospace !important;
-  font-size: 11px !important;
-  font-weight: 500 !important;
-  line-height: inherit !important;
   color: #737aa2 !important;
-  background-color: rgba(115, 122, 162, 0.14) !important;
-  border: 1px solid rgba(115, 122, 162, 0.3) !important;
-  border-radius: 4px !important;
-  margin-left: 8px !important;
-  padding: 1px 6px !important;
   white-space: pre !important;
-  user-select: none !important;
   pointer-events: none !important;
-  vertical-align: baseline !important;
-  opacity: 0.9 !important;
-  z-index: 50 !important;
+  user-select: none !important;
+  opacity: 0.85 !important;
+}
+
+.monaco-editor .view-line {
   overflow: visible !important;
-  max-width: none !important;
 }
 
 /* Conditional True Evaluation (Soft Teal Accent) */
@@ -327,8 +317,6 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
 .monaco-editor span.algo-inline-eval-true,
 .monaco-editor .view-line span.algo-inline-eval-true {
   color: #2dd4bf !important;
-  background-color: rgba(45, 212, 191, 0.15) !important;
-  border: 1px solid rgba(45, 212, 191, 0.4) !important;
 }
 
 .dark .algo-inline-eval-true,
@@ -340,8 +328,6 @@ html.dark .monaco-editor span.algo-inline-eval-true,
 .dark .monaco-editor .view-line span.algo-inline-eval-true,
 html.dark .monaco-editor .view-line span.algo-inline-eval-true {
   color: #2dd4bf !important;
-  background-color: rgba(45, 212, 191, 0.15) !important;
-  border: 1px solid rgba(45, 212, 191, 0.4) !important;
 }
 
 /* Conditional False Evaluation (Soft Coral Accent) */
@@ -350,8 +336,6 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-true {
 .monaco-editor span.algo-inline-eval-false,
 .monaco-editor .view-line span.algo-inline-eval-false {
   color: #fb7185 !important;
-  background-color: rgba(251, 113, 133, 0.15) !important;
-  border: 1px solid rgba(251, 113, 133, 0.4) !important;
 }
 
 .dark .algo-inline-eval-false,
@@ -363,8 +347,6 @@ html.dark .monaco-editor span.algo-inline-eval-false,
 .dark .monaco-editor .view-line span.algo-inline-eval-false,
 html.dark .monaco-editor .view-line span.algo-inline-eval-false {
   color: #fb7185 !important;
-  background-color: rgba(251, 113, 133, 0.15) !important;
-  border: 1px solid rgba(251, 113, 133, 0.4) !important;
 }
 
 /* Non-Conditional Variables / Assignment Evaluation (Muted Slate) */
@@ -373,8 +355,6 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-false {
 .monaco-editor span.algo-inline-eval-muted,
 .monaco-editor .view-line span.algo-inline-eval-muted {
   color: #737aa2 !important;
-  background-color: rgba(115, 122, 162, 0.14) !important;
-  border: 1px solid rgba(115, 122, 162, 0.3) !important;
 }
 
 .dark .algo-inline-eval-muted,
@@ -386,8 +366,6 @@ html.dark .monaco-editor span.algo-inline-eval-muted,
 .dark .monaco-editor .view-line span.algo-inline-eval-muted,
 html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
   color: #737aa2 !important;
-  background-color: rgba(115, 122, 162, 0.14) !important;
-  border: 1px solid rgba(115, 122, 162, 0.3) !important;
 }
 
 /* =========================================================================

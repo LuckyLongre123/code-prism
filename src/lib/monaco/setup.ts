@@ -63,11 +63,14 @@ let themesRegistered = false;
 let activeMonaco: Monaco | null = null;
 
 export function registerMonacoThemes(monaco: Monaco): void {
-  try {
-    monaco.editor.defineTheme('tokyo-night', TOKYO_NIGHT_THEME);
-    monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
-  } catch {
-    // Ignore duplicate or disposed theme definition errors
+  if (!themesRegistered) {
+    try {
+      monaco.editor.defineTheme('tokyo-night', TOKYO_NIGHT_THEME);
+      monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
+      themesRegistered = true;
+    } catch {
+      // Ignore duplicate or disposed theme definition errors
+    }
   }
   try {
     monaco.editor.setTheme('tokyo-night');

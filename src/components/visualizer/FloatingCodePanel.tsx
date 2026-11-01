@@ -186,17 +186,20 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     }
 
     const maxCol = model.getLineMaxColumn(frameLine);
+    const range = new monaco.Range(frameLine, maxCol, frameLine, maxCol);
+
+    console.log('Injecting text:', inlineEval);
+
     const evalDecoration = {
-      range: new monaco.Range(frameLine, maxCol, frameLine, maxCol),
+      range: range,
       options: {
+        description: 'inline-eval-badge',
         after: {
           content: '    ' + inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
     };
-
-    console.log('Injecting text:', inlineEval);
 
     if (typeof editor.createDecorationsCollection === 'function') {
       if (!inlineEvalCollectionRef.current) {
@@ -533,7 +536,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     <div className="flex-1 min-h-0 w-full h-full overflow-hidden bg-background/50">
       <Editor
         height="100%"
-        path={`file:///floating-readonly-${problem.id}-${activeLanguage}.ts`}
+        path={`file:///floating-readonly-${problem.id}-${activeLanguage}.${activeLanguage === 'cpp' ? 'cpp' : activeLanguage === 'javascript' ? 'js' : 'ts'}`}
         language={monacoLanguage}
         value={displayCode}
         theme="tokyo-night"
