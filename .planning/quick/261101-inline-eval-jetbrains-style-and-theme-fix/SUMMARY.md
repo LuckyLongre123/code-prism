@@ -22,3 +22,4 @@
 ## Verification
 - All 318 tests passing across 56 test files via `bun test`.
 - 0 TypeScript diagnostics or compilation errors via `tsc --noEmit`.
+

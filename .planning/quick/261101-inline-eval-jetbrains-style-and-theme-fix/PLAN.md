@@ -17,3 +17,4 @@ Address user reported UI/UX issues shown in reference screenshots:
 - **Timeline Tracker Cleanup**:
   - `execution-tracker.ts`: ensure `message` is kept clean without redundant text concatenation in `getFrames()`.
   - `TimeTravelPlayer.tsx`: render strictly formatted evaluation text next to the red breakpoint badge when present.
+

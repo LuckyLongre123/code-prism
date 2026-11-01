@@ -185,16 +185,18 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
     }
 
+    const maxCol = model.getLineMaxColumn(frameLine);
     const evalDecoration = {
-      range: new monaco.Range(frameLine, 1, frameLine, 1),
+      range: new monaco.Range(frameLine, maxCol, frameLine, maxCol),
       options: {
-        isWholeLine: true,
         after: {
-          content: '   ' + inlineEval.formattedText,
+          content: '    ' + inlineEval.formattedText,
           inlineClassName: inlineClass,
         },
       },
     };
+
+    console.log('Injecting text:', inlineEval);
 
     if (typeof editor.createDecorationsCollection === 'function') {
       if (!inlineEvalCollectionRef.current) {
