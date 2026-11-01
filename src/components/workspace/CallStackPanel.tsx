@@ -160,7 +160,7 @@ export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
       dragListener={false}
       dragMomentum={false}
       dragConstraints={containerRef}
-      dragElastic={0.05}
+      dragElastic={0}
       className="nodrag absolute z-[65] select-none shadow-2xl pointer-events-auto hidden md:flex flex-col"
       style={{
         top: defaultY,

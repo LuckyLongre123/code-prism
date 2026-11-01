@@ -24,7 +24,11 @@ import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
 import { TimelineScrubber } from './TimelineScrubber';
 import { usePlaybackEngine } from './usePlaybackEngine';
 
-export function TimeTravelPlayer() {
+export interface TimeTravelPlayerProps {
+  containerRef?: React.RefObject<HTMLDivElement | null>;
+}
+
+export function TimeTravelPlayer({ containerRef }: TimeTravelPlayerProps = {}) {
   // Activate RAF delta-time auto-advance loop
   usePlaybackEngine();
 
@@ -423,6 +427,8 @@ export function TimeTravelPlayer() {
       dragControls={dragControls}
       dragListener={false}
       dragMomentum={false}
+      dragConstraints={containerRef}
+      dragElastic={0}
       className="nodrag absolute z-[45] pointer-events-auto select-none shadow-2xl"
       style={{
         bottom: 16,

@@ -578,7 +578,9 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
       {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
       {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
       {isDebugMode && <CallStackPanel problem={problem} containerRef={containerRef} />}
-      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
+      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && (
+        <TimeTravelPlayer containerRef={containerRef} />
+      )}
     </div>
   );
 }

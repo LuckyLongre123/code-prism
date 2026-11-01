@@ -388,9 +388,31 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
         height: 320,
       });
     };
+
+    const handleWindowResize = () => {
+      if (containerRef?.current) {
+        const rect = containerRef.current.getBoundingClientRect();
+        setSize((prev) => {
+          const maxAllowedW = Math.max(320, rect.width - 40);
+          const maxAllowedH = Math.max(220, rect.height - 40);
+          if (prev.width > maxAllowedW || prev.height > maxAllowedH) {
+            return {
+              width: Math.min(prev.width, maxAllowedW),
+              height: Math.min(prev.height, maxAllowedH),
+            };
+          }
+          return prev;
+        });
+      }
+    };
+
     window.addEventListener('algotrace:reset-workspace-layout', handleReset);
-    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
-  }, [setSize]);
+    window.addEventListener('resize', handleWindowResize);
+    return () => {
+      window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+      window.removeEventListener('resize', handleWindowResize);
+    };
+  }, [containerRef, setSize]);
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const prevDebugModeRef = useRef(isDebugMode);
@@ -575,6 +597,7 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       dragListener={false}
       dragMomentum={false}
       dragConstraints={containerRef}
+      dragElastic={0}
       className="nodrag absolute z-[50] flex flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none pointer-events-auto"
       style={{
         top: defaultY,

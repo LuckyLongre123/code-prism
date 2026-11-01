@@ -280,7 +280,9 @@ export function CodeOnlyVisualizer({ problem }: CodeOnlyVisualizerProps) {
 
       {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
       {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
-      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
+      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && (
+        <TimeTravelPlayer containerRef={containerRef} />
+      )}
     </div>
   );
 }

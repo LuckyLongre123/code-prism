@@ -345,7 +345,7 @@ function VisualizerFlowCanvas({
       id="visualizer-canvas-container"
       className={`${
         isFullScreen
-          ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
+          ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col relative'
           : 'relative h-full w-full'
       } overflow-hidden bg-background`}
     >
@@ -479,7 +479,9 @@ function VisualizerFlowCanvas({
       {isDebugMode && <CallStackPanel problem={problem} containerRef={containerRef} />}
 
       {/* Time-Travel Player Dock: Always visible at bottom of canvas when frames exist or debug is active */}
-      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && <TimeTravelPlayer />}
+      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && (
+        <TimeTravelPlayer containerRef={containerRef} />
+      )}
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
       {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (

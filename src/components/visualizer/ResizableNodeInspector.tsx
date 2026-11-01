@@ -101,7 +101,7 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
       dragListener={false}
       dragMomentum={false}
       dragConstraints={containerRef}
-      dragElastic={0.05}
+      dragElastic={0}
       className="nodrag absolute z-[70] select-none shadow-2xl pointer-events-auto"
       style={{
         top: defaultY,
