@@ -127,6 +127,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
         leftPanel={leftPanel}
         topRightPanel={topRightPanel}
         bottomRightPanel={bottomRightPanel}
+        difficulty={problem.difficulty}
       />
     </div>
   );

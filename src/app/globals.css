@@ -708,29 +708,45 @@ html.dark .monaco-editor .algo-error-line {
    Allotment Sash / Resize Ribbon Styling with Dynamic Theme Accent
    ========================================================================= */
 :root {
-  --focus-border: var(--theme-diff-text, #2dd4bf);
+  --focus-border: var(--theme-diff-text, #00B8A3);
   --sash-size: 14px;
   --sash-hover-size: 6px;
-}
-
-[data-difficulty="easy"] {
   --theme-diff-text: #00B8A3;
   --theme-diff-bg: rgba(0, 184, 163, 0.12);
   --theme-diff-border: rgba(0, 184, 163, 0.35);
+  --theme-diff-glow: rgba(0, 184, 163, 0.35);
+  --sash-default-indicator: #D1D5DB;
+}
+
+.dark,
+html.dark {
+  --sash-default-indicator: rgba(255, 255, 255, 0.22);
+}
+
+[data-difficulty="easy"],
+[data-difficulty="Easy"] {
+  --theme-diff-text: #00B8A3;
+  --theme-diff-bg: rgba(0, 184, 163, 0.12);
+  --theme-diff-border: rgba(0, 184, 163, 0.35);
+  --theme-diff-glow: rgba(0, 184, 163, 0.35);
   --focus-border: #00B8A3;
 }
 
-[data-difficulty="medium"] {
+[data-difficulty="medium"],
+[data-difficulty="Medium"] {
   --theme-diff-text: #FFA116;
   --theme-diff-bg: rgba(255, 161, 22, 0.12);
   --theme-diff-border: rgba(255, 161, 22, 0.35);
+  --theme-diff-glow: rgba(255, 161, 22, 0.35);
   --focus-border: #FFA116;
 }
 
-[data-difficulty="hard"] {
+[data-difficulty="hard"],
+[data-difficulty="Hard"] {
   --theme-diff-text: #F8615C;
   --theme-diff-bg: rgba(248, 97, 92, 0.12);
   --theme-diff-border: rgba(248, 97, 92, 0.35);
+  --theme-diff-glow: rgba(248, 97, 92, 0.35);
   --focus-border: #F8615C;
 }
 
@@ -742,7 +758,8 @@ html.dark .monaco-editor .algo-error-line {
 [class*="sash-module_sash"],
 .sash {
   z-index: 20 !important;
-  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, box-shadow 0.15s ease-out;
+  background-color: transparent !important;
+  transition: background-color 0.15s ease-out;
 }
 
 body.mobile-editor-open [class*="sash-module_sash"],
@@ -751,33 +768,18 @@ body.mobile-editor-open .sash {
   pointer-events: none !important;
 }
 
-/* Vertical sash */
-[class*="sash-module_sash"][class*="vertical"]:before,
-.sash.vertical:before {
-  width: 3px !important;
-  border-radius: 3px;
-  background-color: var(--border, rgba(255, 255, 255, 0.15));
-  transition: all 0.15s ease-out;
+/* Cursor rules */
+[class*="sash-module_sash"][class*="vertical"],
+.sash.vertical {
+  cursor: col-resize !important;
 }
 
-/* Horizontal sash */
-[class*="sash-module_sash"][class*="horizontal"]:before,
-.sash.horizontal:before {
-  height: 3px !important;
-  border-radius: 3px;
-  background-color: var(--border, rgba(255, 255, 255, 0.15));
-  transition: all 0.15s ease-out;
+[class*="sash-module_sash"][class*="horizontal"],
+.sash.horizontal {
+  cursor: row-resize !important;
 }
 
-/* When hovered: indicator color with difficulty accent */
-[class*="sash-module_sash"]:hover:before,
-[class*="sash-module_hover"]:before,
-.sash:hover:before {
-  background-color: var(--theme-diff-text, #2dd4bf) !important;
-  box-shadow: 0 0 8px var(--theme-diff-text, #2dd4bf) !important;
-}
-
-/* Actively resizing / dragging ribbon */
+/* Clear full-container background on active/hover so only the ribbon glows */
 [class*="sash-module_sash"][class*="active"],
 [class*="sash-module_active"],
 [class*="sash-active"],
@@ -785,34 +787,100 @@ body.mobile-editor-open .sash {
 .sash.sash-active,
 [class*="split-view-sash-dragging"] [class*="sash-module_sash"],
 [class*="split-view-sash-dragging"] .sash {
-  background-color: var(--theme-diff-bg, rgba(45, 212, 191, 0.2)) !important;
+  background-color: transparent !important;
 }
 
-[class*="sash-module_sash"][class*="vertical"][class*="active"]:before,
-[class*="sash-module_sash"][class*="vertical"][class*="sash-active"]:before,
-[class*="sash-module_active"][class*="vertical"]:before,
-.sash.vertical.active:before,
-.sash.vertical.sash-active:before,
-[class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="vertical"]:before,
-[class*="split-view-sash-dragging"] .sash.vertical:before {
-  width: 4px !important;
-  background-color: var(--theme-diff-text, #2dd4bf) !important;
-  box-shadow: 0 0 10px var(--theme-diff-text, #2dd4bf), 0 0 4px var(--theme-diff-border, rgba(45, 212, 191, 0.5)) !important;
+/* =========================================================================
+   Desktop Sashes: Subtle Neutral Indicator (Default) -> Full Ribbon (Hover/Active)
+   ========================================================================= */
+
+/* Vertical sash default: subtle neutral gray centered pill */
+[class*="sash-module_sash"][class*="vertical"]:before,
+.sash.vertical:before {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  width: 3px !important;
+  height: 36px !important;
+  border-radius: 9999px !important;
+  background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.22)) !important;
+  box-shadow: none !important;
+  opacity: 0.8 !important;
+  transition: height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.15s ease,
+              box-shadow 0.15s ease,
+              opacity 0.15s ease !important;
 }
 
-[class*="sash-module_sash"][class*="horizontal"][class*="active"]:before,
-[class*="sash-module_sash"][class*="horizontal"][class*="sash-active"]:before,
-[class*="sash-module_active"][class*="horizontal"]:before,
-.sash.horizontal.active:before,
-.sash.horizontal.sash-active:before,
-[class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"]:before,
-[class*="split-view-sash-dragging"] .sash.horizontal:before {
-  height: 4px !important;
-  background-color: var(--theme-diff-text, #2dd4bf) !important;
-  box-shadow: 0 0 10px var(--theme-diff-text, #2dd4bf), 0 0 4px var(--theme-diff-border, rgba(45, 212, 191, 0.5)) !important;
+/* Horizontal sash default: subtle neutral gray centered pill */
+[class*="sash-module_sash"][class*="horizontal"]:before,
+.sash.horizontal:before {
+  content: "" !important;
+  position: absolute !important;
+  left: 50% !important;
+  top: 50% !important;
+  transform: translate(-50%, -50%) !important;
+  height: 3px !important;
+  width: 40px !important;
+  border-radius: 9999px !important;
+  background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.22)) !important;
+  box-shadow: none !important;
+  opacity: 0.8 !important;
+  transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.15s ease,
+              box-shadow 0.15s ease,
+              opacity 0.15s ease !important;
 }
 
-/* Mobile & Touch Viewport: Thick, touch-friendly horizontal resize handle directly above the Bottom Panel */
+@media (min-width: 1024px) {
+  /* Vertical sash desktop hover / active resizing: expands to full-height ribbon with difficulty accent */
+  [class*="sash-module_sash"][class*="vertical"]:hover:before,
+  [class*="sash-module_sash"][class*="vertical"][class*="hover"]:before,
+  [class*="sash-module_sash"][class*="vertical"][class*="active"]:before,
+  [class*="sash-module_sash"][class*="vertical"][class*="sash-active"]:before,
+  [class*="sash-module_hover"][class*="vertical"]:before,
+  [class*="sash-module_active"][class*="vertical"]:before,
+  .sash.vertical:hover:before,
+  .sash.vertical.active:before,
+  .sash.vertical.sash-active:before,
+  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="vertical"]:before,
+  [class*="split-view-sash-dragging"] .sash.vertical:before {
+    height: 100% !important;
+    width: 3px !important;
+    border-radius: 1.5px !important;
+    opacity: 1 !important;
+    background-color: var(--theme-diff-text, #00B8A3) !important;
+    box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
+  }
+
+  /* Horizontal sash desktop hover / active resizing: expands to full-width ribbon with difficulty accent */
+  [class*="sash-module_sash"][class*="horizontal"]:hover:before,
+  [class*="sash-module_sash"][class*="horizontal"][class*="hover"]:before,
+  [class*="sash-module_sash"][class*="horizontal"][class*="active"]:before,
+  [class*="sash-module_sash"][class*="horizontal"][class*="sash-active"]:before,
+  [class*="sash-module_hover"][class*="horizontal"]:before,
+  [class*="sash-module_active"][class*="horizontal"]:before,
+  .sash.horizontal:hover:before,
+  .sash.horizontal.active:before,
+  .sash.horizontal.sash-active:before,
+  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"]:before,
+  [class*="split-view-sash-dragging"] .sash.horizontal:before {
+    width: 100% !important;
+    height: 3px !important;
+    border-radius: 1.5px !important;
+    opacity: 1 !important;
+    background-color: var(--theme-diff-text, #00B8A3) !important;
+    box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
+  }
+}
+
+/* =========================================================================
+   Mobile & Touch Viewport (< 1024px): Touch-friendly Horizontal Handle
+   ========================================================================= */
 @media (max-width: 1023px) {
   :root {
     --sash-size: 16px;
@@ -825,7 +893,6 @@ body.mobile-editor-open .sash {
     background-color: var(--panel) !important;
     border-top: 1px solid var(--border);
     border-bottom: 1px solid var(--border);
-    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, box-shadow 0.15s ease-out;
   }
 
   /* Center grab pill */
@@ -834,46 +901,40 @@ body.mobile-editor-open .sash {
     width: 44px !important;
     height: 4px !important;
     border-radius: 9999px !important;
-    margin: 0 auto;
-    left: 0;
-    right: 0;
+    left: 50% !important;
     top: 50% !important;
-    transform: translateY(-50%);
-    background-color: var(--muted, rgba(255, 255, 255, 0.35)) !important;
-    transition: all 0.15s ease-out;
+    transform: translate(-50%, -50%) !important;
+    background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.35)) !important;
+    box-shadow: none !important;
+    transition: all 0.15s ease-out !important;
   }
 
   /* Active & Dragging Ribbon on Mobile */
-  [class*="sash-module_sash"][class*="horizontal"]:hover,
   [class*="sash-module_sash"][class*="horizontal"]:active,
   [class*="sash-module_sash"][class*="horizontal"][class*="active"],
   [class*="sash-module_sash"][class*="horizontal"][class*="sash-active"],
-  .sash.horizontal:hover,
   .sash.horizontal:active,
   .sash.horizontal.active,
   .sash.horizontal.sash-active,
   [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"],
   [class*="split-view-sash-dragging"] .sash.horizontal {
-    background-color: var(--theme-diff-bg, rgba(45, 212, 191, 0.2)) !important;
-    border-top-color: var(--theme-diff-border, rgba(45, 212, 191, 0.5)) !important;
-    border-bottom-color: var(--theme-diff-border, rgba(45, 212, 191, 0.5)) !important;
-    box-shadow: 0 0 12px var(--theme-diff-bg, rgba(45, 212, 191, 0.3)) !important;
+    background-color: var(--theme-diff-bg, rgba(0, 184, 163, 0.12)) !important;
+    border-top-color: var(--theme-diff-border, rgba(0, 184, 163, 0.35)) !important;
+    border-bottom-color: var(--theme-diff-border, rgba(0, 184, 163, 0.35)) !important;
   }
 
-  [class*="sash-module_sash"][class*="horizontal"]:hover:before,
   [class*="sash-module_sash"][class*="horizontal"]:active:before,
   [class*="sash-module_sash"][class*="horizontal"][class*="active"]:before,
   [class*="sash-module_sash"][class*="horizontal"][class*="sash-active"]:before,
-  .sash.horizontal:hover:before,
   .sash.horizontal:active:before,
   .sash.horizontal.active:before,
   .sash.horizontal.sash-active:before,
   [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"]:before,
   [class*="split-view-sash-dragging"] .sash.horizontal:before {
     width: 56px !important;
-    height: 4.5px !important;
-    background-color: var(--theme-diff-text, #2dd4bf) !important;
-    box-shadow: 0 0 10px var(--theme-diff-text, #2dd4bf) !important;
+    height: 4px !important;
+    background-color: var(--theme-diff-text, #00B8A3) !important;
+    box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
   }
 }
 

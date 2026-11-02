@@ -142,6 +142,7 @@ Resume file: none
 | 84 | Fix inline evaluation text rendering in Monaco editor, fail-safe payload evaluation, and tracker status text formatting | 2026-10-31 | uncommitted | Complete | .planning/quick/261031-fix-inline-evaluation-rendering |
 | 85 | Fix Monaco editor theme drop on tab switch by isolating floating editor, disabling semantic tokens, and enforcing single global theme registration | 2026-10-31 | uncommitted | Complete | .planning/quick/261031-fix-monaco-theme-reset-tab-switch |
 | 86 | UI/UX Overhaul: JetBrains-style inline variable evaluation badges, Monaco theme persistence across bottom tab switches, and timeline tracker cleanup | 2026-11-01 | pending | Complete | .planning/quick/261101-inline-eval-jetbrains-style-and-theme-fix |
+| 87 | Refactor Workspace UI layout to match premium LeetCode style spaced-panel design with floating cards and dynamic difficulty resizer ribbon | 2026-11-02 | pending | Complete | .planning/quick/261102-or9-refactor-workspace-ui-layout-to-match-pr |
 
 ---
 *Initialized: 2026-10-09*

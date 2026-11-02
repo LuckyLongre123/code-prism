@@ -13,12 +13,14 @@ interface WorkspaceLayoutProps {
   leftPanel: React.ReactNode;
   topRightPanel: React.ReactNode;
   bottomRightPanel: React.ReactNode;
+  difficulty?: string;
 }
 
 const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   leftPanel,
   topRightPanel,
   bottomRightPanel,
+  difficulty,
 }: WorkspaceLayoutProps) {
   const isDesktop = useMediaQuery('(min-width: 1024px)');
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
@@ -109,8 +111,14 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   if (!isDesktop) {
     if (isDescriptionMaximized) {
       return (
-        <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
-          <section className="h-full w-full flex flex-col bg-panel" aria-label="Problem Description Maximized">
+        <div
+          data-difficulty={difficulty?.toLowerCase()}
+          className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+        >
+          <section
+            className="h-full w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs"
+            aria-label="Problem Description Maximized"
+          >
             {leftPanel}
           </section>
         </div>
@@ -118,10 +126,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     }
 
     return (
-      <div className="flex flex-col h-[calc(100dvh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden scroll-smooth bg-background divide-y divide-border">
+      <div
+        data-difficulty={difficulty?.toLowerCase()}
+        className="flex flex-col h-[calc(100dvh-3rem)] w-full max-w-full overflow-y-auto overflow-x-hidden scroll-smooth bg-background p-2 gap-2"
+      >
         {/* 1. Problem Description (Top: order-1) */}
         <section
-          className="order-1 min-h-[280px] flex-grow h-auto w-full max-w-full flex flex-col bg-panel shrink-0 transition-all duration-200"
+          className="order-1 min-h-[280px] flex-grow h-auto w-full max-w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs shrink-0 transition-all duration-200"
           aria-label="Problem Description"
         >
           {leftPanel}
@@ -130,7 +141,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         {/* 2 & 3. Resizable Vertical Split for Editor Card & Visualizer with Touch-Friendly Separator */}
         <section
           id="mobile-editor-visualizer-split"
-          className="order-2 w-full max-w-full h-[calc(100dvh-3rem)] min-h-[550px] flex flex-col bg-panel shrink-0 overflow-hidden"
+          className="order-2 w-full max-w-full h-[calc(100dvh-3rem)] min-h-[550px] flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs shrink-0"
           aria-label="Code Editor & Visualizer Split"
         >
           <Allotment
@@ -247,10 +258,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   // Desktop (>= lg): Skeleton placeholder while mounting to prevent empty dark right pane
   if (!isMounted) {
     return (
-      <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
-        <div className="flex h-full w-full overflow-hidden p-2 gap-2">
+      <div
+        data-difficulty={difficulty?.toLowerCase()}
+        className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+      >
+        <div className="flex h-full w-full overflow-hidden gap-2">
           {/* Left Panel: Problem Details */}
-          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[50%]'} h-full rounded-lg border border-border bg-panel overflow-hidden`}>
+          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[50%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
             {leftPanel}
           </div>
 
@@ -267,7 +281,10 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
 
   // Desktop (>= lg): LeetCode-style 3-Panel Resizable Split with Allotment
   return (
-    <div className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background">
+    <div
+      data-difficulty={difficulty?.toLowerCase()}
+      className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+    >
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
       <Allotment
         ref={horizontalAllotmentRef}
@@ -286,16 +303,18 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         <Allotment.Pane
           minSize={isDescriptionMaximized ? 0 : 200}
           preferredSize={isDescriptionMaximized ? '100%' : '40%'}
-          className="flex flex-col h-full bg-panel overflow-hidden"
+          className={`flex flex-col h-full overflow-hidden ${!isDescriptionMaximized ? 'pr-1' : ''}`}
         >
-          {leftPanel}
+          <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+            {leftPanel}
+          </div>
         </Allotment.Pane>
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
         <Allotment.Pane
           minSize={isDescriptionMaximized ? 0 : 350}
           preferredSize={isDescriptionMaximized ? '0%' : '60%'}
-          className="flex flex-col h-full bg-panel overflow-hidden"
+          className={`flex flex-col h-full overflow-hidden ${!isDescriptionMaximized ? 'pl-1' : ''}`}
         >
           <Allotment
             ref={verticalAllotmentRef}
@@ -316,9 +335,11 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
               minSize={isVisualizerMaximized ? 0 : 100}
               priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
               preferredSize={isVisualizerMaximized ? '0%' : '60%'}
-              className="flex flex-col h-full bg-panel overflow-hidden"
+              className={`flex flex-col h-full overflow-hidden ${!isVisualizerMaximized ? 'pb-1' : ''}`}
             >
-              {topRightPanel}
+              <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                {topRightPanel}
+              </div>
             </Allotment.Pane>
 
             {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
@@ -332,9 +353,11 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                     ? 40
                     : '40%'
               }
-              className="flex flex-col bg-panel overflow-hidden h-full min-h-[40px]"
+              className={`flex flex-col overflow-hidden h-full min-h-[40px] ${!isVisualizerMaximized ? 'pt-1' : ''}`}
             >
-              {bottomRightPanel}
+              <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                {bottomRightPanel}
+              </div>
             </Allotment.Pane>
           </Allotment>
         </Allotment.Pane>
