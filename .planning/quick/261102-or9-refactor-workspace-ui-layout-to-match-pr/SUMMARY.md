@@ -4,7 +4,7 @@ slug: refactor-workspace-ui-layout-to-match-pr
 description: Refactor Workspace UI layout to match premium LeetCode style spaced-panel design
 date: "2026-11-02"
 status: complete
-commit: pending
+commit: ccd5484
 ---
 
 # Quick Task Summary: Refactor Workspace UI Layout to LeetCode Spaced-Panel Design
