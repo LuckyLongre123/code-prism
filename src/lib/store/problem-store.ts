@@ -1,8 +1,8 @@
 'use client';
 
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { getAllProblems } from '@/problems/registry';
 import { Difficulty } from '@/types';

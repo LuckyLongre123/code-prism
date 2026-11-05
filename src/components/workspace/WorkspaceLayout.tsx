@@ -4,8 +4,8 @@ import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { Allotment, LayoutPriority } from 'allotment';
 import 'allotment/dist/style.css';
-import { Code2, Maximize2, Minimize2, Loader2 } from 'lucide-react';
-import React, { useState, useEffect, useRef } from 'react';
+import { Code2, Loader2, Maximize2, Minimize2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
 import { WorkspaceRightSkeleton } from './WorkspaceSkeletons';
 
@@ -72,19 +72,22 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     isVisualizerCollapsed,
     isVisualizerMaximized,
     setIsVisualizerCollapsed,
+    maximizeVisualizer,
     resetWorkspaceLayout,
     setDebugHorizontalSplit,
     onSizesChange,
     onHorizontalSizesChange,
   } = useWorkspacePanels();
 
-  // Auto-adjust workspace layout when entering or exiting debug mode (desktop only)
+  // Auto-adjust workspace layout when entering or exiting debug mode
   useEffect(() => {
-    // When entering debug mode on desktop: shrink Left Panel to 28% (25% - 30%) and expand Right Column to 72% (70% - 75%)
+    // When entering debug mode: shrink Left Panel to 28% on desktop and collapse editor to maximize Visualizer/Debugger panel
     if (!prevDebugModeRef.current && isDebugMode) {
       if (isDesktop) {
         setDebugHorizontalSplit();
       }
+      maximizeVisualizer();
+      useExecutionStore.getState().setVisualizerFullscreen(true);
     }
 
     // Auto-reset workspace layout when exiting debug mode (Stop Debug)
@@ -95,7 +98,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       setIsEditorModalOpen(false);
     }
     prevDebugModeRef.current = isDebugMode;
-  }, [isDebugMode, isDesktop, setDebugHorizontalSplit, resetWorkspaceLayout]);
+  }, [isDebugMode, isDesktop, setDebugHorizontalSplit, resetWorkspaceLayout, maximizeVisualizer]);
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
   React.useEffect(() => {
@@ -222,11 +225,10 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
           role="dialog"
           aria-modal={isEditorModalOpen}
           aria-label="Fullscreen Code Editor"
-          className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
-            isEditorModalOpen
+          className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${isEditorModalOpen
               ? 'opacity-100 pointer-events-auto visible'
               : 'opacity-0 pointer-events-none invisible'
-          }`}
+            }`}
         >
           {/* Sub-header inside editor modal with quick collapse button */}
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-panel text-xs shrink-0 select-none">
@@ -255,7 +257,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     );
   }
 
-  // Desktop (>= lg): Skeleton placeholder while mounting to prevent empty dark right pane
+  // Desktop (>= lg): Proportional placeholder matching exact 40/60 and 60/40 layout to prevent layout shifts
   if (!isMounted) {
     return (
       <div
@@ -264,14 +266,19 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       >
         <div className="flex h-full w-full overflow-hidden gap-2">
           {/* Left Panel: Problem Details */}
-          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[50%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
+          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
             {leftPanel}
           </div>
 
-          {/* Right Panel: Skeleton placeholder while Allotment mounts */}
+          {/* Right Column: Top Editor (60%) + Bottom Panel (40%) */}
           {!isDescriptionMaximized && (
-            <div className="flex-1 h-full overflow-hidden">
-              <WorkspaceRightSkeleton />
+            <div className="flex-1 h-full overflow-hidden flex flex-col gap-2">
+              <div className="h-[60%] w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                {topRightPanel}
+              </div>
+              <div className="h-[40%] w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                {bottomRightPanel}
+              </div>
             </div>
           )}
         </div>
@@ -289,9 +296,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       <Allotment
         ref={horizontalAllotmentRef}
         id="algo-trace-horizontal-group"
-        defaultSizes={[50, 50]}
+        defaultSizes={[40, 60]}
         minSize={isDescriptionMaximized ? 0 : 200}
-        separator={!isDescriptionMaximized}
+        separator={false}
         className="h-full w-full"
         onChange={(sizes) => {
           if (sizes.length >= 2) {
@@ -303,10 +310,12 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         <Allotment.Pane
           minSize={isDescriptionMaximized ? 0 : 200}
           preferredSize={isDescriptionMaximized ? '100%' : '40%'}
-          className={`flex flex-col h-full overflow-hidden ${!isDescriptionMaximized ? 'pr-1' : ''}`}
+          className="h-full w-full overflow-hidden"
         >
-          <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
-            {leftPanel}
+          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized ? 'pr-1' : ''}`}>
+            <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+              {leftPanel}
+            </div>
           </div>
         </Allotment.Pane>
 
@@ -314,52 +323,58 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         <Allotment.Pane
           minSize={isDescriptionMaximized ? 0 : 350}
           preferredSize={isDescriptionMaximized ? '0%' : '60%'}
-          className={`flex flex-col h-full overflow-hidden ${!isDescriptionMaximized ? 'pl-1' : ''}`}
+          className="h-full w-full overflow-hidden"
         >
-          <Allotment
-            ref={verticalAllotmentRef}
-            id="algo-trace-vertical-group"
-            vertical
-            defaultSizes={[60, 40]}
-            minSize={isVisualizerMaximized ? 0 : 40}
-            separator={!isVisualizerMaximized}
-            className="h-full w-full"
-            onChange={(sizes) => {
-              if (sizes.length >= 2) {
-                onSizesChange(sizes);
-              }
-            }}
-          >
-            {/* Top Right Panel: Monaco Editor & Toolbar */}
-            <Allotment.Pane
-              minSize={isVisualizerMaximized ? 0 : 100}
-              priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-              preferredSize={isVisualizerMaximized ? '0%' : '60%'}
-              className={`flex flex-col h-full overflow-hidden ${!isVisualizerMaximized ? 'pb-1' : ''}`}
+          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized ? 'pl-1' : ''}`}>
+            <Allotment
+              ref={verticalAllotmentRef}
+              id="algo-trace-vertical-group"
+              vertical
+              defaultSizes={[60, 40]}
+              minSize={isVisualizerMaximized ? 0 : 40}
+              separator={false}
+              className="h-full w-full"
+              onChange={(sizes) => {
+                if (sizes.length >= 2) {
+                  onSizesChange(sizes);
+                }
+              }}
             >
-              <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
-                {topRightPanel}
-              </div>
-            </Allotment.Pane>
+              {/* Top Right Panel: Monaco Editor & Toolbar */}
+              <Allotment.Pane
+                minSize={isVisualizerMaximized ? 0 : 100}
+                priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
+                preferredSize={isVisualizerMaximized ? '0%' : '60%'}
+                className="h-full w-full overflow-hidden"
+              >
+                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized ? 'pb-1' : ''}`}>
+                  <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                    {topRightPanel}
+                  </div>
+                </div>
+              </Allotment.Pane>
 
-            {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
-            <Allotment.Pane
-              minSize={40}
-              priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
-              preferredSize={
-                isVisualizerMaximized
-                  ? '100%'
-                  : isVisualizerCollapsed
-                    ? 40
-                    : '40%'
-              }
-              className={`flex flex-col overflow-hidden h-full min-h-[40px] ${!isVisualizerMaximized ? 'pt-1' : ''}`}
-            >
-              <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
-                {bottomRightPanel}
-              </div>
-            </Allotment.Pane>
-          </Allotment>
+              {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
+              <Allotment.Pane
+                minSize={40}
+                priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
+                preferredSize={
+                  isVisualizerMaximized
+                    ? '100%'
+                    : isVisualizerCollapsed
+                      ? 40
+                      : '40%'
+                }
+                className="h-full w-full overflow-hidden"
+              >
+                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized ? 'pt-1' : ''}`}>
+                  <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                    {bottomRightPanel}
+                  </div>
+                </div>
+              </Allotment.Pane>
+            </Allotment>
+          </div>
         </Allotment.Pane>
       </Allotment>
     </div>

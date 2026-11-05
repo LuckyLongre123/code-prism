@@ -18,11 +18,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
 import { MobileNativeEditor } from './MobileNativeEditor';
 
-interface CodeEditorProps {
+export interface CodeEditorProps {
   problem: ProblemDef;
+  onReady?: () => void;
 }
 
-function CodeEditorComponent({ problem }: CodeEditorProps) {
+function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   const getStarterForLang = useCallback(
     (lang: EditorLanguage): string => {
       if (lang === 'javascript') {
@@ -69,12 +70,13 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
 
   const isPhoneMode = editorBehavior === 'phone' || (editorBehavior === 'auto' && isMobileScreen);
 
-  // Clear isHydratingRef when phone mode is active, since Monaco's handleOnMount does not run in that mode
+  // Clear isHydratingRef and notify onReady when phone mode is active, since Monaco's handleOnMount does not run in that mode
   useEffect(() => {
     if (isPhoneMode) {
       isHydratingRef.current = false;
+      onReady?.();
     }
-  }, [isPhoneMode]);
+  }, [isPhoneMode, onReady]);
 
   const languageRef = useRef<EditorLanguage>(language);
   languageRef.current = language;
@@ -671,10 +673,12 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
     }
-    saveProblemCode(problem.id, languageRef.current, codeRef.current);
+    const currentVal = editorRef.current?.getValue() ?? codeRef.current;
+    useExecutionStore.getState().setCurrentCode(currentVal);
+    saveProblemCode(problem.id, languageRef.current, currentVal);
     useExecutionStore.getState().setEditorFullscreen(false);
-    useExecutionStore.getState().setVisualizerFullscreen(true);
-    runExecution(problem, codeRef.current)
+    useExecutionStore.getState().setVisualizerFullscreen(false);
+    runExecution(problem, currentVal)
       .catch((err: any) => {
         if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
           const remaining = err.secondsRemaining ?? 3;
@@ -850,6 +854,9 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
         if (!useExecutionStore.getState().isRunning) {
           try {
+            const currentVal = editor.getValue();
+            useExecutionStore.getState().setCurrentCode(currentVal);
+            saveProblemCode(problem.id, languageRef.current, currentVal);
             useExecutionStore.getState().triggerRun();
           } catch (err: any) {
             if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
@@ -872,6 +879,9 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
         () => {
           if (!useExecutionStore.getState().isRunning) {
             try {
+              const currentVal = editor.getValue();
+              useExecutionStore.getState().setCurrentCode(currentVal);
+              saveProblemCode(problem.id, languageRef.current, currentVal);
               useExecutionStore.getState().triggerDebug();
             } catch (err: any) {
               if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
@@ -915,6 +925,9 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
         }
       });
 
+      // Notify parent workspace that Monaco is mounted and ready
+      onReady?.();
+
       // Unblock saving once initial mount & restoration are fully settled
       setTimeout(() => {
         isHydratingRef.current = false;
@@ -923,6 +936,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
     },
     [
       theme,
+      onReady,
       setActiveEditor,
       updateLineHighlight,
       updateBreakpointDecorations,
@@ -1042,6 +1056,7 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
       setSaveStatus('saving');
       setCode(nextVal);
       codeRef.current = nextVal;
+      useExecutionStore.getState().setCurrentCode(nextVal);
       debouncedSave(languageRef.current, nextVal);
     },
     [debouncedSave]
@@ -1097,9 +1112,31 @@ function CodeEditorComponent({ problem }: CodeEditorProps) {
             keepCurrentModel={true}
             saveViewState={true}
             options={monacoOptions}
-            loading={<EditorSkeleton showToolbar={false} />}
+            loading={<EditorMountFallback />}
           />
         )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Seamless Editor Mount Fallback:
+ * Matches Monaco's background exactly without showing misaligned or jarring skeleton bars.
+ */
+function EditorMountFallback() {
+  return (
+    <div className="h-full w-full bg-background flex flex-col justify-start p-3 select-none pointer-events-none">
+      <div className="flex items-center gap-3">
+        <span className="text-muted/20 font-mono text-xs select-none">1</span>
+        <div className="h-3 w-40 rounded bg-border/20" />
+      </div>
+      <div className="flex items-center gap-3 mt-2">
+        <span className="text-muted/20 font-mono text-xs select-none">2</span>
+        <div className="h-3 w-28 rounded bg-border/10" />
+      </div>
+      <div className="flex items-center gap-3 mt-2">
+        <span className="text-muted/20 font-mono text-xs select-none">3</span>
       </div>
     </div>
   );

@@ -14,9 +14,12 @@ import {
   ChevronsRight,
   Sparkles,
   ExternalLink,
+  Play,
+  Clock,
 } from 'lucide-react';
 import { ProblemDef, Difficulty } from '@/types';
 import { useProblemStore } from '@/lib/store/problem-store';
+import { isProblemReadyToRun } from '@/problems/registry';
 
 interface ProblemTableProps {
   problems: ProblemDef[];
@@ -149,11 +152,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 const solved = isSolved(problem.id);
                 const isTargetNavigating = isPending && navigatingId === problem.id;
                 const problemNum = problem.questionNumber || problem.order;
+                const isReadyToRun = isProblemReadyToRun(problem);
 
                 return (
                   <tr
                     key={problem.id}
-                    className="group transition-colors hover:bg-panel-hover/60"
+                    className={`group transition-colors ${
+                      isReadyToRun
+                        ? 'hover:bg-panel-hover/60'
+                        : 'opacity-50 hover:opacity-75 bg-panel/20'
+                    }`}
                   >
                     {/* Status Toggle / Icon */}
                     <td className="py-3 pl-4 pr-1 text-center">
@@ -182,8 +190,14 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       <div className="inline-flex items-center gap-2 flex-wrap">
                         <button
                           type="button"
-                          onClick={(e) => handleNavigate(problem.id, e)}
-                          className="inline-flex items-center gap-2 font-medium text-foreground transition-colors hover:text-[#0A84FF] text-left cursor-pointer"
+                          onClick={(e) => isReadyToRun && handleNavigate(problem.id, e)}
+                          disabled={!isReadyToRun}
+                          className={`inline-flex items-center gap-2 font-medium transition-colors text-left ${
+                            isReadyToRun
+                              ? 'text-foreground hover:text-[#0A84FF] cursor-pointer'
+                              : 'text-muted-foreground/80 cursor-not-allowed'
+                          }`}
+                          title={isReadyToRun ? problem.title : `${problem.title} (Pending data sync)`}
                         >
                           <span className="font-semibold text-[13px] sm:text-sm">
                             {problem.title}
@@ -192,13 +206,21 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                             <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
                           )}
                         </button>
-                        {problem.isImplemented && (
+                        {isReadyToRun ? (
                           <span
-                            className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/25 px-2 py-0.2 text-[10px] font-semibold text-amber-400 select-none shadow-2xs"
-                            title="Curated, fully implemented problem"
+                            className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.2 text-[10px] font-semibold text-emerald-400 select-none shadow-2xs"
+                            title="Ready to Run: Supports Code Execution and Global Debugger"
                           >
-                            <Sparkles className="h-2.5 w-2.5" />
-                            <span>Ready</span>
+                            <Play className="h-2 w-2 fill-emerald-400" />
+                            <span>Ready to Run</span>
+                          </span>
+                        ) : (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[9px] font-medium text-muted select-none"
+                            title="Pending data sync: Execution configuration or test cases not yet populated"
+                          >
+                            <Clock className="h-2 w-2" />
+                            <span>Pending Sync</span>
                           </span>
                         )}
                       </div>
@@ -218,26 +240,37 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                     {/* Solve CTA */}
                     <td className="py-3 pr-4 pl-2 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => handleNavigate(problem.id, e)}
-                        disabled={isTargetNavigating}
-                        className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover hover:border-accent/30 border border-transparent active:scale-95 cursor-pointer shadow-xs ${
-                          isTargetNavigating ? 'opacity-60 cursor-wait' : ''
-                        }`}
-                      >
-                        {isTargetNavigating ? (
-                          <>
-                            <Loader2 className="h-3 w-3 animate-spin text-accent" />
-                            <span>Loading...</span>
-                          </>
-                        ) : (
-                          <>
-                            <span>Solve</span>
-                            <ArrowRight className="h-3 w-3 text-muted group-hover:translate-x-0.5 transition-transform" />
-                          </>
-                        )}
-                      </button>
+                      {isReadyToRun ? (
+                        <button
+                          type="button"
+                          onClick={(e) => handleNavigate(problem.id, e)}
+                          disabled={isTargetNavigating}
+                          className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover hover:border-accent/30 border border-transparent active:scale-95 cursor-pointer shadow-xs ${
+                            isTargetNavigating ? 'opacity-60 cursor-wait' : ''
+                          }`}
+                        >
+                          {isTargetNavigating ? (
+                            <>
+                              <Loader2 className="h-3 w-3 animate-spin text-accent" />
+                              <span>Loading...</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>Solve</span>
+                              <ArrowRight className="h-3 w-3 text-muted group-hover:translate-x-0.5 transition-transform" />
+                            </>
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          title="Pending data sync (code execution unavailable)"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-panel-border/40 px-3 py-1.5 text-xs font-medium text-muted cursor-not-allowed border border-border/50 select-none"
+                        >
+                          <span>Pending</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
@@ -252,11 +285,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
             const solved = isSolved(problem.id);
             const isTargetNavigating = isPending && navigatingId === problem.id;
             const problemNum = problem.questionNumber || problem.order;
+            const isReadyToRun = isProblemReadyToRun(problem);
 
             return (
               <div
                 key={problem.id}
-                className="flex flex-col gap-2 p-3 bg-panel/50 transition-colors hover:bg-panel-hover"
+                className={`flex flex-col gap-2 p-3 transition-colors ${
+                  isReadyToRun
+                    ? 'bg-panel/50 hover:bg-panel-hover'
+                    : 'bg-panel/20 opacity-50 hover:opacity-75'
+                }`}
               >
                 {/* Top Row: Status, #, Title, and Difficulty */}
                 <div className="flex items-start justify-between gap-2">
@@ -280,17 +318,30 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                     )}
                     <button
                       type="button"
-                      onClick={(e) => handleNavigate(problem.id, e)}
-                      className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-foreground hover:text-[#0A84FF] text-left truncate cursor-pointer"
+                      onClick={(e) => isReadyToRun && handleNavigate(problem.id, e)}
+                      disabled={!isReadyToRun}
+                      className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-left truncate ${
+                        isReadyToRun
+                          ? 'text-foreground hover:text-[#0A84FF] cursor-pointer'
+                          : 'text-muted-foreground/80 cursor-not-allowed'
+                      }`}
+                      title={isReadyToRun ? problem.title : `${problem.title} (Pending data sync)`}
                     >
                       <span className="truncate">{problem.title}</span>
-                      {problem.isImplemented && (
+                      {isReadyToRun ? (
                         <span
-                          className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/10 border border-amber-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-amber-400 select-none shrink-0"
-                          title="Curated problem"
+                          className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-400 select-none shrink-0"
+                          title="Ready to Run"
                         >
-                          <Sparkles className="h-2 w-2" />
-                          <span>Ready</span>
+                          <Play className="h-1.5 w-1.5 fill-emerald-400" />
+                          <span>Ready to Run</span>
+                        </span>
+                      ) : (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[8px] font-medium text-muted select-none shrink-0"
+                          title="Pending data sync"
+                        >
+                          <span>Pending Sync</span>
                         </span>
                       )}
                       {isTargetNavigating && (
@@ -309,26 +360,36 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                     {problem.category}
                   </span>
 
-                  <button
-                    type="button"
-                    onClick={(e) => handleNavigate(problem.id, e)}
-                    disabled={isTargetNavigating}
-                    className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer shadow-xs ${
-                      isTargetNavigating ? 'opacity-60 cursor-wait' : ''
-                    }`}
-                  >
-                    {isTargetNavigating ? (
-                      <>
-                        <Loader2 className="h-3 w-3 animate-spin text-accent" />
-                        <span>Loading...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Solve</span>
-                        <ArrowRight className="h-3 w-3 text-muted" />
-                      </>
-                    )}
-                  </button>
+                  {isReadyToRun ? (
+                    <button
+                      type="button"
+                      onClick={(e) => handleNavigate(problem.id, e)}
+                      disabled={isTargetNavigating}
+                      className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer shadow-xs ${
+                        isTargetNavigating ? 'opacity-60 cursor-wait' : ''
+                      }`}
+                    >
+                      {isTargetNavigating ? (
+                        <>
+                          <Loader2 className="h-3 w-3 animate-spin text-accent" />
+                          <span>Loading...</span>
+                        </>
+                      ) : (
+                        <>
+                          <span>Solve</span>
+                          <ArrowRight className="h-3 w-3 text-muted" />
+                        </>
+                      )}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className="inline-flex items-center gap-1 rounded-lg bg-panel-border/40 px-2.5 py-1 text-[11px] font-medium text-muted cursor-not-allowed select-none"
+                    >
+                      <span>Pending</span>
+                    </button>
+                  )}
                 </div>
               </div>
             );

@@ -8,6 +8,7 @@ import {
   ExecuteResponse,
 } from '@/lib/worker/executor.worker';
 import { Frame, ProblemDef, TestCase } from '@/types';
+import { adaptProblemJsonForWorker } from '@/lib/engine/json-adapter';
 import { create } from 'zustand';
 
 export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
@@ -288,7 +289,27 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isExecuting: true,
     }));
 
-    get().runDebug(state.currentProblem ?? undefined, state.currentCode);
+    // Strictly fetch the freshest code directly from Monaco activeEditor instance if available
+    let latestCode = state.currentCode;
+    if (state.activeEditor) {
+      try {
+        const editorVal = state.activeEditor.getValue();
+        if (typeof editorVal === 'string' && editorVal.length > 0) {
+          latestCode = editorVal;
+        }
+      } catch {
+        // Safe no-op
+      }
+    }
+    if (latestCode !== state.currentCode) {
+      set({ currentCode: latestCode });
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+    }
+
+    get().runDebug(state.currentProblem ?? undefined, latestCode);
   },
   runMessage: null,
   setRunMessage: (msg) => set({ runMessage: msg }),
@@ -574,7 +595,25 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       return;
     }
 
-    const activeCode = code ?? (state.currentCode || activeProblem.starterCode || '');
+    // Strictly resolve freshest code directly from Monaco activeEditor if available
+    let activeCode = code;
+    if (!activeCode && state.activeEditor) {
+      try {
+        const editorVal = state.activeEditor.getValue();
+        if (typeof editorVal === 'string' && editorVal.length > 0) {
+          activeCode = editorVal;
+        }
+      } catch {
+        // Safe no-op
+      }
+    }
+    if (!activeCode) {
+      activeCode = state.currentCode || activeProblem.starterCode || '';
+    }
+    if (activeCode !== state.currentCode) {
+      set({ currentCode: activeCode });
+    }
+
     const activeIdx = caseIndex ?? state.activeTestCaseIndex;
     const effectiveCases = testCases ?? state.getEffectiveTestCases(activeProblem);
     const allCases = effectiveCases.length > 0 ? effectiveCases : (activeProblem.testCases ?? []);
@@ -674,29 +713,28 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       runMessage: null,
     });
 
+    const adaptedProblemJson = adaptProblemJsonForWorker(activeProblem);
+
     try {
       const request: ExecuteRequest = {
-        type: 'EXECUTE',
+        type: 'RUN',
         code: activeCode,
         problemId: activeProblem.id,
         problemDef: activeProblem,
+        engineConfig: adaptedProblemJson.engineConfig,
+        problemJson: adaptedProblemJson,
         activeTestCase,
         allTestCases: allCases,
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
+        mode: 'run',
       };
 
       const response = await executeCode(request);
 
-      const targetCase = allCases[activeIdx];
-      const caseFrames =
-        (targetCase && response.framesMap?.[targetCase.id]) ??
-        response.frames ??
-        [];
-
       set({
-        frames: caseFrames,
-        framesMap: response.framesMap ?? {},
+        frames: [],
+        framesMap: {},
         executionResult: response,
         status: deriveExecutionStatus(response),
         isRunning: false,
@@ -704,9 +742,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         editorFullscreen: false,
         visualizerFullscreen: false,
         activeTab: 'result',
+        isDebugMode: false,
+        isPlayerOpen: false,
+        isTrackerOpen: false,
+        isFloatingCodeOpen: false,
+        isCallStackOpen: false,
       });
 
-      console.log('[AlgoTrace Execution Frames]:', caseFrames);
+      console.log('[AlgoTrace Execution Run]:', response.batchValidation?.passedCount, '/', response.batchValidation?.totalCount);
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
@@ -737,8 +780,26 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     if (state.isRunning && caseIndex === undefined) return;
 
     const activeProblem = problemDef ?? state.currentProblem;
-    const activeCode = code ?? state.currentCode;
     if (!activeProblem) return;
+
+    // Strictly resolve freshest code directly from Monaco activeEditor if available
+    let activeCode = code;
+    if (!activeCode && state.activeEditor) {
+      try {
+        const editorVal = state.activeEditor.getValue();
+        if (typeof editorVal === 'string' && editorVal.length > 0) {
+          activeCode = editorVal;
+        }
+      } catch {
+        // Safe no-op
+      }
+    }
+    if (!activeCode) {
+      activeCode = state.currentCode || activeProblem.starterCode || '';
+    }
+    if (activeCode !== state.currentCode) {
+      set({ currentCode: activeCode });
+    }
 
     // Pre-run TypeScript Validation: Check for active TypeScript errors before debug execution ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
@@ -849,16 +910,21 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
+    const adaptedProblemJson = adaptProblemJsonForWorker(activeProblem);
+
     try {
       const request: ExecuteRequest = {
         type: 'EXECUTE',
         code: activeCode,
         problemId: activeProblem.id,
         problemDef: activeProblem,
+        engineConfig: adaptedProblemJson.engineConfig,
+        problemJson: adaptedProblemJson,
         activeTestCase: activeCase,
         allTestCases: allCases,
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
+        mode: 'debug',
       };
 
       const response = await executeCode(request);
@@ -1140,6 +1206,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       autoFollow: true,
       visualizerFullscreen: false,
+      isFloatingCodeOpen: true,
       isCallStackOpen: true,
       focusedNodeId: null,
       inspectedNodeId: null,

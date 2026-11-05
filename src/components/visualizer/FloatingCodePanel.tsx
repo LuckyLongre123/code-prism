@@ -314,6 +314,13 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
     monacoRef.current = monaco;
     monaco.editor.setTheme('tokyo-night');
 
+    const model = editor.getModel();
+    if (model && !model.isDisposed()) {
+      if (model.getValue() !== displayCode) {
+        model.setValue(displayCode);
+      }
+    }
+
     if (typeof editor.createDecorationsCollection === 'function') {
       decorationsCollectionRef.current = editor.createDecorationsCollection([]);
       breakpointCollectionRef.current = editor.createDecorationsCollection([]);
@@ -348,6 +355,18 @@ export function FloatingCodePanel({ problem, containerRef }: FloatingCodePanelPr
       updateInlineEvaluationDecorations();
     }, 50);
   };
+
+  // Strictly synchronize read-only floating editor's model value whenever displayCode changes
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    const model = editor.getModel();
+    if (model && !model.isDisposed()) {
+      if (model.getValue() !== displayCode) {
+        model.setValue(displayCode);
+      }
+    }
+  }, [displayCode]);
 
   // Enforce locked custom Tokyo Night theme if mounted while panel is open
   useEffect(() => {

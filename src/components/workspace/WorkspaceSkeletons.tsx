@@ -44,7 +44,7 @@ export function EditorSkeleton({
 }) {
   return (
     <div
-      className={`h-full w-full bg-panel flex flex-col p-3 space-y-3 animate-pulse overflow-hidden ${className}`}
+      className={`h-full w-full ${showToolbar ? 'bg-panel' : 'bg-background'} flex flex-col p-3 space-y-3 animate-pulse overflow-hidden ${className}`}
     >
       {/* Top Toolbar Placeholder */}
       {showToolbar && (
@@ -110,10 +110,10 @@ export function BottomPanelSkeleton({ className = '' }: { className?: string }) 
 export function WorkspaceRightSkeleton({ className = '' }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-2 h-full w-full overflow-hidden ${className}`}>
-      <div className="h-[55%] rounded-lg border border-border bg-panel overflow-hidden">
+      <div className="h-[60%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
         <EditorSkeleton />
       </div>
-      <div className="h-[45%] rounded-lg border border-border bg-panel overflow-hidden">
+      <div className="h-[40%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
         <BottomPanelSkeleton />
       </div>
     </div>
@@ -123,8 +123,8 @@ export function WorkspaceRightSkeleton({ className = '' }: { className?: string 
 /**
  * Workspace Skeleton Loader (Full Page Fallback)
  * Supports responsive layouts:
- * - Mobile (< lg): 3-row vertical stack
- * - Desktop (>= lg): 3-panel split layout
+ * - Mobile (< lg): 3-row vertical stack with clean panel gaps
+ * - Desktop (>= lg): 3-panel split layout matching exact 40/60 and 60/40 proportions
  */
 export function WorkspaceSkeleton() {
   return (
@@ -145,21 +145,21 @@ export function WorkspaceSkeleton() {
       </div>
 
       {/* Mobile Responsive Skeleton (< lg) */}
-      <div className="flex lg:hidden flex-1 flex-col overflow-y-auto p-2 gap-2 divide-y divide-border">
-        <div className="order-1 min-h-[300px] rounded-lg border border-border overflow-hidden shrink-0">
+      <div className="flex lg:hidden flex-1 flex-col overflow-y-auto p-2 gap-2">
+        <div className="order-1 min-h-[300px] rounded-lg border border-border bg-panel overflow-hidden shadow-xs shrink-0">
           <DescriptionSkeleton />
         </div>
-        <div className="order-2 h-[45vh] min-h-[320px] rounded-lg border border-border overflow-hidden shrink-0">
+        <div className="order-2 h-[45vh] min-h-[320px] rounded-lg border border-border bg-panel overflow-hidden shadow-xs shrink-0">
           <EditorSkeleton />
         </div>
-        <div className="order-3 h-[45vh] min-h-[320px] rounded-lg border border-border overflow-hidden shrink-0">
+        <div className="order-3 h-[45vh] min-h-[320px] rounded-lg border border-border bg-panel overflow-hidden shadow-xs shrink-0">
           <BottomPanelSkeleton />
         </div>
       </div>
 
       {/* Desktop Responsive Skeleton (>= lg) */}
       <div className="hidden lg:flex flex-1 overflow-hidden p-2 gap-2">
-        <div className="w-[40%] h-full rounded-lg border border-border overflow-hidden">
+        <div className="w-[40%] h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
           <DescriptionSkeleton />
         </div>
         <div className="flex-1 h-full overflow-hidden">

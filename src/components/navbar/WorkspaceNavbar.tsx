@@ -171,6 +171,19 @@ export function WorkspaceNavbar() {
   const handleRunClick = () => {
     if (isBusy || cooldown > 0) return;
     try {
+      const activeEditor = useExecutionStore.getState().activeEditor;
+      let latestCode = currentCode;
+      if (activeEditor) {
+        try {
+          const val = activeEditor.getValue();
+          if (typeof val === 'string' && val.length > 0) {
+            latestCode = val;
+          }
+        } catch {}
+      }
+      if (latestCode !== currentCode) {
+        useExecutionStore.getState().setCurrentCode(latestCode);
+      }
       useExecutionStore.getState().setEditorFullscreen(false);
       useExecutionStore.getState().setVisualizerFullscreen(false);
       if (typeof window !== 'undefined') {
@@ -200,6 +213,19 @@ export function WorkspaceNavbar() {
   const handleDebugClick = () => {
     if (isBusy || cooldown > 0) return;
     try {
+      const activeEditor = useExecutionStore.getState().activeEditor;
+      let latestCode = currentCode;
+      if (activeEditor) {
+        try {
+          const val = activeEditor.getValue();
+          if (typeof val === 'string' && val.length > 0) {
+            latestCode = val;
+          }
+        } catch {}
+      }
+      if (latestCode !== currentCode) {
+        useExecutionStore.getState().setCurrentCode(latestCode);
+      }
       useExecutionStore.getState().setEditorFullscreen(false);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));

@@ -50,6 +50,7 @@
   --accent-hover: #FFB340;
   --scrollbar-thumb: #D4D4D8;
   --scrollbar-thumb-hover: #A1A1AA;
+  --sash-default-indicator: rgba(0, 0, 0, 0.25);
 
   /* Custom Theme-Aware SVG Cursors: Dark pointer for Light Theme */
   --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%231A1A1A' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, auto;
@@ -75,6 +76,7 @@ html.dark {
   --accent-hover: #FFB340;
   --scrollbar-thumb: #3A3A3C;
   --scrollbar-thumb-hover: #545458;
+  --sash-default-indicator: rgba(255, 255, 255, 0.22);
 
   /* Custom Theme-Aware SVG Cursors: Light pointer for Dark Theme */
   --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%23EFF1F6' stroke='%231A1A1A' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, auto;
@@ -750,11 +752,34 @@ html.dark {
   --focus-border: #F8615C;
 }
 
-[class*="allotment-module_splitView"] {
-  background-color: var(--background);
+/* =========================================================================
+   LeetCode-Style Spaced Floating Panels & Resizer Layout
+   ========================================================================= */
+
+/* Ensure workspace background shows through in all gaps and gutters */
+[class*="allotment-module_splitView"],
+[class*="allotment-module_splitViewContainer"],
+.split-view,
+.split-view-container {
+  background-color: var(--background) !important;
 }
 
-/* Sash container and interaction zone */
+[class*="allotment-module_splitViewView"],
+.split-view-view {
+  box-sizing: border-box !important;
+  background-color: transparent !important;
+}
+
+/* Completely suppress Allotment default 1px separator lines */
+[class*="allotment-module_separatorBorder"]::before,
+.split-view-separator-border::before,
+[class*="allotment-module_splitViewView"]::before,
+.split-view-view::before {
+  display: none !important;
+  content: none !important;
+}
+
+/* Sash container and interaction zone: sits cleanly within the 8px gap */
 [class*="sash-module_sash"],
 .sash {
   z-index: 20 !important;

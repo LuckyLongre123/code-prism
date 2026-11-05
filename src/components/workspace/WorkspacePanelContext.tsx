@@ -13,6 +13,7 @@ interface WorkspacePanelContextType {
   toggleVisualizerMaximize: () => void;
   toggleVisualizerCollapse: () => void;
   toggleDescriptionMaximize: () => void;
+  maximizeVisualizer: () => void;
   setIsVisualizerCollapsed: (collapsed: boolean) => void;
   setIsVisualizerMaximized: (maximized: boolean) => void;
   setIsDescriptionMaximized: (maximized: boolean) => void;
@@ -187,6 +188,28 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     setCollapsed(!isVisualizerCollapsed);
   }, [setCollapsed, isVisualizerCollapsed]);
 
+  const maximizeVisualizer = useCallback(() => {
+    const allotment = verticalAllotmentRef.current;
+    isTransitioningRef.current = true;
+    if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
+      if (currentSizesRef.current[1] >= 80) {
+        previousSizesRef.current = [...currentSizesRef.current];
+      }
+    }
+    setIsVisualizerCollapsed(false);
+    setIsVisualizerMaximized(true);
+    if (allotment) {
+      const totalHeight = getContainerHeight();
+      allotment.resize([0, totalHeight]);
+    }
+    setTimeout(() => {
+      isTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 300);
+  }, [isVisualizerCollapsed]);
+
   const toggleVisualizerMaximize = useCallback(() => {
     const allotment = verticalAllotmentRef.current;
     isTransitioningRef.current = true;
@@ -205,18 +228,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         allotment.resize([prevTop, prevBottom]);
       }
     } else {
-      // MAXIMIZE: save current size first, expand bottom panel to 100%
-      if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
-        if (currentSizesRef.current[1] >= 80) {
-          previousSizesRef.current = [...currentSizesRef.current];
-        }
-      }
-      setIsVisualizerCollapsed(false);
-      setIsVisualizerMaximized(true);
-      if (allotment) {
-        const totalHeight = getContainerHeight();
-        allotment.resize([0, totalHeight]);
-      }
+      maximizeVisualizer();
+      return;
     }
 
     setTimeout(() => {
@@ -225,35 +238,28 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         window.dispatchEvent(new Event('resize'));
       }
     }, 300);
-  }, [isVisualizerMaximized, isVisualizerCollapsed]);
+  }, [isVisualizerMaximized, maximizeVisualizer]);
+
+  const setVisualizerMaximized = useCallback(
+    (maximized: boolean) => {
+      if (maximized) {
+        maximizeVisualizer();
+      } else if (isVisualizerMaximized) {
+        toggleVisualizerMaximize();
+      }
+    },
+    [maximizeVisualizer, isVisualizerMaximized, toggleVisualizerMaximize]
+  );
 
   // Listen for maximize bottom panel event (e.g. triggered on Run or Debug)
   React.useEffect(() => {
     const handleMaximize = () => {
-      const allotment = verticalAllotmentRef.current;
-      isTransitioningRef.current = true;
-      if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
-        if (currentSizesRef.current[1] >= 80) {
-          previousSizesRef.current = [...currentSizesRef.current];
-        }
-      }
-      setIsVisualizerCollapsed(false);
-      setIsVisualizerMaximized(true);
-      if (allotment) {
-        const totalHeight = getContainerHeight();
-        allotment.resize([0, totalHeight]);
-      }
-      setTimeout(() => {
-        isTransitioningRef.current = false;
-        if (typeof window !== 'undefined') {
-          window.dispatchEvent(new Event('resize'));
-        }
-      }, 300);
+      maximizeVisualizer();
     };
 
     window.addEventListener('algotrace:maximize-bottom-panel', handleMaximize);
     return () => window.removeEventListener('algotrace:maximize-bottom-panel', handleMaximize);
-  }, [isVisualizerCollapsed]);
+  }, [maximizeVisualizer]);
 
   // Programmatically reset all panels and sizes back to default workspace layout (50/50 horizontal, 60/40 vertical)
   const resetWorkspaceLayout = useCallback(() => {
@@ -271,15 +277,15 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     const applyDefaultSizes = () => {
       const totalWidth = getContainerWidth();
-      const halfWidth = Math.round(totalWidth * 0.5);
-      const rightWidth = totalWidth - halfWidth;
+      const leftWidth = Math.round(totalWidth * 0.4);
+      const rightWidth = totalWidth - leftWidth;
 
       if (horizontalAllotmentRef.current) {
         try {
-          horizontalAllotmentRef.current.resize([halfWidth, rightWidth]);
+          horizontalAllotmentRef.current.resize([leftWidth, rightWidth]);
         } catch {}
-        currentHorizontalSizesRef.current = [halfWidth, rightWidth];
-        previousHorizontalSizesRef.current = [halfWidth, rightWidth];
+        currentHorizontalSizesRef.current = [leftWidth, rightWidth];
+        previousHorizontalSizesRef.current = [leftWidth, rightWidth];
       }
 
       const totalHeight = getContainerHeight();
@@ -386,8 +392,9 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         toggleVisualizerMaximize,
         toggleVisualizerCollapse,
         toggleDescriptionMaximize,
+        maximizeVisualizer,
         setIsVisualizerCollapsed: setCollapsed,
-        setIsVisualizerMaximized,
+        setIsVisualizerMaximized: setVisualizerMaximized,
         setIsDescriptionMaximized,
         resetWorkspaceLayout,
         setDebugHorizontalSplit,
@@ -412,6 +419,7 @@ export function useWorkspacePanels() {
       toggleVisualizerMaximize: () => {},
       toggleVisualizerCollapse: () => {},
       toggleDescriptionMaximize: () => {},
+      maximizeVisualizer: () => {},
       setIsVisualizerCollapsed: () => {},
       setIsVisualizerMaximized: () => {},
       setIsDescriptionMaximized: () => {},

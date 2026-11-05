@@ -262,6 +262,11 @@ export interface ProblemExample {
   explanation?: string;
 }
 
+export interface ProblemExecutionConfig {
+  entryFunction?: string;
+  [key: string]: any;
+}
+
 /**
  * Generic Problem Definition contract.
  * Fully decoupled from data-structure specifics.
@@ -303,6 +308,8 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   questionNumber?: number;
   /** Slug alias */
   slug?: string;
+  /** Declarative Execution Config */
+  executionConfig?: ProblemExecutionConfig;
   /** Declarative Engine Config */
   engineConfig?: any;
   /** Declarative Tracker Config */

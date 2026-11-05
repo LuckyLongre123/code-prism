@@ -25,9 +25,28 @@ export const problemsList: ProblemDef[] = [
   findTheDuplicateNumber,
 ];
 
+const curatedFnNames: Record<string, string> = {
+  'reverse-linked-list': 'reverseList',
+  'middle-of-linked-list': 'middleNode',
+  'middle-of-the-linked-list': 'middleNode',
+  'palindrome-linked-list': 'isPalindrome',
+  'linked-list-cycle': 'hasCycle',
+  'linked-list-cycle-ii': 'detectCycle',
+  'reorder-list': 'reorderList',
+  'happy-number': 'isHappy',
+  'find-the-duplicate-number': 'findDuplicate',
+};
+
 const curatedMap = new Map<string, ProblemDef>();
 for (const p of problemsList) {
   p.isImplemented = true;
+  const fn = curatedFnNames[p.id] || p.fnName || 'solution';
+  p.fnName = fn;
+  if (!p.executionConfig) {
+    p.executionConfig = {
+      entryFunction: fn,
+    };
+  }
   curatedMap.set(p.id, p);
   if (p.slug) curatedMap.set(p.slug, p);
 }
@@ -66,7 +85,26 @@ function mapCategoryToDataStructure(category: string): DataStructureCategory {
   return 'Array';
 }
 
-function convertFallbackToProblemDef(item: any): ProblemDef {
+export function convertFallbackToProblemDef(item: any): ProblemDef {
+  if (!item) return undefined as any;
+  const curated = curatedMap.get(item.slug);
+  if (curated) {
+    return {
+      ...curated,
+      description: item.description || curated.description,
+      testCases: (item.testCases && item.testCases.length > 0)
+        ? item.testCases.map((tc: any, idx: number) => ({
+            id: tc.id || `case-${idx + 1}`,
+            name: tc.name || tc.label || `Case ${idx + 1}`,
+            input: tc.input,
+            expected: tc.expected,
+            explanation: tc.explanation,
+          }))
+        : curated.testCases,
+      starterCodes: item.starterCode || (curated as any).starterCodes,
+    };
+  }
+
   const driver = new UniversalEngineDriver(item.engineConfig, item.constraints);
 
   return {
@@ -107,12 +145,25 @@ function convertFallbackToProblemDef(item: any): ProblemDef {
     validateInput: (input: any) => {
       return driver.validateConstraints(input);
     },
+    executionConfig: {
+      entryFunction:
+        item.executionConfig?.entryFunction ||
+        item.engineConfig?.entryFunction ||
+        item.engineConfig?.fnName ||
+        item.fnName ||
+        '',
+      ...(item.executionConfig || {}),
+    },
     engineConfig: item.engineConfig,
     trackerConfig: item.trackerConfig,
     visualizerConfig: item.visualizerConfig,
     paramTypes: item.engineConfig?.paramTypes,
     returnType: item.engineConfig?.returnType,
-    fnName: item.engineConfig?.fnName,
+    fnName:
+      item.executionConfig?.entryFunction ||
+      item.engineConfig?.entryFunction ||
+      item.engineConfig?.fnName ||
+      item.fnName,
   };
 }
 
@@ -157,6 +208,33 @@ export function getProblemsByDataStructure(
   category: DataStructureCategory
 ): ProblemDef[] {
   return all303Problems.filter((problem) => problem.dataStructureCategory === category);
+}
+
+/**
+ * Evaluates whether a problem is Ready to Run:
+ * Strictly checks if the problem document from the DB has a valid executionConfig
+ * (with entryFunction) and a non-empty testCases array.
+ */
+export function isProblemReadyToRun(problem: ProblemDef | any): boolean {
+  if (!problem) return false;
+
+  const entryFunction =
+    problem.executionConfig?.entryFunction ||
+    problem.engineConfig?.entryFunction ||
+    problem.engineConfig?.fnName ||
+    problem.fnName;
+
+  const hasValidExecutionConfig = Boolean(
+    (problem.executionConfig || problem.engineConfig) &&
+    typeof entryFunction === 'string' &&
+    entryFunction.trim().length > 0
+  );
+
+  const hasTestCases = Boolean(
+    Array.isArray(problem.testCases) && problem.testCases.length > 0
+  );
+
+  return hasValidExecutionConfig && hasTestCases;
 }
 
 /**

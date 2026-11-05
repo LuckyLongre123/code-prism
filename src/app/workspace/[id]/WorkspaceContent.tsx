@@ -4,7 +4,7 @@ import React, { useEffect, Suspense, lazy } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
-import { getProblemById } from '@/problems/registry';
+import { getProblemById, convertFallbackToProblemDef } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
@@ -13,34 +13,39 @@ import {
   DescriptionSkeleton,
   EditorSkeleton,
   BottomPanelSkeleton,
+  WorkspaceSkeleton,
 } from '@/components/workspace/WorkspaceSkeletons';
-
-const ProblemDescriptionPanel = lazy(() =>
-  import('@/components/workspace/ProblemDescriptionPanel').then((m) => ({
-    default: m.ProblemDescriptionPanel,
-  }))
-);
-
-const CodeEditor = lazy(() =>
-  import('@/components/editor/CodeEditor').then((m) => ({
-    default: m.CodeEditor,
-  }))
-);
-
-const VisualizerMount = lazy(() =>
-  import('@/components/visualizer/VisualizerMount').then((m) => ({
-    default: m.VisualizerMount,
-  }))
-);
+import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
+import { CodeEditor } from '@/components/editor/CodeEditor';
+import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
 
 interface WorkspaceContentProps {
   problemId: string;
+  initialProblem?: any;
 }
 
-export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
-  const problem = getProblemById(problemId);
+export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContentProps) {
+  const problem = React.useMemo(() => {
+    if (initialProblem) {
+      return convertFallbackToProblemDef(initialProblem);
+    }
+    return getProblemById(problemId);
+  }, [problemId, initialProblem]);
   const isSolved = useProblemStore((state) => state.isSolved);
   const resetExecution = useExecutionStore((state) => state.reset);
+  const [isEditorReady, setIsEditorReady] = React.useState(false);
+
+  // Safety fallback: Never keep skeleton visible indefinitely if Monaco takes longer than 1200ms
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setIsEditorReady(true);
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [problem?.id]);
+
+  const handleEditorReady = React.useCallback(() => {
+    setIsEditorReady(true);
+  }, []);
 
   // State Reset on Navigation: Clear old execution states, frames, and results when problem changes
   useEffect(() => {
@@ -93,11 +98,11 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
     () => (
       <div className="order-2 flex flex-col h-full w-full">
         <Suspense fallback={<EditorSkeleton />}>
-          <CodeEditor key={problem.id} problem={problem} />
+          <CodeEditor key={problem.id} problem={problem} onReady={handleEditorReady} />
         </Suspense>
       </div>
     ),
-    [problem.id]
+    [problem.id, handleEditorReady]
   );
 
   const bottomRightPanel = React.useMemo(
@@ -114,7 +119,7 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
   return (
     <div
       data-difficulty={problem.difficulty.toLowerCase()}
-      className="h-[100dvh] w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200 pt-12 sm:pt-0"
+      className="relative h-[100dvh] w-full max-w-full overflow-hidden bg-background text-foreground transition-colors duration-200 pt-12 sm:pt-0"
     >
       <Navbar />
 
@@ -129,6 +134,13 @@ export function WorkspaceContent({ problemId }: WorkspaceContentProps) {
         bottomRightPanel={bottomRightPanel}
         difficulty={problem.difficulty}
       />
+
+      {/* Synchronized Workspace Skeleton Overlay: single smooth transition across all 3 panels */}
+      {!isEditorReady && (
+        <div className="absolute inset-0 z-50 bg-background pointer-events-auto transition-opacity duration-150">
+          <WorkspaceSkeleton />
+        </div>
+      )}
     </div>
   );
 }

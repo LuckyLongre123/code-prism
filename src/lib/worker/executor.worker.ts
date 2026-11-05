@@ -8,7 +8,7 @@ import {
   TreeNode,
   Node,
 } from '@/types';
-import { transformUserCode } from '@/lib/instrumentation/babel-transformer';
+import { transformUserCode, stripTypes } from '@/lib/instrumentation/babel-transformer';
 import {
   ExecutionTracker,
   wrapLinkedList,
@@ -23,7 +23,9 @@ import {
   TranslatedError,
 } from './error-translator';
 import { getProblemById } from '@/problems/registry';
-import { createUniversalProblemDef } from '@/lib/engine/driver-factory';
+import { createUniversalProblemDef, UniversalEngineDriver } from '@/lib/engine/driver-factory';
+import { createLinkedList } from '@/lib/data-structures/linked-list';
+import { createBinaryTree } from '@/lib/data-structures/tree';
 import { ProblemEngineConfig } from '@/lib/db/models/Problem';
 
 // Default global class definitions in Worker context before execution
@@ -39,15 +41,17 @@ if (typeof globalThis !== 'undefined') {
 }
 
 export interface ExecuteRequest {
-  type: 'EXECUTE';
+  type: 'EXECUTE' | 'RUN';
   code: string;
   problemId?: string;
   problemDef?: ProblemDef;
   engineConfig?: ProblemEngineConfig;
+  problemJson?: any;
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
   breakpoints?: number[];
   language?: 'typescript' | 'javascript' | 'cpp';
+  mode?: 'run' | 'debug';
 }
 
 export interface BatchTestCaseResult {
@@ -286,6 +290,362 @@ export function extractEntryFunctionName(
 }
 
 /**
+ * Deserializes test case inputs cleanly for standard 'Run' mode.
+ * Bypasses all tracing Proxies and builds native structures (ListNode, TreeNode, Array, etc.)
+ */
+export function deserializeRunArgs(
+  problemDef: ProblemDef,
+  freshTcInput: any
+): { args: unknown[]; originalInput: unknown; mutatedTarget?: unknown } {
+  // 1. If engineConfig is present, UniversalEngineDriver handles parameter deserialization
+  if (problemDef.engineConfig) {
+    const driver = new UniversalEngineDriver(
+      problemDef.engineConfig,
+      problemDef.constraints as any
+    );
+    const { args, mutatedTargetRef } = driver.deserializeInput(freshTcInput);
+    return {
+      args,
+      originalInput: freshTcInput,
+      mutatedTarget: mutatedTargetRef?.target,
+    };
+  }
+
+  // 2. If problem has buildInput (e.g. curated 8 problems)
+  if (typeof problemDef.buildInput === 'function') {
+    const built = problemDef.buildInput(freshTcInput);
+    if (built && built.type === 'explicit') {
+      return {
+        args: [built.head],
+        originalInput: built.head,
+        mutatedTarget: built.head,
+      };
+    }
+  }
+
+  // 3. Category-specific deserialization for linked list or tree
+  if (problemDef.dataStructureCategory === 'LinkedList') {
+    if (freshTcInput !== null && typeof freshTcInput === 'object') {
+      const listArr = freshTcInput.list ?? freshTcInput.head ?? freshTcInput.values;
+      if (Array.isArray(listArr)) {
+        const head = createLinkedList(
+          listArr,
+          typeof freshTcInput.pos === 'number' ? freshTcInput.pos : -1
+        );
+        return { args: [head], originalInput: head, mutatedTarget: head };
+      }
+    } else if (Array.isArray(freshTcInput)) {
+      const head = createLinkedList(freshTcInput);
+      return { args: [head], originalInput: head, mutatedTarget: head };
+    }
+  }
+
+  if (problemDef.dataStructureCategory === 'Tree') {
+    if (freshTcInput !== null && typeof freshTcInput === 'object') {
+      const rootArr = freshTcInput.root ?? freshTcInput.tree;
+      if (Array.isArray(rootArr)) {
+        const root = createBinaryTree(rootArr);
+        return { args: [root], originalInput: root, mutatedTarget: root };
+      }
+    } else if (Array.isArray(freshTcInput)) {
+      const root = createBinaryTree(freshTcInput);
+      return { args: [root], originalInput: root, mutatedTarget: root };
+    }
+  }
+
+  // 4. Object with named parameters (e.g. { nums: [1, 2, 3] }, { n: 19 }, { nums: [...], target: 9 })
+  if (freshTcInput !== null && typeof freshTcInput === 'object' && !Array.isArray(freshTcInput)) {
+    return {
+      args: Object.values(freshTcInput),
+      originalInput: freshTcInput,
+    };
+  }
+
+  // 5. Primitive or raw array input
+  return {
+    args: [freshTcInput],
+    originalInput: freshTcInput,
+  };
+}
+
+/**
+ * Universal fast Run execution:
+ * Executes code against JSON testcases directly for the Result tab,
+ * completely bypassing visualizer canvas logic, AST trace instrumentation, and frame recording.
+ */
+export async function executeRunMode(
+  request: ExecuteRequest,
+  problemDef: ProblemDef,
+  startTime: number
+): Promise<ExecuteResponse> {
+  const rawCode = request.code || '';
+  const code = rawCode.includes('export ')
+    ? rawCode
+    : `${rawCode}\nexport {};`;
+  const { activeTestCase, allTestCases = [activeTestCase] } = request;
+  const targetLanguage = request.language || 'typescript';
+
+  const activeProblemJson =
+    request.problemJson ||
+    (request.problemDef as any)?.rawJson ||
+    (request.engineConfig ? { engineConfig: request.engineConfig } : null) ||
+    (problemDef?.engineConfig ? { engineConfig: problemDef.engineConfig } : null);
+
+  const activeEntryFunction =
+    activeProblemJson?.engineConfig?.entryFunction ||
+    activeProblemJson?.engineConfig?.fnName ||
+    request.engineConfig?.entryFunction ||
+    request.engineConfig?.fnName ||
+    problemDef?.executionConfig?.entryFunction ||
+    problemDef?.engineConfig?.entryFunction ||
+    problemDef?.engineConfig?.fnName ||
+    problemDef?.fnName;
+
+  const targetFnName =
+    (typeof activeEntryFunction === 'string' && activeEntryFunction.trim().length > 0)
+      ? activeEntryFunction.trim()
+      : extractEntryFunctionName(problemDef?.starterCode) || 'solve';
+
+  // REQUIREMENT 4: Log active config right before execution
+  console.log('Worker Active Config:', activeProblemJson?.engineConfig?.entryFunction || targetFnName);
+
+  // Step 1: Strip TypeScript annotations (without AST trace plugin)
+  let runnableCode = '';
+  try {
+    runnableCode = stripTypes(code, targetLanguage);
+  } catch (err: any) {
+    const translated = translateRuntimeError(err, err.line);
+    return {
+      type: 'EXECUTION_RESULT',
+      frames: [],
+      framesMap: {},
+      output: null,
+      executionTimeMs: Math.round(performance.now() - startTime),
+      error: translated,
+    };
+  }
+
+  // Step 2: Build pure JS runner function
+  let runner: Function;
+  try {
+    runner = new Function(
+      '__inputs',
+      `var ListNode = typeof globalThis !== 'undefined' ? globalThis.ListNode : undefined;
+var TreeNode = typeof globalThis !== 'undefined' ? globalThis.TreeNode : undefined;
+var Node = typeof globalThis !== 'undefined' ? globalThis.Node : ListNode;
+var _Node = Node;
+var setTimeout = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic sandbox'); };
+var setInterval = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic sandbox'); };
+${runnableCode}
+if (typeof ${targetFnName} === 'function') {
+  return ${targetFnName}(...__inputs);
+}
+throw new Error("Function '${targetFnName}' was not defined. Make sure your solution defines '${targetFnName}'.");`
+    );
+  } catch (err: any) {
+    const translated = translateRuntimeError(err);
+    return {
+      type: 'EXECUTION_RESULT',
+      frames: [],
+      framesMap: {},
+      output: null,
+      executionTimeMs: Math.round(performance.now() - startTime),
+      error: translated,
+    };
+  }
+
+  if (typeof self !== 'undefined' && typeof (self as any).postMessage === 'function') {
+    try {
+      (self as any).postMessage({ type: 'EXECUTION_START' });
+    } catch {
+      // Safe ignore in non-worker environments
+    }
+  }
+
+  const execStartTime = performance.now();
+  const batchResults: BatchTestCaseResult[] = [];
+  let passedCount = 0;
+
+  let activeOutput: unknown = null;
+  let activeValidation: ValidationResult | undefined = undefined;
+  let activeRuntimeError: TranslatedError | null = null;
+  let activeStdout: string[] = [];
+
+  for (const tc of allTestCases) {
+    const tcStdout: string[] = [];
+    let isStdoutTruncated = false;
+
+    const originalLog = console.log;
+    const originalWarn = console.warn;
+    const originalError = console.error;
+
+    const interceptor = (...args: unknown[]) => {
+      if (tcStdout.length >= 100) {
+        if (!isStdoutTruncated) {
+          const warning = '[... stdout truncated: 100 lines limit reached]';
+          tcStdout.push(warning);
+          isStdoutTruncated = true;
+        }
+        return;
+      }
+      let formatted = args.map((arg) => serializeArg(arg)).join(' ');
+      if (formatted.length > 500) {
+        formatted = formatted.slice(0, 500) + '...';
+      }
+      tcStdout.push(formatted);
+    };
+
+    console.log = interceptor;
+    console.warn = interceptor;
+    console.error = interceptor;
+
+    let tcOutput: unknown = null;
+    let tcOriginalInput: unknown = tc.input;
+    let tcRuntimeError: TranslatedError | null = null;
+    let mutatedTarget: unknown = undefined;
+
+    try {
+      const freshTcInput =
+        typeof tc.input === 'object' && tc.input !== null
+          ? JSON.parse(JSON.stringify(tc.input))
+          : tc.input;
+
+      const deserialized = deserializeRunArgs(problemDef, freshTcInput);
+      tcOriginalInput = deserialized.originalInput;
+      mutatedTarget = deserialized.mutatedTarget;
+
+      tcOutput = runner(deserialized.args);
+
+      // Fix void / in-place mutation problems (e.g. Reorder List, in-place sorting)
+      if (
+        tcOutput === undefined &&
+        (mutatedTarget !== undefined ||
+          (problemDef as any).returnType === 'void-mutated-head' ||
+          problemDef.visualizerType === 'mutation' ||
+          problemDef.category === 'Mutation/Reordering')
+      ) {
+        tcOutput = mutatedTarget;
+      }
+    } catch (err: any) {
+      tcRuntimeError = translateRuntimeError(err);
+    } finally {
+      console.log = originalLog;
+      console.warn = originalWarn;
+      console.error = originalError;
+    }
+
+    // Validate output
+    let tcValidation: ValidationResult | undefined;
+    if (!tcRuntimeError) {
+      try {
+        tcValidation = problemDef.validate(tcOutput, {
+          testCase: tc,
+          originalInput: tcOriginalInput,
+        });
+
+        let isPassed = extractStrictBooleanPassed(tcValidation);
+
+        // Strict Type & Equality Guard:
+        const expected = tc.expected;
+        if (typeof expected === 'boolean') {
+          if (typeof tcOutput !== 'boolean' || tcOutput !== expected) {
+            isPassed = false;
+            tcValidation = {
+              passed: false,
+              actual: tcOutput,
+              message: `Expected boolean ${expected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput + ' (' + String(tcOutput) + ')'}`,
+            };
+          }
+        } else if (expected === null && tcOutput !== null) {
+          isPassed = false;
+          tcValidation = {
+            passed: false,
+            actual: tcOutput,
+            message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
+          };
+        } else if (typeof expected === 'number' || typeof expected === 'string') {
+          if (tcOutput !== expected) {
+            isPassed = false;
+            tcValidation = {
+              passed: false,
+              actual: tcOutput,
+              message: `Expected ${String(expected)}, but got ${String(tcOutput)}`,
+            };
+          }
+        }
+
+        if (tcValidation) {
+          tcValidation.passed = isPassed === true;
+        }
+
+        if (isPassed === true) passedCount++;
+        batchResults.push({
+          testCaseId: tc.id,
+          passed: isPassed === true,
+          actual: sanitizeOutputForClone(tcOutput),
+          message: tcValidation?.message,
+          stdout: tcStdout,
+        });
+      } catch (err: any) {
+        tcValidation = {
+          passed: false,
+          message: `Validation failed: ${String(err)}`,
+        };
+        batchResults.push({
+          testCaseId: tc.id,
+          passed: false,
+          actual: sanitizeOutputForClone(tcOutput),
+          message: tcValidation.message,
+          stdout: tcStdout,
+        });
+      }
+    } else {
+      tcValidation = {
+        passed: false,
+        message: tcRuntimeError.message,
+      };
+      batchResults.push({
+        testCaseId: tc.id,
+        passed: false,
+        actual: null,
+        message: tcRuntimeError.message,
+        stdout: tcStdout,
+      });
+    }
+
+    if (tc.id === activeTestCase.id) {
+      activeOutput = tcOutput;
+      activeValidation = tcValidation;
+      activeRuntimeError = tcRuntimeError;
+      activeStdout = tcStdout;
+    }
+  }
+
+  // Fallback if activeTestCase.id was not found in loop
+  if (activeOutput === null && batchResults.length > 0 && !activeRuntimeError) {
+    activeOutput = batchResults[0]?.actual ?? null;
+  }
+
+  const executionTimeMs = Math.round(performance.now() - execStartTime);
+
+  return safeSanitizePayload({
+    type: 'EXECUTION_RESULT',
+    frames: [],
+    framesMap: {},
+    output: sanitizeOutputForClone(activeOutput),
+    validation: activeValidation,
+    batchValidation: {
+      passedCount,
+      totalCount: allTestCases.length,
+      results: batchResults,
+    },
+    executionTimeMs,
+    error: activeRuntimeError,
+    stdout: activeStdout,
+  });
+}
+
+/**
  * Executes user code against a problem and test cases in the sandbox environment.
  */
 export async function executeSandbox(
@@ -297,17 +657,24 @@ export async function executeSandbox(
     ? rawCode
     : `${rawCode}\nexport {};`;
   const { activeTestCase, allTestCases = [activeTestCase] } = request;
+  const activeProblemJson =
+    request.problemJson ||
+    (request.problemDef as any)?.rawJson ||
+    (request.engineConfig ? { engineConfig: request.engineConfig } : null) ||
+    (request.problemDef?.engineConfig ? { engineConfig: request.problemDef.engineConfig } : null);
+
   let problemDef = request.problemDef;
-  if (!problemDef && request.engineConfig) {
+  if (!problemDef && (request.problemJson || request.engineConfig)) {
+    const config = request.problemJson?.engineConfig || request.engineConfig;
     problemDef = createUniversalProblemDef(
-      request.problemId || 'custom',
-      request.problemId || 'Problem',
-      'Medium',
-      'Universal',
-      '',
-      { typescript: code, javascript: code, cpp: '' },
-      (request.allTestCases as any) || [request.activeTestCase as any],
-      request.engineConfig
+      request.problemId || request.problemJson?.slug || 'custom',
+      request.problemJson?.title || request.problemId || 'Problem',
+      request.problemJson?.difficulty || 'Medium',
+      request.problemJson?.category || 'Universal',
+      request.problemJson?.description || '',
+      request.problemJson?.starterCode || { typescript: code, javascript: code, cpp: '' },
+      (request.problemJson?.testCases as any) || (request.allTestCases as any) || [request.activeTestCase as any],
+      config
     );
   }
   if (!problemDef && request.problemId) {
@@ -328,8 +695,31 @@ export async function executeSandbox(
     };
   }
 
+  // Pure Run Mode (Requirement 1): Execute against JSON testcases directly for the Result tab,
+  // completely bypassing visualizer canvas logic, AST trace instrumentation, and frame recording.
+  if (request.mode === 'run' || request.type === 'RUN') {
+    return executeRunMode(request, problemDef, startTime);
+  }
+
   // Step 1: Instrument user code
-  const targetFnName = extractEntryFunctionName(problemDef.starterCode);
+  const activeEntryFunction =
+    activeProblemJson?.engineConfig?.entryFunction ||
+    activeProblemJson?.engineConfig?.fnName ||
+    request.engineConfig?.entryFunction ||
+    request.engineConfig?.fnName ||
+    problemDef?.executionConfig?.entryFunction ||
+    problemDef?.engineConfig?.entryFunction ||
+    problemDef?.engineConfig?.fnName ||
+    problemDef?.fnName;
+
+  const targetFnName =
+    (typeof activeEntryFunction === 'string' && activeEntryFunction.trim().length > 0)
+      ? activeEntryFunction.trim()
+      : extractEntryFunctionName(problemDef?.starterCode) || 'solve';
+
+  // REQUIREMENT 4: Log active config right before execution
+  console.log('Worker Active Config:', activeProblemJson?.engineConfig?.entryFunction || targetFnName);
+
   const targetLanguage = request.language || 'typescript';
 
   let instrumentedCode = '';
@@ -453,7 +843,12 @@ export async function executeSandbox(
           : tc.input;
       const tcInput = problemDef.buildInput(freshTcInput);
 
-      if (tcInput.type === 'explicit') {
+      const isLinkedListProblem =
+        problemDef.dataStructureCategory === 'LinkedList' ||
+        problemDef.visualizerType === 'linked-list' ||
+        problemDef.visualizerType === 'mutation';
+
+      if (tcInput && tcInput.type === 'explicit' && isLinkedListProblem) {
         const rawHead = tcInput.head;
         const initialNodes = buildInitialNodesMap(rawHead);
         const proxiedHead = wrapLinkedList(rawHead, tracker);
@@ -473,7 +868,7 @@ export async function executeSandbox(
         ) {
           tcOutput = proxiedHead;
         }
-      } else {
+      } else if (tcInput && tcInput.type === 'implicit') {
         if (Array.isArray(tcInput.initialValue)) {
           tracker.initImplicitArray(tcInput.initialValue);
           const proxiedArray = wrapArrayProxy(tcInput.initialValue, tracker);
@@ -484,6 +879,12 @@ export async function executeSandbox(
           tcOriginalInput = tcInput.initialValue;
           tcOutput = runner([tcInput.initialValue, tcInput.getNext], tracker);
         }
+      } else {
+        // Universal debugger execution: handles arbitrary inputs (strings, primitives, multiple params)
+        const runArgs = deserializeRunArgs(problemDef, freshTcInput);
+        tracker.init({}, {});
+        tcOriginalInput = runArgs.originalInput;
+        tcOutput = runner(runArgs.args, tracker);
       }
     } catch (err: any) {
       const errorLine = tracker.getCurrentLine();
@@ -720,7 +1121,7 @@ if (typeof self !== 'undefined' && 'addEventListener' in self) {
   }
 
   self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
-    if (event.data?.type === 'EXECUTE') {
+    if (event.data?.type === 'EXECUTE' || event.data?.type === 'RUN') {
       try {
         const response = await executeSandbox(event.data);
         const safePayload = safeSanitizePayload(response);

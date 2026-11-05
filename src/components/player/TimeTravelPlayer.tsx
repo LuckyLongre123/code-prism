@@ -26,9 +26,11 @@ import { usePlaybackEngine } from './usePlaybackEngine';
 
 export interface TimeTravelPlayerProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  isOpen?: boolean;
+  frames?: any[];
 }
 
-export function TimeTravelPlayer({ containerRef }: TimeTravelPlayerProps = {}) {
+export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: propFrames }: TimeTravelPlayerProps = {}) {
   // Activate RAF delta-time auto-advance loop
   usePlaybackEngine();
 
@@ -61,7 +63,8 @@ export function TimeTravelPlayer({ containerRef }: TimeTravelPlayerProps = {}) {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const frames = useExecutionStore((state) => state.frames);
+  const storeFrames = useExecutionStore((state) => state.frames);
+  const frames = propFrames ?? storeFrames;
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isPlaying = useExecutionStore((state) => state.isPlaying);
   const playbackSpeed = useExecutionStore((state) => state.playbackSpeed);
@@ -77,8 +80,10 @@ export function TimeTravelPlayer({ containerRef }: TimeTravelPlayerProps = {}) {
   const jumpToPreviousBreakpoint = useExecutionStore((state) => state.jumpToPreviousBreakpoint);
   const togglePlay = useExecutionStore((state) => state.togglePlay);
   const setPlaybackSpeed = useExecutionStore((state) => state.setPlaybackSpeed);
-  const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
-  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const storeIsTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
+  const storeIsPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const isTrackerOpen = propIsOpen !== undefined ? propIsOpen : storeIsTrackerOpen;
+  const isPlayerOpen = propIsOpen !== undefined ? propIsOpen : storeIsPlayerOpen;
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const toggleAutoFollow = useExecutionStore((state) => state.toggleAutoFollow);

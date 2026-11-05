@@ -3804,69 +3804,43 @@
       }
     },
     "starterCode": {
-      "typescript": "function validPalindrome(nums: number[]): boolean {\n  // Implementation\n  return true;\n}",
-      "javascript": "function validPalindrome(nums) {\n  // Implementation\n  return true;\n}",
-      "cpp": "class Solution {\npublic:\n  bool validPalindrome(vector<int>& nums) {\n    return true;\n  }\n};"
+      "typescript": "function isPalindrome(s: string): boolean {\n  // Implementation\n  return true;\n}",
+      "javascript": "function isPalindrome(s) {\n  // Implementation\n  return true;\n}",
+      "cpp": "class Solution {\npublic:\n  bool isPalindrome(string s) {\n    return true;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Example 1",
         "input": {
-          "nums": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ]
+          "s": "A man, a plan, a canal: Panama"
         },
         "expected": true
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "Example 2",
         "input": {
-          "nums": [
-            42
-          ]
+          "s": "race a car"
         },
-        "expected": true
+        "expected": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Example 3",
         "input": {
-          "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
-            4
-          ]
+          "s": " "
         },
-        "expected": false
-      },
-      {
-        "id": "case-4",
-        "label": "Empty Array",
-        "input": {
-          "nums": []
-        },
-        "expected": false
+        "expected": true
       }
     ],
     "engineConfig": {
-      "fnName": "validPalindrome",
+      "fnName": "isPalindrome",
       "executionMode": "function",
       "params": [
         {
-          "name": "nums",
-          "type": "number[]"
+          "name": "s",
+          "type": "string"
         }
       ],
       "returnContract": {
@@ -3874,7 +3848,8 @@
         "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function solve(s) { const clean = (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return clean === clean.split('').reverse().join(''); }",
+      "entryFunction": "isPalindrome"
     },
     "trackerConfig": {
       "maxFrames": 1000,

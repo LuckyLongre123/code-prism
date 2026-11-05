@@ -183,14 +183,18 @@ export async function executeCode(
     };
 
     const serializableRequest: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: request.type || 'EXECUTE',
       code: codeWithModuleScope,
       problemId: request.problemId || request.problemDef?.id || '',
       activeTestCase: request.activeTestCase,
       allTestCases: request.allTestCases,
-      engineConfig: request.engineConfig,
+      engineConfig: request.engineConfig || request.problemDef?.engineConfig || request.problemJson?.engineConfig,
+      problemJson: request.problemJson || (request.problemDef as any)?.rawJson || {
+        engineConfig: request.engineConfig || request.problemDef?.engineConfig,
+      },
       breakpoints: request.breakpoints,
       language: request.language,
+      mode: request.mode,
     };
 
     // Strict Web Worker dispatch rate limit: max 2 runs per 5 seconds

@@ -203,6 +203,10 @@ export interface StandardExecutionPanelProps {
   extraDocks?: (containerRef: React.RefObject<HTMLDivElement | null>) => React.ReactNode;
   headerActions?: React.ReactNode;
   visualizerTabTitle?: string;
+  hideFloatingDocks?: boolean;
+  activeTab?: 'visualizer' | 'testcase' | 'result';
+  isDebugMode?: boolean;
+  frames?: any[];
 }
 
 /**
@@ -217,12 +221,17 @@ export function StandardExecutionPanel({
   extraDocks,
   headerActions,
   visualizerTabTitle = 'Visualizer',
+  hideFloatingDocks = false,
+  activeTab: controlledActiveTab,
+  isDebugMode: controlledIsDebugMode,
+  frames: controlledFrames,
 }: StandardExecutionPanelProps) {
   useKeyboardShortcuts();
 
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const activeTab = useExecutionStore((state) => state.activeTab);
+  const storeActiveTab = useExecutionStore((state) => state.activeTab);
+  const activeTab = controlledActiveTab ?? storeActiveTab;
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
   const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
   const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
@@ -238,8 +247,10 @@ export function StandardExecutionPanel({
   const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
-  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
-  const frames = useExecutionStore((state) => state.frames);
+  const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isDebugMode = controlledIsDebugMode ?? storeIsDebugMode;
+  const storeFrames = useExecutionStore((state) => state.frames);
+  const frames = controlledFrames ?? storeFrames;
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -985,15 +996,21 @@ export function StandardExecutionPanel({
       )}
 
       {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
-      {isDebugMode && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
-      {isDebugMode && <CallStackPanel problem={problem} containerRef={containerRef} />}
+      {isDebugMode && !hideFloatingDocks && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
+      {isDebugMode && !hideFloatingDocks && (
+        <CallStackPanel problem={problem} containerRef={containerRef} isDebugMode={isDebugMode} />
+      )}
       {extraDocks?.(containerRef)}
-      {(frames.length > 0 || isDebugMode || isTrackerOpen || isPlayerOpen) && (
-        <TimeTravelPlayer containerRef={containerRef} />
+      {isDebugMode && (frames.length > 0 || isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)) && (
+        <TimeTravelPlayer
+          containerRef={containerRef}
+          isOpen={isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)}
+          frames={frames}
+        />
       )}
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
-      {(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen && (
+      {isDebugMode && frames.length > 0 && !isTrackerOpen && !isPlayerOpen && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"

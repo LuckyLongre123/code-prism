@@ -1,42 +1,42 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
 import { CategoryFilter } from '@/components/dashboard/CategoryFilter';
 import { ProblemTable } from '@/components/dashboard/ProblemTable';
 import { Navbar } from '@/components/navbar/Navbar';
-import { getAllProblems } from '@/problems/registry';
-import { Difficulty } from '@/types';
 import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { Database, ShieldAlert } from 'lucide-react';
+import { getAllProblems, isProblemReadyToRun } from '@/problems/registry';
+import { Difficulty } from '@/types';
+import { Database, Info, ShieldAlert } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 export default function ProblemLibraryPage() {
   const allProblems = useMemo(() => getAllProblems(), []);
   const isSolved = useProblemStore((state) => state.isSolved);
 
   // Filter States:
-  // - readyToSolveOnly defaults to true so initial view shows only curated, ready problems
-  const [readyToSolveOnly, setReadyToSolveOnly] = useState<boolean>(true);
+  // - readyToRunOnly filters for problems that have a valid executionConfig & non-empty testCases
+  const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(false);
   const [selectedPillar, setSelectedPillar] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Total ready-to-solve problems count (curated / implemented)
-  const readyCount = useMemo(
-    () => allProblems.filter((p) => p.isImplemented).length,
+  // Total ready-to-run problems count (valid executionConfig + testCases)
+  const readyToRunCount = useMemo(
+    () => allProblems.filter(isProblemReadyToRun).length,
     [allProblems]
   );
 
-  const handleToggleReady = (enabled: boolean) => {
-    setReadyToSolveOnly(enabled);
+  const handleToggleReadyToRun = (enabled: boolean) => {
+    setReadyToRunOnly(enabled);
   };
 
   // 1. Pillar counts (reflecting active scope)
   const pillarCounts = useMemo(() => {
-    const baseProblems = readyToSolveOnly
-      ? allProblems.filter((p) => p.isImplemented)
+    const baseProblems = readyToRunOnly
+      ? allProblems.filter(isProblemReadyToRun)
       : allProblems;
     const counts: Record<string, number> = { all: baseProblems.length };
     for (const pillar of DSA_PILLARS) {
@@ -46,13 +46,13 @@ export default function ProblemLibraryPage() {
       ).length;
     }
     return counts;
-  }, [allProblems, readyToSolveOnly]);
+  }, [allProblems, readyToRunOnly]);
 
   // 2. Difficulty counts within current pillar / category filter
   const difficultyCounts = useMemo(() => {
     const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
     const scopeProblems = allProblems.filter((p) => {
-      if (readyToSolveOnly && !p.isImplemented) return false;
+      if (readyToRunOnly && !isProblemReadyToRun(p)) return false;
       if (selectedPillar !== 'all' && currentPillar) {
         if (!currentPillar.categories.includes(p.category)) return false;
       }
@@ -68,7 +68,7 @@ export default function ProblemLibraryPage() {
       Medium: scopeProblems.filter((p) => p.difficulty === 'Medium').length,
       Hard: scopeProblems.filter((p) => p.difficulty === 'Hard').length,
     };
-  }, [allProblems, readyToSolveOnly, selectedPillar, selectedCategory]);
+  }, [allProblems, readyToRunOnly, selectedPillar, selectedCategory]);
 
   // 3. Filtered problems
   const filteredProblems = useMemo(() => {
@@ -76,8 +76,8 @@ export default function ProblemLibraryPage() {
     const query = searchQuery.toLowerCase().trim();
 
     return allProblems.filter((problem) => {
-      // 0a. Ready to Solve filter
-      if (readyToSolveOnly && !problem.isImplemented) {
+      // 0a. Ready to Run filter
+      if (readyToRunOnly && !isProblemReadyToRun(problem)) {
         return false;
       }
 
@@ -121,7 +121,7 @@ export default function ProblemLibraryPage() {
     });
   }, [
     allProblems,
-    readyToSolveOnly,
+    readyToRunOnly,
     selectedPillar,
     selectedCategory,
     selectedDifficulty,
@@ -131,7 +131,7 @@ export default function ProblemLibraryPage() {
   ]);
 
   const hasActiveFilters =
-    !readyToSolveOnly ||
+    readyToRunOnly ||
     selectedPillar !== 'all' ||
     selectedCategory !== 'All' ||
     selectedDifficulty !== 'All' ||
@@ -139,7 +139,7 @@ export default function ProblemLibraryPage() {
     searchQuery.trim() !== '';
 
   const handleResetFilters = () => {
-    setReadyToSolveOnly(true);
+    setReadyToRunOnly(false);
     setSelectedPillar('all');
     setSelectedCategory('All');
     setSelectedDifficulty('All');
@@ -177,7 +177,7 @@ export default function ProblemLibraryPage() {
           </p>
         </div>
 
-        {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search, Ready to Solve & Synced Toggles) */}
+        {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search, Ready to Run Toggle) */}
         <CategoryFilter
           selectedPillar={selectedPillar}
           onSelectPillar={setSelectedPillar}
@@ -187,9 +187,9 @@ export default function ProblemLibraryPage() {
           onSelectDifficulty={setSelectedDifficulty}
           selectedStatus={selectedStatus}
           onSelectStatus={setSelectedStatus}
-          readyToSolveOnly={readyToSolveOnly}
-          onToggleReadyToSolve={handleToggleReady}
-          readyCount={readyCount}
+          readyToRunOnly={readyToRunOnly}
+          onToggleReadyToRun={handleToggleReadyToRun}
+          readyToRunCount={readyToRunCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           pillarCounts={pillarCounts}
@@ -199,6 +199,14 @@ export default function ProblemLibraryPage() {
           totalFilteredCount={filteredProblems.length}
           totalCount={allProblems.length}
         />
+
+        {/* Informational Alert / Notice Banner */}
+        <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200/90 shadow-xs">
+          <Info className="h-4 w-4 shrink-0 text-sky-400 mt-0.5 sm:mt-0" />
+          <p className="leading-relaxed">
+            <strong className="font-semibold text-sky-300">Note:</strong> Problems marked as &quot;Ready to Run&quot; fully support Code Execution and the Global Breakpoint Debugger. Custom Canvas Visualizers are currently limited to select problems.
+          </p>
+        </div>
 
         {/* Problem Set Table with Pagination */}
         <ProblemTable

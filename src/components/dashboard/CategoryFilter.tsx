@@ -18,6 +18,7 @@ import {
   RotateCcw,
   Sparkles,
   Zap,
+  Play,
   FileText,
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
@@ -35,8 +36,12 @@ export interface CategoryFilterProps {
   onSelectDifficulty: (diff: 'All' | Difficulty) => void;
   selectedStatus: 'All' | 'Solved' | 'Unsolved';
   onSelectStatus: (status: 'All' | 'Solved' | 'Unsolved') => void;
-  readyToSolveOnly: boolean;
-  onToggleReadyToSolve: (readyOnly: boolean) => void;
+  readyToRunOnly?: boolean;
+  onToggleReadyToRun?: (readyOnly: boolean) => void;
+  readyToRunCount?: number;
+  // Backward compatibility
+  readyToSolveOnly?: boolean;
+  onToggleReadyToSolve?: (readyOnly: boolean) => void;
   readyCount?: number;
   searchQuery: string;
   onSearchChange: (query: string) => void;
@@ -82,6 +87,9 @@ export function CategoryFilter({
   onSelectDifficulty,
   selectedStatus,
   onSelectStatus,
+  readyToRunOnly,
+  onToggleReadyToRun,
+  readyToRunCount,
   readyToSolveOnly,
   onToggleReadyToSolve,
   readyCount,
@@ -94,6 +102,10 @@ export function CategoryFilter({
   totalFilteredCount,
   totalCount,
 }: CategoryFilterProps) {
+  const isReadyActive = readyToRunOnly ?? readyToSolveOnly ?? false;
+  const handleToggle = onToggleReadyToRun || onToggleReadyToSolve || (() => {});
+  const activeCount = readyToRunCount ?? readyCount;
+
   const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar) || DSA_PILLARS[0];
   const subCategories = currentPillar.categories;
 
@@ -143,44 +155,44 @@ export function CategoryFilter({
       <div className="flex flex-col gap-2 sm:gap-2.5 lg:flex-row lg:items-center lg:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
         {/* Left Side: Ready to Solve Toggle, Synced Descriptions Toggle, Divider, Sub-Topics, Difficulty, and Status */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* 1. 'Ready to Solve' Sleek Toggle Switch */}
+          {/* 1. 'Ready to Run' Sleek Toggle Switch */}
           <button
             type="button"
             role="switch"
-            aria-checked={readyToSolveOnly}
-            onClick={() => onToggleReadyToSolve(!readyToSolveOnly)}
+            aria-checked={isReadyActive}
+            onClick={() => handleToggle(!isReadyActive)}
             className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
-              readyToSolveOnly
-                ? 'bg-gradient-to-r from-amber-500/15 to-orange-500/15 text-amber-400 border-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.15)] ring-1 ring-amber-500/20'
+              isReadyActive
+                ? 'bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20'
                 : 'bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel'
             }`}
             title={
-              readyToSolveOnly
-                ? 'Ready to Solve filter is ON (showing only fully implemented problems)'
-                : 'Click to filter for fully implemented, ready-to-solve problems'
+              isReadyActive
+                ? 'Ready to Run filter is ON (showing problems with valid executionConfig & testCases)'
+                : 'Click to filter for Ready to Run problems'
             }
           >
-            <Zap className={`h-3.5 w-3.5 transition-colors ${readyToSolveOnly ? 'text-amber-400 fill-amber-400' : 'text-muted'}`} />
-            <span className="whitespace-nowrap font-medium text-xs">Ready to Solve</span>
-            {readyCount !== undefined && (
+            <Play className={`h-3 w-3 transition-colors ${isReadyActive ? 'text-emerald-400 fill-emerald-400' : 'text-muted'}`} />
+            <span className="whitespace-nowrap font-medium text-xs">Ready to Run</span>
+            {activeCount !== undefined && (
               <span
                 className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
-                  readyToSolveOnly
-                    ? 'bg-amber-500/25 text-amber-300'
+                  isReadyActive
+                    ? 'bg-emerald-500/25 text-emerald-300'
                     : 'bg-panel-border/80 text-muted'
                 }`}
               >
-                {readyCount}
+                {activeCount}
               </span>
             )}
             <span
               className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
-                readyToSolveOnly ? 'bg-amber-500' : 'bg-muted/30'
+                isReadyActive ? 'bg-emerald-500' : 'bg-muted/30'
               }`}
             >
               <span
                 className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
-                  readyToSolveOnly ? 'translate-x-3.5' : 'translate-x-0.5'
+                  isReadyActive ? 'translate-x-3.5' : 'translate-x-0.5'
                 }`}
               />
             </span>

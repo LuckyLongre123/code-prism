@@ -1,5 +1,9 @@
+import { connectToDatabase } from '@/lib/db/connect';
+import { ProblemModel } from '@/lib/db/models/Problem';
 import { NextRequest, NextResponse } from 'next/server';
-import { getCachedProblemBySlug } from '@/lib/db/repository';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(
   _request: NextRequest,
@@ -7,18 +11,28 @@ export async function GET(
 ) {
   try {
     const { slug } = await params;
-    const problem = await getCachedProblemBySlug(slug);
 
-    if (!problem) {
+    const conn = await connectToDatabase();
+    if (!conn) {
       return NextResponse.json(
-        { success: false, error: `Problem "${slug}" not found` },
+        { success: false, error: 'Database connection failed' },
+        { status: 503 }
+      );
+    }
+
+    const doc = await ProblemModel.findOne({ slug }).lean().exec();
+
+    if (!doc) {
+      return NextResponse.json(
+        { success: false, error: `Problem "${slug}" not found in database` },
         { status: 404 }
       );
     }
 
+    // STRICTLY return the document from MongoDB without merging or fallback to old static objects
     return NextResponse.json({
       success: true,
-      data: problem,
+      data: doc,
     });
   } catch (err: any) {
     if (err?.digest === 'NEXT_PRERENDER_INTERRUPTED') {

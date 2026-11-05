@@ -18,13 +18,14 @@ interface VariablesTabContentProps {
 }
 
 export function VariablesTabContent({ frame: propFrame }: VariablesTabContentProps = {}) {
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const setFocusedNodeId = useExecutionStore((state) => state.setFocusedNodeId);
 
-  const activeFrame = propFrame ?? (frames && frames.length > 0 ? frames[currentStep] : undefined);
+  const activeFrame = propFrame ?? (isDebugMode && frames && frames.length > 0 ? frames[currentStep] : undefined);
 
   // Empty state when no execution frames are available
   if (!activeFrame) {

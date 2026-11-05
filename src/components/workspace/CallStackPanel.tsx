@@ -17,6 +17,7 @@ import { CallStackFrame, ProblemDef } from '@/types';
 export interface CallStackPanelProps {
   problem?: ProblemDef;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  isDebugMode?: boolean;
 }
 
 export interface CollapsedParentFrame {
@@ -25,10 +26,11 @@ export interface CollapsedParentFrame {
   count: number;
 }
 
-export function CallStackPanel({ problem, containerRef }: CallStackPanelProps) {
+export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebugMode }: CallStackPanelProps) {
   const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
   const setIsCallStackOpen = useExecutionStore((state) => state.setIsCallStackOpen);
-  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
 

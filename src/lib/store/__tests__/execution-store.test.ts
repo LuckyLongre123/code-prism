@@ -46,7 +46,7 @@ describe('Zustand Execution Store Lifecycle', () => {
     expect(useExecutionStore.getState().activeTestCaseIndex).toBe(2);
   });
 
-  it('executes user code, switches tab to result, logs frames, and updates executionResult', async () => {
+  it('executes user code in Run mode: switches tab to result, bypasses frames, and updates executionResult', async () => {
     const solution = `
       function hasCycle(head: ListNode | null): boolean {
         let slow = head;
@@ -60,30 +60,17 @@ describe('Zustand Execution Store Lifecycle', () => {
       }
     `;
 
-    // Spy on console.log to verify D-05 console output
-    const originalLog = console.log;
-    let loggedFrames: unknown = null;
-    console.log = (...args: unknown[]) => {
-      if (args[0] === '[AlgoTrace Execution Frames]:') {
-        loggedFrames = args[1];
-      }
-    };
+    await useExecutionStore.getState().runExecution(problem, solution);
 
-    try {
-      await useExecutionStore.getState().runExecution(problem, solution);
-
-      const state = useExecutionStore.getState();
-      expect(state.isRunning).toBe(false);
-      expect(state.activeTab).toBe('result');
-      expect(state.frames.length).toBeGreaterThan(0);
-      expect(state.executionResult).not.toBeNull();
-      expect(state.executionResult?.validation?.passed).toBe(true);
-      expect(state.executionResult?.batchValidation?.totalCount).toBeGreaterThan(0);
-      expect(loggedFrames).not.toBeNull();
-      expect(Array.isArray(loggedFrames)).toBe(true);
-    } finally {
-      console.log = originalLog;
-    }
+    const state = useExecutionStore.getState();
+    expect(state.isRunning).toBe(false);
+    expect(state.activeTab).toBe('result');
+    expect(state.isDebugMode).toBe(false);
+    // Strict isolation: Run mode bypasses visualizer frames to eliminate UI state bleeding
+    expect(state.frames.length).toBe(0);
+    expect(state.executionResult).not.toBeNull();
+    expect(state.executionResult?.validation?.passed).toBe(true);
+    expect(state.executionResult?.batchValidation?.totalCount).toBeGreaterThan(0);
   });
 
   it('intercepts runtime error and translates it safely in executionResult', async () => {

@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache';
+import { unstable_cache, unstable_noStore as noStore } from 'next/cache';
 import { connectToDatabase } from './connect';
 import {
   ProblemModel,
@@ -247,8 +247,10 @@ export async function fetchAllProblemsFromDb(): Promise<UniversalProblemItem[]> 
 
 /**
  * Fetches a single problem by slug directly from MongoDB (or local fallback).
+ * Workspace Page (Always Fresh): Uses noStore() to guarantee fresh data on every request.
  */
 export async function fetchProblemBySlugFromDb(slug: string): Promise<UniversalProblemItem | null> {
+  noStore();
   try {
     const conn = await connectToDatabase();
     if (conn) {

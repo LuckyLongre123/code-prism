@@ -83,6 +83,7 @@ export interface VisualizerInstructions {
 
 export interface ProblemEngineConfig {
   fnName: string;
+  entryFunction?: string;
   executionMode?: 'function' | 'class-design';
   params?: EngineParam[];
   returnContract?: ReturnContract;

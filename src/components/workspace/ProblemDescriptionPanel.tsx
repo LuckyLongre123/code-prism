@@ -2,12 +2,13 @@
 
 import { getDifficultyBadge } from '@/components/dashboard/ProblemTable';
 import { ProblemDef } from '@/types';
-import { BookOpen, CheckCircle2, FileText, History, Layers, Maximize2, Minimize2, Tag } from 'lucide-react';
+import { BookOpen, CheckCircle2, FileText, History, Layers, Maximize2, Minimize2, Tag, Play } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { ProblemDescriptionRenderer } from './ProblemDescriptionRenderer';
 import { VariablesTabContent } from './VariablesTabContent';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useWorkspacePanels } from './WorkspacePanelContext';
+import { isProblemReadyToRun } from '@/problems/registry';
 
 interface ProblemDescriptionPanelProps {
   problem: ProblemDef;
@@ -25,12 +26,12 @@ export function ProblemDescriptionPanel({
   const frames = useExecutionStore((state) => state.frames);
   const { isDescriptionMaximized, toggleDescriptionMaximize } = useWorkspacePanels();
 
-  // Auto-switch to Variables tab when debugging or execution frames become available
+  // Auto-switch to Variables tab ONLY when debug mode becomes active
   useEffect(() => {
-    if (isDebugMode || (frames && frames.length > 0)) {
+    if (isDebugMode) {
       setActiveTab('variables');
     }
-  }, [isDebugMode, frames]);
+  }, [isDebugMode]);
 
   return (
     <div className="flex h-full flex-col bg-panel">
@@ -131,9 +132,20 @@ export function ProblemDescriptionPanel({
                   <Layers className="h-3.5 w-3.5" />
                   <span>{problem.dataStructureCategory}</span>
                 </span>
-                {problem.isImplemented && (
-                  <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[12px] font-semibold text-amber-400">
-                    <span>Ready</span>
+                {isProblemReadyToRun(problem) ? (
+                  <span
+                    className="inline-flex items-center gap-1 rounded bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[12px] font-semibold text-emerald-400 select-none shadow-2xs"
+                    title="Ready to Run: Supports Code Execution and Global Debugger"
+                  >
+                    <Play className="h-2.5 w-2.5 fill-emerald-400" />
+                    <span>Ready to Run</span>
+                  </span>
+                ) : (
+                  <span
+                    className="inline-flex items-center gap-1 rounded bg-panel-border/70 border border-border px-2 py-0.5 text-[12px] font-medium text-muted select-none"
+                    title="Pending data sync"
+                  >
+                    <span>Pending Sync</span>
                   </span>
                 )}
               </div>

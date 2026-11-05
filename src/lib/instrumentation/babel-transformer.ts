@@ -849,3 +849,60 @@ ${transformedCode}
   return ${targetFunction}(...__inputs);
 })`;
 }
+
+/**
+ * Strips TypeScript types and annotations from source code without adding any
+ * trace hooks or AST stepping instrumentation. Used for fast 'Run' mode.
+ */
+function createUnwrapExportPlugin() {
+  return function ({ types: t }: { types: any }) {
+    return {
+      visitor: {
+        ExportNamedDeclaration(path: any) {
+          if (path.node.declaration) {
+            path.replaceWith(path.node.declaration);
+          } else {
+            path.remove();
+          }
+        },
+        ExportDefaultDeclaration(path: any) {
+          if (path.node.declaration) {
+            path.replaceWith(path.node.declaration);
+          } else {
+            path.remove();
+          }
+        },
+      },
+    };
+  };
+}
+
+export function stripTypes(
+  sourceCode: string,
+  language?: 'typescript' | 'javascript' | 'cpp'
+): string {
+  const isJavaScript = language === 'javascript';
+  const presets = isJavaScript ? [] : ['typescript'];
+  const filename = isJavaScript ? 'user-code.js' : 'user-code.ts';
+
+  try {
+    const result = Babel.transform(sourceCode, {
+      presets,
+      plugins: [createUnwrapExportPlugin()],
+      parserOpts: {
+        plugins: isJavaScript ? [] : ['typescript'],
+      },
+      filename,
+      retainLines: true,
+    });
+    return result?.code || '';
+  } catch (err: any) {
+    const line = err.loc?.line;
+    const column = err.loc?.column;
+    throw new TransformError(
+      err.message || 'Syntax error in user code',
+      line,
+      column
+    );
+  }
+}

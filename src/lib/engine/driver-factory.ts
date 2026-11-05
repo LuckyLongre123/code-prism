@@ -105,7 +105,12 @@ export class UniversalEngineDriver {
 
     const args: unknown[] = [];
     let primaryStructure: unknown = null;
-    let problemInput: ProblemInput = { type: 'explicit', head: null };
+    const hasLinkedListParam = params.some((p) =>
+      ['ListNode', 'CyclicListNode', 'RandomListNode'].includes(p.type)
+    );
+    let problemInput: ProblemInput = hasLinkedListParam
+      ? { type: 'explicit', head: null }
+      : ({ type: 'universal', args } as any);
     const mutatedTargetRef: { target: unknown } = { target: null };
 
     // Record mutated param target if declared
@@ -192,7 +197,7 @@ export class UniversalEngineDriver {
             type: 'implicit',
             getNext: (curr: number) =>
               curr >= 0 && curr < arr.length ? (arr[curr] as number) : null,
-            initialValue: typeof arr[0] === 'number' ? arr[0] : 0,
+            initialValue: arr,
           };
         }
       } else if (param.type === 'number[][]' || param.type === 'char[][]') {
@@ -736,14 +741,16 @@ export function createUniversalProblemDef(
     testCases: adaptedTestCases,
     paramTypes: engineConfig.paramTypes as any,
     returnType: engineConfig.returnType as any,
-    buildInput: (tc: TestCase) => {
-      const { problemInput } = driver.deserializeInput(tc.input);
+    buildInput: (tc: any) => {
+      const rawInput = tc && typeof tc === 'object' && 'input' in tc ? tc.input : tc;
+      const { problemInput } = driver.deserializeInput(rawInput);
       return problemInput;
     },
     validate: (actual: unknown, ctx: any) => {
-      const mutatedTarget = ctx.input?.head;
+      const mutatedTarget = ctx.input?.head ?? ctx.originalInput;
       return driver.validate(actual, ctx.testCase.expected, mutatedTarget);
     },
+    engineConfig,
     validateInput: (input: unknown) => {
       return driver.validateConstraints(input, constraints?.rules);
     },

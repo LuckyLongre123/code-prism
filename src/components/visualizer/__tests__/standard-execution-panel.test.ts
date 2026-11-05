@@ -116,3 +116,4 @@ describe('StandardExecutionPanel: Variable Extraction & Value Formatting', () =>
     expect(lines).toEqual(['[1, 2, 3]', '9', '[4, 5]', '1']);
   });
 });
+

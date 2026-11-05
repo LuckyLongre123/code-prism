@@ -12,8 +12,9 @@ import {
   SlidersHorizontal,
   RotateCcw,
   Sparkles,
+  Play,
 } from 'lucide-react';
-import { getAllProblems } from '@/problems/registry';
+import { getAllProblems, isProblemReadyToRun } from '@/problems/registry';
 import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
 import { Difficulty } from '@/types';
 
@@ -32,7 +33,7 @@ export function ProblemListDropdown({
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'solved' | 'unsolved'>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
-  const [readyToSolveOnly, setReadyToSolveOnly] = useState<boolean>(false);
+  const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(false);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -105,15 +106,15 @@ export function ProblemListDropdown({
     if (selectedDifficulty !== 'all') count++;
     if (selectedStatus !== 'all') count++;
     if (selectedTopic !== 'all') count++;
-    if (readyToSolveOnly) count++;
+    if (readyToRunOnly) count++;
     return count;
-  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToSolveOnly]);
+  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToRunOnly]);
 
   const handleResetFilters = () => {
     setSelectedDifficulty('all');
     setSelectedStatus('all');
     setSelectedTopic('all');
-    setReadyToSolveOnly(false);
+    setReadyToRunOnly(false);
     setSearchQuery('');
   };
 
@@ -217,8 +218,8 @@ export function ProblemListDropdown({
         }
       }
 
-      // 5. Ready to Solve / Curated
-      if (readyToSolveOnly && !problem.isImplemented) {
+      // 5. Ready to Run filter
+      if (readyToRunOnly && !isProblemReadyToRun(problem)) {
         return false;
       }
 
@@ -230,7 +231,7 @@ export function ProblemListDropdown({
     selectedDifficulty,
     selectedStatus,
     selectedTopic,
-    readyToSolveOnly,
+    readyToRunOnly,
     isSolved,
   ]);
 
@@ -469,29 +470,29 @@ export function ProblemListDropdown({
                     </div>
                   </div>
 
-                  {/* Curated / Interactive Visualizer Toggle */}
+                  {/* Ready to Run Toggle */}
                   <div className="pt-2 border-t border-border/80 flex items-center justify-between">
                     <div className="flex flex-col">
                       <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                        <Sparkles className="h-3 w-3 text-medium" />
-                        <span>Visualizer Ready</span>
+                        <Play className="h-3 w-3 text-emerald-400 fill-emerald-400" />
+                        <span>Ready to Run</span>
                       </span>
                       <span className="text-[10px] text-muted">
-                        Only curated step-by-step
+                        Execution & debugger ready
                       </span>
                     </div>
                     <button
                       type="button"
                       role="switch"
-                      aria-checked={readyToSolveOnly}
-                      onClick={() => setReadyToSolveOnly(!readyToSolveOnly)}
+                      aria-checked={readyToRunOnly}
+                      onClick={() => setReadyToRunOnly(!readyToRunOnly)}
                       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        readyToSolveOnly ? 'bg-easy' : 'bg-border'
+                        readyToRunOnly ? 'bg-easy' : 'bg-border'
                       }`}
                     >
                       <span
                         className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          readyToSolveOnly ? 'translate-x-4' : 'translate-x-0'
+                          readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
                         }`}
                       />
                     </button>
@@ -593,10 +594,14 @@ export function ProblemListDropdown({
                         >
                           {prob.title}
                         </span>
-                        {prob.isImplemented && (
-                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-medium/15 text-medium px-1 py-0.2 text-[9px] font-medium">
-                            <Sparkles className="h-2.5 w-2.5" />
-                            <span>Ready</span>
+                        {isProblemReadyToRun(prob) ? (
+                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
+                            <Play className="h-2 w-2 fill-emerald-400" />
+                            <span>Ready to Run</span>
+                          </span>
+                        ) : (
+                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-panel-border text-muted px-1 py-0.2 text-[8px] font-medium">
+                            <span>Pending</span>
                           </span>
                         )}
                       </div>

@@ -1,12 +1,8 @@
-import React, { Suspense } from 'react';
-import { getAllProblems } from '@/problems/registry';
+import { Suspense } from 'react';
+import { unstable_noStore as noStore } from 'next/cache';
+import { fetchProblemBySlugFromDb } from '@/lib/db/repository';
 import { WorkspaceContent } from './WorkspaceContent';
-
-export function generateStaticParams() {
-  return getAllProblems().map((problem) => ({
-    id: problem.id,
-  }));
-}
+import WorkspaceSkeleton from './loading';
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -17,11 +13,11 @@ async function ProblemWorkspace({
 }: {
   paramsPromise: Promise<{ id: string }>;
 }) {
+  noStore();
   const { id } = await paramsPromise;
-  return <WorkspaceContent key={id} problemId={id} />;
+  const dbProblem = await fetchProblemBySlugFromDb(id);
+  return <WorkspaceContent key={id} problemId={id} initialProblem={dbProblem} />;
 }
-
-import WorkspaceSkeleton from './loading';
 
 export default function WorkspacePage({ params }: PageProps) {
   return (
