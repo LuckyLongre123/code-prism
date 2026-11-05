@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'bun:test';
-import { isProblemReadyToRun, getAllProblems, getProblemById } from '@/problems/registry';
+import { isProblemReadyToRun, isProblemReadyToVisualize, getAllProblems, getProblemById } from '@/problems/registry';
 import { ProblemDef } from '@/types';
 
 describe('Ready to Run Problem Filter & Criteria Contract', () => {
@@ -126,14 +126,24 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     expect(isProblemReadyToRun(undefined)).toBe(false);
   });
 
-  it('verifies that only valid-palindrome and palindrome-linked-list are Ready to Run across the catalogue', () => {
+  it('verifies that the active Fast & Slow Pointers suite and Valid Palindrome are Ready to Run across the catalogue', () => {
     const all = getAllProblems();
     expect(all.length).toBe(303);
     const readyProblems = all.filter(isProblemReadyToRun);
-    expect(readyProblems.length).toBe(2);
+    expect(readyProblems.length).toBe(9);
 
     const readySlugs = readyProblems.map((p) => p.slug || p.id).sort();
-    expect(readySlugs).toEqual(['palindrome-linked-list', 'valid-palindrome']);
+    expect(readySlugs).toEqual([
+      'circular-array-loop',
+      'find-the-duplicate-number',
+      'happy-number',
+      'linked-list-cycle',
+      'linked-list-cycle-ii',
+      'middle-of-the-linked-list',
+      'palindrome-linked-list',
+      'reorder-list',
+      'valid-palindrome',
+    ]);
 
     for (const problem of readyProblems) {
       expect(problem.isImplemented).toBe(true);
@@ -141,6 +151,20 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
       expect(problem.executionConfig?.entryFunction?.length).toBeGreaterThan(0);
       expect(problem.testCases.length).toBeGreaterThan(0);
     }
+
+    const readyToVisualize = all.filter(isProblemReadyToVisualize);
+    expect(readyToVisualize.length).toBe(8);
+    const visSlugs = readyToVisualize.map((p) => p.slug || p.id).sort();
+    expect(visSlugs).toEqual([
+      'circular-array-loop',
+      'find-the-duplicate-number',
+      'happy-number',
+      'linked-list-cycle',
+      'linked-list-cycle-ii',
+      'middle-of-the-linked-list',
+      'palindrome-linked-list',
+      'reorder-list',
+    ]);
   });
 });
 

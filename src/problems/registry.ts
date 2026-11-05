@@ -40,7 +40,6 @@ const curatedFnNames: Record<string, string> = {
 const curatedMap = new Map<string, ProblemDef>();
 for (const p of problemsList) {
   p.slug = p.slug || p.id;
-  p.isImplemented = p.id === 'palindrome-linked-list' || p.slug === 'palindrome-linked-list';
   const fn = curatedFnNames[p.id] || p.fnName || 'solution';
   p.fnName = fn;
   if (!p.executionConfig) {
@@ -92,6 +91,11 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
   if (curated) {
     return {
       ...curated,
+      isImplemented: item.isImplemented !== undefined ? item.isImplemented : curated.isImplemented,
+      visualizerConfig: item.visualizerConfig || (curated as any).visualizerConfig,
+      executionConfig: item.executionConfig || curated.executionConfig,
+      engineConfig: item.engineConfig || (curated as any).engineConfig,
+      trackerConfig: item.trackerConfig || (curated as any).trackerConfig,
       description: item.description || curated.description,
       testCases: (item.testCases && item.testCases.length > 0)
         ? item.testCases.map((tc: any, idx: number) => ({

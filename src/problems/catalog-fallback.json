@@ -5986,7 +5986,7 @@
     "difficulty": "Easy",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Pointer Tracking",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>Given <code>head</code>, the head of a linked list, determine if the linked list has a cycle in it.</p>\n\n<p>There is a cycle in a linked list if there is some node in the list that can be reached again by continuously following the&nbsp;<code>next</code>&nbsp;pointer. Internally, <code>pos</code>&nbsp;is used to denote the index of the node that&nbsp;tail&#39;s&nbsp;<code>next</code>&nbsp;pointer is connected to.&nbsp;<strong>Note that&nbsp;<code>pos</code>&nbsp;is not passed as a parameter</strong>.</p>\n\n<p>Return&nbsp;<code>true</code><em> if there is a cycle in the linked list</em>. Otherwise, return <code>false</code>.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist.png\" style=\"width: 300px; height: 97px; margin-top: 8px; margin-bottom: 8px;\" />\n<pre>\n<strong>Input:</strong> head = [3,2,0,-4], pos = 1\n<strong>Output:</strong> true\n<strong>Explanation:</strong> There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed).\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist_test2.png\" style=\"width: 141px; height: 74px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2], pos = 0\n<strong>Output:</strong> true\n<strong>Explanation:</strong> There is a cycle in the linked list, where the tail connects to the 0th node.\n</pre>\n\n<p><strong class=\"example\">Example 3:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist_test3.png\" style=\"width: 45px; height: 45px;\" />\n<pre>\n<strong>Input:</strong> head = [1], pos = -1\n<strong>Output:</strong> false\n<strong>Explanation:</strong> There is no cycle in the linked list.\n</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li>The number of the nodes in the list is in the range <code>[0, 10<sup>4</sup>]</code>.</li>\n\t<li><code>-10<sup>5</sup> &lt;= Node.val &lt;= 10<sup>5</sup></code></li>\n\t<li><code>pos</code> is <code>-1</code> or a <strong>valid index</strong> in the linked-list.</li>\n</ul>\n\n<p>&nbsp;</p>\n<p><strong>Follow up:</strong> Can you solve it using <code>O(1)</code> (i.e. constant) memory?</p>\n",
     "examples": [
       {
@@ -6014,14 +6014,14 @@
     },
     "starterCode": {
       "typescript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction hasCycle(head: ListNode | null): boolean {\n    \n}",
-      "javascript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction hasCycle(head: ListNode | null): boolean {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * Definition for singly-linked list.\n * function ListNode(val) {\n *     this.val = val;\n *     this.next = null;\n * }\n */\n\n/**\n * @param {ListNode} head\n * @return {boolean}\n */\nvar hasCycle = function(head) {\n    \n};",
+      "cpp": "/**\n * Definition for singly-linked list.\n * struct ListNode {\n *     int val;\n *     ListNode *next;\n *     ListNode(int x) : val(x), next(NULL) {}\n * };\n */\nclass Solution {\npublic:\n    bool hasCycle(ListNode *head) {\n        \n    }\n};"
     },
     "testCases": [
       {
         "id": "cycle-1",
-        "label": "Example 1: Multi-node cycle",
-        "name": "Example 1: Multi-node cycle",
+        "label": "Example 1: Multi-node cycle with pos = 1",
+        "name": "Example 1: Multi-node cycle with pos = 1",
         "input": {
           "list": [
             3,
@@ -6031,14 +6031,22 @@
           ],
           "pos": 1
         },
+        "inputs": [
+          [
+            3,
+            2,
+            0,
+            -4
+          ]
+        ],
         "expected": true,
         "isHidden": false,
-        "explanation": "Cycle connects tail back to node at index 1 (value 2)."
+        "explanation": "There is a cycle in the linked list, where tail connects to the 1st node (0-indexed)."
       },
       {
         "id": "cycle-2",
-        "label": "Example 2: Two-node cycle",
-        "name": "Example 2: Two-node cycle",
+        "label": "Example 2: Two-node cycle with pos = 0",
+        "name": "Example 2: Two-node cycle with pos = 0",
         "input": {
           "list": [
             1,
@@ -6046,62 +6054,70 @@
           ],
           "pos": 0
         },
+        "inputs": [
+          [
+            1,
+            2
+          ]
+        ],
         "expected": true,
         "isHidden": false,
-        "explanation": "Cycle connects tail back to head node at index 0."
+        "explanation": "There is a cycle in the linked list, where tail connects to the 0th node."
       },
       {
         "id": "cycle-3",
-        "label": "Example 3: Single node without cycle",
-        "name": "Example 3: Single node without cycle",
+        "label": "Example 3: Single node without cycle with pos = -1",
+        "name": "Example 3: Single node without cycle with pos = -1",
         "input": {
           "list": [
             1
           ],
           "pos": -1
         },
+        "inputs": [
+          [
+            1
+          ]
+        ],
         "expected": false,
         "isHidden": false,
-        "explanation": "Single node pointing to null has no cycle."
+        "explanation": "There is no cycle in the linked list."
       },
       {
         "id": "cycle-4",
-        "label": "Edge Case: Empty list",
-        "name": "Edge Case: Empty list",
-        "input": {
-          "list": [],
-          "pos": -1
-        },
-        "expected": false,
-        "isHidden": false,
-        "explanation": "An empty list has no nodes and no cycle."
-      },
-      {
-        "id": "cycle-5",
-        "label": "No Cycle: Multi-node linear list",
-        "name": "No Cycle: Multi-node linear list",
+        "label": "Edge Case: Multi-node linear list with no cycle",
+        "name": "Edge Case: Multi-node linear list with no cycle",
         "input": {
           "list": [
             1,
             2,
-            3
+            3,
+            4
           ],
           "pos": -1
         },
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
         "expected": false,
         "isHidden": false,
-        "explanation": "Linear list with multiple nodes pointing to null has no cycle."
+        "explanation": "Linear list ending with null pointer has no cycle."
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "hasCycle",
+      "entryFunction": "hasCycle",
       "executionMode": "function",
       "params": [
         {
-          "name": "input",
-          "type": "CyclicListNode",
-          "cyclePosParam": "pos",
-          "hiddenFromUserFn": true
+          "name": "head",
+          "type": "ListNode",
+          "hiddenFromUserFn": false
         }
       ],
       "returnContract": {
@@ -6109,20 +6125,11 @@
         "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list) || input.list.length === 0)\n      return !1;\n    return typeof input.pos === \"number\" && input.pos >= 0 && input.pos < input.list.length;\n  }",
+      "oracleSolverCode": "function solve(head) {\n  if (!head || !head.next) return false;\n  let slow = head, fast = head.next;\n  while (slow !== fast) {\n    if (!fast || !fast.next) return false;\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  return true;\n}",
       "paramTypes": [
-        "CyclicListNode"
+        "ListNode"
       ],
-      "returnType": "boolean",
-      "visualizerInstructions": {
-        "type": "linked-list",
-        "layout": "circular"
-      },
-      "constraints": [
-        "The number of the nodes in the list is in the range [0, 10^4].",
-        "-10^5 <= Node.val <= 10^5",
-        "pos is -1 or a valid index in the linked-list."
-      ]
+      "returnType": "boolean"
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -6132,11 +6139,7 @@
         "trackOrphanedNodes": true,
         "watchedNodeProps": [
           "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
+          "next"
         ],
         "proxyArrays": false,
         "trackCallStack": false
@@ -6153,20 +6156,9 @@
           "fast",
           "curr",
           "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
+          "next"
         ],
         "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
         ],
@@ -6177,7 +6169,7 @@
       "type": "linked-list",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
-        "algorithm": "linear-with-2d-cycle-ring",
+        "algorithm": "contiguous-tape",
         "nodeSpacingPx": 120,
         "renderNullTerminals": true,
         "renderOrphanedZone": true,
@@ -6196,8 +6188,17 @@
       ]
     },
     "order": 39,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/linked-list-cycle/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/linked-list-cycle/",
+    "executionConfig": {
+      "fnName": "hasCycle",
+      "entryFunction": "hasCycle",
+      "executionMode": "function",
+      "paramTypes": [
+        "ListNode"
+      ],
+      "returnType": "boolean"
+    }
   },
   {
     "questionNumber": 40,
@@ -6208,7 +6209,7 @@
     "difficulty": "Medium",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Pointer Tracking",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>Given the <code>head</code> of a linked list, return <em>the node where the cycle begins. If there is no cycle, return </em><code>null</code>.</p>\n\n<p>There is a cycle in a linked list if there is some node in the list that can be reached again by continuously following the <code>next</code> pointer. Internally, <code>pos</code> is used to denote the index of the node that tail&#39;s <code>next</code> pointer is connected to (<strong>0-indexed</strong>). It is <code>-1</code> if there is no cycle. <strong>Note that</strong> <code>pos</code> <strong>is not passed as a parameter</strong>.</p>\n\n<p><strong>Do not modify</strong> the linked list.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist.png\" style=\"height: 145px; width: 450px;\" />\n<pre>\n<strong>Input:</strong> head = [3,2,0,-4], pos = 1\n<strong>Output:</strong> tail connects to node index 1\n<strong>Explanation:</strong> There is a cycle in the linked list, where tail connects to the second node.\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist_test2.png\" style=\"height: 105px; width: 201px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2], pos = 0\n<strong>Output:</strong> tail connects to node index 0\n<strong>Explanation:</strong> There is a cycle in the linked list, where tail connects to the first node.\n</pre>\n\n<p><strong class=\"example\">Example 3:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2018/12/07/circularlinkedlist_test3.png\" style=\"height: 65px; width: 65px;\" />\n<pre>\n<strong>Input:</strong> head = [1], pos = -1\n<strong>Output:</strong> no cycle\n<strong>Explanation:</strong> There is no cycle in the linked list.\n</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li>The number of the nodes in the list is in the range <code>[0, 10<sup>4</sup>]</code>.</li>\n\t<li><code>-10<sup>5</sup> &lt;= Node.val &lt;= 10<sup>5</sup></code></li>\n\t<li><code>pos</code> is <code>-1</code> or a <strong>valid index</strong> in the linked-list.</li>\n</ul>\n\n<p>&nbsp;</p>\n<p><strong>Follow up:</strong> Can you solve it using <code>O(1)</code> (i.e. constant) memory?</p>\n",
     "examples": [
       {
@@ -6236,14 +6237,14 @@
     },
     "starterCode": {
       "typescript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction detectCycle(head: ListNode | null): ListNode | null {\n    \n}",
-      "javascript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction detectCycle(head: ListNode | null): ListNode | null {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * Definition for singly-linked list.\n * function ListNode(val) {\n *     this.val = val;\n *     this.next = null;\n * }\n */\n\n/**\n * @param {ListNode} head\n * @return {ListNode}\n */\nvar detectCycle = function(head) {\n    \n};",
+      "cpp": "/**\n * Definition for singly-linked list.\n * struct ListNode {\n *     int val;\n *     ListNode *next;\n *     ListNode(int x) : val(x), next(NULL) {}\n * };\n */\nclass Solution {\npublic:\n    ListNode *detectCycle(ListNode *head) {\n        \n    }\n};"
     },
     "testCases": [
       {
         "id": "cycle-ii-1",
-        "label": "Example 1: Cycle at index 1",
-        "name": "Example 1: Cycle at index 1",
+        "label": "Example 1: Cycle at index 1 [3,2,0,-4]",
+        "name": "Example 1: Cycle at index 1 [3,2,0,-4]",
         "input": {
           "list": [
             3,
@@ -6253,14 +6254,22 @@
           ],
           "pos": 1
         },
+        "inputs": [
+          [
+            3,
+            2,
+            0,
+            -4
+          ]
+        ],
         "expected": "tail connects to node index 1",
         "isHidden": false,
-        "explanation": "Cycle starts at node index 1 with value 2."
+        "explanation": "There is a cycle in the linked list, where tail connects to the second node (index 1)."
       },
       {
         "id": "cycle-ii-2",
-        "label": "Example 2: Cycle at head (index 0)",
-        "name": "Example 2: Cycle at head (index 0)",
+        "label": "Example 2: Cycle at head index 0 [1,2]",
+        "name": "Example 2: Cycle at head index 0 [1,2]",
         "input": {
           "list": [
             1,
@@ -6268,69 +6277,84 @@
           ],
           "pos": 0
         },
+        "inputs": [
+          [
+            1,
+            2
+          ]
+        ],
         "expected": "tail connects to node index 0",
         "isHidden": false,
-        "explanation": "Cycle starts at head node index 0 with value 1."
+        "explanation": "There is a cycle in the linked list, where tail connects to the first node (index 0)."
       },
       {
         "id": "cycle-ii-3",
-        "label": "Example 3: Single node without cycle",
-        "name": "Example 3: Single node without cycle",
+        "label": "Example 3: Single node without cycle [1]",
+        "name": "Example 3: Single node without cycle [1]",
         "input": {
           "list": [
             1
           ],
           "pos": -1
         },
+        "inputs": [
+          [
+            1
+          ]
+        ],
         "expected": "no cycle",
         "isHidden": false,
-        "explanation": "No cycle present in single-node list."
+        "explanation": "There is no cycle in the linked list."
       },
       {
         "id": "cycle-ii-4",
-        "label": "Edge Case: Self loop on single node",
-        "name": "Edge Case: Self loop on single node",
+        "label": "Edge Case: Multi-node cycle starting at index 2 (val 3)",
+        "name": "Edge Case: Multi-node cycle starting at index 2 (val 3)",
         "input": {
           "list": [
-            1
+            1,
+            2,
+            3,
+            4,
+            5
           ],
-          "pos": 0
+          "pos": 2
         },
-        "expected": "tail connects to node index 0",
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
+        "expected": "tail connects to node index 2",
         "isHidden": false,
-        "explanation": "Single node points directly to itself (cycle at index 0)."
+        "explanation": "Cycle begins at node with index 2 (value 3)."
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "detectCycle",
+      "entryFunction": "detectCycle",
       "executionMode": "function",
       "params": [
         {
-          "name": "input",
-          "type": "CyclicListNode",
-          "cyclePosParam": "pos",
-          "hiddenFromUserFn": true
+          "name": "head",
+          "type": "ListNode",
+          "hiddenFromUserFn": false
         }
       ],
       "returnContract": {
         "type": "ListNodeRef",
-        "comparator": "strict-deep-equal",
+        "comparator": "node-reference-id",
         "resultFormatter": "leetcode-cycle-node"
       },
-      "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list) || input.list.length === 0)\n      return \"no cycle\";\n    const pos = typeof input.pos === \"number\" ? input.pos : -1;\n    return pos >= 0 && pos < input.list.length ? `tail connects to node index ${pos}` : \"no cycle\";\n  }",
+      "oracleSolverCode": "function solve(head) {\n  if (!head || !head.next) return null;\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n    if (slow === fast) {\n      let entry = head;\n      while (entry !== slow) {\n        entry = entry.next;\n        slow = slow.next;\n      }\n      return entry;\n    }\n  }\n  return null;\n}",
       "paramTypes": [
-        "CyclicListNode"
+        "ListNode"
       ],
-      "returnType": "ListNodeRef",
-      "visualizerInstructions": {
-        "type": "linked-list",
-        "layout": "circular"
-      },
-      "constraints": [
-        "The number of the nodes in the list is in the range [0, 10^4].",
-        "-10^5 <= Node.val <= 10^5",
-        "pos is -1 or a valid index in the linked-list."
-      ]
+      "returnType": "ListNodeRef"
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -6340,11 +6364,7 @@
         "trackOrphanedNodes": true,
         "watchedNodeProps": [
           "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
+          "next"
         ],
         "proxyArrays": false,
         "trackCallStack": false
@@ -6359,22 +6379,12 @@
           "head",
           "slow",
           "fast",
-          "curr",
-          "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
+          "entry",
+          "ptr1",
+          "ptr2",
+          "curr"
         ],
         "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
         ],
@@ -6385,7 +6395,7 @@
       "type": "linked-list",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
-        "algorithm": "linear-with-2d-cycle-ring",
+        "algorithm": "contiguous-tape",
         "nodeSpacingPx": 120,
         "renderNullTerminals": true,
         "renderOrphanedZone": true,
@@ -6404,8 +6414,17 @@
       ]
     },
     "order": 40,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/linked-list-cycle-ii/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/linked-list-cycle-ii/",
+    "executionConfig": {
+      "fnName": "detectCycle",
+      "entryFunction": "detectCycle",
+      "executionMode": "function",
+      "paramTypes": [
+        "ListNode"
+      ],
+      "returnType": "ListNodeRef"
+    }
   },
   {
     "questionNumber": 41,
@@ -6416,7 +6435,7 @@
     "difficulty": "Easy",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Implicit Linked Lists",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>Write an algorithm to determine if a number <code>n</code> is happy.</p>\n\n<p>A <strong>happy number</strong> is a number defined by the following process:</p>\n\n<ul>\n\t<li>Starting with any positive integer, replace the number by the sum of the squares of its digits.</li>\n\t<li>Repeat the process until the number equals 1 (where it will stay), or it <strong>loops endlessly in a cycle</strong> which does not include 1.</li>\n\t<li>Those numbers for which this process <strong>ends in 1</strong> are happy.</li>\n</ul>\n\n<p>Return <code>true</code> <em>if</em> <code>n</code> <em>is a happy number, and</em> <code>false</code> <em>if not</em>.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n\n<pre>\n<strong>Input:</strong> n = 19\n<strong>Output:</strong> true\n<strong>Explanation:</strong>\n1<sup>2</sup> + 9<sup>2</sup> = 82\n8<sup>2</sup> + 2<sup>2</sup> = 68\n6<sup>2</sup> + 8<sup>2</sup> = 100\n1<sup>2</sup> + 0<sup>2</sup> + 0<sup>2</sup> = 1\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n\n<pre>\n<strong>Input:</strong> n = 2\n<strong>Output:</strong> false\n</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li><code>1 &lt;= n &lt;= 2<sup>31</sup> - 1</code></li>\n</ul>\n",
     "examples": [
       {
@@ -6437,8 +6456,8 @@
     },
     "starterCode": {
       "typescript": "function isHappy(n: number): boolean {\n    \n}",
-      "javascript": "function isHappy(n: number): boolean {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * @param {number} n\n * @return {boolean}\n */\nvar isHappy = function(n) {\n    \n};",
+      "cpp": "class Solution {\npublic:\n    bool isHappy(int n) {\n        \n    }\n};"
     },
     "testCases": [
       {
@@ -6448,20 +6467,26 @@
         "input": {
           "n": 19
         },
+        "inputs": [
+          19
+        ],
         "expected": true,
         "isHidden": false,
-        "explanation": "19 converges to 1 in 4 transitions."
+        "explanation": "19 converges to 1 in 4 transitions: 19 -> 82 -> 68 -> 100 -> 1."
       },
       {
         "id": "happy-2",
-        "label": "Example 2: Unhappy number 2",
-        "name": "Example 2: Unhappy number 2",
+        "label": "Example 2: Unhappy number 2 (enters cycle)",
+        "name": "Example 2: Unhappy number 2 (enters cycle)",
         "input": {
           "n": 2
         },
+        "inputs": [
+          2
+        ],
         "expected": false,
         "isHidden": false,
-        "explanation": "2 enters the 4-16-37-58-89-145-42-20 cycle."
+        "explanation": "2 enters the cycle [4, 16, 37, 58, 89, 145, 42, 20, 4] and never reaches 1."
       },
       {
         "id": "happy-3",
@@ -6470,6 +6495,9 @@
         "input": {
           "n": 1
         },
+        "inputs": [
+          1
+        ],
         "expected": true,
         "isHidden": false,
         "explanation": "1 is already 1."
@@ -6481,17 +6509,21 @@
         "input": {
           "n": 7
         },
+        "inputs": [
+          7
+        ],
         "expected": true,
         "isHidden": false,
-        "explanation": "7 converges to 1."
+        "explanation": "7 converges to 1: 7 -> 49 -> 97 -> 130 -> 10 -> 1."
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "isHappy",
+      "entryFunction": "isHappy",
       "executionMode": "function",
       "params": [
         {
-          "name": "input",
+          "name": "n",
           "type": "number",
           "hiddenFromUserFn": false
         }
@@ -6501,70 +6533,43 @@
         "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "(input) => {\n    let n = typeof input.n === \"number\" ? input.n : input;\n    if (typeof n !== \"number\" || n < 1)\n      return !1;\n    const seen = new Set;\n    while (n !== 1 && !seen.has(n)) {\n      seen.add(n);\n      n = getSumOfSquares(n);\n    }\n    return n === 1;\n  }",
+      "oracleSolverCode": "function solve(n) {\n  function getNext(val) {\n    let sum = 0;\n    while (val > 0) {\n      const d = val % 10;\n      sum += d * d;\n      val = Math.floor(val / 10);\n    }\n    return sum;\n  }\n  let slow = n, fast = getNext(n);\n  while (fast !== 1 && slow !== fast) {\n    slow = getNext(slow);\n    fast = getNext(getNext(fast));\n  }\n  return fast === 1;\n}",
       "paramTypes": [
         "number"
       ],
-      "returnType": "boolean",
-      "visualizerInstructions": {
-        "type": "implicit-graph",
-        "layout": "linear"
-      },
-      "constraints": [
-        "1 <= n <= 2^31 - 1"
-      ]
+      "returnType": "boolean"
     },
     "trackerConfig": {
       "maxFrames": 1000,
       "timeoutMs": 2000,
       "heapTracking": {
-        "trackNodeAllocations": true,
-        "trackOrphanedNodes": true,
-        "watchedNodeProps": [
-          "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
-        ],
-        "proxyArrays": true,
+        "trackNodeAllocations": false,
+        "trackOrphanedNodes": false,
+        "watchedNodeProps": [],
+        "proxyArrays": false,
         "trackCallStack": false
       },
       "implicitGraph": {
         "enabled": true,
-        "mode": "array-index-hop",
+        "mode": "function-call",
         "dualSignatureGetNext": false
       },
       "pointerHeuristics": {
         "explicitNodePointers": [
-          "head",
-          "slow",
-          "fast",
-          "curr",
-          "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
-        ],
-        "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
+        ],
+        "arrayIndexPointers": [
+          "slow",
+          "fast",
+          "val",
+          "n"
         ],
         "windowRangePair": null
       }
     },
     "visualizerConfig": {
-      "type": "implicit-graph",
+      "type": "linked-list",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
@@ -6577,8 +6582,8 @@
         {
           "property": "next",
           "label": "next",
-          "style": "dashed-virtual",
-          "strokeColor": "#38bdf8",
+          "style": "solid-directed",
+          "strokeColor": "#8A8A8A",
           "cycleStrokeColor": "#FFA116",
           "mutationFlashColor": "#10B981",
           "mutationFlashDurationMs": 300
@@ -6586,8 +6591,17 @@
       ]
     },
     "order": 41,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/happy-number/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/happy-number/",
+    "executionConfig": {
+      "fnName": "isHappy",
+      "entryFunction": "isHappy",
+      "executionMode": "function",
+      "paramTypes": [
+        "number"
+      ],
+      "returnType": "boolean"
+    }
   },
   {
     "questionNumber": 42,
@@ -6598,7 +6612,7 @@
     "difficulty": "Medium",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Implicit Linked Lists",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>Given an array of integers <code>nums</code> containing&nbsp;<code>n + 1</code> integers where each integer is in the range <code>[1, n]</code> inclusive.</p>\n\n<p>There is only <strong>one repeated number</strong> in <code>nums</code>, return <em>this&nbsp;repeated&nbsp;number</em>.</p>\n\n<p>You must solve the problem <strong>without</strong> modifying the array <code>nums</code>&nbsp;and using only constant extra space.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n\n<pre>\n<strong>Input:</strong> nums = [1,3,4,2,2]\n<strong>Output:</strong> 2\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n\n<pre>\n<strong>Input:</strong> nums = [3,1,3,4,2]\n<strong>Output:</strong> 3\n</pre>\n\n<p><strong class=\"example\">Example 3:</strong></p>\n\n<pre>\n<strong>Input:</strong> nums = [3,3,3,3,3]\n<strong>Output:</strong> 3</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li><code>1 &lt;= n &lt;= 10<sup>5</sup></code></li>\n\t<li><code>nums.length == n + 1</code></li>\n\t<li><code>1 &lt;= nums[i] &lt;= n</code></li>\n\t<li>All the integers in <code>nums</code> appear only <strong>once</strong> except for <strong>precisely one integer</strong> which appears <strong>two or more</strong> times.</li>\n</ul>\n\n<p>&nbsp;</p>\n<p><b>Follow up:</b></p>\n\n<ul>\n\t<li>How can we prove that at least one duplicate number must exist in <code>nums</code>?</li>\n\t<li>Can you solve the problem in linear runtime complexity?</li>\n</ul>\n",
     "examples": [
       {
@@ -6627,14 +6641,14 @@
     },
     "starterCode": {
       "typescript": "function findDuplicate(nums: number[]): number {\n    \n}",
-      "javascript": "function findDuplicate(nums: number[]): number {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * @param {number[]} nums\n * @return {number}\n */\nvar findDuplicate = function(nums) {\n    \n};",
+      "cpp": "class Solution {\npublic:\n    int findDuplicate(vector<int>& nums) {\n        \n    }\n};"
     },
     "testCases": [
       {
         "id": "dup-1",
-        "label": "Example 1: Standard cycle",
-        "name": "Example 1: Standard cycle",
+        "label": "Example 1: Standard duplicate [1,3,4,2,2]",
+        "name": "Example 1: Standard duplicate [1,3,4,2,2]",
         "input": {
           "nums": [
             1,
@@ -6644,14 +6658,23 @@
             2
           ]
         },
+        "inputs": [
+          [
+            1,
+            3,
+            4,
+            2,
+            2
+          ]
+        ],
         "expected": 2,
         "isHidden": false,
-        "explanation": "2 is repeated."
+        "explanation": "2 is repeated at indices 3 and 4."
       },
       {
         "id": "dup-2",
-        "label": "Example 2: Cycle with alternate path",
-        "name": "Example 2: Cycle with alternate path",
+        "label": "Example 2: Duplicate 3 in [3,1,3,4,2]",
+        "name": "Example 2: Duplicate 3 in [3,1,3,4,2]",
         "input": {
           "nums": [
             3,
@@ -6661,14 +6684,23 @@
             2
           ]
         },
+        "inputs": [
+          [
+            3,
+            1,
+            3,
+            4,
+            2
+          ]
+        ],
         "expected": 3,
         "isHidden": false,
-        "explanation": "3 is repeated."
+        "explanation": "3 is repeated at indices 0 and 2."
       },
       {
         "id": "dup-3",
-        "label": "Edge Case: All identical elements",
-        "name": "Edge Case: All identical elements",
+        "label": "Edge Case: All identical elements [3,3,3,3,3]",
+        "name": "Edge Case: All identical elements [3,3,3,3,3]",
         "input": {
           "nums": [
             3,
@@ -6678,39 +6710,47 @@
             3
           ]
         },
+        "inputs": [
+          [
+            3,
+            3,
+            3,
+            3,
+            3
+          ]
+        ],
         "expected": 3,
         "isHidden": false,
         "explanation": "3 is the repeated number across all positions."
       },
       {
         "id": "dup-4",
-        "label": "Multi-element Case: Longer list",
-        "name": "Multi-element Case: Longer list",
+        "label": "Minimal Case: Two elements [1,1]",
+        "name": "Minimal Case: Two elements [1,1]",
         "input": {
           "nums": [
-            2,
-            5,
-            9,
-            6,
-            9,
-            3,
-            8,
-            9,
-            7,
+            1,
             1
           ]
         },
-        "expected": 9,
+        "inputs": [
+          [
+            1,
+            1
+          ]
+        ],
+        "expected": 1,
         "isHidden": false,
-        "explanation": "9 is the duplicate element."
+        "explanation": "1 is the duplicate."
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "findDuplicate",
+      "entryFunction": "findDuplicate",
       "executionMode": "function",
       "params": [
         {
-          "name": "input",
+          "name": "nums",
           "type": "number[]",
           "hiddenFromUserFn": false
         }
@@ -6720,36 +6760,19 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "(input) => {\n    const nums = input.nums;\n    if (!Array.isArray(nums) || nums.length < 2)\n      return 0;\n    let slow = nums[0], fast = nums[0];\n    do {\n      slow = nums[slow];\n      fast = nums[nums[fast]];\n    } while (slow !== fast);\n    slow = nums[0];\n    while (slow !== fast) {\n      slow = nums[slow];\n      fast = nums[fast];\n    }\n    return slow;\n  }",
+      "oracleSolverCode": "function solve(nums) {\n  let slow = nums[0], fast = nums[0];\n  do {\n    slow = nums[slow];\n    fast = nums[nums[fast]];\n  } while (slow !== fast);\n  slow = nums[0];\n  while (slow !== fast) {\n    slow = nums[slow];\n    fast = nums[fast];\n  }\n  return slow;\n}",
       "paramTypes": [
         "number[]"
       ],
-      "returnType": "number",
-      "visualizerInstructions": {
-        "type": "implicit-graph",
-        "layout": "linear"
-      },
-      "constraints": [
-        "1 <= n <= 10^5",
-        "nums.length == n + 1",
-        "1 <= nums[i] <= n",
-        "All the integers in nums appear only once except for precisely one integer which appears two or more times."
-      ]
+      "returnType": "number"
     },
     "trackerConfig": {
       "maxFrames": 1000,
       "timeoutMs": 2000,
       "heapTracking": {
-        "trackNodeAllocations": true,
-        "trackOrphanedNodes": true,
-        "watchedNodeProps": [
-          "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
-        ],
+        "trackNodeAllocations": false,
+        "trackOrphanedNodes": false,
+        "watchedNodeProps": [],
         "proxyArrays": true,
         "trackCallStack": false
       },
@@ -6760,33 +6783,22 @@
       },
       "pointerHeuristics": {
         "explicitNodePointers": [
-          "head",
-          "slow",
-          "fast",
-          "curr",
-          "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
-        ],
-        "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
+        ],
+        "arrayIndexPointers": [
+          "slow",
+          "fast",
+          "i",
+          "j",
+          "ptr1",
+          "ptr2"
         ],
         "windowRangePair": null
       }
     },
     "visualizerConfig": {
-      "type": "implicit-graph",
+      "type": "array-1d",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
@@ -6795,21 +6807,20 @@
         "renderOrphanedZone": true,
         "renderOutOfBoundsCells": true
       },
-      "edgeMappings": [
-        {
-          "property": "next",
-          "label": "next",
-          "style": "dashed-virtual",
-          "strokeColor": "#38bdf8",
-          "cycleStrokeColor": "#FFA116",
-          "mutationFlashColor": "#10B981",
-          "mutationFlashDurationMs": 300
-        }
-      ]
+      "edgeMappings": []
     },
     "order": 42,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/find-the-duplicate-number/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/find-the-duplicate-number/",
+    "executionConfig": {
+      "fnName": "findDuplicate",
+      "entryFunction": "findDuplicate",
+      "executionMode": "function",
+      "paramTypes": [
+        "number[]"
+      ],
+      "returnType": "number"
+    }
   },
   {
     "questionNumber": 43,
@@ -6820,7 +6831,7 @@
     "difficulty": "Easy",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Pointer Tracking",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>Given the <code>head</code> of a singly linked list, return <em>the middle node of the linked list</em>.</p>\n\n<p>If there are two middle nodes, return <strong>the second middle</strong> node.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2021/07/23/lc-midlist1.jpg\" style=\"width: 544px; height: 65px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2,3,4,5]\n<strong>Output:</strong> [3,4,5]\n<strong>Explanation:</strong> The middle node of the list is node 3.\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2021/07/23/lc-midlist2.jpg\" style=\"width: 664px; height: 65px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2,3,4,5,6]\n<strong>Output:</strong> [4,5,6]\n<strong>Explanation:</strong> Since the list has two middle nodes with values 3 and 4, we return the second one.\n</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li>The number of nodes in the list is in the range <code>[1, 100]</code>.</li>\n\t<li><code>1 &lt;= Node.val &lt;= 100</code></li>\n</ul>\n",
     "examples": [
       {
@@ -6842,14 +6853,14 @@
     },
     "starterCode": {
       "typescript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction middleNode(head: ListNode | null): ListNode | null {\n    \n}",
-      "javascript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\nfunction middleNode(head: ListNode | null): ListNode | null {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * Definition for singly-linked list.\n * function ListNode(val, next) {\n *     this.val = (val===undefined ? 0 : val);\n *     this.next = (next===undefined ? null : next);\n * }\n */\n/**\n * @param {ListNode} head\n * @return {ListNode}\n */\nvar middleNode = function(head) {\n    \n};",
+      "cpp": "/**\n * Definition for singly-linked list.\n * struct ListNode {\n *     int val;\n *     ListNode *next;\n *     ListNode() : val(0), next(nullptr) {}\n *     ListNode(int x) : val(x), next(nullptr) {}\n *     ListNode(int x, ListNode *next) : val(x), next(next) {}\n * };\n */\nclass Solution {\npublic:\n    ListNode* middleNode(ListNode* head) {\n        \n    }\n};"
     },
     "testCases": [
       {
         "id": "middle-1",
-        "label": "Example 1: Odd number of nodes (5 nodes)",
-        "name": "Example 1: Odd number of nodes (5 nodes)",
+        "label": "Example 1: Odd length [1,2,3,4,5] (middle is 3)",
+        "name": "Example 1: Odd length [1,2,3,4,5] (middle is 3)",
         "input": {
           "list": [
             1,
@@ -6859,18 +6870,27 @@
             5
           ]
         },
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
         "expected": [
           3,
           4,
           5
         ],
         "isHidden": false,
-        "explanation": "Middle is node with value 3."
+        "explanation": "The middle node of the list is node 3, returning nodes [3,4,5]."
       },
       {
         "id": "middle-2",
-        "label": "Example 2: Even number of nodes (6 nodes)",
-        "name": "Example 2: Even number of nodes (6 nodes)",
+        "label": "Example 2: Even length [1,2,3,4,5,6] (second middle is 4)",
+        "name": "Example 2: Even length [1,2,3,4,5,6] (second middle is 4)",
         "input": {
           "list": [
             1,
@@ -6881,23 +6901,38 @@
             6
           ]
         },
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        ],
         "expected": [
           4,
           5,
           6
         ],
         "isHidden": false,
-        "explanation": "Second middle is node with value 4."
+        "explanation": "Since the list has two middle nodes with values 3 and 4, return the second one: [4,5,6]."
       },
       {
         "id": "middle-3",
-        "label": "Edge Case: Single node",
-        "name": "Edge Case: Single node",
+        "label": "Edge Case: Single element [1]",
+        "name": "Edge Case: Single element [1]",
         "input": {
           "list": [
             1
           ]
         },
+        "inputs": [
+          [
+            1
+          ]
+        ],
         "expected": [
           1
         ],
@@ -6906,14 +6941,20 @@
       },
       {
         "id": "middle-4",
-        "label": "Two Nodes: Return second node",
-        "name": "Two Nodes: Return second node",
+        "label": "Two elements: [1,2] (second middle is 2)",
+        "name": "Two elements: [1,2] (second middle is 2)",
         "input": {
           "list": [
             1,
             2
           ]
         },
+        "inputs": [
+          [
+            1,
+            2
+          ]
+        ],
         "expected": [
           2
         ],
@@ -6922,7 +6963,8 @@
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "middleNode",
+      "entryFunction": "middleNode",
       "executionMode": "function",
       "params": [
         {
@@ -6936,19 +6978,11 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list) || input.list.length === 0)\n      return [];\n    const mid = Math.floor(input.list.length / 2);\n    return input.list.slice(mid);\n  }",
+      "oracleSolverCode": "function solve(head) {\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  return slow;\n}",
       "paramTypes": [
         "ListNode"
       ],
-      "returnType": "ListNode",
-      "visualizerInstructions": {
-        "type": "linked-list",
-        "layout": "linear"
-      },
-      "constraints": [
-        "The number of nodes in the list is in the range [1, 100].",
-        "1 <= Node.val <= 100"
-      ]
+      "returnType": "ListNode"
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -6958,11 +6992,7 @@
         "trackOrphanedNodes": true,
         "watchedNodeProps": [
           "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
+          "next"
         ],
         "proxyArrays": false,
         "trackCallStack": false
@@ -6979,20 +7009,9 @@
           "fast",
           "curr",
           "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
+          "next"
         ],
         "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
         ],
@@ -7022,8 +7041,17 @@
       ]
     },
     "order": 43,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/middle-of-the-linked-list/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/middle-of-the-linked-list/",
+    "executionConfig": {
+      "fnName": "middleNode",
+      "entryFunction": "middleNode",
+      "executionMode": "function",
+      "paramTypes": [
+        "ListNode"
+      ],
+      "returnType": "ListNode"
+    }
   },
   {
     "questionNumber": 44,
@@ -7239,7 +7267,7 @@
     "difficulty": "Medium",
     "category": "Fast & Slow Pointers",
     "topic": "Fast & Slow Pointers",
-    "subTopic": "Mutation/Reordering",
+    "subTopic": "Fast & Slow Pointers",
     "description": "<p>You are given the head of a singly linked-list. The list can be represented as:</p>\n\n<pre>\nL<sub>0</sub> &rarr; L<sub>1</sub> &rarr; &hellip; &rarr; L<sub>n - 1</sub> &rarr; L<sub>n</sub>\n</pre>\n\n<p><em>Reorder the list to be on the following form:</em></p>\n\n<pre>\nL<sub>0</sub> &rarr; L<sub>n</sub> &rarr; L<sub>1</sub> &rarr; L<sub>n - 1</sub> &rarr; L<sub>2</sub> &rarr; L<sub>n - 2</sub> &rarr; &hellip;\n</pre>\n\n<p>You may not modify the values in the list&#39;s nodes. Only nodes themselves may be changed.</p>\n\n<p>&nbsp;</p>\n<p><strong class=\"example\">Example 1:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2021/03/04/reorder1linked-list.jpg\" style=\"width: 422px; height: 222px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2,3,4]\n<strong>Output:</strong> [1,4,2,3]\n</pre>\n\n<p><strong class=\"example\">Example 2:</strong></p>\n<img alt=\"\" src=\"https://assets.leetcode.com/uploads/2021/03/09/reorder2-linked-list.jpg\" style=\"width: 542px; height: 222px;\" />\n<pre>\n<strong>Input:</strong> head = [1,2,3,4,5]\n<strong>Output:</strong> [1,5,2,4,3]\n</pre>\n\n<p>&nbsp;</p>\n<p><strong>Constraints:</strong></p>\n\n<ul>\n\t<li>The number of nodes in the list is in the range <code>[1, 5 * 10<sup>4</sup>]</code>.</li>\n\t<li><code>1 &lt;= Node.val &lt;= 1000</code></li>\n</ul>\n",
     "examples": [
       {
@@ -7261,8 +7289,8 @@
     },
     "starterCode": {
       "typescript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\n/**\n * Do not return anything, modify head in-place instead.\n */\nfunction reorderList(head: ListNode | null): void {\n    \n}",
-      "javascript": "/**\n * Definition for singly-linked list.\n * class ListNode {\n *     val: number;\n *     next: ListNode | null;\n *     constructor(val?: number, next?: ListNode | null) {\n *         this.val = (val===undefined ? 0 : val);\n *         this.next = (next===undefined ? null : next);\n *     }\n * }\n */\n\n/**\n * Do not return anything, modify head in-place instead.\n */\nfunction reorderList(head: ListNode | null): void {\n    \n}",
-      "cpp": ""
+      "javascript": "/**\n * Definition for singly-linked list.\n * function ListNode(val, next) {\n *     this.val = (val===undefined ? 0 : val);\n *     this.next = (next===undefined ? null : next);\n * }\n */\n/**\n * @param {ListNode} head\n * @return {void} Do not return anything, modify head in-place instead.\n */\nvar reorderList = function(head) {\n    \n};",
+      "cpp": "/**\n * Definition for singly-linked list.\n * struct ListNode {\n *     int val;\n *     ListNode *next;\n *     ListNode() : val(0), next(nullptr) {}\n *     ListNode(int x) : val(x), next(nullptr) {}\n *     ListNode(int x, ListNode *next) : val(x), next(next) {}\n * };\n */\nclass Solution {\npublic:\n    void reorderList(ListNode* head) {\n        \n    }\n};"
     },
     "testCases": [
       {
@@ -7277,6 +7305,14 @@
             4
           ]
         },
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4
+          ]
+        ],
         "expected": [
           1,
           4,
@@ -7284,7 +7320,7 @@
           3
         ],
         "isHidden": false,
-        "explanation": "Reordered to alternate front and back elements."
+        "explanation": "Reordered to alternate front and back elements: L0 -> L3 -> L1 -> L2."
       },
       {
         "id": "reorder-2",
@@ -7299,6 +7335,15 @@
             5
           ]
         },
+        "inputs": [
+          [
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        ],
         "expected": [
           1,
           5,
@@ -7307,7 +7352,7 @@
           3
         ],
         "isHidden": false,
-        "explanation": "Reordered to alternate front and back elements."
+        "explanation": "For 5 nodes, reorders to [1, 5, 2, 4, 3]."
       },
       {
         "id": "reorder-3",
@@ -7318,6 +7363,11 @@
             1
           ]
         },
+        "inputs": [
+          [
+            1
+          ]
+        ],
         "expected": [
           1
         ],
@@ -7334,6 +7384,12 @@
             2
           ]
         },
+        "inputs": [
+          [
+            1,
+            2
+          ]
+        ],
         "expected": [
           1,
           2
@@ -7343,7 +7399,8 @@
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "reorderList",
+      "entryFunction": "reorderList",
       "executionMode": "function",
       "params": [
         {
@@ -7355,21 +7412,14 @@
       "returnContract": {
         "type": "void-mutated-head",
         "comparator": "strict-deep-equal",
-        "resultFormatter": "standard"
+        "resultFormatter": "standard",
+        "mutatedParamTarget": "head"
       },
-      "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list))\n      return [];\n    const arr = [...input.list], n = arr.length, result = [];\n    let l = 0, r = n - 1;\n    while (l <= r) {\n      if (l === r) {\n        result.push(arr[l]);\n        break;\n      }\n      result.push(arr[l]);\n      result.push(arr[r]);\n      l++;\n      r--;\n    }\n    return result;\n  }",
+      "oracleSolverCode": "function solve(head) {\n  if (!head || !head.next || !head.next.next) return head;\n  let slow = head, fast = head;\n  while (fast.next && fast.next.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  let prev = null, curr = slow.next;\n  slow.next = null;\n  while (curr) {\n    let nxt = curr.next;\n    curr.next = prev;\n    prev = curr;\n    curr = nxt;\n  }\n  let p1 = head, p2 = prev;\n  while (p2) {\n    let n1 = p1.next, n2 = p2.next;\n    p1.next = p2;\n    p2.next = n1;\n    p1 = n1;\n    p2 = n2;\n  }\n  return head;\n}",
       "paramTypes": [
         "ListNode"
       ],
-      "returnType": "void-mutated-head",
-      "visualizerInstructions": {
-        "type": "linked-list",
-        "layout": "linear"
-      },
-      "constraints": [
-        "The number of nodes in the list is in the range [1, 5 * 10^4].",
-        "1 <= Node.val <= 1000"
-      ]
+      "returnType": "void-mutated-head"
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -7379,11 +7429,7 @@
         "trackOrphanedNodes": true,
         "watchedNodeProps": [
           "val",
-          "next",
-          "prev",
-          "random",
-          "left",
-          "right"
+          "next"
         ],
         "proxyArrays": false,
         "trackCallStack": false
@@ -7398,22 +7444,15 @@
           "head",
           "slow",
           "fast",
-          "curr",
           "prev",
-          "next",
-          "nextTemp",
-          "dummy",
-          "tail"
+          "curr",
+          "nxt",
+          "p1",
+          "p2",
+          "n1",
+          "n2"
         ],
         "arrayIndexPointers": [
-          "i",
-          "j",
-          "k",
-          "left",
-          "right",
-          "low",
-          "high",
-          "mid",
           "slow",
           "fast"
         ],
@@ -7443,8 +7482,17 @@
       ]
     },
     "order": 45,
-    "isImplemented": false,
-    "officialUrl": "https://leetcode.com/problems/reorder-list/"
+    "isImplemented": true,
+    "officialUrl": "https://leetcode.com/problems/reorder-list/",
+    "executionConfig": {
+      "fnName": "reorderList",
+      "entryFunction": "reorderList",
+      "executionMode": "function",
+      "paramTypes": [
+        "ListNode"
+      ],
+      "returnType": "void-mutated-head"
+    }
   },
   {
     "questionNumber": 46,
@@ -7484,78 +7532,139 @@
       }
     },
     "starterCode": {
-      "typescript": "function circularArrayLoop(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function circularArrayLoop(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int circularArrayLoop(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function circularArrayLoop(nums: number[]): boolean {\n    \n}",
+      "javascript": "/**\n * @param {number[]} nums\n * @return {boolean}\n */\nvar circularArrayLoop = function(nums) {\n    \n};",
+      "cpp": "class Solution {\npublic:\n    bool circularArrayLoop(vector<int>& nums) {\n        \n    }\n};"
     },
     "testCases": [
       {
-        "id": "case-1",
-        "label": "Duplicate 2",
+        "id": "circular-1",
+        "label": "Example 1: Forward cycle 0 -> 2 -> 3 -> 0",
+        "name": "Example 1: Forward cycle 0 -> 2 -> 3 -> 0",
         "input": {
           "nums": [
-            1,
-            3,
-            4,
             2,
-            2
-          ]
-        },
-        "expected": 2
-      },
-      {
-        "id": "case-2",
-        "label": "Duplicate 3",
-        "input": {
-          "nums": [
-            3,
-            1,
-            3,
-            4,
-            2
-          ]
-        },
-        "expected": 3
-      },
-      {
-        "id": "case-3",
-        "label": "Two 1s",
-        "input": {
-          "nums": [
-            1,
-            1
-          ]
-        },
-        "expected": 1
-      },
-      {
-        "id": "case-4",
-        "label": "Two 2s",
-        "input": {
-          "nums": [
+            -1,
             1,
             2,
             2
           ]
         },
-        "expected": 2
+        "inputs": [
+          [
+            2,
+            -1,
+            1,
+            2,
+            2
+          ]
+        ],
+        "expected": true,
+        "isHidden": false,
+        "explanation": "Cycle exists: index 0 -> 2 -> 3 -> 0. All steps move forward."
+      },
+      {
+        "id": "circular-2",
+        "label": "Example 2: 1-element cycle is invalid",
+        "name": "Example 2: 1-element cycle is invalid",
+        "input": {
+          "nums": [
+            -1,
+            -2,
+            -3,
+            -4,
+            -5,
+            6
+          ]
+        },
+        "inputs": [
+          [
+            -1,
+            -2,
+            -3,
+            -4,
+            -5,
+            6
+          ]
+        ],
+        "expected": false,
+        "isHidden": false,
+        "explanation": "The only cycle is of size 1 (index 5 points to itself), which does not qualify as k > 1."
+      },
+      {
+        "id": "circular-3",
+        "label": "Example 3: Valid cycle 3 -> 4 -> 3",
+        "name": "Example 3: Valid cycle 3 -> 4 -> 3",
+        "input": {
+          "nums": [
+            1,
+            -1,
+            5,
+            1,
+            4
+          ]
+        },
+        "inputs": [
+          [
+            1,
+            -1,
+            5,
+            1,
+            4
+          ]
+        ],
+        "expected": true,
+        "isHidden": false,
+        "explanation": "We can see the cycle 3 -> 4 -> 3, and all of its nodes are jumping in the same direction."
+      },
+      {
+        "id": "circular-4",
+        "label": "Mixed directions: [-2, 1, -1, -2, -2]",
+        "name": "Mixed directions: [-2, 1, -1, -2, -2]",
+        "input": {
+          "nums": [
+            -2,
+            1,
+            -1,
+            -2,
+            -2
+          ]
+        },
+        "inputs": [
+          [
+            -2,
+            1,
+            -1,
+            -2,
+            -2
+          ]
+        ],
+        "expected": false,
+        "isHidden": false,
+        "explanation": "Contains nodes jumping forward and backward; no single-direction cycle of length > 1."
       }
     ],
     "engineConfig": {
       "fnName": "circularArrayLoop",
+      "entryFunction": "circularArrayLoop",
       "executionMode": "function",
       "params": [
         {
           "name": "nums",
-          "type": "number[]"
+          "type": "number[]",
+          "hiddenFromUserFn": false
         }
       ],
       "returnContract": {
-        "type": "number",
-        "comparator": "strict-deep-equal",
+        "type": "boolean",
+        "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums) { return nums[0]; }"
+      "oracleSolverCode": "function solve(nums) {\n  const n = nums.length;\n  function next(i) {\n    return ((i + nums[i]) % n + n) % n;\n  }\n  for (let i = 0; i < n; i++) {\n    if (nums[i] === 0) continue;\n    let slow = i, fast = next(i);\n    while (nums[slow] * nums[fast] > 0 && nums[slow] * nums[next(fast)] > 0) {\n      if (slow === fast) {\n        if (slow === next(slow)) break;\n        return true;\n      }\n      slow = next(slow);\n      fast = next(next(fast));\n    }\n    let curr = i;\n    const val = nums[i];\n    while (nums[curr] * val > 0) {\n      const nxt = next(curr);\n      nums[curr] = 0;\n      curr = nxt;\n    }\n  }\n  return false;\n}",
+      "paramTypes": [
+        "number[]"
+      ],
+      "returnType": "boolean"
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -7564,7 +7673,7 @@
         "trackNodeAllocations": false,
         "trackOrphanedNodes": false,
         "watchedNodeProps": [],
-        "proxyArrays": false,
+        "proxyArrays": true,
         "trackCallStack": false
       },
       "implicitGraph": {
@@ -7573,16 +7682,25 @@
         "dualSignatureGetNext": false
       },
       "pointerHeuristics": {
-        "explicitNodePointers": [],
-        "arrayIndexPointers": [],
+        "explicitNodePointers": [
+          "slow",
+          "fast"
+        ],
+        "arrayIndexPointers": [
+          "slow",
+          "fast",
+          "i",
+          "curr",
+          "nxt"
+        ],
         "windowRangePair": null
       }
     },
     "visualizerConfig": {
-      "type": "implicit-graph",
+      "type": "array-1d",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
-        "algorithm": "linear-with-2d-cycle-ring",
+        "algorithm": "contiguous-tape",
         "nodeSpacingPx": 120,
         "renderNullTerminals": true,
         "renderOrphanedZone": true,
@@ -7591,7 +7709,16 @@
       "edgeMappings": []
     },
     "order": 46,
-    "isImplemented": false
+    "isImplemented": true,
+    "executionConfig": {
+      "fnName": "circularArrayLoop",
+      "entryFunction": "circularArrayLoop",
+      "executionMode": "function",
+      "paramTypes": [
+        "number[]"
+      ],
+      "returnType": "boolean"
+    }
   },
   {
     "questionNumber": 47,
