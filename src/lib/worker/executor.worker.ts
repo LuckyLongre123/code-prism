@@ -306,7 +306,7 @@ export function deserializeRunArgs(
     const { args, mutatedTargetRef } = driver.deserializeInput(freshTcInput);
     return {
       args,
-      originalInput: freshTcInput,
+      originalInput: mutatedTargetRef?.target ?? freshTcInput,
       mutatedTarget: mutatedTargetRef?.target,
     };
   }
@@ -538,10 +538,18 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     let tcValidation: ValidationResult | undefined;
     if (!tcRuntimeError) {
       try {
-        tcValidation = problemDef.validate(tcOutput, {
-          testCase: tc,
-          originalInput: tcOriginalInput,
-        });
+        if (typeof problemDef.validate === 'function') {
+          tcValidation = problemDef.validate(tcOutput, {
+            testCase: tc,
+            originalInput: tcOriginalInput,
+          });
+        } else if (problemDef.engineConfig) {
+          const driver = new UniversalEngineDriver(
+            problemDef.engineConfig,
+            problemDef.constraints as any
+          );
+          tcValidation = driver.validate(tcOutput, tc.expected, tcOriginalInput);
+        }
 
         let isPassed = extractStrictBooleanPassed(tcValidation);
 
@@ -564,7 +572,14 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
             message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
           };
         } else if (typeof expected === 'number' || typeof expected === 'string') {
-          if (tcOutput !== expected) {
+          const isNodeRefReturn =
+            (problemDef as any).returnType === 'ListNodeRef' ||
+            (problemDef as any).returnType === 'ListNode' ||
+            problemDef.engineConfig?.returnContract?.type === 'ListNodeRef' ||
+            problemDef.engineConfig?.returnContract?.comparator === 'node-reference-id' ||
+            (tcOutput !== null && typeof tcOutput === 'object' && 'val' in tcOutput);
+
+          if (!isNodeRefReturn && tcOutput !== expected) {
             isPassed = false;
             tcValidation = {
               passed: false,
@@ -664,17 +679,24 @@ export async function executeSandbox(
     (request.problemDef?.engineConfig ? { engineConfig: request.problemDef.engineConfig } : null);
 
   let problemDef = request.problemDef;
-  if (!problemDef && (request.problemJson || request.engineConfig)) {
-    const config = request.problemJson?.engineConfig || request.engineConfig;
+  if (
+    (!problemDef || typeof problemDef.buildInput !== 'function') &&
+    (request.problemJson || request.engineConfig || request.problemDef?.engineConfig)
+  ) {
+    const config =
+      request.problemJson?.engineConfig ||
+      request.engineConfig ||
+      request.problemDef?.engineConfig;
     problemDef = createUniversalProblemDef(
-      request.problemId || request.problemJson?.slug || 'custom',
-      request.problemJson?.title || request.problemId || 'Problem',
-      request.problemJson?.difficulty || 'Medium',
-      request.problemJson?.category || 'Universal',
-      request.problemJson?.description || '',
-      request.problemJson?.starterCode || { typescript: code, javascript: code, cpp: '' },
-      (request.problemJson?.testCases as any) || (request.allTestCases as any) || [request.activeTestCase as any],
-      config
+      request.problemId || request.problemJson?.slug || request.problemDef?.id || 'custom',
+      request.problemJson?.title || request.problemDef?.title || request.problemId || 'Problem',
+      request.problemJson?.difficulty || request.problemDef?.difficulty || 'Medium',
+      request.problemJson?.category || request.problemDef?.category || 'Universal',
+      request.problemJson?.description || request.problemDef?.description || '',
+      request.problemJson?.starterCode || request.problemDef?.starterCodes || { typescript: code, javascript: code, cpp: '' },
+      (request.problemJson?.testCases as any) || (request.problemDef?.testCases as any) || (request.allTestCases as any) || [request.activeTestCase as any],
+      config,
+      request.problemDef?.constraints as any
     );
   }
   if (!problemDef && request.problemId) {
@@ -846,7 +868,8 @@ export async function executeSandbox(
       const isLinkedListProblem =
         problemDef.dataStructureCategory === 'LinkedList' ||
         problemDef.visualizerType === 'linked-list' ||
-        problemDef.visualizerType === 'mutation';
+        problemDef.visualizerType === 'mutation' ||
+        (tcInput && tcInput.type === 'explicit' && tcInput.head !== undefined);
 
       if (tcInput && tcInput.type === 'explicit' && isLinkedListProblem) {
         const rawHead = tcInput.head;
@@ -923,10 +946,18 @@ export async function executeSandbox(
     let tcValidation: ValidationResult | undefined;
     if (!tcRuntimeError) {
       try {
-        tcValidation = problemDef.validate(tcOutput, {
-          testCase: tc,
-          originalInput: tcOriginalInput,
-        });
+        if (typeof problemDef.validate === 'function') {
+          tcValidation = problemDef.validate(tcOutput, {
+            testCase: tc,
+            originalInput: tcOriginalInput,
+          });
+        } else if (problemDef.engineConfig) {
+          const driver = new UniversalEngineDriver(
+            problemDef.engineConfig,
+            problemDef.constraints as any
+          );
+          tcValidation = driver.validate(tcOutput, tc.expected, tcOriginalInput);
+        }
 
         let isPassed = extractStrictBooleanPassed(tcValidation);
 
@@ -959,7 +990,14 @@ export async function executeSandbox(
             message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
           };
         } else if (typeof expected === 'number' || typeof expected === 'string') {
-          if (tcOutput !== expected) {
+          const isNodeRefReturn =
+            (problemDef as any).returnType === 'ListNodeRef' ||
+            (problemDef as any).returnType === 'ListNode' ||
+            problemDef.engineConfig?.returnContract?.type === 'ListNodeRef' ||
+            problemDef.engineConfig?.returnContract?.comparator === 'node-reference-id' ||
+            (tcOutput !== null && typeof tcOutput === 'object' && 'val' in tcOutput);
+
+          if (!isNodeRefReturn && tcOutput !== expected) {
             isPassed = false;
             tcValidation = {
               passed: false,

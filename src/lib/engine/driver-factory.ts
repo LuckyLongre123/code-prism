@@ -67,39 +67,51 @@ export class UniversalEngineDriver {
     // Normalize rawInput into key-value map
     const rawMap: Record<string, unknown> = {};
 
+    let unwrappedInput = rawInput;
     if (
       typeof rawInput === 'object' &&
       rawInput !== null &&
-      !Array.isArray(rawInput)
+      'input' in rawInput &&
+      !('values' in (rawInput as any)) &&
+      !('list' in (rawInput as any)) &&
+      !('head' in (rawInput as any))
     ) {
-      const obj = rawInput as Record<string, unknown>;
-      // Check legacy wrappers: { values: [...], pos: 1 } or { list: [...], pos: 1 }
+      unwrappedInput = (rawInput as any).input;
+    }
+
+    if (
+      typeof unwrappedInput === 'object' &&
+      unwrappedInput !== null &&
+      !Array.isArray(unwrappedInput)
+    ) {
+      const obj = unwrappedInput as Record<string, unknown>;
+      // Check legacy wrappers: { values: [...], pos: 1 } or { list: [...], pos: 1 } or { head: [...] }
       if (
-        ('values' in obj || 'list' in obj) &&
+        ('values' in obj || 'list' in obj || 'head' in obj) &&
         params.length > 0 &&
         (params[0].type === 'ListNode' || params[0].type === 'CyclicListNode')
       ) {
-        rawMap[params[0].name] = obj.values ?? obj.list;
+        rawMap[params[0].name] = obj[params[0].name] ?? obj.values ?? obj.list ?? obj.head;
         if ('pos' in obj) {
           rawMap.pos = obj.pos;
         }
       } else {
         Object.assign(rawMap, obj);
       }
-    } else if (Array.isArray(rawInput)) {
+    } else if (Array.isArray(unwrappedInput)) {
       if (params.length === 1) {
         // Single array parameter (e.g. nums: number[], head: ListNode)
-        rawMap[params[0].name] = rawInput;
+        rawMap[params[0].name] = unwrappedInput;
       } else {
         // Positional arguments
         for (let i = 0; i < params.length; i++) {
-          rawMap[params[i].name] = rawInput[i];
+          rawMap[params[i].name] = unwrappedInput[i];
         }
       }
     } else {
       // Primitive scalar
       if (params.length > 0) {
-        rawMap[params[0].name] = rawInput;
+        rawMap[params[0].name] = unwrappedInput;
       }
     }
 
@@ -121,8 +133,8 @@ export class UniversalEngineDriver {
       let val = rawMap[param.name];
 
       // Fallback for single parameter if missing in map
-      if (val === undefined && params.length === 1 && rawInput !== undefined) {
-        val = rawInput;
+      if (val === undefined && params.length === 1 && unwrappedInput !== undefined) {
+        val = unwrappedInput;
       }
 
       let constructed: unknown = null;
@@ -134,8 +146,38 @@ export class UniversalEngineDriver {
           ? (val as any).values
           : Array.isArray((val as any)?.list)
           ? (val as any).list
+          : Array.isArray((val as any)?.head)
+          ? (val as any).head
           : [];
-        const list = createLinkedList(arr);
+
+        // Check if cycle pos is provided in testcase input payload or rawMap
+        const posParamName = param.cyclePosParam || 'pos';
+        let pos: number | undefined = undefined;
+
+        if (typeof (val as any)?.pos === 'number') {
+          pos = (val as any).pos;
+        } else if (typeof rawMap[posParamName] === 'number') {
+          pos = rawMap[posParamName] as number;
+        } else if (typeof rawMap.pos === 'number') {
+          pos = rawMap.pos as number;
+        } else if (
+          typeof unwrappedInput === 'object' &&
+          unwrappedInput !== null &&
+          typeof (unwrappedInput as any).pos === 'number'
+        ) {
+          pos = (unwrappedInput as any).pos;
+        } else if (
+          typeof rawInput === 'object' &&
+          rawInput !== null &&
+          typeof (rawInput as any).pos === 'number'
+        ) {
+          pos = (rawInput as any).pos;
+        }
+
+        const list =
+          pos !== undefined && pos >= 0 && arr.length > 0
+            ? createLinkedList(arr, pos)
+            : createLinkedList(arr);
         constructed = list;
         if (!primaryStructure) {
           primaryStructure = list;
@@ -390,10 +432,17 @@ export class UniversalEngineDriver {
 
     // 3. Node Reference comparison (e.g. linked-list-cycle-ii #40)
     if (comparator === 'node-reference-id' || returnType === 'ListNodeRef') {
-      if (expectedOutput === null) {
-        const passed = actualOutput === null;
+      const isExpectedNoCycle =
+        expectedOutput === null ||
+        expectedOutput === 'no cycle' ||
+        expectedOutput === 'null' ||
+        expectedOutput === -1;
+
+      if (isExpectedNoCycle) {
+        const passed = actualOutput === null || actualOutput === undefined;
         return {
           passed,
+          actual: actualOutput === null ? 'no cycle' : actualOutput,
           message: passed
             ? 'Passed node reference validation: no cycle'
             : `Expected null (no cycle), but returned a node`,
@@ -403,24 +452,50 @@ export class UniversalEngineDriver {
       if (!actualOutput) {
         return {
           passed: false,
+          actual: null,
           message: `Expected cycle entrance node, but got null`,
         };
       }
 
+      let expectedIndex: number | null = null;
+      if (typeof expectedOutput === 'number') {
+        expectedIndex = expectedOutput;
+      } else if (typeof expectedOutput === 'string') {
+        const match = expectedOutput.match(/index\s+(\d+)/i);
+        if (match) {
+          expectedIndex = parseInt(match[1], 10);
+        }
+      }
+
+      let expectedTargetNode: unknown = null;
+      if (expectedIndex !== null && expectedIndex >= 0 && mutatedPrimary) {
+        let curr: any = mutatedPrimary;
+        for (let i = 0; i < expectedIndex && curr; i++) {
+          curr = curr.next;
+        }
+        expectedTargetNode = curr;
+      } else if (this.isListNodeLike(expectedOutput)) {
+        expectedTargetNode = expectedOutput;
+      }
+
       const actualNodeId = getNodeId(actualOutput);
-      const expectedNodeId = getNodeId(expectedOutput);
+      const expectedNodeId = getNodeId(expectedTargetNode) ?? getNodeId(expectedOutput);
 
       const passed =
         (actualNodeId !== null &&
           expectedNodeId !== null &&
           actualNodeId === expectedNodeId) ||
+        (expectedTargetNode !== null && actualOutput === expectedTargetNode) ||
         actualOutput === expectedOutput;
+
+      const formattedActual = this.formatResult(actualOutput, undefined, mutatedPrimary);
 
       return {
         passed,
+        actual: formattedActual,
         message: passed
           ? 'Passed node reference validation'
-          : `Expected node reference ${expectedNodeId ?? 'target'}, but got ${actualNodeId ?? 'different node'} (mismatched reference or newly cloned node)`,
+          : `Expected node reference ${expectedNodeId ?? (expectedIndex !== null ? `index ${expectedIndex}` : 'target')}, but got ${actualNodeId ?? 'different node'}`,
       };
     }
 
@@ -488,14 +563,28 @@ export class UniversalEngineDriver {
       }
     }
 
-    // 8. Generic deep equality
+    // 8. Generic deep equality with circular reference protection
+    const safeStringify = (obj: unknown): string => {
+      try {
+        const seen = new Set<unknown>();
+        return JSON.stringify(obj, (k, v) => {
+          if (typeof v === 'object' && v !== null) {
+            if (seen.has(v)) return '[Circular]';
+            seen.add(v);
+          }
+          return v;
+        });
+      } catch {
+        return String(obj);
+      }
+    };
     const passed =
-      JSON.stringify(actualOutput) === JSON.stringify(expectedOutput);
+      safeStringify(actualOutput) === safeStringify(expectedOutput);
     return {
       passed,
       message: passed
         ? 'Passed validation'
-        : `Expected ${JSON.stringify(expectedOutput)}, but got ${JSON.stringify(actualOutput)}`,
+        : `Expected ${safeStringify(expectedOutput)}, but got ${safeStringify(actualOutput)}`,
     };
   }
 
@@ -504,7 +593,8 @@ export class UniversalEngineDriver {
    */
   public formatResult(
     output: unknown,
-    cyclePos?: number
+    cyclePos?: number,
+    originalHead?: unknown
   ): string {
     const formatter =
       this.config.returnContract?.resultFormatter || 'standard';
@@ -519,6 +609,19 @@ export class UniversalEngineDriver {
       }
       if (typeof cyclePos === 'number' && cyclePos >= 0) {
         return `tail connects to node index ${cyclePos}`;
+      }
+      if (originalHead && this.isListNodeLike(output)) {
+        let curr: any = originalHead;
+        let idx = 0;
+        const seen = new Set<any>();
+        while (curr && !seen.has(curr)) {
+          if (curr === output || (getNodeId(curr) && getNodeId(curr) === getNodeId(output))) {
+            return `tail connects to node index ${idx}`;
+          }
+          seen.add(curr);
+          curr = curr.next;
+          idx++;
+        }
       }
       return 'cycle detected';
     }
@@ -747,7 +850,16 @@ export function createUniversalProblemDef(
       return problemInput;
     },
     validate: (actual: unknown, ctx: any) => {
-      const mutatedTarget = ctx.input?.head ?? ctx.originalInput;
+      let mutatedTarget = ctx.input?.head ?? ctx.originalInput;
+      if (
+        (!mutatedTarget || typeof mutatedTarget !== 'object' || !('val' in mutatedTarget)) &&
+        ctx.testCase?.input &&
+        (engineConfig.paramTypes?.includes('ListNode') ||
+          engineConfig.params?.some((p) => p.type === 'ListNode'))
+      ) {
+        const deserialized = driver.deserializeInput(ctx.testCase.input);
+        mutatedTarget = deserialized.mutatedTargetRef?.target ?? mutatedTarget;
+      }
       return driver.validate(actual, ctx.testCase.expected, mutatedTarget);
     },
     engineConfig,

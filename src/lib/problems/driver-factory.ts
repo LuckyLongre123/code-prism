@@ -114,9 +114,13 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
 
     if (paramTypes.includes('ListNode')) {
       const inp = input as any;
+      const pos = typeof inp?.pos === 'number' ? inp.pos : -1;
       return {
         type: 'explicit',
-        head: createLinkedList(inp?.list ?? []),
+        head: createLinkedList(
+          inp?.list ?? inp?.values ?? inp?.head ?? [],
+          pos >= 0 ? pos : undefined
+        ),
       };
     }
 

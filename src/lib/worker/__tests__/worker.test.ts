@@ -123,4 +123,169 @@ describe('Web Worker Sandbox Executor', () => {
     // Verify structuredClone passes without throwing DataCloneError
     expect(() => structuredClone(response)).not.toThrow();
   });
+
+  it('correctly executes cyclic linked list when param type is ListNode with pos in testcase input', async () => {
+    const universalCycleDef = {
+      id: 'linked-list-cycle',
+      title: 'Linked List Cycle',
+      category: 'Fast & Slow Pointers',
+      dataStructureCategory: 'LinkedList',
+      engineConfig: {
+        fnName: 'hasCycle',
+        entryFunction: 'hasCycle',
+        executionMode: 'function' as const,
+        params: [{ name: 'head', type: 'ListNode' as const, hiddenFromUserFn: false }],
+        returnContract: {
+          type: 'boolean' as const,
+          comparator: 'strict-boolean' as const,
+          resultFormatter: 'standard' as const,
+        },
+      },
+      testCases: [
+        {
+          id: 'tc-1',
+          name: 'Cycle with pos 1',
+          input: { list: [3, 2, 0, -4], pos: 1 },
+          expected: true,
+        },
+        {
+          id: 'tc-2',
+          name: 'No cycle pos -1',
+          input: { list: [1], pos: -1 },
+          expected: false,
+        },
+      ],
+    };
+
+    const code = `
+      function hasCycle(head) {
+        console.log("Input head:", head);
+        if (!head || !head.next) return false;
+        let slow = head;
+        let fast = head.next;
+        while (slow !== fast) {
+          if (!fast || !fast.next) return false;
+          slow = slow.next;
+          fast = fast.next.next;
+        }
+        return true;
+      }
+    `;
+
+    // 1. Test RUN mode
+    const runResponse = await executeSandbox({
+      type: 'RUN',
+      code,
+      problemDef: universalCycleDef as any,
+      activeTestCase: universalCycleDef.testCases[0],
+      allTestCases: universalCycleDef.testCases,
+    });
+
+    expect(runResponse.type).toBe('EXECUTION_RESULT');
+    expect(runResponse.error).toBeNull();
+    expect(runResponse.output).toBe(true);
+    expect(runResponse.batchValidation?.passedCount).toBe(2);
+    expect(runResponse.batchValidation?.totalCount).toBe(2);
+
+    // Verify console.log does not throw and formats circular ListNode
+    const tc1Result = runResponse.batchValidation?.results[0];
+    expect(tc1Result?.stdout?.length).toBeGreaterThan(0);
+    expect(tc1Result?.stdout?.[0]).toContain('ListNode');
+
+    // 2. Test EXECUTE (debug/tracing) mode
+    const execResponse = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: universalCycleDef as any,
+      activeTestCase: universalCycleDef.testCases[0],
+      allTestCases: universalCycleDef.testCases,
+    });
+
+    expect(execResponse.type).toBe('EXECUTION_RESULT');
+    expect(execResponse.error).toBeNull();
+    expect(execResponse.output).toBe(true);
+    expect(execResponse.validation?.passed).toBe(true);
+    expect(execResponse.frames.length).toBeGreaterThan(0);
+  });
+
+  it('correctly executes and validates detectCycle (Cycle II) returning entry node', async () => {
+    const cycleIIDef = {
+      id: 'linked-list-cycle-ii',
+      title: 'Linked List Cycle II',
+      category: 'Fast & Slow Pointers',
+      dataStructureCategory: 'LinkedList',
+      engineConfig: {
+        fnName: 'detectCycle',
+        entryFunction: 'detectCycle',
+        executionMode: 'function' as const,
+        params: [{ name: 'head', type: 'ListNode' as const, hiddenFromUserFn: false }],
+        returnContract: {
+          type: 'ListNodeRef' as const,
+          comparator: 'node-reference-id' as const,
+          resultFormatter: 'leetcode-cycle-node' as const,
+        },
+      },
+      testCases: [
+        {
+          id: 'tc-1',
+          name: 'Cycle at index 1',
+          input: { list: [3, 2, 0, -4], pos: 1 },
+          expected: 'tail connects to node index 1',
+        },
+        {
+          id: 'tc-2',
+          name: 'No cycle',
+          input: { list: [1], pos: -1 },
+          expected: 'no cycle',
+        },
+      ],
+    };
+
+    const code = `
+      function detectCycle(head) {
+        if (!head || !head.next) return null;
+        let slow = head;
+        let fast = head;
+        while (fast && fast.next) {
+          slow = slow.next;
+          fast = fast.next.next;
+          if (slow === fast) {
+            let entry = head;
+            while (entry !== slow) {
+              entry = entry.next;
+              slow = slow.next;
+            }
+            return entry;
+          }
+        }
+        return null;
+      }
+    `;
+
+    // 1. RUN mode
+    const runResponse = await executeSandbox({
+      type: 'RUN',
+      code,
+      problemDef: cycleIIDef as any,
+      activeTestCase: cycleIIDef.testCases[0],
+      allTestCases: cycleIIDef.testCases,
+    });
+
+    expect(runResponse.error).toBeNull();
+    expect(runResponse.batchValidation?.passedCount).toBe(2);
+    expect(runResponse.batchValidation?.totalCount).toBe(2);
+
+    // 2. EXECUTE mode
+    const execResponse = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: cycleIIDef as any,
+      activeTestCase: cycleIIDef.testCases[0],
+      allTestCases: cycleIIDef.testCases,
+    });
+
+    expect(execResponse.error).toBeNull();
+    expect(execResponse.validation?.passed).toBe(true);
+    expect(execResponse.frames.length).toBeGreaterThan(0);
+  });
 });

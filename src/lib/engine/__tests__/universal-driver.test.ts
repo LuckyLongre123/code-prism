@@ -156,6 +156,87 @@ describe('Universal Engine Driver Factory (Multi-DS Scalability)', () => {
     expect(driver.formatResult(null)).toBe('no cycle');
   });
 
+  it('deserializes cyclic linked list when param type is ListNode and input has pos', () => {
+    const driver = new UniversalEngineDriver({
+      fnName: 'hasCycle',
+      params: [{ name: 'head', type: 'ListNode' }],
+      returnContract: {
+        type: 'boolean',
+        comparator: 'strict-boolean',
+        resultFormatter: 'standard',
+      },
+    });
+
+    // 1. Multi-node cycle with pos = 1: [3, 2, 0, -4], pos: 1
+    const res1 = driver.deserializeInput({ list: [3, 2, 0, -4], pos: 1 });
+    const head1 = res1.args[0] as ListNode;
+    expect(head1).toBeDefined();
+    expect(head1.val).toBe(3);
+    // tail node is -4, next should be 2 (node at pos 1)
+    const node1_pos1 = head1.next!;
+    expect(node1_pos1.val).toBe(2);
+    const node1_tail = head1.next!.next!.next!;
+    expect(node1_tail.val).toBe(-4);
+    expect(node1_tail.next).toBe(node1_pos1); // Exact reference identity cycle!
+
+    // 2. Self-loop cycle with pos = 0 on two-node list: [1, 2], pos: 0
+    const res2 = driver.deserializeInput({ head: [1, 2], pos: 0 });
+    const head2 = res2.args[0] as ListNode;
+    expect(head2.next!.next).toBe(head2); // tail connects back to head
+
+    // 3. Linear list with pos = -1: [1], pos: -1
+    const res3 = driver.deserializeInput({ list: [1], pos: -1 });
+    const head3 = res3.args[0] as ListNode;
+    expect(head3.val).toBe(1);
+    expect(head3.next).toBeNull();
+
+    // 4. Linear list without pos field: [1, 2, 3]
+    const res4 = driver.deserializeInput({ list: [1, 2, 3] });
+    const head4 = res4.args[0] as ListNode;
+    expect(head4.next!.next!.next).toBeNull();
+  });
+
+  it('validates node-reference-id against LeetCode string descriptors and indices', () => {
+    const driver = new UniversalEngineDriver({
+      fnName: 'detectCycle',
+      params: [{ name: 'head', type: 'ListNode' }],
+      returnContract: {
+        type: 'ListNodeRef',
+        comparator: 'node-reference-id',
+        resultFormatter: 'leetcode-cycle-node',
+      },
+    });
+
+    const { args, mutatedTargetRef } = driver.deserializeInput({ list: [3, 2, 0, -4], pos: 1 });
+    const head = args[0] as ListNode;
+    const cycleEntry = head.next!; // Node with val 2 at index 1
+
+    // Validates against descriptor string 'tail connects to node index 1'
+    const validDescriptor = driver.validate(
+      cycleEntry,
+      'tail connects to node index 1',
+      mutatedTargetRef?.target
+    );
+    expect(validDescriptor.passed).toBe(true);
+
+    // Validates against number index 1
+    const validIndex = driver.validate(cycleEntry, 1, mutatedTargetRef?.target);
+    expect(validIndex.passed).toBe(true);
+
+    // Fails when wrong node returned
+    const invalidNode = head.next!.next!; // val 0 (index 2)
+    const invalid = driver.validate(
+      invalidNode,
+      'tail connects to node index 1',
+      mutatedTargetRef?.target
+    );
+    expect(invalid.passed).toBe(false);
+
+    // Validates no cycle
+    const noCycle = driver.validate(null, 'no cycle', null);
+    expect(noCycle.passed).toBe(true);
+  });
+
   it('supports RandomListNode creation and serialization', () => {
     const driver = new UniversalEngineDriver({
       fnName: 'copyRandomList',
