@@ -16,10 +16,11 @@ import {
   ExternalLink,
   Play,
   Clock,
+  Eye,
 } from 'lucide-react';
 import { ProblemDef, Difficulty } from '@/types';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { isProblemReadyToRun } from '@/problems/registry';
+import { isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
 
 interface ProblemTableProps {
   problems: ProblemDef[];
@@ -153,6 +154,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 const isTargetNavigating = isPending && navigatingId === problem.id;
                 const problemNum = problem.questionNumber || problem.order;
                 const isReadyToRun = isProblemReadyToRun(problem);
+                const isReadyToVisualize = isProblemReadyToVisualize(problem);
 
                 return (
                   <tr
@@ -207,13 +209,31 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                           )}
                         </button>
                         {isReadyToRun ? (
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.2 text-[10px] font-semibold text-emerald-400 select-none shadow-2xs"
-                            title="Ready to Run: Supports Code Execution and Global Debugger"
-                          >
-                            <Play className="h-2 w-2 fill-emerald-400" />
-                            <span>Ready to Run</span>
-                          </span>
+                          <>
+                            <span
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.2 text-[10px] font-semibold text-emerald-400 select-none shadow-2xs"
+                              title="Ready to Run: Supports Code Execution and Global Debugger"
+                            >
+                              <Play className="h-2 w-2 fill-emerald-400" />
+                              <span>Ready to Run</span>
+                            </span>
+                            {isReadyToVisualize ? (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 border border-purple-500/30 px-2 py-0.2 text-[10px] font-semibold text-purple-400 select-none shadow-[0_0_8px_rgba(168,85,247,0.18)]"
+                                title="Ready to Visualize: Features Interactive Canvas Visualizer"
+                              >
+                                <Eye className="h-2.5 w-2.5 text-purple-400" />
+                                <span>Ready to Visualize</span>
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/25 px-1.5 py-0.2 text-[9px] font-medium text-sky-400 select-none"
+                                title="Global Debugger: Breakpoint stepping & variable inspection active (Custom Canvas pending)"
+                              >
+                                <span>Global Debugger</span>
+                              </span>
+                            )}
+                          </>
                         ) : (
                           <span
                             className="inline-flex items-center gap-1 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[9px] font-medium text-muted select-none"
@@ -286,6 +306,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
             const isTargetNavigating = isPending && navigatingId === problem.id;
             const problemNum = problem.questionNumber || problem.order;
             const isReadyToRun = isProblemReadyToRun(problem);
+            const isReadyToVisualize = isProblemReadyToVisualize(problem);
 
             return (
               <div
@@ -329,13 +350,31 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                     >
                       <span className="truncate">{problem.title}</span>
                       {isReadyToRun ? (
-                        <span
-                          className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-400 select-none shrink-0"
-                          title="Ready to Run"
-                        >
-                          <Play className="h-1.5 w-1.5 fill-emerald-400" />
-                          <span>Ready to Run</span>
-                        </span>
+                        <>
+                          <span
+                            className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-400 select-none shrink-0"
+                            title="Ready to Run"
+                          >
+                            <Play className="h-1.5 w-1.5 fill-emerald-400" />
+                            <span>Run</span>
+                          </span>
+                          {isReadyToVisualize ? (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded-full bg-purple-500/10 border border-purple-500/30 px-1.5 py-0.2 text-[9px] font-semibold text-purple-400 select-none shrink-0 shadow-[0_0_8px_rgba(168,85,247,0.18)]"
+                              title="Ready to Visualize"
+                            >
+                              <Eye className="h-2 w-2 text-purple-400" />
+                              <span>Visualize</span>
+                            </span>
+                          ) : (
+                            <span
+                              className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/10 border border-sky-500/25 px-1 py-0.2 text-[8px] font-medium text-sky-400 select-none shrink-0"
+                              title="Global Debugger"
+                            >
+                              <span>Debugger</span>
+                            </span>
+                          )}
+                        </>
                       ) : (
                         <span
                           className="inline-flex items-center gap-0.5 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[8px] font-medium text-muted select-none shrink-0"

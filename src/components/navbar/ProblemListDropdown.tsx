@@ -13,8 +13,9 @@ import {
   RotateCcw,
   Sparkles,
   Play,
+  Eye,
 } from 'lucide-react';
-import { getAllProblems, isProblemReadyToRun } from '@/problems/registry';
+import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
 import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
 import { Difficulty } from '@/types';
 
@@ -595,10 +596,22 @@ export function ProblemListDropdown({
                           {prob.title}
                         </span>
                         {isProblemReadyToRun(prob) ? (
-                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
-                            <Play className="h-2 w-2 fill-emerald-400" />
-                            <span>Ready to Run</span>
-                          </span>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
+                              <Play className="h-2 w-2 fill-emerald-400" />
+                              <span>Run</span>
+                            </span>
+                            {isProblemReadyToVisualize(prob) ? (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-purple-500/15 text-purple-400 px-1 py-0.2 text-[9px] font-medium shadow-[0_0_8px_rgba(168,85,247,0.18)]">
+                                <Eye className="h-2 w-2" />
+                                <span>Visualize</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 text-sky-400 px-1 py-0.2 text-[8px] font-medium">
+                                <span>Debugger</span>
+                              </span>
+                            )}
+                          </div>
                         ) : (
                           <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-panel-border text-muted px-1 py-0.2 text-[8px] font-medium">
                             <span>Pending</span>

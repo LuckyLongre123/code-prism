@@ -5,7 +5,7 @@ import { ProblemTable } from '@/components/dashboard/ProblemTable';
 import { Navbar } from '@/components/navbar/Navbar';
 import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { getAllProblems, isProblemReadyToRun } from '@/problems/registry';
+import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
 import { Difficulty } from '@/types';
 import { Database, Info, ShieldAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -16,16 +16,24 @@ export default function ProblemLibraryPage() {
 
   // Filter States:
   // - readyToRunOnly filters for problems that have a valid executionConfig & non-empty testCases
+  // - readyToVisualizeOnly filters for problems with dedicated canvas visualizers
   const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(false);
+  const [readyToVisualizeOnly, setReadyToVisualizeOnly] = useState<boolean>(false);
   const [selectedPillar, setSelectedPillar] = useState<string>('all');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [selectedDifficulty, setSelectedDifficulty] = useState<'All' | Difficulty>('All');
   const [selectedStatus, setSelectedStatus] = useState<'All' | 'Solved' | 'Unsolved'>('All');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Total ready-to-run problems count (valid executionConfig + testCases)
+  // Total ready-to-run problems count (valid executionConfig + testCases + isImplemented: true)
   const readyToRunCount = useMemo(
     () => allProblems.filter(isProblemReadyToRun).length,
+    [allProblems]
+  );
+
+  // Total ready-to-visualize problems count (isImplemented: true + custom visualizerConfig)
+  const readyToVisualizeCount = useMemo(
+    () => allProblems.filter(isProblemReadyToVisualize).length,
     [allProblems]
   );
 
@@ -33,11 +41,19 @@ export default function ProblemLibraryPage() {
     setReadyToRunOnly(enabled);
   };
 
+  const handleToggleReadyToVisualize = (enabled: boolean) => {
+    setReadyToVisualizeOnly(enabled);
+  };
+
   // 1. Pillar counts (reflecting active scope)
   const pillarCounts = useMemo(() => {
-    const baseProblems = readyToRunOnly
-      ? allProblems.filter(isProblemReadyToRun)
-      : allProblems;
+    let baseProblems = allProblems;
+    if (readyToRunOnly) {
+      baseProblems = baseProblems.filter(isProblemReadyToRun);
+    }
+    if (readyToVisualizeOnly) {
+      baseProblems = baseProblems.filter(isProblemReadyToVisualize);
+    }
     const counts: Record<string, number> = { all: baseProblems.length };
     for (const pillar of DSA_PILLARS) {
       if (pillar.id === 'all') continue;
@@ -46,13 +62,14 @@ export default function ProblemLibraryPage() {
       ).length;
     }
     return counts;
-  }, [allProblems, readyToRunOnly]);
+  }, [allProblems, readyToRunOnly, readyToVisualizeOnly]);
 
   // 2. Difficulty counts within current pillar / category filter
   const difficultyCounts = useMemo(() => {
     const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
     const scopeProblems = allProblems.filter((p) => {
       if (readyToRunOnly && !isProblemReadyToRun(p)) return false;
+      if (readyToVisualizeOnly && !isProblemReadyToVisualize(p)) return false;
       if (selectedPillar !== 'all' && currentPillar) {
         if (!currentPillar.categories.includes(p.category)) return false;
       }
@@ -68,7 +85,7 @@ export default function ProblemLibraryPage() {
       Medium: scopeProblems.filter((p) => p.difficulty === 'Medium').length,
       Hard: scopeProblems.filter((p) => p.difficulty === 'Hard').length,
     };
-  }, [allProblems, readyToRunOnly, selectedPillar, selectedCategory]);
+  }, [allProblems, readyToRunOnly, readyToVisualizeOnly, selectedPillar, selectedCategory]);
 
   // 3. Filtered problems
   const filteredProblems = useMemo(() => {
@@ -78,6 +95,11 @@ export default function ProblemLibraryPage() {
     return allProblems.filter((problem) => {
       // 0a. Ready to Run filter
       if (readyToRunOnly && !isProblemReadyToRun(problem)) {
+        return false;
+      }
+
+      // 0b. Ready to Visualize filter
+      if (readyToVisualizeOnly && !isProblemReadyToVisualize(problem)) {
         return false;
       }
 
@@ -122,6 +144,7 @@ export default function ProblemLibraryPage() {
   }, [
     allProblems,
     readyToRunOnly,
+    readyToVisualizeOnly,
     selectedPillar,
     selectedCategory,
     selectedDifficulty,
@@ -132,6 +155,7 @@ export default function ProblemLibraryPage() {
 
   const hasActiveFilters =
     readyToRunOnly ||
+    readyToVisualizeOnly ||
     selectedPillar !== 'all' ||
     selectedCategory !== 'All' ||
     selectedDifficulty !== 'All' ||
@@ -140,6 +164,7 @@ export default function ProblemLibraryPage() {
 
   const handleResetFilters = () => {
     setReadyToRunOnly(false);
+    setReadyToVisualizeOnly(false);
     setSelectedPillar('all');
     setSelectedCategory('All');
     setSelectedDifficulty('All');
@@ -190,6 +215,9 @@ export default function ProblemLibraryPage() {
           readyToRunOnly={readyToRunOnly}
           onToggleReadyToRun={handleToggleReadyToRun}
           readyToRunCount={readyToRunCount}
+          readyToVisualizeOnly={readyToVisualizeOnly}
+          onToggleReadyToVisualize={handleToggleReadyToVisualize}
+          readyToVisualizeCount={readyToVisualizeCount}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
           pillarCounts={pillarCounts}

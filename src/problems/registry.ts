@@ -39,7 +39,8 @@ const curatedFnNames: Record<string, string> = {
 
 const curatedMap = new Map<string, ProblemDef>();
 for (const p of problemsList) {
-  p.isImplemented = true;
+  p.slug = p.slug || p.id;
+  p.isImplemented = p.id === 'palindrome-linked-list' || p.slug === 'palindrome-linked-list';
   const fn = curatedFnNames[p.id] || p.fnName || 'solution';
   p.fnName = fn;
   if (!p.executionConfig) {
@@ -218,6 +219,11 @@ export function getProblemsByDataStructure(
 export function isProblemReadyToRun(problem: ProblemDef | any): boolean {
   if (!problem) return false;
 
+  // Must be explicitly marked as implemented/ready
+  if (problem.isImplemented !== true) {
+    return false;
+  }
+
   const entryFunction =
     problem.executionConfig?.entryFunction ||
     problem.engineConfig?.entryFunction ||
@@ -235,6 +241,29 @@ export function isProblemReadyToRun(problem: ProblemDef | any): boolean {
   );
 
   return hasValidExecutionConfig && hasTestCases;
+}
+
+/**
+ * Evaluates whether a problem is Ready to Visualize:
+ * Checks if isImplemented is true AND visualizerConfig.type exists (and is not null or 'none' or 'code-only').
+ */
+export function isProblemReadyToVisualize(problem: ProblemDef | any): boolean {
+  if (!problem) return false;
+  if (problem.isImplemented !== true) return false;
+
+  const visType =
+    problem.visualizerConfig?.type ??
+    problem.engineConfig?.visualizerInstructions?.type ??
+    problem.visualizerInstructions?.type ??
+    problem.visualizerType;
+
+  if (!visType) return false;
+  const normalized = String(visType).toLowerCase().trim();
+  if (normalized === 'none' || normalized === 'null' || normalized === 'code-only' || normalized === '') {
+    return false;
+  }
+
+  return true;
 }
 
 /**

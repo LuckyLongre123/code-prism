@@ -3,10 +3,11 @@ import { isProblemReadyToRun, getAllProblems, getProblemById } from '@/problems/
 import { ProblemDef } from '@/types';
 
 describe('Ready to Run Problem Filter & Criteria Contract', () => {
-  it('returns true when problem has valid executionConfig with entryFunction and non-empty testCases', () => {
+  it('returns true when problem has isImplemented: true, valid executionConfig with entryFunction, and non-empty testCases', () => {
     const validProblem: Partial<ProblemDef> = {
       id: 'two-sum',
       title: 'Two Sum',
+      isImplemented: true,
       executionConfig: {
         entryFunction: 'twoSum',
       },
@@ -23,10 +24,50 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     expect(isProblemReadyToRun(validProblem)).toBe(true);
   });
 
+  it('strictly returns false when isImplemented is false or omitted', () => {
+    const unimplementedProblem: Partial<ProblemDef> = {
+      id: 'two-sum',
+      title: 'Two Sum',
+      isImplemented: false,
+      executionConfig: {
+        entryFunction: 'twoSum',
+      },
+      testCases: [
+        {
+          id: 'case-1',
+          name: 'Case 1',
+          input: { nums: [2, 7, 11, 15], target: 9 },
+          expected: [0, 1],
+        },
+      ],
+    };
+
+    expect(isProblemReadyToRun(unimplementedProblem)).toBe(false);
+
+    const omittedImplemented: Partial<ProblemDef> = {
+      id: 'two-sum',
+      title: 'Two Sum',
+      executionConfig: {
+        entryFunction: 'twoSum',
+      },
+      testCases: [
+        {
+          id: 'case-1',
+          name: 'Case 1',
+          input: { nums: [2, 7, 11, 15], target: 9 },
+          expected: [0, 1],
+        },
+      ],
+    };
+
+    expect(isProblemReadyToRun(omittedImplemented)).toBe(false);
+  });
+
   it('strictly returns false when executionConfig or entryFunction is missing or empty', () => {
     const noConfig: Partial<ProblemDef> = {
       id: 'dummy',
       title: 'Dummy',
+      isImplemented: true,
       testCases: [
         {
           id: 'case-1',
@@ -41,6 +82,7 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     const emptyEntryFn: Partial<ProblemDef> = {
       id: 'dummy',
       title: 'Dummy',
+      isImplemented: true,
       executionConfig: {
         entryFunction: '   ',
       },
@@ -60,6 +102,7 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     const emptyTestCases: Partial<ProblemDef> = {
       id: 'dummy',
       title: 'Dummy',
+      isImplemented: true,
       executionConfig: {
         entryFunction: 'solve',
       },
@@ -70,6 +113,7 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     const undefinedTestCases: Partial<ProblemDef> = {
       id: 'dummy',
       title: 'Dummy',
+      isImplemented: true,
       executionConfig: {
         entryFunction: 'solve',
       },
@@ -82,34 +126,21 @@ describe('Ready to Run Problem Filter & Criteria Contract', () => {
     expect(isProblemReadyToRun(undefined)).toBe(false);
   });
 
-  it('verifies that curated LinkedList problems are Ready to Run with valid entryFunctions', () => {
-    const curatedIds = [
-      'reverse-linked-list',
-      'middle-of-linked-list',
-      'palindrome-linked-list',
-      'linked-list-cycle',
-      'linked-list-cycle-ii',
-      'reorder-list',
-      'happy-number',
-      'find-the-duplicate-number',
-    ];
-
-    for (const id of curatedIds) {
-      const problem = getProblemById(id);
-      expect(problem).toBeDefined();
-      expect(isProblemReadyToRun(problem!)).toBe(true);
-      expect(problem?.executionConfig?.entryFunction).toBeDefined();
-      expect(problem?.executionConfig?.entryFunction?.length).toBeGreaterThan(0);
-      expect(problem?.testCases.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('verifies catalogue problems in getAllProblems() have executionConfig and testCases', () => {
+  it('verifies that only valid-palindrome and palindrome-linked-list are Ready to Run across the catalogue', () => {
     const all = getAllProblems();
     expect(all.length).toBe(303);
-    const readyCount = all.filter(isProblemReadyToRun).length;
-    // All 303 synced catalogue entries have entryFunction and testCases
-    expect(readyCount).toBe(303);
+    const readyProblems = all.filter(isProblemReadyToRun);
+    expect(readyProblems.length).toBe(2);
+
+    const readySlugs = readyProblems.map((p) => p.slug || p.id).sort();
+    expect(readySlugs).toEqual(['palindrome-linked-list', 'valid-palindrome']);
+
+    for (const problem of readyProblems) {
+      expect(problem.isImplemented).toBe(true);
+      expect(problem.executionConfig?.entryFunction).toBeDefined();
+      expect(problem.executionConfig?.entryFunction?.length).toBeGreaterThan(0);
+      expect(problem.testCases.length).toBeGreaterThan(0);
+    }
   });
 });
 

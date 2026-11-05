@@ -3884,7 +3884,7 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
+      "type": "none",
       "maxVisualizedNodes": 20,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
@@ -3896,7 +3896,7 @@
       "edgeMappings": []
     },
     "order": 25,
-    "isImplemented": false
+    "isImplemented": true
   },
   {
     "questionNumber": 26,
@@ -6196,7 +6196,7 @@
       ]
     },
     "order": 39,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/linked-list-cycle/"
   },
   {
@@ -6404,7 +6404,7 @@
       ]
     },
     "order": 40,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/linked-list-cycle-ii/"
   },
   {
@@ -6586,7 +6586,7 @@
       ]
     },
     "order": 41,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/happy-number/"
   },
   {
@@ -6808,7 +6808,7 @@
       ]
     },
     "order": 42,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/find-the-duplicate-number/"
   },
   {
@@ -7022,7 +7022,7 @@
       ]
     },
     "order": 43,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/middle-of-the-linked-list/"
   },
   {
@@ -7443,7 +7443,7 @@
       ]
     },
     "order": 45,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/reorder-list/"
   },
   {
@@ -12858,7 +12858,7 @@
       ]
     },
     "order": 79,
-    "isImplemented": true,
+    "isImplemented": false,
     "officialUrl": "https://leetcode.com/problems/reverse-linked-list/"
   },
   {

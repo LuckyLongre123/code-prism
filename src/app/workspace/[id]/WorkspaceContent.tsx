@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, Suspense, lazy } from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
@@ -9,12 +9,6 @@ import { useProblemStore } from '@/lib/store/problem-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
-import {
-  DescriptionSkeleton,
-  EditorSkeleton,
-  BottomPanelSkeleton,
-  WorkspaceSkeleton,
-} from '@/components/workspace/WorkspaceSkeletons';
 import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
 import { CodeEditor } from '@/components/editor/CodeEditor';
 import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
@@ -33,19 +27,6 @@ export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContent
   }, [problemId, initialProblem]);
   const isSolved = useProblemStore((state) => state.isSolved);
   const resetExecution = useExecutionStore((state) => state.reset);
-  const [isEditorReady, setIsEditorReady] = React.useState(false);
-
-  // Safety fallback: Never keep skeleton visible indefinitely if Monaco takes longer than 1200ms
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsEditorReady(true);
-    }, 1200);
-    return () => clearTimeout(timer);
-  }, [problem?.id]);
-
-  const handleEditorReady = React.useCallback(() => {
-    setIsEditorReady(true);
-  }, []);
 
   // State Reset on Navigation: Clear old execution states, frames, and results when problem changes
   useEffect(() => {
@@ -83,37 +64,22 @@ export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContent
 
   const solved = isSolved(problem.id);
 
-  const leftPanel = React.useMemo(
-    () => (
-      <div className="order-1 flex flex-col h-full w-full">
-        <Suspense fallback={<DescriptionSkeleton />}>
-          <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
-        </Suspense>
-      </div>
-    ),
-    [problem.id, solved]
+  const leftPanel = (
+    <div className="order-1 flex flex-col h-full w-full">
+      <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+    </div>
   );
 
-  const topRightPanel = React.useMemo(
-    () => (
-      <div className="order-2 flex flex-col h-full w-full">
-        <Suspense fallback={<EditorSkeleton />}>
-          <CodeEditor key={problem.id} problem={problem} onReady={handleEditorReady} />
-        </Suspense>
-      </div>
-    ),
-    [problem.id, handleEditorReady]
+  const topRightPanel = (
+    <div className="order-2 flex flex-col h-full w-full">
+      <CodeEditor key={problem.id} problem={problem} />
+    </div>
   );
 
-  const bottomRightPanel = React.useMemo(
-    () => (
-      <div className="order-3 flex flex-col h-full w-full">
-        <Suspense fallback={<BottomPanelSkeleton />}>
-          <VisualizerMount key={problem.id} problem={problem} />
-        </Suspense>
-      </div>
-    ),
-    [problem.id]
+  const bottomRightPanel = (
+    <div className="order-3 flex flex-col h-full w-full">
+      <VisualizerMount key={problem.id} problem={problem} />
+    </div>
   );
 
   return (
@@ -134,13 +100,6 @@ export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContent
         bottomRightPanel={bottomRightPanel}
         difficulty={problem.difficulty}
       />
-
-      {/* Synchronized Workspace Skeleton Overlay: single smooth transition across all 3 panels */}
-      {!isEditorReady && (
-        <div className="absolute inset-0 z-50 bg-background pointer-events-auto transition-opacity duration-150">
-          <WorkspaceSkeleton />
-        </div>
-      )}
     </div>
   );
 }

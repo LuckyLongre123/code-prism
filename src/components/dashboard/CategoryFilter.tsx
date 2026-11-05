@@ -20,6 +20,7 @@ import {
   Zap,
   Play,
   FileText,
+  Eye,
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
 import { DSA_PILLARS, DsaPillar } from '@/lib/constants/dsa-pillars';
@@ -39,6 +40,9 @@ export interface CategoryFilterProps {
   readyToRunOnly?: boolean;
   onToggleReadyToRun?: (readyOnly: boolean) => void;
   readyToRunCount?: number;
+  readyToVisualizeOnly?: boolean;
+  onToggleReadyToVisualize?: (readyOnly: boolean) => void;
+  readyToVisualizeCount?: number;
   // Backward compatibility
   readyToSolveOnly?: boolean;
   onToggleReadyToSolve?: (readyOnly: boolean) => void;
@@ -90,6 +94,9 @@ export function CategoryFilter({
   readyToRunOnly,
   onToggleReadyToRun,
   readyToRunCount,
+  readyToVisualizeOnly,
+  onToggleReadyToVisualize,
+  readyToVisualizeCount,
   readyToSolveOnly,
   onToggleReadyToSolve,
   readyCount,
@@ -105,6 +112,9 @@ export function CategoryFilter({
   const isReadyActive = readyToRunOnly ?? readyToSolveOnly ?? false;
   const handleToggle = onToggleReadyToRun || onToggleReadyToSolve || (() => {});
   const activeCount = readyToRunCount ?? readyCount;
+
+  const isVisualizeActive = readyToVisualizeOnly ?? false;
+  const handleToggleVisualize = onToggleReadyToVisualize || (() => {});
 
   const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar) || DSA_PILLARS[0];
   const subCategories = currentPillar.categories;
@@ -197,6 +207,51 @@ export function CategoryFilter({
               />
             </span>
           </button>
+
+          {/* 2. 'Ready to Visualize' Sleek Toggle Switch */}
+          {onToggleReadyToVisualize && (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isVisualizeActive}
+              onClick={() => handleToggleVisualize(!isVisualizeActive)}
+              className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
+                isVisualizeActive
+                  ? 'bg-gradient-to-r from-purple-500/15 to-violet-500/15 text-purple-400 border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.15)] ring-1 ring-purple-500/20'
+                  : 'bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel'
+              }`}
+              title={
+                isVisualizeActive
+                  ? 'Ready to Visualize filter is ON (showing problems with custom canvas visualizers)'
+                  : 'Click to filter for Ready to Visualize problems'
+              }
+            >
+              <Eye className={`h-3 w-3 transition-colors ${isVisualizeActive ? 'text-purple-400' : 'text-muted'}`} />
+              <span className="whitespace-nowrap font-medium text-xs">Ready to Visualize</span>
+              {readyToVisualizeCount !== undefined && (
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                    isVisualizeActive
+                      ? 'bg-purple-500/25 text-purple-300'
+                      : 'bg-panel-border/80 text-muted'
+                  }`}
+                >
+                  {readyToVisualizeCount}
+                </span>
+              )}
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
+                  isVisualizeActive ? 'bg-purple-500' : 'bg-muted/30'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+                    isVisualizeActive ? 'translate-x-3.5' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+            </button>
+          )}
 
           {/* Clean visual separator between master toggle and standard filters */}
           <div className="hidden sm:block h-5 w-px bg-border/70 mx-0.5" />

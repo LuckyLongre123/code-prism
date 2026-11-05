@@ -110,10 +110,10 @@ export function BottomPanelSkeleton({ className = '' }: { className?: string }) 
 export function WorkspaceRightSkeleton({ className = '' }: { className?: string }) {
   return (
     <div className={`flex flex-col gap-2 h-full w-full overflow-hidden ${className}`}>
-      <div className="h-[60%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
+      <div className="h-[60%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
         <EditorSkeleton />
       </div>
-      <div className="h-[40%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
+      <div className="h-[40%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
         <BottomPanelSkeleton />
       </div>
     </div>
@@ -130,7 +130,7 @@ export function WorkspaceSkeleton() {
   return (
     <div className="flex h-screen w-full flex-col bg-background text-foreground animate-pulse overflow-hidden">
       {/* Navbar Skeleton */}
-      <div className="flex h-11 sm:h-12 items-center justify-between border-b border-border bg-panel px-3 sm:px-4 shrink-0">
+      <div className="flex h-12 items-center justify-between border-b border-border bg-panel px-3 sm:px-4 shrink-0">
         <div className="flex items-center gap-2.5">
           <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-md bg-border" />
           <div className="h-4 w-20 sm:w-28 rounded bg-border/70" />

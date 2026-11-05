@@ -57,7 +57,8 @@ export const MONGODB_URI = process.env.MONGODB_URI || '';
  * the repository layer to gracefully fall back to local seed data.
  */
 export async function connectToDatabase(): Promise<typeof mongoose | null> {
-  if (!MONGODB_URI) {
+  const uri = process.env.MONGODB_URI || MONGODB_URI;
+  if (!uri) {
     return null;
   }
 
@@ -73,7 +74,7 @@ export async function connectToDatabase(): Promise<typeof mongoose | null> {
       socketTimeoutMS: 45000,
     };
 
-    cached.promise = mongoose.connect(MONGODB_URI, opts).then((m) => {
+    cached.promise = mongoose.connect(uri, opts).then((m) => {
       return m;
     });
   }

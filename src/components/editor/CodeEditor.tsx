@@ -1,7 +1,6 @@
 'use client';
 
 import { Toast } from '@/components/ui/Toast';
-import { EditorSkeleton } from '@/components/workspace/WorkspaceSkeletons';
 import { setupMonaco } from '@/lib/monaco/setup';
 import {
   loadProblemCode,
@@ -1112,7 +1111,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
             keepCurrentModel={true}
             saveViewState={true}
             options={monacoOptions}
-            loading={<EditorMountFallback />}
+            loading={<EditorCodeFallback code={code} />}
           />
         )}
       </div>
@@ -1122,22 +1121,23 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
 
 /**
  * Seamless Editor Mount Fallback:
- * Matches Monaco's background exactly without showing misaligned or jarring skeleton bars.
+ * Immediately renders the problem's code text with clean line numbers matching Monaco's styling.
+ * Eliminates all intermediate skeleton bars, flashing, and layout jitter while Monaco initializes.
  */
-function EditorMountFallback() {
+function EditorCodeFallback({ code }: { code: string }) {
+  const lines = useMemo(() => code.split('\n').slice(0, 50), [code]);
   return (
-    <div className="h-full w-full bg-background flex flex-col justify-start p-3 select-none pointer-events-none">
-      <div className="flex items-center gap-3">
-        <span className="text-muted/20 font-mono text-xs select-none">1</span>
-        <div className="h-3 w-40 rounded bg-border/20" />
-      </div>
-      <div className="flex items-center gap-3 mt-2">
-        <span className="text-muted/20 font-mono text-xs select-none">2</span>
-        <div className="h-3 w-28 rounded bg-border/10" />
-      </div>
-      <div className="flex items-center gap-3 mt-2">
-        <span className="text-muted/20 font-mono text-xs select-none">3</span>
-      </div>
+    <div className="h-full w-full bg-background font-mono text-[13px] leading-relaxed p-3 overflow-hidden select-none pointer-events-none text-foreground/80">
+      {lines.map((line, idx) => (
+        <div key={idx} className="flex items-start">
+          <span className="w-8 shrink-0 text-right pr-4 text-muted/30 select-none font-mono text-xs">
+            {idx + 1}
+          </span>
+          <span className="whitespace-pre font-mono text-foreground/75 truncate">
+            {line}
+          </span>
+        </div>
+      ))}
     </div>
   );
 }
