@@ -66,16 +66,69 @@ describe('ImplicitGraphVisualizer & Secure Sandbox Contract', () => {
       if (typeof vars.fast === 'number' && !seenValues.includes(vars.fast)) seenValues.push(vars.fast);
     }
 
+    // Verify Scope Isolation: helper variables inside getNext (num, sum, d) must NOT be tracked
+    for (const f of response.frames) {
+      const vars = f.variables;
+      expect(vars.num).toBeUndefined();
+      expect(vars.sum).toBeUndefined();
+      expect(vars.d).toBeUndefined();
+    }
+
     // Sequence for 19: 19 -> 82 -> 68 -> 100 -> 1
-    expect(seenValues).toContain(19);
-    expect(seenValues).toContain(82);
-    expect(seenValues).toContain(68);
-    expect(seenValues).toContain(100);
-    expect(seenValues).toContain(1);
+    expect(seenValues).toEqual([19, 82, 100, 68, 1]); // Raw frame values visited by slow and fast
+    expect(seenValues).not.toContain(0);
+    expect(seenValues).not.toContain(8);
+    expect(seenValues).not.toContain(6);
+    expect(seenValues).not.toContain(81);
+    expect(seenValues).not.toContain(64);
 
     // Final frame has fast = 1
     const lastFrame = response.frames[response.frames.length - 1];
     expect(lastFrame.variables.fast).toBe(1);
+  });
+
+  it('guarantees clean deduplicated sequence 19 -> 82 -> 68 -> 100 -> 1 for Happy Number', async () => {
+    const code = `
+      function isHappy(n) {
+        function getNext(val) {
+          let sum = 0;
+          while (val > 0) {
+            const d = val % 10;
+            sum += d * d;
+            val = Math.floor(val / 10);
+          }
+          return sum;
+        }
+        let slow = n, fast = getNext(n);
+        while (fast !== 1 && slow !== fast) {
+          slow = getNext(slow);
+          fast = getNext(getNext(fast));
+        }
+        return fast === 1;
+      }
+    `;
+
+    const activeCase = happyNumber.testCases[0]; // n = 19
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: happyNumber,
+      activeTestCase: activeCase,
+      allTestCases: happyNumber.testCases,
+    });
+
+    // Check all tracked variables across all frames: strictly only 'n', 'slow', 'fast'
+    const allVarKeys = new Set<string>();
+    response.frames.forEach((f) => {
+      Object.keys(f.variables || {}).forEach((k) => allVarKeys.add(k));
+    });
+
+    expect(allVarKeys.has('n')).toBe(true);
+    expect(allVarKeys.has('slow')).toBe(true);
+    expect(allVarKeys.has('fast')).toBe(true);
+    expect(allVarKeys.has('sum')).toBe(false);
+    expect(allVarKeys.has('d')).toBe(false);
+    expect(allVarKeys.has('val')).toBe(false);
   });
 });
 

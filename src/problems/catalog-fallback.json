@@ -6533,7 +6533,7 @@
         "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(n) {\n  function getNext(val) {\n    let sum = 0;\n    while (val > 0) {\n      const d = val % 10;\n      sum += d * d;\n      val = Math.floor(val / 10);\n    }\n    return sum;\n  }\n  let slow = n, fast = getNext(n);\n  while (fast !== 1 && slow !== fast) {\n    slow = getNext(slow);\n    fast = getNext(getNext(fast));\n  }\n  return fast === 1;\n}",
+      "oracleSolverCode": "function isHappy(n) {\n  function getNext(val) {\n    let sum = 0;\n    while (val > 0) {\n      const d = val % 10;\n      sum += d * d;\n      val = Math.floor(val / 10);\n    }\n    return sum;\n  }\n  let slow = n, fast = getNext(n);\n  while (fast !== 1 && slow !== fast) {\n    slow = getNext(slow);\n    fast = getNext(getNext(fast));\n  }\n  return fast === 1;\n}\nconst solve = isHappy;",
       "paramTypes": [
         "number"
       ],

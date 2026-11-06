@@ -63,6 +63,7 @@ export class ExecutionTracker implements NodeTracker {
   private implicitValueToNodeId: Map<number, string> = new Map();
   private implicitNodeOrder: string[] = [];
   private implicitGetNext?: (val: any) => any;
+  private mainFunctionName: string | null = null;
 
   private readonly INSIGNIFICANT_VAR_REGEX =
     /^(d|digit|rem|remainder|totalSum|sum|num|tmp|temp|_)$/i;
@@ -121,6 +122,9 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public pushScope(fnName: string): void {
+    if (!this.mainFunctionName && fnName !== 'global') {
+      this.mainFunctionName = fnName;
+    }
     this.scopeStack.push({
       fnName,
       pointers: {},
@@ -768,6 +772,7 @@ export class ExecutionTracker implements NodeTracker {
     this.totalExecutionSteps = 0;
     this.isStopped = false;
     this.newNodeIdCounter = 0;
+    this.mainFunctionName = null;
 
     // Record initial frame
     this.maybePushFrame(
@@ -804,6 +809,7 @@ export class ExecutionTracker implements NodeTracker {
     this.totalExecutionSteps = 0;
     this.isStopped = false;
     this.newNodeIdCounter = 0;
+    this.mainFunctionName = null;
 
     // Pure primitive state initialization without fake ListNode memory objects
     this.currentVariables = { n: initialValue, slow: initialValue };
@@ -851,6 +857,7 @@ export class ExecutionTracker implements NodeTracker {
     this.isStopped = false;
     this.newNodeIdCounter = 0;
     this.hasIllegalMutation = false;
+    this.mainFunctionName = null;
 
     for (let i = 0; i < nums.length; i++) {
       const nodeId = `node_${i}`;
@@ -1134,6 +1141,20 @@ export class ExecutionTracker implements NodeTracker {
     } else if (value === null) {
       isPointer = true;
       targetNodeId = null;
+    }
+
+    // Scope Isolation: strictly ignore local primitive variables mutating inside helper functions
+    if (!isPointer) {
+      const currentScope = this.scopeStack[this.scopeStack.length - 1];
+      const isInsideHelper =
+        Boolean(this.mainFunctionName) &&
+        Boolean(currentScope) &&
+        currentScope.fnName !== 'global' &&
+        currentScope.fnName !== this.mainFunctionName;
+
+      if (isInsideHelper) {
+        return value;
+      }
     }
 
     // Determine target scope frame

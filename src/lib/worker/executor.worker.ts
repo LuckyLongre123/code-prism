@@ -913,6 +913,7 @@ export async function executeSandbox(
         }
       } else if (tcInput && tcInput.type === 'implicit') {
         if (Array.isArray(tcInput.initialValue)) {
+          tracker.initImplicitArray(tcInput.initialValue);
           const isReadOnly =
             (problemDef as any)?.rules?.noArrayMutation ??
             (problemDef as any)?.constraints?.rules?.noArrayMutation ??

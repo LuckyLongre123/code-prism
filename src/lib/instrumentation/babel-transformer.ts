@@ -31,8 +31,91 @@ function isTraceCall(node: any): boolean {
  * Creates the Babel plugin that instruments user code with line numbers,
  * variable assignments, condition evaluation, and return value tracking.
  */
-function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
+function createAlgoTracePlugin(
+  targetFunctionName?: string,
+  onDetectFunction?: (name: string) => void
+) {
   return function ({ types: t }: { types: any }) {
+    const targetNames = new Set<string>();
+    if (targetFunctionName) {
+      targetNames.add(targetFunctionName);
+    }
+
+    function getFunctionName(fnPath: any): string {
+      if (!fnPath || !fnPath.node) return '<anonymous>';
+      if (fnPath.node.id && t.isIdentifier(fnPath.node.id)) {
+        return fnPath.node.id.name;
+      }
+      if (fnPath.parent && t.isVariableDeclarator(fnPath.parent) && t.isIdentifier(fnPath.parent.id)) {
+        return fnPath.parent.id.name;
+      }
+      if (fnPath.parent && t.isObjectProperty(fnPath.parent) && !fnPath.parent.computed) {
+        if (t.isIdentifier(fnPath.parent.key)) return fnPath.parent.key.name;
+        if (t.isStringLiteral(fnPath.parent.key)) return fnPath.parent.key.value;
+      }
+      if (
+        fnPath.parent &&
+        (t.isObjectMethod(fnPath.parent) || t.isClassMethod(fnPath.parent)) &&
+        !fnPath.parent.computed
+      ) {
+        if (t.isIdentifier(fnPath.parent.key)) return fnPath.parent.key.name;
+        if (t.isStringLiteral(fnPath.parent.key)) return fnPath.parent.key.value;
+      }
+      if (fnPath.parent && t.isAssignmentExpression(fnPath.parent)) {
+        if (t.isIdentifier(fnPath.parent.left)) {
+          return fnPath.parent.left.name;
+        } else if (
+          t.isMemberExpression(fnPath.parent.left) &&
+          !fnPath.parent.left.computed &&
+          t.isIdentifier(fnPath.parent.left.property)
+        ) {
+          return fnPath.parent.left.property.name;
+        }
+      }
+      return '<anonymous>';
+    }
+
+    function isMainTargetScope(path: any, varName?: string): boolean {
+      if (targetNames.size === 0) return true;
+
+      // 0. If path is itself a Function, check its own name!
+      if (path && path.node && t.isFunction(path.node)) {
+        const fnName = getFunctionName(path);
+        if (fnName !== '<anonymous>') {
+          return targetNames.has(fnName);
+        }
+      }
+
+      // 1. If varName is provided, check where varName was declared
+      if (varName && path.scope) {
+        const binding = path.scope.getBinding(varName);
+        if (binding && binding.scope) {
+          let declFn: any = null;
+          if (t.isFunction(binding.scope.block)) {
+            declFn = binding.scope.path;
+          } else {
+            declFn = binding.scope.getFunctionParent();
+          }
+          if (declFn) {
+            const declFnName = getFunctionName(declFn);
+            if (declFnName !== '<anonymous>') {
+              return targetNames.has(declFnName);
+            }
+          }
+        }
+      }
+
+      // 2. Check enclosing function of this AST node
+      const fnParent = path.getFunctionParent();
+      if (!fnParent) return true; // Top-level statements
+      const enclosingName = getFunctionName(fnParent);
+      if (enclosingName !== '<anonymous>') {
+        return targetNames.has(enclosingName);
+      }
+
+      return true;
+    }
+
     function resolveMemberChain(node: any): string | null {
       if (t.isIdentifier(node)) {
         if (
@@ -181,38 +264,53 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
     return {
       visitor: {
         Program(path: any) {
-          const checkDeclaration = (node: any): boolean => {
+          let firstDetected: string | null = null;
+          let matchedTarget: string | null = null;
+
+          const inspectNode = (node: any) => {
+            let name: string | null = null;
             if (t.isFunctionDeclaration(node) && node.id) {
-              onDetectFunction?.(node.id.name);
-              return true;
-            }
-            if (t.isVariableDeclaration(node)) {
+              name = node.id.name;
+            } else if (t.isVariableDeclaration(node)) {
               for (const decl of node.declarations) {
                 if (
                   t.isIdentifier(decl.id) &&
                   decl.init &&
                   (t.isFunction(decl.init) || t.isArrowFunctionExpression(decl.init))
                 ) {
-                  onDetectFunction?.(decl.id.name);
-                  return true;
+                  name = decl.id.name;
+                  break;
                 }
               }
             }
-            return false;
+            if (name) {
+              if (!firstDetected) firstDetected = name;
+              if (targetFunctionName && (name === targetFunctionName || name === 'solve')) {
+                matchedTarget = name;
+              }
+            }
           };
 
-          // Detect primary entry function name if top-level (including exported declarations)
           for (const stmt of path.node.body) {
             if (t.isExportNamedDeclaration(stmt) && stmt.declaration) {
-              if (checkDeclaration(stmt.declaration)) break;
+              inspectNode(stmt.declaration);
             } else if (t.isExportDefaultDeclaration(stmt) && stmt.declaration) {
               if (t.isFunctionDeclaration(stmt.declaration) && stmt.declaration.id) {
-                onDetectFunction?.(stmt.declaration.id.name);
-                break;
+                inspectNode(stmt.declaration);
               }
             } else {
-              if (checkDeclaration(stmt)) break;
+              inspectNode(stmt);
             }
+          }
+
+          const primaryFn = matchedTarget || targetFunctionName || firstDetected || 'solve';
+          onDetectFunction?.(primaryFn);
+          targetNames.add(primaryFn);
+          if (primaryFn === 'solve' && targetFunctionName) {
+            targetNames.add(targetFunctionName);
+          }
+          if (targetFunctionName === primaryFn && primaryFn !== 'solve') {
+            targetNames.add('solve');
           }
         },
 
@@ -601,9 +699,9 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           }
 
           if (t.isIdentifier(path.node.id) && path.node.init) {
+            const varName = path.node.id.name;
             if (!isTraceCall(path.node.init)) {
               const line = getLine(path.node);
-              const varName = path.node.id.name;
               const rhsTargets = extractWatchTargets(path.node.init);
               const allTargets = [varName, ...rhsTargets.filter((tg) => tg !== varName)];
               const gettersAst = buildGettersArrayAst(allTargets);
@@ -638,9 +736,9 @@ function createAlgoTracePlugin(onDetectFunction?: (name: string) => void) {
           }
 
           if (t.isIdentifier(path.node.left)) {
+            const varName = path.node.left.name;
             if (!isTraceCall(path.node.right)) {
               const line = getLine(path.node);
-              const varName = path.node.left.name;
               const rhsTargets = extractWatchTargets(path.node.right);
               const allTargets = [varName, ...rhsTargets.filter((tg) => tg !== varName)];
               const gettersAst = buildGettersArrayAst(allTargets);
@@ -800,7 +898,7 @@ export function transformUserCode(
 ): string {
   let detectedName = functionName;
 
-  const plugin = createAlgoTracePlugin((name) => {
+  const plugin = createAlgoTracePlugin(functionName, (name) => {
     if (!detectedName) {
       detectedName = name;
     }

@@ -16,7 +16,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 
-import { ProblemDef, TestCase } from '@/types';
+import { ProblemDef, TestCase, Frame } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { StandardExecutionPanel } from './StandardExecutionPanel';
@@ -165,8 +165,16 @@ function ImplicitGraphFlowCanvas({
   const currentVars = (currentFrame?.variables as Record<string, any>) || {};
 
   const { nodes, edges } = useMemo(() => {
+    const initialN =
+      activeTestCase?.input?.n ??
+      activeTestCase?.input?.num ??
+      activeTestCase?.input?.val ??
+      (Array.isArray((activeTestCase as any)?.inputs) && typeof (activeTestCase as any).inputs[0] === 'number'
+        ? (activeTestCase as any).inputs[0]
+        : undefined) ??
+      (typeof activeTestCase?.input === 'number' ? activeTestCase.input : undefined);
+
     if (!frames || frames.length === 0) {
-      const initialN = activeTestCase?.input?.n ?? activeTestCase?.input?.num;
       if (initialN !== undefined) {
         return {
           nodes: [
@@ -191,21 +199,93 @@ function ImplicitGraphFlowCanvas({
     }
 
     const maxStep = Math.min(currentStep, frames.length - 1);
+    const isHappyProblem = problem.id === 'happy-number' || problem.slug === 'happy-number';
+
+    // Collect all reached scalar values up to maxStep
+    const reachedValues = new Set<number>();
+    for (let i = 0; i <= maxStep; i++) {
+      const f = frames[i];
+      if (!f || !f.variables) continue;
+      for (const v of Object.values(f.variables)) {
+        if (typeof v === 'number') {
+          reachedValues.add(v);
+        }
+      }
+    }
+
     const sequenceValues: number[] = [];
     const seen = new Set<number>();
     let cycleTargetVal: number | null = null;
 
-    // Scan frames up to currentStep to extract discovered transition values
-    for (let i = 0; i <= maxStep; i++) {
-      const f = frames[i];
-      if (!f || !f.variables) continue;
-      const v = f.variables as Record<string, any>;
+    if (isHappyProblem && initialN !== undefined) {
+      // For Happy Number, strictly follow the single-step sequence chain: 19 -> 82 -> 68 -> 100 -> 1
+      let curr = initialN;
+      sequenceValues.push(curr);
+      seen.add(curr);
 
-      for (const val of Object.values(v)) {
+      while (sequenceValues.length < 50) {
+        const next = getSumOfSquares(curr);
+        // Only append next if it or any downstream state has been reached up to currentStep
+        if (!reachedValues.has(next)) {
+          const hasReachedDownstream = Array.from(reachedValues).some((rv) => {
+            let probe = next;
+            const probeSeen = new Set<number>();
+            while (probe !== 1 && !probeSeen.has(probe) && probeSeen.size < 50) {
+              probeSeen.add(probe);
+              if (probe === rv) return true;
+              probe = getSumOfSquares(probe);
+            }
+            return probe === rv;
+          });
+          if (!hasReachedDownstream) {
+            break;
+          }
+        }
+
+        if (seen.has(next)) {
+          cycleTargetVal = next;
+          break;
+        }
+
+        seen.add(next);
+        sequenceValues.push(next);
+        curr = next;
+
+        if (curr === 1) {
+          break; // Terminal happy state
+        }
+      }
+    } else {
+      // Generic tracked sequence variable deduplication
+      const trackedSeqVar = getTrackedSequenceVariable(frames, initialN);
+      const startVal =
+        initialN !== undefined
+          ? initialN
+          : typeof frames[0]?.variables?.[trackedSeqVar] === 'number'
+          ? (frames[0].variables[trackedSeqVar] as number)
+          : undefined;
+
+      if (startVal !== undefined) {
+        sequenceValues.push(startVal);
+        seen.add(startVal);
+      }
+
+      for (let i = 0; i <= maxStep; i++) {
+        const f = frames[i];
+        if (!f || !f.variables) continue;
+        const val = f.variables[trackedSeqVar];
         if (typeof val === 'number') {
-          if (!seen.has(val)) {
-            seen.add(val);
+          const lastVal = sequenceValues.length > 0 ? sequenceValues[sequenceValues.length - 1] : undefined;
+          if (lastVal === undefined) {
             sequenceValues.push(val);
+            seen.add(val);
+          } else if (val !== lastVal) {
+            if (seen.has(val)) {
+              cycleTargetVal = val;
+            } else {
+              seen.add(val);
+              sequenceValues.push(val);
+            }
           }
         }
       }
@@ -390,6 +470,56 @@ function ImplicitGraphFlowCanvas({
       </ReactFlow>
     </div>
   );
+}
+
+function getSumOfSquares(n: number): number {
+  let sum = 0;
+  let num = Math.abs(n);
+  while (num > 0) {
+    const digit = num % 10;
+    sum += digit * digit;
+    num = Math.floor(num / 10);
+  }
+  return sum;
+}
+
+function getTrackedSequenceVariable(
+  frames: Frame[],
+  initialVal?: number
+): string {
+  if (!frames || frames.length === 0) return 'n';
+
+  const varValueCounts = new Map<string, Set<number>>();
+  for (const f of frames) {
+    if (!f.variables) continue;
+    for (const [k, v] of Object.entries(f.variables)) {
+      if (typeof v === 'number') {
+        if (!varValueCounts.has(k)) {
+          varValueCounts.set(k, new Set());
+        }
+        varValueCounts.get(k)!.add(v);
+      }
+    }
+  }
+
+  if ((varValueCounts.get('n')?.size ?? 0) > 1) return 'n';
+  if ((varValueCounts.get('slow')?.size ?? 0) > 1) return 'slow';
+  if ((varValueCounts.get('tortoise')?.size ?? 0) > 1) return 'tortoise';
+  if ((varValueCounts.get('curr')?.size ?? 0) > 1) return 'curr';
+  if ((varValueCounts.get('current')?.size ?? 0) > 1) return 'current';
+
+  for (const [varName, values] of varValueCounts.entries()) {
+    if (values.size > 1 && varName !== 'fast' && varName !== 'hare') {
+      return varName;
+    }
+  }
+
+  const firstVars = frames[0]?.variables || {};
+  if ('n' in firstVars) return 'n';
+  if ('slow' in firstVars) return 'slow';
+  if ('curr' in firstVars) return 'curr';
+
+  return 'n';
 }
 
 export function ImplicitGraphVisualizer({
