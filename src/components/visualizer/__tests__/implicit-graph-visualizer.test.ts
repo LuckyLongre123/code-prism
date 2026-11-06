@@ -2,6 +2,7 @@ import { describe, it, expect } from 'bun:test';
 import { happyNumber } from '@/problems/happy-number';
 import { executeSandbox } from '@/lib/worker/executor.worker';
 import { EXEC_TIMEOUT, MAX_EXECUTION_TIME } from '@/lib/worker/executor-client';
+import { computeImplicitGraph } from '@/components/visualizer/ImplicitGraphVisualizer';
 
 describe('ImplicitGraphVisualizer & Secure Sandbox Contract', () => {
   it('enforces Web Worker environment stripping of harmful network & storage APIs', () => {
@@ -130,5 +131,129 @@ describe('ImplicitGraphVisualizer & Secure Sandbox Contract', () => {
     expect(allVarKeys.has('d')).toBe(false);
     expect(allVarKeys.has('val')).toBe(false);
   });
+
+  it('prevents false-positive cycle badges during intermediate frames when slow === fast', async () => {
+    const code = `
+      function isHappy(n) {
+        function getNext(val) {
+          let sum = 0;
+          while (val > 0) {
+            const d = val % 10;
+            sum += d * d;
+            val = Math.floor(val / 10);
+          }
+          return sum;
+        }
+        let slow = n, fast = getNext(n);
+        while (fast !== 1 && slow !== fast) {
+          slow = getNext(slow);
+          fast = getNext(getNext(fast));
+        }
+        return fast === 1;
+      }
+    `;
+
+    const activeCase = happyNumber.testCases[1]; // n = 2
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: happyNumber,
+      activeTestCase: activeCase,
+      allTestCases: happyNumber.testCases,
+    });
+
+    // In intermediate frames (e.g. step 4), slow and fast temporarily align (both equal 4)
+    const frame4 = response.frames[4];
+    expect(frame4.variables.slow).toBe(4);
+    expect(frame4.variables.fast).toBe(4);
+
+    // Compute graph at step 4
+    const graphStep4 = computeImplicitGraph({
+      problem: happyNumber,
+      activeTestCase: activeCase,
+      frames: response.frames,
+      currentStep: 4,
+    });
+
+    // Step 4: slow=4 and fast=4. No topological cycle has formed yet!
+    // Assert NO cycle edge exists
+    const cycleEdges4 = graphStep4.edges.filter((e) => e.type === 'cycleEdge');
+    expect(cycleEdges4).toHaveLength(0);
+
+    // Assert NO node has isCycle === true (prevents false positive Cycle badge!)
+    const cycleNodes4 = graphStep4.nodes.filter((n) => n.data.isCycle === true);
+    expect(cycleNodes4).toHaveLength(0);
+  });
+
+  it('renders true topological cycle edge (20 -> 4) on final frame without falling back to pointer meeting positions', async () => {
+    const code = `
+      function isHappy(n) {
+        function getNext(val) {
+          let sum = 0;
+          while (val > 0) {
+            const d = val % 10;
+            sum += d * d;
+            val = Math.floor(val / 10);
+          }
+          return sum;
+        }
+        let slow = n, fast = getNext(n);
+        while (fast !== 1 && slow !== fast) {
+          slow = getNext(slow);
+          fast = getNext(getNext(fast));
+        }
+        return fast === 1;
+      }
+    `;
+
+    const activeCase = happyNumber.testCases[1]; // n = 2
+    const response = await executeSandbox({
+      type: 'EXECUTE',
+      code,
+      problemDef: happyNumber,
+      activeTestCase: activeCase,
+      allTestCases: happyNumber.testCases,
+    });
+
+    const lastStep = response.frames.length - 1;
+    const lastFrame = response.frames[lastStep];
+    // Pointers meet at 42 in Floyd's algorithm
+    expect(lastFrame.variables.slow).toBe(42);
+    expect(lastFrame.variables.fast).toBe(42);
+
+    // Compute graph at final frame
+    const graphFinal = computeImplicitGraph({
+      problem: happyNumber,
+      activeTestCase: activeCase,
+      frames: response.frames,
+      currentStep: lastStep,
+    });
+
+    // Topological transitions for 2:
+    // 2 -> 4 -> 16 -> 37 -> 58 -> 89 -> 145 -> 42 -> 20 -> 4 (cycle back-edge 20 -> 4)
+    // The cycle must connect from 20 to 4, NEVER from 20 to 42 (where slow and fast met)
+    const cycleEdgesFinal = graphFinal.edges.filter((e) => e.type === 'cycleEdge');
+    expect(cycleEdgesFinal).toHaveLength(1);
+    expect(cycleEdgesFinal[0].id).toBe('e-cycle-20-4');
+    expect(cycleEdgesFinal[0].source).toBe('vnode-20');
+    expect(cycleEdgesFinal[0].target).toBe('vnode-4');
+
+    // It must NOT connect to 42 (where slow and fast met)
+    expect(cycleEdgesFinal[0].target).not.toBe('vnode-42');
+
+    // Only node 4 (the true cycle entry/target) has isCycle === true
+    const node4 = graphFinal.nodes.find((n) => n.data.val === 4);
+    expect(node4?.data.isCycle).toBe(true);
+
+    // Meeting node 42 must NOT have isCycle === true
+    const node42 = graphFinal.nodes.find((n) => n.data.val === 42);
+    expect(node42?.data.isCycle).toBe(false);
+
+    // Verify all sequence nodes exist on canvas
+    const sequenceNodeVals = graphFinal.nodes.map((n) => n.data.val);
+    expect(sequenceNodeVals).toEqual([2, 4, 16, 37, 58, 89, 145, 42, 20]);
+  });
 });
+
+
 

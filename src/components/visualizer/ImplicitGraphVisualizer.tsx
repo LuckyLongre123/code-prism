@@ -134,6 +134,300 @@ const EDGE_TYPES: EdgeTypes = {
   cycleEdge: CycleEdge,
 };
 
+export interface ComputeImplicitGraphParams {
+  problem: ProblemDef;
+  activeTestCase?: TestCase;
+  frames?: Frame[];
+  currentStep: number;
+  currentVars?: Record<string, any>;
+}
+
+export function computeImplicitGraph({
+  problem,
+  activeTestCase,
+  frames,
+  currentStep,
+  currentVars: explicitVars,
+}: ComputeImplicitGraphParams) {
+  const currentFrame =
+    frames && frames.length > 0 && currentStep < frames.length
+      ? frames[currentStep]
+      : null;
+  const currentVars = explicitVars || (currentFrame?.variables as Record<string, any>) || {};
+
+  const initialN =
+    activeTestCase?.input?.n ??
+    activeTestCase?.input?.num ??
+    activeTestCase?.input?.val ??
+    (Array.isArray((activeTestCase as any)?.inputs) && typeof (activeTestCase as any).inputs[0] === 'number'
+      ? (activeTestCase as any).inputs[0]
+      : undefined) ??
+    (typeof activeTestCase?.input === 'number' ? activeTestCase.input : undefined);
+
+  if (!frames || frames.length === 0) {
+    if (initialN !== undefined) {
+      return {
+        nodes: [
+          {
+            id: `vnode-${initialN}`,
+            type: 'virtualSequenceNode',
+            position: { x: 40, y: 120 },
+            zIndex: 10,
+            data: {
+              val: initialN,
+              pointers: ['n'],
+              isHappy: initialN === 1,
+              isCycle: false,
+              isActive: true,
+            },
+          },
+        ],
+        edges: [],
+      };
+    }
+    return { nodes: [], edges: [] };
+  }
+
+  const maxStep = Math.min(currentStep, frames.length - 1);
+  const isHappyProblem = problem.id === 'happy-number' || problem.slug === 'happy-number';
+
+  // Collect all reached scalar values up to maxStep
+  const reachedValues = new Set<number>();
+  for (let i = 0; i <= maxStep; i++) {
+    const f = frames[i];
+    if (!f || !f.variables) continue;
+    for (const v of Object.values(f.variables)) {
+      if (typeof v === 'number') {
+        reachedValues.add(v);
+      }
+    }
+  }
+
+  const sequenceValues: number[] = [];
+  const seen = new Set<number>();
+  let cycleSourceVal: number | null = null;
+  let cycleTargetVal: number | null = null;
+
+  if (isHappyProblem && initialN !== undefined) {
+    // Check if any single variable has repeated a value in its history (e.g. fast looping back to 4)
+    let hasRepeatedInHistory = false;
+    const varHistories = new Map<string, number[]>();
+    for (let i = 0; i <= maxStep; i++) {
+      const f = frames[i];
+      if (!f || !f.variables) continue;
+      for (const [k, v] of Object.entries(f.variables)) {
+        if (typeof v === 'number') {
+          if (!varHistories.has(k)) varHistories.set(k, []);
+          const hist = varHistories.get(k)!;
+          if (hist.length === 0 || hist[hist.length - 1] !== v) {
+            if (hist.includes(v)) {
+              hasRepeatedInHistory = true;
+            }
+            hist.push(v);
+          }
+        }
+      }
+    }
+
+    const isFinalFrame = maxStep >= frames.length - 1;
+    const canFormCycle = isFinalFrame || hasRepeatedInHistory;
+
+    // For Happy Number, strictly follow the single-step sequence chain: 19 -> 82 -> 68 -> 100 -> 1
+    let curr = initialN;
+    sequenceValues.push(curr);
+    seen.add(curr);
+
+    while (sequenceValues.length < 50) {
+      const next = getSumOfSquares(curr);
+
+      if (!reachedValues.has(next)) {
+        // Probe downstream: check if next can reach an unseen reached value
+        let canReachUnseenReached = false;
+        let canReachCycleClosure = false;
+
+        // 1. Can next reach an unseen value that has been reached by any pointer?
+        for (const rv of reachedValues) {
+          if (!seen.has(rv)) {
+            let probe = next;
+            const probeSeen = new Set<number>();
+            while (probe !== 1 && !probeSeen.has(probe) && probeSeen.size < 50) {
+              probeSeen.add(probe);
+              if (probe === rv) {
+                canReachUnseenReached = true;
+                break;
+              }
+              probe = getSumOfSquares(probe);
+            }
+            if (canReachUnseenReached) break;
+          }
+        }
+
+        // 2. If a cycle was traversed in variable histories or on the final frame, allow closing the cycle
+        if (!canReachUnseenReached && canFormCycle) {
+          let probe = next;
+          const probeSeen = new Set<number>();
+          while (probe !== 1 && !probeSeen.has(probe) && probeSeen.size < 50) {
+            probeSeen.add(probe);
+            if (seen.has(probe)) {
+              canReachCycleClosure = true;
+              break;
+            }
+            probe = getSumOfSquares(probe);
+          }
+        }
+
+        if (!canReachUnseenReached && !canReachCycleClosure) {
+          break;
+        }
+      }
+
+      if (seen.has(next)) {
+        cycleSourceVal = curr;
+        cycleTargetVal = next;
+        break;
+      }
+
+      seen.add(next);
+      sequenceValues.push(next);
+      curr = next;
+
+      if (curr === 1) {
+        break; // Terminal happy state
+      }
+    }
+  } else {
+    // Generic tracked sequence variable deduplication
+    const trackedSeqVar = getTrackedSequenceVariable(frames, initialN);
+    const startVal =
+      initialN !== undefined
+        ? initialN
+        : typeof frames[0]?.variables?.[trackedSeqVar] === 'number'
+        ? (frames[0].variables[trackedSeqVar] as number)
+        : undefined;
+
+    if (startVal !== undefined) {
+      sequenceValues.push(startVal);
+      seen.add(startVal);
+    }
+
+    for (let i = 0; i <= maxStep; i++) {
+      const f = frames[i];
+      if (!f || !f.variables) continue;
+      const val = f.variables[trackedSeqVar];
+      if (typeof val === 'number') {
+        const lastVal = sequenceValues.length > 0 ? sequenceValues[sequenceValues.length - 1] : undefined;
+        if (lastVal === undefined) {
+          sequenceValues.push(val);
+          seen.add(val);
+        } else if (val !== lastVal) {
+          if (seen.has(val)) {
+            cycleSourceVal = lastVal;
+            cycleTargetVal = val;
+          } else {
+            seen.add(val);
+            sequenceValues.push(val);
+          }
+        }
+      }
+    }
+  }
+
+  // Dynamic variable mapping: attach WHATEVER scalar variables are in currentFrame.variables
+  const matchingPointersMap = new Map<number, string[]>();
+  for (const [varName, varVal] of Object.entries(currentVars)) {
+    if (typeof varVal === 'number') {
+      if (!matchingPointersMap.has(varVal)) {
+        matchingPointersMap.set(varVal, []);
+      }
+      matchingPointersMap.get(varVal)!.push(varName);
+    }
+  }
+
+  const flowNodes: any[] = [];
+  const flowEdges: any[] = [];
+
+  const COL_SPACING = 220;
+  const ROW_Y = 120;
+
+  sequenceValues.forEach((val, colIdx) => {
+    const ptrs = matchingPointersMap.get(val) || [];
+    const isHappy = val === 1;
+    const isCycle = cycleTargetVal === val;
+    const isActive = ptrs.length > 0;
+
+    flowNodes.push({
+      id: `vnode-${val}`,
+      type: 'virtualSequenceNode',
+      position: { x: colIdx * COL_SPACING + 40, y: ROW_Y },
+      zIndex: 10,
+      data: {
+        val,
+        pointers: ptrs,
+        isHappy,
+        isCycle,
+        isActive,
+      },
+    });
+  });
+
+  // Forward smoothstep edges between consecutive values
+  for (let i = 0; i < sequenceValues.length - 1; i++) {
+    const fromVal = sequenceValues[i];
+    const toVal = sequenceValues[i + 1];
+    const isTraversed =
+      currentVars.slow === toVal || currentVars.fast === toVal;
+
+    flowEdges.push({
+      id: `e-${fromVal}-${toVal}`,
+      source: `vnode-${fromVal}`,
+      target: `vnode-${toVal}`,
+      sourceHandle: 'source-right',
+      targetHandle: 'target-left',
+      type: 'smoothstep',
+      pathOptions: { borderRadius: 12, offset: 24 },
+      zIndex: 1,
+      animated: isTraversed,
+      style: isTraversed
+        ? { stroke: '#10B981', strokeWidth: 3 }
+        : { stroke: '#8A8A8A', strokeWidth: 2 },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: isTraversed ? '#10B981' : '#8A8A8A',
+        width: 14,
+        height: 14,
+      },
+    });
+  }
+
+  // Cycle back-edge if a topological cycle loop is formed
+  if (
+    cycleSourceVal !== null &&
+    cycleTargetVal !== null &&
+    sequenceValues.includes(cycleSourceVal) &&
+    sequenceValues.includes(cycleTargetVal)
+  ) {
+    flowEdges.push({
+      id: `e-cycle-${cycleSourceVal}-${cycleTargetVal}`,
+      source: `vnode-${cycleSourceVal}`,
+      target: `vnode-${cycleTargetVal}`,
+      sourceHandle: 'source-bottom',
+      targetHandle: 'target-bottom',
+      type: 'cycleEdge',
+      zIndex: 1,
+      animated: true,
+      style: { stroke: '#FFA116', strokeWidth: 2.5 },
+      markerEnd: {
+        type: MarkerType.ArrowClosed,
+        color: '#FFA116',
+        width: 16,
+        height: 16,
+      },
+    });
+  }
+
+  return { nodes: flowNodes, edges: flowEdges };
+}
+
 function ImplicitGraphFlowCanvas({
   problem,
   activeTestCase,
@@ -164,236 +458,17 @@ function ImplicitGraphFlowCanvas({
       : null;
   const currentVars = (currentFrame?.variables as Record<string, any>) || {};
 
-  const { nodes, edges } = useMemo(() => {
-    const initialN =
-      activeTestCase?.input?.n ??
-      activeTestCase?.input?.num ??
-      activeTestCase?.input?.val ??
-      (Array.isArray((activeTestCase as any)?.inputs) && typeof (activeTestCase as any).inputs[0] === 'number'
-        ? (activeTestCase as any).inputs[0]
-        : undefined) ??
-      (typeof activeTestCase?.input === 'number' ? activeTestCase.input : undefined);
-
-    if (!frames || frames.length === 0) {
-      if (initialN !== undefined) {
-        return {
-          nodes: [
-            {
-              id: `vnode-${initialN}`,
-              type: 'virtualSequenceNode',
-              position: { x: 40, y: 120 },
-              zIndex: 10,
-              data: {
-                val: initialN,
-                pointers: ['n'],
-                isHappy: initialN === 1,
-                isCycle: false,
-                isActive: true,
-              },
-            },
-          ],
-          edges: [],
-        };
-      }
-      return { nodes: [], edges: [] };
-    }
-
-    const maxStep = Math.min(currentStep, frames.length - 1);
-    const isHappyProblem = problem.id === 'happy-number' || problem.slug === 'happy-number';
-
-    // Collect all reached scalar values up to maxStep
-    const reachedValues = new Set<number>();
-    for (let i = 0; i <= maxStep; i++) {
-      const f = frames[i];
-      if (!f || !f.variables) continue;
-      for (const v of Object.values(f.variables)) {
-        if (typeof v === 'number') {
-          reachedValues.add(v);
-        }
-      }
-    }
-
-    const sequenceValues: number[] = [];
-    const seen = new Set<number>();
-    let cycleTargetVal: number | null = null;
-
-    if (isHappyProblem && initialN !== undefined) {
-      // For Happy Number, strictly follow the single-step sequence chain: 19 -> 82 -> 68 -> 100 -> 1
-      let curr = initialN;
-      sequenceValues.push(curr);
-      seen.add(curr);
-
-      while (sequenceValues.length < 50) {
-        const next = getSumOfSquares(curr);
-        // Only append next if it or any downstream state has been reached up to currentStep
-        if (!reachedValues.has(next)) {
-          const hasReachedDownstream = Array.from(reachedValues).some((rv) => {
-            let probe = next;
-            const probeSeen = new Set<number>();
-            while (probe !== 1 && !probeSeen.has(probe) && probeSeen.size < 50) {
-              probeSeen.add(probe);
-              if (probe === rv) return true;
-              probe = getSumOfSquares(probe);
-            }
-            return probe === rv;
-          });
-          if (!hasReachedDownstream) {
-            break;
-          }
-        }
-
-        if (seen.has(next)) {
-          cycleTargetVal = next;
-          break;
-        }
-
-        seen.add(next);
-        sequenceValues.push(next);
-        curr = next;
-
-        if (curr === 1) {
-          break; // Terminal happy state
-        }
-      }
-    } else {
-      // Generic tracked sequence variable deduplication
-      const trackedSeqVar = getTrackedSequenceVariable(frames, initialN);
-      const startVal =
-        initialN !== undefined
-          ? initialN
-          : typeof frames[0]?.variables?.[trackedSeqVar] === 'number'
-          ? (frames[0].variables[trackedSeqVar] as number)
-          : undefined;
-
-      if (startVal !== undefined) {
-        sequenceValues.push(startVal);
-        seen.add(startVal);
-      }
-
-      for (let i = 0; i <= maxStep; i++) {
-        const f = frames[i];
-        if (!f || !f.variables) continue;
-        const val = f.variables[trackedSeqVar];
-        if (typeof val === 'number') {
-          const lastVal = sequenceValues.length > 0 ? sequenceValues[sequenceValues.length - 1] : undefined;
-          if (lastVal === undefined) {
-            sequenceValues.push(val);
-            seen.add(val);
-          } else if (val !== lastVal) {
-            if (seen.has(val)) {
-              cycleTargetVal = val;
-            } else {
-              seen.add(val);
-              sequenceValues.push(val);
-            }
-          }
-        }
-      }
-    }
-
-    // Detect cycle if slow === fast and slow !== 1
-    if (
-      typeof currentVars.slow === 'number' &&
-      typeof currentVars.fast === 'number' &&
-      currentVars.slow === currentVars.fast &&
-      currentVars.slow !== 1
-    ) {
-      cycleTargetVal = currentVars.slow;
-    }
-
-    // Dynamic variable mapping: attach WHATEVER scalar variables are in currentFrame.variables
-    const matchingPointersMap = new Map<number, string[]>();
-    for (const [varName, varVal] of Object.entries(currentVars)) {
-      if (typeof varVal === 'number') {
-        if (!matchingPointersMap.has(varVal)) {
-          matchingPointersMap.set(varVal, []);
-        }
-        matchingPointersMap.get(varVal)!.push(varName);
-      }
-    }
-
-    const flowNodes: any[] = [];
-    const flowEdges: any[] = [];
-
-    const COL_SPACING = 220;
-    const ROW_Y = 120;
-
-    sequenceValues.forEach((val, colIdx) => {
-      const ptrs = matchingPointersMap.get(val) || [];
-      const isHappy = val === 1;
-      const isCycle = cycleTargetVal === val;
-      const isActive = ptrs.length > 0;
-
-      flowNodes.push({
-        id: `vnode-${val}`,
-        type: 'virtualSequenceNode',
-        position: { x: colIdx * COL_SPACING + 40, y: ROW_Y },
-        zIndex: 10,
-        data: {
-          val,
-          pointers: ptrs,
-          isHappy,
-          isCycle,
-          isActive,
-        },
-      });
-    });
-
-    // Forward smoothstep edges between consecutive values
-    for (let i = 0; i < sequenceValues.length - 1; i++) {
-      const fromVal = sequenceValues[i];
-      const toVal = sequenceValues[i + 1];
-      const isTraversed =
-        currentVars.slow === toVal || currentVars.fast === toVal;
-
-      flowEdges.push({
-        id: `e-${fromVal}-${toVal}`,
-        source: `vnode-${fromVal}`,
-        target: `vnode-${toVal}`,
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
-        pathOptions: { borderRadius: 12, offset: 24 },
-        zIndex: 1,
-        animated: isTraversed,
-        style: isTraversed
-          ? { stroke: '#10B981', strokeWidth: 3 }
-          : { stroke: '#8A8A8A', strokeWidth: 2 },
-        markerEnd: {
-          type: MarkerType.ArrowClosed,
-          color: isTraversed ? '#10B981' : '#8A8A8A',
-          width: 14,
-          height: 14,
-        },
-      });
-    }
-
-    // Cycle back-edge if a cycle loop is formed
-    if (cycleTargetVal !== null && sequenceValues.includes(cycleTargetVal)) {
-      const lastVal = sequenceValues[sequenceValues.length - 1];
-      if (lastVal !== cycleTargetVal) {
-        flowEdges.push({
-          id: `e-cycle-${lastVal}-${cycleTargetVal}`,
-          source: `vnode-${lastVal}`,
-          target: `vnode-${cycleTargetVal}`,
-          sourceHandle: 'source-bottom',
-          targetHandle: 'target-bottom',
-          type: 'cycleEdge',
-          zIndex: 1,
-          animated: true,
-          style: { stroke: '#FFA116', strokeWidth: 2.5 },
-          markerEnd: {
-            type: MarkerType.ArrowClosed,
-            color: '#FFA116',
-            width: 16,
-            height: 16,
-          },
-        });
-      }
-    }
-
-    return { nodes: flowNodes, edges: flowEdges };
-  }, [frames, currentStep, currentVars, activeTestCase]);
+  const { nodes, edges } = useMemo(
+    () =>
+      computeImplicitGraph({
+        problem,
+        activeTestCase,
+        frames,
+        currentStep,
+        currentVars,
+      }),
+    [problem, activeTestCase, frames, currentStep, currentVars]
+  );
 
   // Smooth fitView on testcase, frame, or step change
   useEffect(() => {
