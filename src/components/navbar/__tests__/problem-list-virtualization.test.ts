@@ -52,7 +52,7 @@ describe('Problem List Full Dataset & DOM Virtualization Contract', () => {
       return allProblems.filter((problem) => {
         const matchesTitle = problem.title.toLowerCase().includes(q);
         const matchesCategory = (problem.category || '').toLowerCase().includes(q);
-        const matchesTopic = (problem.topic || '').toLowerCase().includes(q);
+        const matchesTopic = ((problem as any).topic || '').toLowerCase().includes(q);
         const matchesNum = String(problem.questionNumber || problem.order || '').includes(q);
         const matchesSlug = (problem.slug || problem.id).toLowerCase().includes(q);
         return matchesTitle || matchesCategory || matchesTopic || matchesNum || matchesSlug;
@@ -118,3 +118,4 @@ describe('Problem List Full Dataset & DOM Virtualization Contract', () => {
     expect(useProblemStore.getState().cachedProblems.length).toBe(303);
   });
 });
+

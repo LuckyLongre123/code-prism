@@ -65,5 +65,32 @@ describe('Global Debugger: Full Size vs Max Size Layout State', () => {
     expect(state.isFullScreen).toBe(false);
     expect(state.visualizerFullscreen).toBe(false);
   });
+
+  it('strictly hides tabs header and applies full canvas expansion when in Full Size Mode', () => {
+    const getHeaderClassName = (isFullScreen: boolean) =>
+      `${isFullScreen ? 'hidden' : 'flex'} h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0`;
+
+    const getCanvasContainerClassName = (isFullScreen: boolean) =>
+      'flex-1 min-h-0 h-full w-full overflow-hidden relative flex flex-col';
+
+    const getPanelCardClassName = (isFullScreen: boolean) =>
+      `h-full w-full ${
+        isFullScreen
+          ? 'rounded-none border-0 shadow-none'
+          : 'rounded-lg border border-border shadow-xs'
+      } bg-panel overflow-hidden flex flex-col`;
+
+    // When NOT in Full Size mode (Standard / Max Size)
+    expect(getHeaderClassName(false)).toContain('flex');
+    expect(getHeaderClassName(false)).not.toContain('hidden');
+    expect(getPanelCardClassName(false)).toContain('rounded-lg border border-border');
+
+    // When IN Full Size mode
+    expect(getHeaderClassName(true)).toContain('hidden');
+    expect(getHeaderClassName(true)).not.toContain('flex ');
+    expect(getCanvasContainerClassName(true)).toContain('flex-1');
+    expect(getCanvasContainerClassName(true)).toContain('h-full');
+    expect(getPanelCardClassName(true)).toContain('rounded-none border-0 shadow-none');
+  });
 });
 

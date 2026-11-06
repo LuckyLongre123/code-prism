@@ -541,11 +541,16 @@ export function StandardExecutionPanel({
     <div
       ref={containerRef}
       className={`relative flex w-full flex-col bg-panel select-none transition-all ${
-        isVisualizerCollapsed ? 'h-10 max-h-10 overflow-hidden' : 'h-full'
+        isVisualizerCollapsed && !isFullScreen ? 'h-10 max-h-10 overflow-hidden' : 'h-full'
       }`}
     >
-      {/* Top Header Tabs matching LeetCode Panel Tabs */}
-      <div className="flex h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0">
+      {/* Top Header Tabs matching LeetCode Panel Tabs (Strictly hidden in Full Size Mode) */}
+      <div
+        id="execution-panel-header"
+        className={`${
+          isFullScreen ? 'hidden' : 'flex'
+        } h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0`}
+      >
         <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           <button
             type="button"
@@ -749,7 +754,7 @@ export function StandardExecutionPanel({
           {activeTab === 'visualizer' && (
             <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
               {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector + Exit Button) */}
-              {isDebugMode && isFullScreen && (
+              {isFullScreen && (
                 <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2">
                   {allTestCases && allTestCases.length > 0 && (
                     <FullScreenTestCaseSelector testCases={allTestCases} />

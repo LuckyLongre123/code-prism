@@ -133,13 +133,21 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   // Mobile & Tablet (< lg): Vertical Split / Stack
   // If in debug mode on mobile/tablet: the debugger must ALWAYS remain in Full Size mode (visualizer fills screen)
   if (!isDesktop) {
-    if (isDebugMode) {
+    if (isDebugMode || isFullScreen) {
       return (
         <div
           data-difficulty={difficulty?.toLowerCase()}
-          className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+          className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
+            isFullScreen || isDebugMode ? 'p-0' : 'p-2'
+          }`}
         >
-          <div className="h-full w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
+          <div
+            className={`h-full w-full flex flex-col ${
+              isFullScreen || isDebugMode
+                ? 'rounded-none border-0 shadow-none'
+                : 'rounded-lg border border-border shadow-xs'
+            } bg-panel overflow-hidden`}
+          >
             {bottomRightPanel}
           </div>
         </div>
@@ -150,7 +158,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       return (
         <div
           data-difficulty={difficulty?.toLowerCase()}
-          className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+          className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
+        isFullScreen ? 'p-0' : 'p-2'
+      }`}
         >
           <section
             className="h-full w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs"
@@ -296,7 +306,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     return (
       <div
         data-difficulty={difficulty?.toLowerCase()}
-        className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+        className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
+        isFullScreen ? 'p-0' : 'p-2'
+      }`}
       >
         <div className="flex h-full w-full overflow-hidden gap-2">
           {/* Left Panel: Problem Details */}
@@ -326,7 +338,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   return (
     <div
       data-difficulty={difficulty?.toLowerCase()}
-      className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+      className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
+        isFullScreen ? 'p-0' : 'p-2'
+      }`}
     >
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
       <Allotment
@@ -386,7 +400,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                 className={`h-full w-full overflow-hidden ${isFullScreen ? 'hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none' : ''}`}
               >
                 <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pb-1' : ''}`}>
-                  <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                  <div
+                    className={`h-full w-full ${
+                      isFullScreen
+                        ? 'rounded-none border-0 shadow-none'
+                        : 'rounded-lg border border-border shadow-xs'
+                    } bg-panel overflow-hidden flex flex-col`}
+                  >
                     {topRightPanel}
                   </div>
                 </div>
@@ -406,7 +426,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                 className="h-full w-full overflow-hidden"
               >
                 <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pt-1' : ''}`}>
-                  <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
+                  <div
+                    className={`h-full w-full ${
+                      isFullScreen
+                        ? 'rounded-none border-0 shadow-none'
+                        : 'rounded-lg border border-border shadow-xs'
+                    } bg-panel overflow-hidden flex flex-col`}
+                  >
                     {bottomRightPanel}
                   </div>
                 </div>
