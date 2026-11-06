@@ -89,7 +89,7 @@ describe('Universal VisualizerFactory Routing', () => {
 
     const element = VisualizerFactory({ problem });
     expect(element).toBeDefined();
-    expect(element.type.name).toBe('LinkedListVisualizer');
+    expect(element.type.name).toBe('ImplicitGraphVisualizer');
   });
 
   it('routes to CodeOnlyVisualizer for code-only, matrix-2d, graph-network, or stack-recursion', () => {

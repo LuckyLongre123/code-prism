@@ -28,6 +28,21 @@ import { createLinkedList } from '@/lib/data-structures/linked-list';
 import { createBinaryTree } from '@/lib/data-structures/tree';
 import { ProblemEngineConfig } from '@/lib/db/models/Problem';
 
+// PART 1: THE SECURE WEB WORKER SANDBOX (Security & Anti-Crash)
+// Explicitly delete harmful browser APIs to prevent network attacks, data leaks, and persistent access
+if (typeof self !== 'undefined') {
+  (self as any).fetch = undefined;
+  (self as any).XMLHttpRequest = undefined;
+  (self as any).indexedDB = undefined;
+  (self as any).localStorage = undefined;
+}
+if (typeof globalThis !== 'undefined') {
+  (globalThis as any).fetch = undefined;
+  (globalThis as any).XMLHttpRequest = undefined;
+  (globalThis as any).indexedDB = undefined;
+  (globalThis as any).localStorage = undefined;
+}
+
 // Default global class definitions in Worker context before execution
 if (typeof self !== 'undefined') {
   (self as any).ListNode = ListNode;

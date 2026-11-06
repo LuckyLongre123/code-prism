@@ -3,6 +3,7 @@
 import React from 'react';
 import { ProblemDef, Frame } from '@/types';
 import { LinkedListVisualizer } from './LinkedListVisualizer';
+import { ImplicitGraphVisualizer } from './ImplicitGraphVisualizer';
 import { ArrayVisualizer } from './ArrayVisualizer';
 import { TreeVisualizer } from './TreeVisualizer';
 import { CodeOnlyVisualizer } from './CodeOnlyVisualizer';
@@ -31,8 +32,10 @@ export function VisualizerFactory({ problem }: VisualizerFactoryProps) {
     'linked-list';
 
   switch (visualizerType) {
-    case 'linked-list':
     case 'implicit-graph':
+      return <ImplicitGraphVisualizer problem={problem} />;
+
+    case 'linked-list':
     case 'mutation':
     case 'implicit-array':
       return <LinkedListVisualizer problem={problem} />;

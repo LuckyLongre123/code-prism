@@ -6,7 +6,7 @@ import {
 import { translateRuntimeError } from './error-translator';
 
 export const INIT_TIMEOUT = 20000;
-export const EXEC_TIMEOUT = 2000;
+export const EXEC_TIMEOUT = 3000;
 export const MAX_EXECUTION_TIME = EXEC_TIMEOUT;
 
 let activeWorker: Worker | null = null;
@@ -108,6 +108,15 @@ export async function executeCode(
       // Forcibly terminate unresponsive worker thread
       terminateWorker();
 
+      // Immediately recreate worker instance to ensure fresh state for next execution
+      try {
+        if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
+          getOrCreateWorker();
+        }
+      } catch {
+        // Safe fallback in non-browser environments
+      }
+
       if (!hasExecutionStarted) {
         // Init timeout (20s) triggered before user code began executing
         const networkError = translateRuntimeError(
@@ -125,9 +134,9 @@ export async function executeCode(
           executionTimeMs: INIT_TIMEOUT,
         });
       } else {
-        // Strict execution timeout (2s) triggered while user code was running
+        // Strict execution timeout (3000ms guillotine) triggered while user code was running
         const timeoutError = translateRuntimeError(
-          new Error('Time Limit Exceeded: Code took too long to execute')
+          new Error('Time Limit Exceeded (TLE) / Infinite Loop detected: Code exceeded 3000ms execution limit.')
         );
 
         resolve({

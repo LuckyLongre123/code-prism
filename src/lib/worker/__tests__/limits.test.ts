@@ -62,8 +62,8 @@ describe('Error Translator & Execution Limits', () => {
   });
 
   it('declares authoritative watchdog timeout constants', () => {
-    expect(MAX_EXECUTION_TIME).toBe(2000);
-    expect(EXEC_TIMEOUT).toBe(2000);
+    expect(MAX_EXECUTION_TIME).toBe(3000);
+    expect(EXEC_TIMEOUT).toBe(3000);
     expect(INIT_TIMEOUT).toBe(20000);
   });
 

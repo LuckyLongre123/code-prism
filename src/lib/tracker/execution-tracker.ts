@@ -805,30 +805,19 @@ export class ExecutionTracker implements NodeTracker {
     this.isStopped = false;
     this.newNodeIdCounter = 0;
 
-    const initialId = 'node_0';
-    this.currentNodes[initialId] = {
-      id: initialId,
-      value: initialValue,
-      nextId: null,
-      isOrphaned: false,
-      lastMutated: { step: 0, line: this.currentLine || 1 },
-    };
-    this.implicitValueToNodeId.set(initialValue, initialId);
-    this.implicitNodeOrder.push(initialId);
-
-    this.initialPointers = {
-      head: initialId,
-      n: initialId,
-    };
-    this.allActivePointers = { ...this.initialPointers };
+    // Pure primitive state initialization without fake ListNode memory objects
+    this.currentVariables = { n: initialValue, slow: initialValue };
+    this.currentNodes = {};
+    this.initialPointers = {};
+    this.allActivePointers = {};
     this.scopeStack = [
       {
         fnName: 'global',
-        pointers: { ...this.initialPointers },
-        variables: {},
+        pointers: {},
+        variables: { n: initialValue, slow: initialValue },
       },
     ];
-    this.currentPointers = { ...this.initialPointers };
+    this.currentPointers = {};
 
     this.maybePushFrame(
       'init',
@@ -1123,8 +1112,9 @@ export class ExecutionTracker implements NodeTracker {
             isPointer = true;
           }
         } else {
-          targetNodeId = this.registerOrGetImplicitNode(value);
-          isPointer = true;
+          // Pure primitive mode: Do not convert into fake ListNode objects.
+          // Keep as raw, untampered primitive variable in targetScope.variables
+          isPointer = false;
         }
       }
     } else if (isProxyNode(value)) {

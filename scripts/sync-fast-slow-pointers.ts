@@ -534,7 +534,7 @@ public:
       }
     },
     visualizerConfig: {
-      type: 'linked-list',
+      type: 'implicit-graph',
       maxVisualizedNodes: 20,
       layoutInstruction: {
         algorithm: 'contiguous-tape',

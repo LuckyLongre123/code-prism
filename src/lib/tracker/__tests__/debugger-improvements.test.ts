@@ -29,12 +29,11 @@ describe('IDE-Level Debugger Enhancements', () => {
       // Only the initial frame should exist so far; internal math didn't change the graph
       expect(tracker.getFrames().length).toBe(1);
 
-      // Now a pointer changes:
+      // Now a pointer/variable changes:
       tracker.setVar('slow', 82, 23);
       expect(tracker.getFrames().length).toBe(2);
-      expect(tracker.getFrames()[1].event).toBe('pointer');
       expect(tracker.getFrames()[1].line).toBe(23);
-      expect(tracker.getFrames()[1].pointers['slow']).toBe('node_1');
+      expect(tracker.getFrames()[1].variables['slow']).toBe(82);
 
       // More micro-steps:
       tracker.setVar('d', 2, 13);
