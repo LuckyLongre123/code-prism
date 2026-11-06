@@ -158,7 +158,7 @@ describe('IDE-Level Debugger Enhancements', () => {
       expect(updated.executionResult?.error).toBeDefined();
     });
 
-    it('captures runtime error in error frame and keeps debug mode active for stepping', async () => {
+    it('shows result tab and does not enter debug mode when execution throws runtime error', async () => {
       const store = useExecutionStore.getState();
       store.setCurrentProblem(linkedListCycle);
       const runtimeErrorCode = `
@@ -172,12 +172,9 @@ describe('IDE-Level Debugger Enhancements', () => {
       await store.runDebug(linkedListCycle, runtimeErrorCode);
 
       const updated = useExecutionStore.getState();
-      expect(updated.isDebugMode).toBe(true);
-      expect(updated.activeTab).toBe('visualizer');
-      expect(updated.frames.length).toBeGreaterThan(0);
-      const lastFrame = updated.frames[updated.frames.length - 1];
-      expect(lastFrame.event).toBe('error');
-      expect(lastFrame.error?.message).toContain('NullPointerError');
+      expect(updated.isDebugMode).toBe(false);
+      expect(updated.activeTab).toBe('result');
+      expect(updated.executionResult?.error?.message).toContain('NullPointerError');
     });
 
     it('toggleVisualizerFullscreen toggles between fullscreen and normal state', () => {

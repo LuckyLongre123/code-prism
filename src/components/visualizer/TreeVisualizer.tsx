@@ -15,12 +15,6 @@ import { ProblemDef } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { StandardExecutionPanel } from './StandardExecutionPanel';
 import { EmptyState } from '../workspace/EmptyState';
-import {
-  Code2,
-  Layers,
-  Maximize,
-  Minimize,
-} from 'lucide-react';
 
 export interface TreeVisualizerProps {
   problem: ProblemDef;
@@ -31,11 +25,6 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
-  const setVisualizerFullscreen = useExecutionStore((state) => state.setVisualizerFullscreen);
-  const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
-  const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
-  const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
-  const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
 
   const currentFrame = frames && frames.length > 0 ? frames[currentStep] : null;
 
@@ -223,54 +212,6 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                 : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
             } overflow-hidden`}
           >
-            {/* Corner Controls */}
-            <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-3">
-              <button
-                type="button"
-                onClick={toggleFloatingCode}
-                className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
-                  isFloatingCodeOpen
-                    ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
-                    : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
-                }`}
-                title={isFloatingCodeOpen ? 'Hide Execution Code Panel (C)' : 'Show Execution Code Panel (C)'}
-                aria-label={isFloatingCodeOpen ? 'Hide Execution Code Panel' : 'Show Execution Code Panel'}
-              >
-                <Code2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Code</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={toggleCallStack}
-                className={`hidden md:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
-                  isCallStackOpen
-                    ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
-                    : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
-                }`}
-                title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
-                aria-label={isCallStackOpen ? 'Hide Call Stack' : 'Show Call Stack'}
-              >
-                <Layers className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Stack</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setVisualizerFullscreen(!isFullscreen)}
-                className={`hidden lg:flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium shadow-xs backdrop-blur transition-all active:scale-95 cursor-pointer ${
-                  isFullscreen
-                    ? 'bg-easy/20 border-easy/50 text-easy font-semibold shadow-xs'
-                    : 'border-border/80 bg-panel/90 text-muted hover:bg-panel hover:text-foreground'
-                }`}
-                title={isFullscreen ? 'Exit Full Screen (Esc)' : 'Full Screen'}
-                aria-label={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              >
-                {isFullscreen ? <Minimize className="h-3.5 w-3.5" /> : <Maximize className="h-3.5 w-3.5" />}
-                <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Full Screen'}</span>
-              </button>
-            </div>
-
             <div
               aria-hidden={!isDebugMode}
               className={

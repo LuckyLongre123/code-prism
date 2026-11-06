@@ -48,7 +48,7 @@ export function FullScreenTestCaseSelector({
 
       {/* Desktop / Tablet View (hidden sm:flex) */}
       <div className="hidden sm:flex items-center">
-        {testCases.length <= 4 ? (
+        {testCases.length <= 3 ? (
           <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel/90 backdrop-blur p-0.5 shadow-xs select-none">
             {testCases.map((tc, idx) => {
               const isActive = activeCaseIndex === idx;

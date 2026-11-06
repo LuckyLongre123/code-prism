@@ -891,20 +891,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
-    const shouldKeepFullscreen = state.visualizerFullscreen;
-    const shouldKeepTrackerOpen = state.isTrackerOpen || state.isPlayerOpen;
-
     set({
       isRunning: true,
       isExecuting: true,
       status: 'running',
-      editorFullscreen: false,
-      visualizerFullscreen: true,
-      isFullScreen: true,
       runMessage: 'Tracing pointers...',
-      isDebugMode: true,
-      isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
-      isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
+      isDebugMode: false,
     });
 
     const allCases = state.getEffectiveTestCases(activeProblem);
@@ -961,21 +953,20 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       const response = await executeCode(request);
 
-      // Check for fatal errors that prevent debugging (Compilation, Syntax, TLE, RateLimit)
-      const isFatal =
-        response.error?.type === 'CompilationError' ||
-        response.error?.type === 'SyntaxError' ||
-        response.error?.type === 'TimeLimitExceeded' ||
-        response.error?.type === 'RateLimitError' ||
-        ((!response.frames || response.frames.length === 0) &&
-          (!response.framesMap || Object.values(response.framesMap).every((f: any) => f.length === 0)));
+      // Check for errors (Syntax, Compilation, or Runtime error) or empty frames
+      const hasError = Boolean(response.error);
+      const caseFrames =
+        (activeCase && response.framesMap?.[activeCase.id]) ??
+        response.frames ??
+        [];
+      const hasValidFrames = caseFrames.length > 0;
 
-      if (isFatal) {
-        // Critical error (syntax or compile error): NEVER open the time-travel debugger;
-        // force open the 'Test Result' tab with the error details and clean up debugger panels.
+      if (hasError || !hasValidFrames) {
+        // If execution throws a syntax or runtime error: show the result/error panel,
+        // but do NOT enter Debug Mode.
         set({
-          frames: [],
-          framesMap: {},
+          frames: caseFrames,
+          framesMap: response.framesMap ?? {},
           executionResult: response,
           status: deriveExecutionStatus(response),
           isRunning: false,
@@ -986,19 +977,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           isPlayerOpen: false,
           isTrackerOpen: false,
           isFloatingCodeOpen: false,
+          isCallStackOpen: false,
           isDebugMode: false,
           runMessage: null,
         });
         return;
       }
 
-      // Success or execution with frames (including per-case runtime errors):
-      // STRICTLY keep/trigger Fullscreen, Player Open, and Debug Mode active
-      const caseFrames =
-        (activeCase && response.framesMap?.[activeCase.id]) ??
-        response.frames ??
-        [];
-
+      // ONLY automatically enter Debug Mode if execution completes successfully WITH valid execution frames (no errors)
       set({
         frames: caseFrames,
         framesMap: response.framesMap ?? {},
@@ -1008,13 +994,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isExecuting: false,
         activeTab: 'visualizer',
         editorFullscreen: false,
-        visualizerFullscreen: shouldKeepFullscreen || true,
-        isFullScreen: shouldKeepFullscreen || true,
-        isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
-        isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
+        visualizerFullscreen: true,
+        isFullScreen: true,
+        isPlayerOpen: true,
+        isTrackerOpen: true,
         isDebugMode: true,
-        isFloatingCodeOpen: true,
-        isCallStackOpen: true,
+        isFloatingCodeOpen: false,
+        isCallStackOpen: false,
         currentStep: 0,
         runMessage: null,
       });
@@ -1133,7 +1119,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       isPlayerOpen: false,
       isFloatingCodeOpen: false,
-      isCallStackOpen: true,
+      isCallStackOpen: false,
       visualizerFullscreen: false,
       isFullScreen: false,
       inspectedNodeId: null,
@@ -1196,12 +1182,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
   },
-  isFloatingCodeOpen: true,
+  isFloatingCodeOpen: false,
   setIsFloatingCodeOpen: (open: boolean) => set({ isFloatingCodeOpen: open }),
   toggleFloatingCode: () =>
     set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
 
-  isCallStackOpen: true,
+  isCallStackOpen: false,
   setIsCallStackOpen: (open: boolean) => set({ isCallStackOpen: open }),
   toggleCallStack: () =>
     set((state) => ({ isCallStackOpen: !state.isCallStackOpen })),
@@ -1242,8 +1228,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       autoFollow: true,
       visualizerFullscreen: false,
       isFullScreen: false,
-      isFloatingCodeOpen: true,
-      isCallStackOpen: true,
+      isFloatingCodeOpen: false,
+      isCallStackOpen: false,
+      activeEditor: null,
       focusedNodeId: null,
       inspectedNodeId: null,
       inspectedPointerName: null,

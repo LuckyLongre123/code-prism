@@ -69,13 +69,13 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
     expect(defaultHeight).toBeGreaterThanOrEqual(minHeight);
   });
 
-  it('ensures floating code panel defaults to open (true) during debug execution', () => {
-    useExecutionStore.setState({ isFloatingCodeOpen: false });
-    expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
-
-    // Starting debug sets isFloatingCodeOpen: true
-    useExecutionStore.setState({ isDebugMode: true, isFloatingCodeOpen: true });
+  it('ensures floating code panel defaults to hidden (false) during debug execution so canvas is clean', () => {
+    useExecutionStore.setState({ isFloatingCodeOpen: true });
     expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(true);
+
+    // Starting debug keeps isFloatingCodeOpen: false by default
+    useExecutionStore.setState({ isDebugMode: true, isFloatingCodeOpen: false });
+    expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
   });
 
   it('ensures floating code panel is completely unmounted when isFloatingCodeOpen is false', () => {

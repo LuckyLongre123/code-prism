@@ -53,27 +53,27 @@ describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', 
     expect(useExecutionStore.getState().currentCode).toBe('function freshlyEditedCode() { return true; }');
   });
 
-  it('triggers maximize-bottom-panel and sets visualizerFullscreen on debug start', () => {
-    let maximizeEventDispatched = false;
-    const listener = () => {
-      maximizeEventDispatched = true;
-    };
-
-    if (typeof window !== 'undefined') {
-      window.addEventListener('algotrace:maximize-bottom-panel', listener);
-    }
-
+  it('preserves normal layout while executing and sets visualizerFullscreen upon successful debug completion', async () => {
+    const problem = getProblemById('linked-list-cycle');
     useExecutionStore.setState({
+      currentProblem: problem,
+      currentCode: 'function hasCycle(head: ListNode | null): boolean { return false; }',
       visualizerFullscreen: false,
     });
 
     useExecutionStore.getState().triggerDebug();
 
-    expect(useExecutionStore.getState().visualizerFullscreen).toBe(true);
+    // While loading/running, normal workspace layout is preserved
+    expect(useExecutionStore.getState().isDebugMode).toBe(false);
 
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('algotrace:maximize-bottom-panel', listener);
+    // Wait for debug execution to finish
+    while (useExecutionStore.getState().isRunning) {
+      await new Promise((r) => setTimeout(r, 10));
     }
+
+    // When execution completes successfully with valid frames, visualizerFullscreen and isDebugMode become true
+    expect(useExecutionStore.getState().visualizerFullscreen).toBe(true);
+    expect(useExecutionStore.getState().isDebugMode).toBe(true);
   });
 
   it('simulates resizable panel collapse logic: editor height becomes 0 on debug maximize', () => {

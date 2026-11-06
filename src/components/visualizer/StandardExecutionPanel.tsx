@@ -8,6 +8,8 @@ import {
   Plus,
   Trash2,
   Code,
+  Code2,
+  Layers,
   HelpCircle,
   Maximize2,
   Minimize2,
@@ -256,6 +258,10 @@ export function StandardExecutionPanel({
   const isDebugMode = controlledIsDebugMode ?? storeIsDebugMode;
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = controlledFrames ?? storeFrames;
+  const isFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
+  const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
+  const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
+  const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -601,6 +607,40 @@ export function StandardExecutionPanel({
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
           {activeTab === 'visualizer' && isDebugMode && (
             <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Sleek Header Toggles: </> Code & Stack */}
+              <div className="hidden sm:flex items-center gap-1 rounded-md border border-border/80 bg-panel-border/50 dark:bg-black/40 p-0.5 select-none">
+                <button
+                  type="button"
+                  id="header-toggle-code-btn"
+                  onClick={toggleFloatingCode}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                    isFloatingCodeOpen
+                      ? 'bg-easy/20 text-easy font-semibold border border-easy/40'
+                      : 'text-muted hover:text-foreground hover:bg-panel'
+                  }`}
+                  title={isFloatingCodeOpen ? 'Hide Read-Only Code (C)' : 'Show Read-Only Code (C)'}
+                  aria-label="Toggle Read-Only Code"
+                >
+                  <Code2 className="h-3 w-3" />
+                  <span>&lt;/&gt; Code</span>
+                </button>
+                <button
+                  type="button"
+                  id="header-toggle-stack-btn"
+                  onClick={toggleCallStack}
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                    isCallStackOpen
+                      ? 'bg-easy/20 text-easy font-semibold border border-easy/40'
+                      : 'text-muted hover:text-foreground hover:bg-panel'
+                  }`}
+                  title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                  aria-label="Toggle Call Stack"
+                >
+                  <Layers className="h-3 w-3" />
+                  <span>Stack</span>
+                </button>
+              </div>
+
               {/* Show Tracker Button (when actively debugging and dock is dismissed) */}
               {!isTrackerOpen && !isPlayerOpen && (
                 <button
@@ -753,18 +793,57 @@ export function StandardExecutionPanel({
           {/* TAB 1: Visualizer */}
           {activeTab === 'visualizer' && (
             <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
-              {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector + Exit Button) */}
+              {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector, Sleek Toggles & Exit Button) */}
               {isFullScreen && (
-                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2">
+                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2 select-none max-w-[calc(100%-1.5rem)]">
                   {allTestCases && allTestCases.length > 0 && (
                     <FullScreenTestCaseSelector testCases={allTestCases} />
                   )}
+
+                  {isDebugMode && (
+                    <div className="flex items-center gap-1 rounded-md border border-border/80 bg-panel/90 backdrop-blur-xs p-0.5 shadow-xs select-none shrink-0">
+                      <button
+                        type="button"
+                        id="fullscreen-toggle-code-btn"
+                        onClick={toggleFloatingCode}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                          isFloatingCodeOpen
+                            ? 'bg-easy/20 text-easy font-semibold border border-easy/40 shadow-2xs'
+                            : 'text-muted hover:text-foreground hover:bg-panel'
+                        }`}
+                        title={isFloatingCodeOpen ? 'Hide Read-Only Code (C)' : 'Show Read-Only Code (C)'}
+                        aria-label="Toggle Read-Only Code"
+                      >
+                        <Code2 className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">&lt;/&gt; Code</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        id="fullscreen-toggle-stack-btn"
+                        onClick={toggleCallStack}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                          isCallStackOpen
+                            ? 'bg-easy/20 text-easy font-semibold border border-easy/40 shadow-2xs'
+                            : 'text-muted hover:text-foreground hover:bg-panel'
+                        }`}
+                        title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                        aria-label="Toggle Call Stack"
+                      >
+                        <Layers className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Stack</span>
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="h-5 w-px bg-border/60 shrink-0 mx-0.5" />
+
                   <button
                     id="exit-fullscreen-btn"
                     type="button"
                     onClick={() => setIsFullScreen(false)}
-                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95"
-                    title="Exit Full Screen (Restore Left Sidebar & Editor)"
+                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95 shrink-0"
+                    title="Exit Full Screen (Restore Left Sidebar & Editor) (Esc)"
                     aria-label="Exit Full Screen"
                   >
                     <Minimize2 className="h-3.5 w-3.5 text-muted-foreground" />
@@ -773,14 +852,48 @@ export function StandardExecutionPanel({
                 </div>
               )}
 
-              {/* Max Size Mode: Top-Right Floating 'Full Screen' Button */}
+              {/* Max Size Mode: Top-Right Floating Controls (Sleek Toggles & Full Screen Button) */}
               {isDebugMode && !isFullScreen && (
-                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2">
+                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2 select-none">
+                  <div className="flex items-center gap-1 rounded-md border border-border/80 bg-panel/90 backdrop-blur-xs p-0.5 shadow-xs select-none shrink-0">
+                    <button
+                      type="button"
+                      id="canvas-toggle-code-btn"
+                      onClick={toggleFloatingCode}
+                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                        isFloatingCodeOpen
+                          ? 'bg-easy/20 text-easy font-semibold border border-easy/40 shadow-2xs'
+                          : 'text-muted hover:text-foreground hover:bg-panel'
+                      }`}
+                      title={isFloatingCodeOpen ? 'Hide Read-Only Code (C)' : 'Show Read-Only Code (C)'}
+                      aria-label="Toggle Read-Only Code"
+                    >
+                      <Code2 className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">&lt;/&gt; Code</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id="canvas-toggle-stack-btn"
+                      onClick={toggleCallStack}
+                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
+                        isCallStackOpen
+                          ? 'bg-easy/20 text-easy font-semibold border border-easy/40 shadow-2xs'
+                          : 'text-muted hover:text-foreground hover:bg-panel'
+                      }`}
+                      title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                      aria-label="Toggle Call Stack"
+                    >
+                      <Layers className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Stack</span>
+                    </button>
+                  </div>
+
                   <button
                     id="enter-fullscreen-btn"
                     type="button"
                     onClick={() => setIsFullScreen(true)}
-                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95"
+                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-xs hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95 shrink-0"
                     title="Full Screen (Hide Sidebar & Editor)"
                     aria-label="Full Screen"
                   >

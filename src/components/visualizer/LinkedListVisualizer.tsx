@@ -121,7 +121,7 @@ function VisualizerFlowCanvas({
 
       {/* Layout Mode Quick Toggle Button */}
       {isDebugMode && (
-        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-border/80 bg-panel/90 backdrop-blur-xs px-2.5 py-1 text-xs text-foreground shadow-xs select-none">
+        <div className={`absolute ${executionResult?.error ? 'top-14' : 'top-2.5'} left-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-border/80 bg-panel/90 backdrop-blur-xs px-2.5 py-1 text-xs text-foreground shadow-xs select-none`}>
           <span className="text-[11px] text-muted font-medium">Layout:</span>
           <button
             type="button"

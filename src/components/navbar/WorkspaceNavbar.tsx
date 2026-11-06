@@ -382,11 +382,20 @@ export function WorkspaceNavbar() {
                 isBusy || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
               }`}
             >
-              <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
-              <span>Debug</span>
-              <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
-                Ctrl+⇧+↵
-              </kbd>
+              {isBusy && runMessage?.includes('Tracing') ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-medium" />
+                  <span>Tracing...</span>
+                </>
+              ) : (
+                <>
+                  <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
+                  <span>Debug</span>
+                  <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
+                    Ctrl+⇧+↵
+                  </kbd>
+                </>
+              )}
             </button>
           )}
 

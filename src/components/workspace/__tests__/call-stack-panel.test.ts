@@ -19,18 +19,18 @@ describe('CallStackPanel: Store Integration & Visualizer Stack Frames', () => {
   });
 
   describe('Execution Store Call Stack Controls', () => {
-    it('initializes isCallStackOpen as true', () => {
-      expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
+    it('initializes isCallStackOpen as false', () => {
+      expect(useExecutionStore.getState().isCallStackOpen).toBe(false);
     });
 
     it('toggles isCallStackOpen via toggleCallStack', () => {
       const { toggleCallStack } = useExecutionStore.getState();
 
       toggleCallStack();
-      expect(useExecutionStore.getState().isCallStackOpen).toBe(false);
+      expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
 
       toggleCallStack();
-      expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
+      expect(useExecutionStore.getState().isCallStackOpen).toBe(false);
     });
 
     it('sets isCallStackOpen explicitly via setIsCallStackOpen', () => {
@@ -43,12 +43,12 @@ describe('CallStackPanel: Store Integration & Visualizer Stack Frames', () => {
       expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
     });
 
-    it('restores isCallStackOpen to true on store reset', () => {
-      useExecutionStore.getState().setIsCallStackOpen(false);
-      expect(useExecutionStore.getState().isCallStackOpen).toBe(false);
+    it('restores isCallStackOpen to false on store reset', () => {
+      useExecutionStore.getState().setIsCallStackOpen(true);
+      expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
 
       useExecutionStore.getState().reset();
-      expect(useExecutionStore.getState().isCallStackOpen).toBe(true);
+      expect(useExecutionStore.getState().isCallStackOpen).toBe(false);
     });
   });
 

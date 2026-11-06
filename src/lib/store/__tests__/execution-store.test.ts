@@ -383,6 +383,9 @@ describe('Zustand Execution Store Lifecycle', () => {
     });
 
     it('toggles floating code panel state', () => {
+      expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
+
+      useExecutionStore.getState().toggleFloatingCode();
       expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(true);
 
       useExecutionStore.getState().toggleFloatingCode();
