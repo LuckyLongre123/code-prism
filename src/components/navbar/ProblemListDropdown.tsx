@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import {
   X,
   Search,
@@ -42,6 +43,7 @@ export function ProblemListDropdown({
   const searchInputRef = useRef<HTMLInputElement>(null);
   const filterPopoverRef = useRef<HTMLDivElement>(null);
   const filterBtnRef = useRef<HTMLButtonElement>(null);
+  const listContainerRef = useRef<HTMLDivElement>(null);
 
   // Read problems from persisted cache store
   const cachedProblems = useProblemStore((state) => state.cachedProblems);
@@ -54,7 +56,7 @@ export function ProblemListDropdown({
   }, [initProblemCache]);
 
   const problems: CachedProblemItem[] = useMemo(() => {
-    if (cachedProblems && cachedProblems.length > 0) {
+    if (cachedProblems && cachedProblems.length >= 300) {
       return cachedProblems;
     }
     return getAllProblems().map((p) => ({
@@ -244,6 +246,26 @@ export function ProblemListDropdown({
     readyToVisualizeOnly,
     readyToRunOnly,
     isSolved,
+  ]);
+
+  // DOM Virtualization for Problem List items
+  const rowVirtualizer = useVirtualizer({
+    count: filteredProblems.length,
+    getScrollElement: () => listContainerRef.current,
+    estimateSize: () => 58,
+    overscan: 6,
+  });
+
+  // Reset scroll to top when filters or search query change
+  useEffect(() => {
+    listContainerRef.current?.scrollTo({ top: 0 });
+  }, [
+    searchQuery,
+    selectedDifficulty,
+    selectedStatus,
+    selectedTopic,
+    readyToVisualizeOnly,
+    readyToRunOnly,
   ]);
 
   if (!isOpen) return null;
@@ -587,8 +609,11 @@ export function ProblemListDropdown({
           </div>
         </div>
 
-        {/* Problem List Items */}
-        <div className="flex-1 overflow-y-auto divide-y divide-border/40 select-none">
+        {/* Problem List Items (DOM Virtualized) */}
+        <div
+          ref={listContainerRef}
+          className="flex-1 overflow-y-auto select-none relative"
+        >
           {filteredProblems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
               <SlidersHorizontal className="h-8 w-8 text-muted/50 mb-2" />
@@ -607,91 +632,113 @@ export function ProblemListDropdown({
               )}
             </div>
           ) : (
-            filteredProblems.map((prob) => {
-              const solved = isSolved(prob.id);
-              const isActive = prob.id === currentProblemId || prob.slug === currentProblemId;
+            <div
+              style={{
+                height: `${rowVirtualizer.getTotalSize()}px`,
+                width: '100%',
+                position: 'relative',
+              }}
+            >
+              {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+                const prob = filteredProblems[virtualRow.index];
+                if (!prob) return null;
+                const solved = isSolved(prob.id);
+                const isActive = prob.id === currentProblemId || prob.slug === currentProblemId;
 
-              return (
-                <Link
-                  key={prob.id}
-                  href={`/workspace/${prob.slug || prob.id}`}
-                  onClick={onClose}
-                  className={`w-full group flex items-center justify-between px-4 py-3 transition-colors text-left cursor-pointer ${
-                    isActive
-                      ? 'bg-panel-hover font-semibold'
-                      : 'hover:bg-panel-hover/60'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                    {/* Solved Status Indicator */}
-                    <div className="shrink-0">
-                      {solved ? (
-                        <CheckCircle2 className="h-4 w-4 text-easy" />
-                      ) : (
-                        <Circle className="h-4 w-4 text-muted/30" />
-                      )}
-                    </div>
+                return (
+                  <div
+                    key={virtualRow.key}
+                    data-index={virtualRow.index}
+                    ref={rowVirtualizer.measureElement}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      transform: `translateY(${virtualRow.start}px)`,
+                    }}
+                  >
+                    <Link
+                      href={`/workspace/${prob.slug || prob.id}`}
+                      onClick={onClose}
+                      className={`w-full group flex items-center justify-between px-4 py-3 transition-colors text-left cursor-pointer border-b border-border/40 ${
+                        isActive
+                          ? 'bg-panel-hover font-semibold'
+                          : 'hover:bg-panel-hover/60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        {/* Solved Status Indicator */}
+                        <div className="shrink-0">
+                          {solved ? (
+                            <CheckCircle2 className="h-4 w-4 text-easy" />
+                          ) : (
+                            <Circle className="h-4 w-4 text-muted/30" />
+                          )}
+                        </div>
 
-                    {/* Problem Index, Title & Topic */}
-                    <div className="truncate text-xs">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-muted font-mono shrink-0">
-                          {prob.questionNumber}.
-                        </span>
-                        <span
-                          className={`truncate ${
-                            isActive
-                              ? 'text-foreground font-semibold'
-                              : 'text-foreground/90 group-hover:text-foreground'
-                          }`}
-                        >
-                          {prob.title}
-                        </span>
-                        {isProblemReadyToRun(prob) ? (
-                          <div className="flex items-center gap-1 shrink-0">
-                            <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
-                              <Play className="h-2 w-2 fill-emerald-400" />
-                              <span>Run</span>
+                        {/* Problem Index, Title & Topic */}
+                        <div className="truncate text-xs">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-muted font-mono shrink-0">
+                              {prob.questionNumber}.
                             </span>
-                            {isProblemReadyToVisualize(prob) ? (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-purple-500/15 text-purple-400 px-1 py-0.2 text-[9px] font-medium shadow-[0_0_8px_rgba(168,85,247,0.18)]">
-                                <Eye className="h-2 w-2" />
-                                <span>Visualize</span>
-                              </span>
+                            <span
+                              className={`truncate ${
+                                isActive
+                                  ? 'text-foreground font-semibold'
+                                  : 'text-foreground/90 group-hover:text-foreground'
+                              }`}
+                            >
+                              {prob.title}
+                            </span>
+                            {isProblemReadyToRun(prob) ? (
+                              <div className="flex items-center gap-1 shrink-0">
+                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
+                                  <Play className="h-2 w-2 fill-emerald-400" />
+                                  <span>Run</span>
+                                </span>
+                                {isProblemReadyToVisualize(prob) ? (
+                                  <span className="inline-flex items-center gap-0.5 rounded bg-purple-500/15 text-purple-400 px-1 py-0.2 text-[9px] font-medium shadow-[0_0_8px_rgba(168,85,247,0.18)]">
+                                    <Eye className="h-2 w-2" />
+                                    <span>Visualize</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 text-sky-400 px-1 py-0.2 text-[8px] font-medium">
+                                    <span>Debugger</span>
+                                  </span>
+                                )}
+                              </div>
                             ) : (
-                              <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 text-sky-400 px-1 py-0.2 text-[8px] font-medium">
-                                <span>Debugger</span>
+                              <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-panel-border text-muted px-1 py-0.2 text-[8px] font-medium">
+                                <span>Pending</span>
                               </span>
                             )}
                           </div>
-                        ) : (
-                          <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-panel-border text-muted px-1 py-0.2 text-[8px] font-medium">
-                            <span>Pending</span>
-                          </span>
-                        )}
-                      </div>
-                      {prob.category && (
-                        <div className="text-[10px] text-muted/70 truncate mt-0.5">
-                          {prob.category}
+                          {prob.category && (
+                            <div className="text-[10px] text-muted/70 truncate mt-0.5">
+                              {prob.category}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                  </div>
+                      </div>
 
-                  {/* Right: Difficulty badge & Arrow */}
-                  <div className="flex items-center gap-2.5 shrink-0">
-                    <span
-                      className={`text-[11px] font-medium ${getDifficultyColor(
-                        prob.difficulty
-                      )}`}
-                    >
-                      {prob.difficulty}
-                    </span>
-                    <ArrowRight className="h-3 w-3 text-muted/40 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      {/* Right: Difficulty badge & Arrow */}
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        <span
+                          className={`text-[11px] font-medium ${getDifficultyColor(
+                            prob.difficulty
+                          )}`}
+                        >
+                          {prob.difficulty}
+                        </span>
+                        <ArrowRight className="h-3 w-3 text-muted/40 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      </div>
+                    </Link>
                   </div>
-                </Link>
-              );
-            })
+                );
+              })}
+            </div>
           )}
         </div>
 

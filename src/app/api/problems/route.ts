@@ -7,8 +7,10 @@ export async function GET(request: NextRequest) {
     const category = searchParams.get('category') || searchParams.get('topic');
     const difficulty = searchParams.get('difficulty');
     const search = searchParams.get('search');
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '50', 10)));
+    const pageParam = searchParams.get('page');
+    const limitParam = searchParams.get('limit');
+    const isAll = limitParam === 'all' || limitParam === '0' || (!limitParam && !pageParam);
+    const page = Math.max(1, parseInt(pageParam || '1', 10));
 
     let problems = await getCachedProblems();
 
@@ -34,15 +36,16 @@ export async function GET(request: NextRequest) {
     }
 
     const total = problems.length;
-    const startIndex = (page - 1) * limit;
-    const paginated = problems.slice(startIndex, startIndex + limit);
+    const limit = isAll ? total : Math.max(1, parseInt(limitParam || '50', 10));
+    const startIndex = isAll ? 0 : (page - 1) * limit;
+    const paginated = isAll ? problems : problems.slice(startIndex, startIndex + limit);
 
     return NextResponse.json({
       success: true,
       total,
-      page,
-      limit,
-      totalPages: Math.ceil(total / limit),
+      page: isAll ? 1 : page,
+      limit: isAll ? total : limit,
+      totalPages: isAll ? 1 : Math.ceil(total / limit),
       data: paginated.map((p) => ({
         questionNumber: p.questionNumber || p.order || 1,
         slug: p.slug,

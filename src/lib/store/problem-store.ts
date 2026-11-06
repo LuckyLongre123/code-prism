@@ -111,13 +111,13 @@ export const useProblemStore = create<ProblemStore>()(
 
       initProblemCache: async () => {
         const state = get();
-        // If already cached from DB and we have items, do not re-fetch
-        if (state.hasCachedFromDb && state.cachedProblems.length > 0) {
+        // If already cached from DB and we have the complete catalogue (>= 300 problems), do not re-fetch
+        if (state.hasCachedFromDb && state.cachedProblems.length >= 300) {
           return;
         }
 
-        // If cachedProblems is empty, populate immediately from local registry
-        if (state.cachedProblems.length === 0) {
+        // If cachedProblems is empty or has old truncated cache (< 300), populate immediately from local registry
+        if (state.cachedProblems.length < 300) {
           const initial = getInitialLocalProblems();
           set({ cachedProblems: initial });
         }
@@ -125,7 +125,7 @@ export const useProblemStore = create<ProblemStore>()(
         // Fetch all problems from DB once
         set({ isCacheLoading: true });
         try {
-          const res = await fetch('/api/problems?limit=350');
+          const res = await fetch('/api/problems?limit=all');
           if (res.ok) {
             const json = await res.json();
             if (json.success && Array.isArray(json.data) && json.data.length > 0) {
