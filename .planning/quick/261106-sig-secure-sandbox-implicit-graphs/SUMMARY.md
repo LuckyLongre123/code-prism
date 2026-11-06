@@ -27,3 +27,4 @@
 5. **Verification**
    - 402 passing unit/integration tests across 70 test suites (`bun test`).
    - Verified worker API stripping, watchdog timeout, frame purity, and visualizer factory routing.
+

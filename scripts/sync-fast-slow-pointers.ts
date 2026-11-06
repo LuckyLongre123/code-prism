@@ -189,7 +189,7 @@ public:
       type: 'linked-list',
       maxVisualizedNodes: 20,
       layoutInstruction: {
-        algorithm: 'contiguous-tape',
+        algorithm: 'dynamic-hierarchical',
         nodeSpacingPx: 120,
         renderNullTerminals: true,
         renderOrphanedZone: true,
@@ -383,7 +383,7 @@ public:
       type: 'linked-list',
       maxVisualizedNodes: 20,
       layoutInstruction: {
-        algorithm: 'contiguous-tape',
+        algorithm: 'dynamic-hierarchical',
         nodeSpacingPx: 120,
         renderNullTerminals: true,
         renderOrphanedZone: true,
@@ -851,7 +851,7 @@ public:
       type: 'linked-list',
       maxVisualizedNodes: 20,
       layoutInstruction: {
-        algorithm: 'contiguous-tape',
+        algorithm: 'dynamic-hierarchical',
         nodeSpacingPx: 120,
         renderNullTerminals: true,
         renderOrphanedZone: true,
@@ -1046,7 +1046,7 @@ public:
       type: 'linked-list',
       maxVisualizedNodes: 20,
       layoutInstruction: {
-        algorithm: 'contiguous-tape',
+        algorithm: 'dynamic-hierarchical',
         nodeSpacingPx: 120,
         renderNullTerminals: true,
         renderOrphanedZone: true,

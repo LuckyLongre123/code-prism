@@ -20,7 +20,7 @@ import { useSmartViewport } from '../player/useSmartViewport';
 import { LinkedListNode } from './LinkedListNode';
 import { CycleEdge } from './CycleEdge';
 import { EmptyState } from '../workspace/EmptyState';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, GitBranch, Layers } from 'lucide-react';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { ResizableNodeInspector } from './ResizableNodeInspector';
 import { PointerInspector } from './PointerInspector';
@@ -63,6 +63,8 @@ function VisualizerFlowCanvas({
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
   const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
   const executionResult = useExecutionStore((state) => state.executionResult);
+  const layoutMode = useExecutionStore((state) => state.layoutMode);
+  const toggleLayoutMode = useExecutionStore((state) => state.toggleLayoutMode);
 
   const { fitView } = useReactFlow();
   const flowContainerRef = useRef<HTMLDivElement>(null);
@@ -74,14 +76,14 @@ function VisualizerFlowCanvas({
     if (frames && frames.length > 0 && currentStep < frames.length) {
       const frame = frames[currentStep];
       const prevFrame = currentStep > 0 ? frames[currentStep - 1] : undefined;
-      const result = computeFrameGraph(frame, problem, prevFrame);
+      const result = computeFrameGraph(frame, problem, prevFrame, layoutMode);
       return { nodes: result.nodes, edges: result.edges, truncated: false };
     }
     if (!activeTestCase) {
       return { nodes: [], edges: [], truncated: false };
     }
     return computeInitialGraph(problem, activeTestCase);
-  }, [frames, currentStep, problem, activeTestCase]);
+  }, [frames, currentStep, problem, activeTestCase, layoutMode]);
 
   // Re-fit view smoothly whenever test case changes, active index changes, frames update, or player opens/closes
   useEffect(() => {
@@ -89,7 +91,7 @@ function VisualizerFlowCanvas({
       fitView({ padding: 0.25, duration: 400 });
     }, 50);
     return () => clearTimeout(timer);
-  }, [activeTestCase?.id, activeCaseIndex, frames, isPlayerOpen, fitView]);
+  }, [activeTestCase?.id, activeCaseIndex, frames, isPlayerOpen, layoutMode, fitView]);
 
   // Canvas Auto-Layout: When node count changes in the current frame, refit the view
   const nodeCount = nodes.length;
@@ -113,6 +115,31 @@ function VisualizerFlowCanvas({
             className="shrink-0 rounded-md bg-red-600 hover:bg-red-500 px-2.5 py-1 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
           >
             Jump to Crash Frame
+          </button>
+        </div>
+      )}
+
+      {/* Layout Mode Quick Toggle Button */}
+      {isDebugMode && (
+        <div className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-border/80 bg-panel/90 backdrop-blur-xs px-2.5 py-1 text-xs text-foreground shadow-xs select-none">
+          <span className="text-[11px] text-muted font-medium">Layout:</span>
+          <button
+            type="button"
+            onClick={toggleLayoutMode}
+            title={`Current: ${layoutMode === 'dynamic-hierarchical' ? 'Dynamic-Hierarchical' : 'Contiguous-Tape'}. Click to toggle.`}
+            className="inline-flex items-center gap-1 rounded bg-secondary/80 hover:bg-secondary px-2 py-0.5 text-[11px] font-semibold text-foreground transition-all cursor-pointer active:scale-95 border border-border/50"
+          >
+            {layoutMode === 'dynamic-hierarchical' ? (
+              <>
+                <GitBranch className="h-3 w-3 text-emerald-500" />
+                <span>Dynamic</span>
+              </>
+            ) : (
+              <>
+                <Layers className="h-3 w-3 text-amber-500" />
+                <span>Tape</span>
+              </>
+            )}
           </button>
         </div>
       )}

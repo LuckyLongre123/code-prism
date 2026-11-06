@@ -51,6 +51,9 @@ export interface ExecutionStore {
   isFullScreen: boolean;
   setIsFullScreen: (fullscreen: boolean) => void;
   toggleFullScreen: () => void;
+  layoutMode: 'dynamic-hierarchical' | 'contiguous-tape';
+  setLayoutMode: (mode: 'dynamic-hierarchical' | 'contiguous-tape') => void;
+  toggleLayoutMode: () => void;
 
   // Code & Problem contextual state
   currentCode: string;
@@ -335,6 +338,15 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set((state) => ({
       visualizerFullscreen: !state.visualizerFullscreen,
       isFullScreen: !state.visualizerFullscreen,
+    })),
+  layoutMode: 'dynamic-hierarchical',
+  setLayoutMode: (mode) => set({ layoutMode: mode }),
+  toggleLayoutMode: () =>
+    set((state) => ({
+      layoutMode:
+        state.layoutMode === 'dynamic-hierarchical'
+          ? 'contiguous-tape'
+          : 'dynamic-hierarchical',
     })),
 
   currentCode: '',

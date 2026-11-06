@@ -191,7 +191,11 @@ describe('Frame Graph Derivation Engine (computeFrameGraph)', () => {
         },
       };
 
-      const graph = computeFrameGraph(frame);
+      const graph = computeFrameGraph(frame, {
+        visualizerConfig: {
+          layoutInstruction: { algorithm: 'contiguous-tape' },
+        },
+      } as any);
 
       // Verify all list nodes are present
       const listNodes = graph.nodes.filter((n) => !n.data.isNull);

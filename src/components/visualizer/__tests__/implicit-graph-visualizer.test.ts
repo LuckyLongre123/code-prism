@@ -78,3 +78,4 @@ describe('ImplicitGraphVisualizer & Secure Sandbox Contract', () => {
     expect(lastFrame.variables.fast).toBe(1);
   });
 });
+

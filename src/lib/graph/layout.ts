@@ -1,6 +1,8 @@
 import { Node, Edge, MarkerType } from '@xyflow/react';
 import { ProblemDef, TestCase, ListNode } from '@/types';
 
+export type LayoutAlgorithm = 'dynamic-hierarchical' | 'contiguous-tape' | 'force-directed';
+
 export const MAX_VISUALIZED_NODES = 20;
 
 export interface LinkedListNodeData extends Record<string, unknown> {
