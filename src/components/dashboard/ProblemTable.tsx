@@ -69,6 +69,11 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
   const totalPages = Math.max(1, Math.ceil(problems.length / pageSize));
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
+  // Reset pagination to page 1 whenever filtered problems list changes to prevent layout shifts
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [problems.length]);
+
   const paginatedProblems = useMemo(() => {
     if (pageSize === -1) return problems; // 'All' option
     const start = (safeCurrentPage - 1) * pageSize;

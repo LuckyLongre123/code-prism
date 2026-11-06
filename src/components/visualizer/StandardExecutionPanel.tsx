@@ -17,6 +17,8 @@ import {
   AlertCircle,
   Loader2,
   Play,
+  PanelLeftOpen,
+  PanelLeftClose,
 } from 'lucide-react';
 import { ProblemDef, TestCase } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
@@ -244,6 +246,9 @@ export function StandardExecutionPanel({
   const setTestCaseInputOverride = useExecutionStore((state) => state.setTestCaseInputOverride);
   const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
   const isVisualizerFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
+  const isFullScreen = useExecutionStore((state) => state.isFullScreen ?? state.visualizerFullscreen);
+  const setIsFullScreen = useExecutionStore((state) => state.setIsFullScreen);
+  const toggleFullScreen = useExecutionStore((state) => state.toggleFullScreen);
   const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
@@ -274,18 +279,18 @@ export function StandardExecutionPanel({
 
   // Escape key listener to exit visualizer fullscreen (desktop only during debug mode)
   useEffect(() => {
-    if (!isVisualizerFullscreen) return;
+    if (!isFullScreen && !isVisualizerFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
           return;
         }
-        useExecutionStore.getState().setVisualizerFullscreen(false);
+        useExecutionStore.getState().setIsFullScreen(false);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVisualizerFullscreen, isDebugMode]);
+  }, [isFullScreen, isVisualizerFullscreen, isDebugMode]);
 
   // Combined list of static + dynamically added custom test cases, with input overrides merged
   const allTestCases = useMemo<TestCase[]>(() => {
@@ -683,6 +688,24 @@ export function StandardExecutionPanel({
 
           {headerActions}
 
+          {/* Debug Mode Full Size / Max Size Toggle Button */}
+          {isDebugMode && (
+            <button
+              id="fullscreen-toggle-btn"
+              type="button"
+              onClick={toggleFullScreen}
+              className="hidden md:flex items-center rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer text-muted hover:text-foreground"
+              title={isFullScreen ? 'Exit Full Screen (Show Sidebar)' : 'Full Size (Hide Sidebar)'}
+              aria-label={isFullScreen ? 'Exit Full Screen' : 'Full Size'}
+            >
+              {isFullScreen ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
           {/* Universal Panel Maximize within Split-Pane Layout across ALL tabs */}
           <button
             id="visualizer-maximize-btn"
@@ -725,8 +748,45 @@ export function StandardExecutionPanel({
           {/* TAB 1: Visualizer */}
           {activeTab === 'visualizer' && (
             <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
-              {/* FullScreen Test Case Selector overlay */}
-              {isVisualizerFullscreen && allTestCases && allTestCases.length > 0 && (
+              {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector + Exit Button) */}
+              {isDebugMode && isFullScreen && (
+                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2">
+                  {allTestCases && allTestCases.length > 0 && (
+                    <FullScreenTestCaseSelector testCases={allTestCases} />
+                  )}
+                  <button
+                    id="exit-fullscreen-btn"
+                    type="button"
+                    onClick={() => setIsFullScreen(false)}
+                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95"
+                    title="Exit Full Screen (Restore Left Sidebar & Editor)"
+                    aria-label="Exit Full Screen"
+                  >
+                    <Minimize2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Exit</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Max Size Mode: Top-Right Floating 'Full Screen' Button */}
+              {isDebugMode && !isFullScreen && (
+                <div className="absolute top-2.5 right-2.5 z-30 hidden md:flex items-center gap-2">
+                  <button
+                    id="enter-fullscreen-btn"
+                    type="button"
+                    onClick={() => setIsFullScreen(true)}
+                    className="flex items-center gap-1.5 rounded-md border border-border/80 bg-panel/95 backdrop-blur-xs px-2.5 py-1.5 text-xs font-medium text-foreground shadow-sm hover:bg-panel-hover transition-all cursor-pointer select-none active:scale-95"
+                    title="Full Screen (Hide Sidebar & Editor)"
+                    aria-label="Full Screen"
+                  >
+                    <Maximize2 className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>Full Screen</span>
+                  </button>
+                </div>
+              )}
+
+              {/* Non-debug visualizer fullscreen testcase selector fallback */}
+              {!isDebugMode && isVisualizerFullscreen && allTestCases && allTestCases.length > 0 && (
                 <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-3">
                   <FullScreenTestCaseSelector testCases={allTestCases} />
                 </div>

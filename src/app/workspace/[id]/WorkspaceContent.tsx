@@ -4,10 +4,11 @@ import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { Navbar } from '@/components/navbar/Navbar';
-import { getProblemById, convertFallbackToProblemDef } from '@/problems/registry';
 import { useProblemStore } from '@/lib/store/problem-store';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import { useProblemFetch } from '@/lib/hooks/useProblemFetch';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
+import WorkspaceSkeleton from './loading';
 import { safeLocalStorage } from '@/lib/storage/safe-storage';
 import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
 import { CodeEditor } from '@/components/editor/CodeEditor';
@@ -15,16 +16,13 @@ import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
 
 interface WorkspaceContentProps {
   problemId: string;
+  slug?: string;
   initialProblem?: any;
 }
 
-export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContentProps) {
-  const problem = React.useMemo(() => {
-    if (initialProblem) {
-      return convertFallbackToProblemDef(initialProblem);
-    }
-    return getProblemById(problemId);
-  }, [problemId, initialProblem]);
+export function WorkspaceContent({ problemId, slug, initialProblem }: WorkspaceContentProps) {
+  const activeSlug = slug || problemId;
+  const { problem, isLoading } = useProblemFetch(activeSlug, initialProblem);
   const isSolved = useProblemStore((state) => state.isSolved);
   const resetExecution = useExecutionStore((state) => state.reset);
 
@@ -36,7 +34,11 @@ export function WorkspaceContent({ problemId, initialProblem }: WorkspaceContent
   // Success Reset Mechanism: Clear crash counter when workspace mounts cleanly without error
   useEffect(() => {
     safeLocalStorage.setItem('workspace_crash_count', '0');
-  }, [problemId]);
+  }, [activeSlug]);
+
+  if (isLoading && !problem) {
+    return <WorkspaceSkeleton />;
+  }
 
   if (!problem) {
     return (

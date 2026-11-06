@@ -8,21 +8,25 @@ interface PageProps {
   params: Promise<{ id: string }>;
 }
 
-async function ProblemWorkspace({
-  paramsPromise,
-}: {
-  paramsPromise: Promise<{ id: string }>;
-}) {
+async function ProblemWorkspace({ slug }: { slug: string }) {
   noStore();
-  const { id } = await paramsPromise;
-  const dbProblem = await fetchProblemBySlugFromDb(id);
-  return <WorkspaceContent key={id} problemId={id} initialProblem={dbProblem} />;
+  const dbProblem = await fetchProblemBySlugFromDb(slug);
+  return (
+    <WorkspaceContent
+      key={slug}
+      slug={slug}
+      problemId={slug}
+      initialProblem={dbProblem}
+    />
+  );
 }
 
-export default function WorkspacePage({ params }: PageProps) {
+export default async function WorkspacePage({ params }: PageProps) {
+  const { id } = await params;
+  const slug = id;
   return (
-    <Suspense fallback={<WorkspaceSkeleton />}>
-      <ProblemWorkspace paramsPromise={params} />
+    <Suspense key={slug} fallback={<WorkspaceSkeleton key={slug} />}>
+      <ProblemWorkspace key={slug} slug={slug} />
     </Suspense>
   );
 }

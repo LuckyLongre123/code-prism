@@ -1,5 +1,6 @@
 'use client';
 
+import { adaptProblemJsonForWorker } from '@/lib/engine/json-adapter';
 import { getMonaco } from '@/lib/monaco/setup';
 import { TranslatedError, translateRuntimeError } from '@/lib/worker/error-translator';
 import { executeCode } from '@/lib/worker/executor-client';
@@ -8,7 +9,6 @@ import {
   ExecuteResponse,
 } from '@/lib/worker/executor.worker';
 import { Frame, ProblemDef, TestCase } from '@/types';
-import { adaptProblemJsonForWorker } from '@/lib/engine/json-adapter';
 import { create } from 'zustand';
 
 export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
@@ -48,6 +48,9 @@ export interface ExecutionStore {
   visualizerFullscreen: boolean;
   setVisualizerFullscreen: (fullscreen: boolean) => void;
   toggleVisualizerFullscreen: () => void;
+  isFullScreen: boolean;
+  setIsFullScreen: (fullscreen: boolean) => void;
+  toggleFullScreen: () => void;
 
   // Code & Problem contextual state
   currentCode: string;
@@ -318,9 +321,21 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleEditorFullscreen: () =>
     set((state) => ({ editorFullscreen: !state.editorFullscreen })),
   visualizerFullscreen: false,
-  setVisualizerFullscreen: (fullscreen) => set({ visualizerFullscreen: fullscreen }),
+  isFullScreen: false,
+  setVisualizerFullscreen: (fullscreen) =>
+    set({ visualizerFullscreen: fullscreen, isFullScreen: fullscreen }),
   toggleVisualizerFullscreen: () =>
-    set((state) => ({ visualizerFullscreen: !state.visualizerFullscreen })),
+    set((state) => ({
+      visualizerFullscreen: !state.visualizerFullscreen,
+      isFullScreen: !state.visualizerFullscreen,
+    })),
+  setIsFullScreen: (fullscreen) =>
+    set({ visualizerFullscreen: fullscreen, isFullScreen: fullscreen }),
+  toggleFullScreen: () =>
+    set((state) => ({
+      visualizerFullscreen: !state.visualizerFullscreen,
+      isFullScreen: !state.visualizerFullscreen,
+    })),
 
   currentCode: '',
   setCurrentCode: (code) => set({ currentCode: code }),
@@ -445,6 +460,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: wasTrackerOpen,
       isDebugMode: wasDebugMode,
       visualizerFullscreen: wasFullscreen,
+      isFullScreen: wasFullscreen,
     });
 
     // If in debug mode and target case has no cached frames (e.g. freshly added custom testcase),
@@ -709,6 +725,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       status: 'running',
       editorFullscreen: false,
       visualizerFullscreen: false,
+      isFullScreen: false,
       activeTab: 'result',
       runMessage: null,
     });
@@ -741,6 +758,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isExecuting: false,
         editorFullscreen: false,
         visualizerFullscreen: false,
+        isFullScreen: false,
         activeTab: 'result',
         isDebugMode: false,
         isPlayerOpen: false,
@@ -770,6 +788,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isExecuting: false,
         editorFullscreen: false,
         visualizerFullscreen: false,
+        isFullScreen: false,
         activeTab: 'result',
       });
     }
@@ -824,8 +843,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         const errorFormattedList = tsErrors
           .map(
             (e: any) =>
-              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
-                e.code ? ` (TS${e.code})` : ''
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${e.code ? ` (TS${e.code})` : ''
               }`
           )
           .join('\n');
@@ -845,6 +863,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           status: 'compile_error',
           activeTab: 'result',
           visualizerFullscreen: false,
+          isFullScreen: false,
           isPlayerOpen: false,
           isDebugMode: false,
           executionResult: {
@@ -869,6 +888,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       status: 'running',
       editorFullscreen: false,
       visualizerFullscreen: true,
+      isFullScreen: true,
       runMessage: 'Tracing pointers...',
       isDebugMode: true,
       isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
@@ -936,7 +956,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         response.error?.type === 'TimeLimitExceeded' ||
         response.error?.type === 'RateLimitError' ||
         ((!response.frames || response.frames.length === 0) &&
-         (!response.framesMap || Object.values(response.framesMap).every((f: any) => f.length === 0)));
+          (!response.framesMap || Object.values(response.framesMap).every((f: any) => f.length === 0)));
 
       if (isFatal) {
         // Critical error (syntax or compile error): NEVER open the time-travel debugger;
@@ -950,6 +970,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           isExecuting: false,
           activeTab: 'result',
           visualizerFullscreen: false,
+          isFullScreen: false,
           isPlayerOpen: false,
           isTrackerOpen: false,
           isFloatingCodeOpen: false,
@@ -976,6 +997,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         activeTab: 'visualizer',
         editorFullscreen: false,
         visualizerFullscreen: shouldKeepFullscreen || true,
+        isFullScreen: shouldKeepFullscreen || true,
         isPlayerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isTrackerOpen: caseIndex !== undefined ? shouldKeepTrackerOpen : true,
         isDebugMode: true,
@@ -1101,6 +1123,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFloatingCodeOpen: false,
       isCallStackOpen: true,
       visualizerFullscreen: false,
+      isFullScreen: false,
       inspectedNodeId: null,
       inspectedPointerName: null,
       frames: [],
@@ -1206,6 +1229,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isTrackerOpen: false,
       autoFollow: true,
       visualizerFullscreen: false,
+      isFullScreen: false,
       isFloatingCodeOpen: true,
       isCallStackOpen: true,
       focusedNodeId: null,

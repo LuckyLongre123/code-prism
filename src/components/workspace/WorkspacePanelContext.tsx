@@ -19,13 +19,16 @@ interface WorkspacePanelContextType {
   setIsDescriptionMaximized: (maximized: boolean) => void;
   resetWorkspaceLayout: () => void;
   setDebugHorizontalSplit: () => void;
+  collapseLeftSidebar: () => void;
+  setDebugMaxSize: () => void;
+  setDebugFullSize: () => void;
   onSizesChange: (sizes: number[]) => void;
   onHorizontalSizesChange: (sizes: number[]) => void;
 }
 
 const WorkspacePanelContext = createContext<WorkspacePanelContextType | null>(null);
 
-function getContainerHeight(): number {
+export function getContainerHeight(): number {
   if (typeof window === 'undefined') return 800;
   const el =
     document.getElementById('algo-trace-vertical-group') ||
@@ -37,7 +40,7 @@ function getContainerHeight(): number {
   return Math.max(400, window.innerHeight - 48);
 }
 
-function getContainerWidth(): number {
+export function getContainerWidth(): number {
   if (typeof window === 'undefined') return 1200;
   const el = document.getElementById('algo-trace-horizontal-group');
   if (el && el.clientWidth > 0) {
@@ -347,6 +350,111 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     }, 300);
   }, []);
 
+  // Completely collapse left sidebar to size 0 (Full Size mode)
+  const collapseLeftSidebar = useCallback(() => {
+    isHorizontalTransitioningRef.current = true;
+    if (horizontalAllotmentRef.current) {
+      const totalWidth = getContainerWidth();
+      try {
+        horizontalAllotmentRef.current.resize([0, totalWidth]);
+      } catch {}
+    }
+    setTimeout(() => {
+      isHorizontalTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 300);
+  }, []);
+
+  // Set Max Size Mode: Left Sidebar ~28%, Right Column ~72%, and inside Right Column: Top Editor ~28%, Bottom Visualizer ~72%
+  // Both Left Sidebar and Top Editor are STILL VISIBLE, just taking up less space
+  const setDebugMaxSize = useCallback(() => {
+    isHorizontalTransitioningRef.current = true;
+    isTransitioningRef.current = true;
+    setIsDescriptionMaximized(false);
+    setIsVisualizerMaximized(false);
+    setIsVisualizerCollapsed(false);
+
+    const applyMaxSizeSizes = () => {
+      const totalWidth = getContainerWidth();
+      const leftWidth = Math.round(totalWidth * 0.28);
+      const rightWidth = totalWidth - leftWidth;
+
+      if (horizontalAllotmentRef.current) {
+        try {
+          horizontalAllotmentRef.current.resize([leftWidth, rightWidth]);
+        } catch {}
+        currentHorizontalSizesRef.current = [leftWidth, rightWidth];
+        previousHorizontalSizesRef.current = [leftWidth, rightWidth];
+      }
+
+      const totalHeight = getContainerHeight();
+      const topHeight = Math.round(totalHeight * 0.28);
+      const bottomHeight = totalHeight - topHeight;
+
+      if (verticalAllotmentRef.current) {
+        try {
+          verticalAllotmentRef.current.resize([topHeight, bottomHeight]);
+        } catch {}
+        currentSizesRef.current = [topHeight, bottomHeight];
+        previousSizesRef.current = [topHeight, bottomHeight];
+      }
+    };
+
+    applyMaxSizeSizes();
+    requestAnimationFrame(() => {
+      applyMaxSizeSizes();
+      setTimeout(applyMaxSizeSizes, 50);
+    });
+
+    setTimeout(() => {
+      isHorizontalTransitioningRef.current = false;
+      isTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 300);
+  }, []);
+
+  // Set Full Size Mode (Absolute Full Screen): Both Left Sidebar and Top Editor collapsed to 0, Visualizer occupies 100%
+  const setDebugFullSize = useCallback(() => {
+    isHorizontalTransitioningRef.current = true;
+    isTransitioningRef.current = true;
+    setIsVisualizerMaximized(true);
+    setIsVisualizerCollapsed(false);
+
+    const applyFullSize = () => {
+      const totalWidth = getContainerWidth();
+      if (horizontalAllotmentRef.current) {
+        try {
+          horizontalAllotmentRef.current.resize([0, totalWidth]);
+        } catch {}
+      }
+
+      const totalHeight = getContainerHeight();
+      if (verticalAllotmentRef.current) {
+        try {
+          verticalAllotmentRef.current.resize([0, totalHeight]);
+        } catch {}
+      }
+    };
+
+    applyFullSize();
+    requestAnimationFrame(() => {
+      applyFullSize();
+      setTimeout(applyFullSize, 50);
+    });
+
+    setTimeout(() => {
+      isHorizontalTransitioningRef.current = false;
+      isTransitioningRef.current = false;
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('resize'));
+      }
+    }, 300);
+  }, []);
+
   // Listen for programmatic reset workspace layout event
   React.useEffect(() => {
     const handleReset = () => {
@@ -398,6 +506,9 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         setIsDescriptionMaximized,
         resetWorkspaceLayout,
         setDebugHorizontalSplit,
+        collapseLeftSidebar,
+        setDebugMaxSize,
+        setDebugFullSize,
         onSizesChange,
         onHorizontalSizesChange,
       }}
@@ -425,6 +536,9 @@ export function useWorkspacePanels() {
       setIsDescriptionMaximized: () => {},
       resetWorkspaceLayout: () => {},
       setDebugHorizontalSplit: () => {},
+      collapseLeftSidebar: () => {},
+      setDebugMaxSize: () => {},
+      setDebugFullSize: () => {},
       onSizesChange: () => {},
       onHorizontalSizesChange: () => {},
     };

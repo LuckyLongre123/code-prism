@@ -34,7 +34,8 @@ export function ProblemListDropdown({
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
   const [selectedStatus, setSelectedStatus] = useState<'all' | 'solved' | 'unsolved'>('all');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
-  const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(false);
+  const [readyToVisualizeOnly, setReadyToVisualizeOnly] = useState<boolean>(true);
+  const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(true);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -101,21 +102,23 @@ export function ProblemListDropdown({
     return list;
   }, [problems]);
 
-  // Count active filters
+  // Count active filters (checking against progressive disclosure defaults: readyToVisualizeOnly = true, readyToRunOnly = true)
   const activeFilterCount = useMemo(() => {
     let count = 0;
     if (selectedDifficulty !== 'all') count++;
     if (selectedStatus !== 'all') count++;
     if (selectedTopic !== 'all') count++;
-    if (readyToRunOnly) count++;
+    if (!readyToVisualizeOnly) count++;
+    if (!readyToRunOnly) count++;
     return count;
-  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToRunOnly]);
+  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToVisualizeOnly, readyToRunOnly]);
 
   const handleResetFilters = () => {
     setSelectedDifficulty('all');
     setSelectedStatus('all');
     setSelectedTopic('all');
-    setReadyToRunOnly(false);
+    setReadyToVisualizeOnly(true);
+    setReadyToRunOnly(true);
     setSearchQuery('');
   };
 
@@ -219,9 +222,15 @@ export function ProblemListDropdown({
         }
       }
 
-      // 5. Ready to Run filter
-      if (readyToRunOnly && !isProblemReadyToRun(problem)) {
-        return false;
+      // 5. Progressive Disclosure Readiness filter
+      if (readyToVisualizeOnly) {
+        if (!isProblemReadyToVisualize(problem)) {
+          return false;
+        }
+      } else if (readyToRunOnly) {
+        if (!problem.isImplemented && !isProblemReadyToRun(problem)) {
+          return false;
+        }
       }
 
       return true;
@@ -232,6 +241,7 @@ export function ProblemListDropdown({
     selectedDifficulty,
     selectedStatus,
     selectedTopic,
+    readyToVisualizeOnly,
     readyToRunOnly,
     isSolved,
   ]);
@@ -471,32 +481,74 @@ export function ProblemListDropdown({
                     </div>
                   </div>
 
-                  {/* Ready to Run Toggle */}
+                  {/* 1. Primary Toggle: Ready to Visualize */}
                   <div className="pt-2 border-t border-border/80 flex items-center justify-between">
                     <div className="flex flex-col">
                       <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                        <Play className="h-3 w-3 text-emerald-400 fill-emerald-400" />
-                        <span>Ready to Run</span>
+                        <Sparkles className="h-3 w-3 text-purple-400 fill-purple-400/20" />
+                        <span>Ready to Visualize</span>
                       </span>
                       <span className="text-[10px] text-muted">
-                        Execution & debugger ready
+                        Canvas visualizer available
                       </span>
                     </div>
                     <button
                       type="button"
                       role="switch"
-                      aria-checked={readyToRunOnly}
-                      onClick={() => setReadyToRunOnly(!readyToRunOnly)}
+                      aria-checked={readyToVisualizeOnly}
+                      onClick={() => {
+                        const next = !readyToVisualizeOnly;
+                        setReadyToVisualizeOnly(next);
+                        if (!next) {
+                          setReadyToRunOnly(true);
+                        }
+                      }}
                       className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        readyToRunOnly ? 'bg-easy' : 'bg-border'
+                        readyToVisualizeOnly ? 'bg-purple-500' : 'bg-border'
                       }`}
                     >
                       <span
                         className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
+                          readyToVisualizeOnly ? 'translate-x-4' : 'translate-x-0'
                         }`}
                       />
                     </button>
+                  </div>
+
+                  {/* 2. Secondary Toggle: Ready to Run (Conditionally revealed when Ready to Visualize is OFF) */}
+                  <div
+                    className={`transition-all duration-300 ease-in-out ${
+                      !readyToVisualizeOnly
+                        ? 'opacity-100 max-h-16 pt-2 border-t border-border/80'
+                        : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+                          <Play className="h-3 w-3 text-emerald-400 fill-emerald-400" />
+                          <span>Ready to Run</span>
+                        </span>
+                        <span className="text-[10px] text-muted">
+                          Execution & debugger ready
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={readyToRunOnly}
+                        onClick={() => setReadyToRunOnly(!readyToRunOnly)}
+                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                          readyToRunOnly ? 'bg-emerald-500' : 'bg-border'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    </div>
                   </div>
                 </div>
               )}

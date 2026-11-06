@@ -5,7 +5,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
 import { getAllProblems } from '@/problems/registry';
-import { Difficulty } from '@/types';
+import { Difficulty, ProblemDef } from '@/types';
 
 export interface CachedProblemItem {
   id: string;
@@ -46,6 +46,13 @@ interface ProblemStore {
   toggleSolved: (id: string) => void;
   isSolved: (id: string) => boolean;
 
+  // Active problem detail & loading state for problem workspace
+  activeProblem: ProblemDef | null;
+  isLoading: boolean;
+  setActiveProblem: (problem: ProblemDef | null) => void;
+  setIsLoading: (isLoading: boolean) => void;
+  resetActiveProblem: () => void;
+
   // Cached problem list from DB/registry
   cachedProblems: CachedProblemItem[];
   hasCachedFromDb: boolean;
@@ -61,6 +68,18 @@ export const useProblemStore = create<ProblemStore>()(
       cachedProblems: [],
       hasCachedFromDb: false,
       isCacheLoading: false,
+      activeProblem: null,
+      isLoading: true,
+
+      setActiveProblem: (problem: ProblemDef | null) => {
+        set({ activeProblem: problem, isLoading: false });
+      },
+      setIsLoading: (isLoading: boolean) => {
+        set({ isLoading });
+      },
+      resetActiveProblem: () => {
+        set({ activeProblem: null, isLoading: true });
+      },
 
       markSolved: (id: string) => {
         set((state) => ({

@@ -6,7 +6,7 @@ import { Allotment, LayoutPriority } from 'allotment';
 import 'allotment/dist/style.css';
 import { Code2, Loader2, Maximize2, Minimize2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
-import { WorkspacePanelProvider, useWorkspacePanels } from './WorkspacePanelContext';
+import { WorkspacePanelProvider, useWorkspacePanels, getContainerWidth } from './WorkspacePanelContext';
 import { WorkspaceRightSkeleton } from './WorkspaceSkeletons';
 
 interface WorkspaceLayoutProps {
@@ -33,7 +33,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
 
   const isExecuting = useExecutionStore((state) => state.isExecuting || state.isRunning);
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isFullScreen = useExecutionStore((state) => state.isFullScreen ?? state.visualizerFullscreen);
   const prevDebugModeRef = useRef(isDebugMode);
+  const prevFullScreenRef = useRef(isFullScreen);
 
   // Auto-close fullscreen editor modal when code starts executing so visualizer/testcases are revealed
   useEffect(() => {
@@ -75,19 +77,19 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     maximizeVisualizer,
     resetWorkspaceLayout,
     setDebugHorizontalSplit,
+    collapseLeftSidebar,
+    setDebugMaxSize,
+    setDebugFullSize,
     onSizesChange,
     onHorizontalSizesChange,
   } = useWorkspacePanels();
 
   // Auto-adjust workspace layout when entering or exiting debug mode
   useEffect(() => {
-    // When entering debug mode: shrink Left Panel to 28% on desktop and collapse editor to maximize Visualizer/Debugger panel
+    // When entering debug mode: auto-trigger Full Size mode (collapse both left sidebar and top editor to 0)
     if (!prevDebugModeRef.current && isDebugMode) {
-      if (isDesktop) {
-        setDebugHorizontalSplit();
-      }
-      maximizeVisualizer();
-      useExecutionStore.getState().setVisualizerFullscreen(true);
+      useExecutionStore.getState().setIsFullScreen(true);
+      setDebugFullSize();
     }
 
     // Auto-reset workspace layout when exiting debug mode (Stop Debug)
@@ -98,7 +100,26 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       setIsEditorModalOpen(false);
     }
     prevDebugModeRef.current = isDebugMode;
-  }, [isDebugMode, isDesktop, setDebugHorizontalSplit, resetWorkspaceLayout, maximizeVisualizer]);
+  }, [isDebugMode, isDesktop, resetWorkspaceLayout, setDebugFullSize]);
+
+  // Handle Full Size vs Max Size toggle transitions during Debug mode on Desktop
+  useEffect(() => {
+    if (!isDesktop || !isDebugMode) {
+      prevFullScreenRef.current = isFullScreen;
+      return;
+    }
+
+    if (prevFullScreenRef.current !== isFullScreen) {
+      if (isFullScreen) {
+        // Transition to Full Size Mode (Absolute Full Screen): collapse Left Sidebar and Top Editor to 0
+        setDebugFullSize();
+      } else {
+        // Transition to Max Size Mode: restore Left Sidebar (28%) and Top Main Editor (28%), Visualizer (72%)
+        setDebugMaxSize();
+      }
+      prevFullScreenRef.current = isFullScreen;
+    }
+  }, [isFullScreen, isDebugMode, isDesktop, setDebugFullSize, setDebugMaxSize]);
 
   // Auto-expand bottom panel if collapsed when user triggers Run on mobile
   React.useEffect(() => {
@@ -110,8 +131,21 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   }, [setIsVisualizerCollapsed]);
 
   // Mobile & Tablet (< lg): Vertical Split / Stack
-  // Order: 1. Problem Description (Top), 2. Prominent Open Editor Card (Middle) & 3. Visualizer/Testcases (Bottom)
+  // If in debug mode on mobile/tablet: the debugger must ALWAYS remain in Full Size mode (visualizer fills screen)
   if (!isDesktop) {
+    if (isDebugMode) {
+      return (
+        <div
+          data-difficulty={difficulty?.toLowerCase()}
+          className="h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background p-2"
+        >
+          <div className="h-full w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs">
+            {bottomRightPanel}
+          </div>
+        </div>
+      );
+    }
+
     if (isDescriptionMaximized) {
       return (
         <div
@@ -266,13 +300,15 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       >
         <div className="flex h-full w-full overflow-hidden gap-2">
           {/* Left Panel: Problem Details */}
-          <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
-            {leftPanel}
-          </div>
+          {!isFullScreen && (
+            <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
+              {leftPanel}
+            </div>
+          )}
 
           {/* Right Column: Top Editor (60%) + Bottom Panel (40%) */}
           {!isDescriptionMaximized && (
-            <div className="flex-1 h-full overflow-hidden flex flex-col gap-2">
+            <div className={`${isFullScreen ? 'w-full' : 'flex-1'} h-full overflow-hidden flex flex-col gap-2`}>
               <div className="h-[60%] w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
                 {topRightPanel}
               </div>
@@ -297,8 +333,8 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         ref={horizontalAllotmentRef}
         id="algo-trace-horizontal-group"
         defaultSizes={[40, 60]}
-        minSize={isDescriptionMaximized ? 0 : 200}
-        separator={false}
+        minSize={isDescriptionMaximized || isFullScreen ? 0 : 200}
+        separator={!isFullScreen}
         className="h-full w-full"
         onChange={(sizes) => {
           if (sizes.length >= 2) {
@@ -308,11 +344,12 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       >
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
         <Allotment.Pane
-          minSize={isDescriptionMaximized ? 0 : 200}
-          preferredSize={isDescriptionMaximized ? '100%' : '40%'}
-          className="h-full w-full overflow-hidden"
+          minSize={isDescriptionMaximized || isFullScreen ? 0 : 200}
+          preferredSize={isDescriptionMaximized ? '100%' : isFullScreen ? '0%' : '40%'}
+          visible={!isFullScreen}
+          className={`h-full w-full overflow-hidden ${isFullScreen ? 'hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none' : ''}`}
         >
-          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized ? 'pr-1' : ''}`}>
+          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? 'pr-1' : ''}`}>
             <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
               {leftPanel}
             </div>
@@ -321,18 +358,18 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
 
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
         <Allotment.Pane
-          minSize={isDescriptionMaximized ? 0 : 350}
-          preferredSize={isDescriptionMaximized ? '0%' : '60%'}
+          minSize={isDescriptionMaximized ? 0 : isFullScreen ? 0 : 350}
+          preferredSize={isDescriptionMaximized ? '0%' : isFullScreen ? '100%' : '60%'}
           className="h-full w-full overflow-hidden"
         >
-          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized ? 'pl-1' : ''}`}>
+          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? 'pl-1' : ''}`}>
             <Allotment
               ref={verticalAllotmentRef}
               id="algo-trace-vertical-group"
               vertical
               defaultSizes={[60, 40]}
-              minSize={isVisualizerMaximized ? 0 : 40}
-              separator={false}
+              minSize={isVisualizerMaximized || isFullScreen ? 0 : 40}
+              separator={!isFullScreen}
               className="h-full w-full"
               onChange={(sizes) => {
                 if (sizes.length >= 2) {
@@ -342,12 +379,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
             >
               {/* Top Right Panel: Monaco Editor & Toolbar */}
               <Allotment.Pane
-                minSize={isVisualizerMaximized ? 0 : 100}
+                minSize={isFullScreen || isVisualizerMaximized ? 0 : 100}
                 priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-                preferredSize={isVisualizerMaximized ? '0%' : '60%'}
-                className="h-full w-full overflow-hidden"
+                preferredSize={isFullScreen ? '0%' : isVisualizerMaximized ? '0%' : '60%'}
+                visible={!isFullScreen}
+                className={`h-full w-full overflow-hidden ${isFullScreen ? 'hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none' : ''}`}
               >
-                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized ? 'pb-1' : ''}`}>
+                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pb-1' : ''}`}>
                   <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
                     {topRightPanel}
                   </div>
@@ -356,10 +394,10 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
 
               {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
               <Allotment.Pane
-                minSize={40}
+                minSize={isFullScreen ? 0 : 40}
                 priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
                 preferredSize={
-                  isVisualizerMaximized
+                  isFullScreen || isVisualizerMaximized
                     ? '100%'
                     : isVisualizerCollapsed
                       ? 40
@@ -367,7 +405,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                 }
                 className="h-full w-full overflow-hidden"
               >
-                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized ? 'pt-1' : ''}`}>
+                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pt-1' : ''}`}>
                   <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
                     {bottomRightPanel}
                   </div>

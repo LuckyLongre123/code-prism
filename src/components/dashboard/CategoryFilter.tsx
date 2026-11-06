@@ -165,50 +165,7 @@ export function CategoryFilter({
       <div className="flex flex-col gap-2 sm:gap-2.5 lg:flex-row lg:items-center lg:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
         {/* Left Side: Ready to Solve Toggle, Synced Descriptions Toggle, Divider, Sub-Topics, Difficulty, and Status */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          {/* 1. 'Ready to Run' Sleek Toggle Switch */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isReadyActive}
-            onClick={() => handleToggle(!isReadyActive)}
-            className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
-              isReadyActive
-                ? 'bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20'
-                : 'bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel'
-            }`}
-            title={
-              isReadyActive
-                ? 'Ready to Run filter is ON (showing problems with valid executionConfig & testCases)'
-                : 'Click to filter for Ready to Run problems'
-            }
-          >
-            <Play className={`h-3 w-3 transition-colors ${isReadyActive ? 'text-emerald-400 fill-emerald-400' : 'text-muted'}`} />
-            <span className="whitespace-nowrap font-medium text-xs">Ready to Run</span>
-            {activeCount !== undefined && (
-              <span
-                className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
-                  isReadyActive
-                    ? 'bg-emerald-500/25 text-emerald-300'
-                    : 'bg-panel-border/80 text-muted'
-                }`}
-              >
-                {activeCount}
-              </span>
-            )}
-            <span
-              className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
-                isReadyActive ? 'bg-emerald-500' : 'bg-muted/30'
-              }`}
-            >
-              <span
-                className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
-                  isReadyActive ? 'translate-x-3.5' : 'translate-x-0.5'
-                }`}
-              />
-            </span>
-          </button>
-
-          {/* 2. 'Ready to Visualize' Sleek Toggle Switch */}
+          {/* 1. Primary Toggle: 'Ready to Visualize' */}
           {onToggleReadyToVisualize && (
             <button
               type="button"
@@ -226,7 +183,7 @@ export function CategoryFilter({
                   : 'Click to filter for Ready to Visualize problems'
               }
             >
-              <Eye className={`h-3 w-3 transition-colors ${isVisualizeActive ? 'text-purple-400' : 'text-muted'}`} />
+              <Sparkles className={`h-3.5 w-3.5 transition-colors ${isVisualizeActive ? 'text-purple-400 fill-purple-400/20' : 'text-muted'}`} />
               <span className="whitespace-nowrap font-medium text-xs">Ready to Visualize</span>
               {readyToVisualizeCount !== undefined && (
                 <span
@@ -252,6 +209,57 @@ export function CategoryFilter({
               </span>
             </button>
           )}
+
+          {/* 2. Secondary Toggle: 'Ready to Run' (Progressive Disclosure - conditionally revealed with smooth transition when 'Ready to Visualize' is OFF) */}
+          <div
+            className={`transition-all duration-300 ease-in-out flex items-center ${
+              !isVisualizeActive
+                ? 'opacity-100 max-w-[240px] scale-100 pointer-events-auto'
+                : 'opacity-0 max-w-0 scale-95 pointer-events-none overflow-hidden'
+            }`}
+          >
+            <button
+              type="button"
+              role="switch"
+              aria-checked={isReadyActive}
+              onClick={() => handleToggle(!isReadyActive)}
+              className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none whitespace-nowrap ${
+                isReadyActive
+                  ? 'bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20'
+                  : 'bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel'
+              }`}
+              title={
+                isReadyActive
+                  ? 'Ready to Run filter is ON (showing problems with valid executionConfig & testCases)'
+                  : 'Click to show all problems including pending sync'
+              }
+            >
+              <Play className={`h-3 w-3 transition-colors ${isReadyActive ? 'text-emerald-400 fill-emerald-400' : 'text-muted'}`} />
+              <span className="whitespace-nowrap font-medium text-xs">Ready to Run</span>
+              {activeCount !== undefined && (
+                <span
+                  className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                    isReadyActive
+                      ? 'bg-emerald-500/25 text-emerald-300'
+                      : 'bg-panel-border/80 text-muted'
+                  }`}
+                >
+                  {activeCount}
+                </span>
+              )}
+              <span
+                className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors duration-200 ease-in-out ${
+                  isReadyActive ? 'bg-emerald-500' : 'bg-muted/30'
+                }`}
+              >
+                <span
+                  className={`inline-block h-3 w-3 transform rounded-full bg-white shadow-xs transition duration-200 ease-in-out ${
+                    isReadyActive ? 'translate-x-3.5' : 'translate-x-0.5'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
 
           {/* Clean visual separator between master toggle and standard filters */}
           <div className="hidden sm:block h-5 w-px bg-border/70 mx-0.5" />
