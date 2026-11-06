@@ -19,6 +19,11 @@ import React, { useMemo, useState } from 'react';
 
 export interface ResizableNodeInspectorProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  nodeId?: string | null;
+  frames?: any[];
+  currentStep?: number;
+  visualizerType?: string;
+  visualizerConfig?: { type: string };
 }
 
 export interface PathItem {
@@ -63,11 +68,25 @@ export function computePathPreview(
   return { items };
 }
 
-export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorProps = {}) {
-  const inspectedNodeId = useExecutionStore((state) => state.inspectedNodeId);
+export function ResizableNodeInspector({
+  containerRef,
+  nodeId: propNodeId,
+  frames: propFrames,
+  currentStep: propStep,
+  visualizerType: propVisualizerType,
+  visualizerConfig,
+}: ResizableNodeInspectorProps = {}) {
+  const storeNodeId = useExecutionStore((state) => state.inspectedNodeId);
   const setInspectedNodeId = useExecutionStore((state) => state.setInspectedNodeId);
-  const frames = useExecutionStore((state) => state.frames);
-  const currentStep = useExecutionStore((state) => state.currentStep);
+  const storeFrames = useExecutionStore((state) => state.frames);
+  const storeCurrentStep = useExecutionStore((state) => state.currentStep);
+
+  const inspectedNodeId = propNodeId !== undefined ? propNodeId : storeNodeId;
+  const frames = propFrames ?? storeFrames;
+  const currentStep = propStep ?? storeCurrentStep;
+
+  const mode = visualizerConfig?.type ?? propVisualizerType ?? 'linked-list';
+  const isImplicitGraph = mode === 'implicit-graph' || (inspectedNodeId?.startsWith('vnode-') ?? false);
 
   const [isMinimized, setIsMinimized] = useState(false);
   const dragControls = useDragControls();
@@ -111,21 +130,30 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
   const nextNode = node?.nextId ? activeFrame?.nodes?.[node.nextId] : null;
   const pointers = activeFrame?.pointers ?? {};
 
+  const virtualVal = inspectedNodeId?.startsWith('vnode-')
+    ? Number(inspectedNodeId.replace('vnode-', ''))
+    : undefined;
+
   // Find all pointers currently referencing this node
   const activePointers = useMemo(() => {
     if (!inspectedNodeId) return [];
+    if (isImplicitGraph && virtualVal !== undefined && !isNaN(virtualVal) && activeFrame?.variables) {
+      return Object.entries(activeFrame.variables)
+        .filter(([, v]) => v === virtualVal)
+        .map(([name]) => name);
+    }
     return Object.entries(pointers)
       .filter(([, targetId]) => targetId === inspectedNodeId)
       .map(([name]) => name);
-  }, [pointers, inspectedNodeId]);
+  }, [pointers, inspectedNodeId, isImplicitGraph, virtualVal, activeFrame?.variables]);
 
   // Compute Path Preview from current node
   const pathPreview = useMemo(() => {
-    if (!inspectedNodeId || !activeFrame?.nodes) {
+    if (isImplicitGraph || !inspectedNodeId || !activeFrame?.nodes) {
       return { items: [{ label: 'N/A' }] };
     }
     return computePathPreview(inspectedNodeId, activeFrame.nodes);
-  }, [inspectedNodeId, activeFrame?.nodes]);
+  }, [inspectedNodeId, activeFrame?.nodes, isImplicitGraph]);
 
   // Find the last frame up to currentStep that mutated this node (O(1) fast lookup with fallback)
   const lastMutation = useMemo(() => {
@@ -160,7 +188,13 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
 
   if (!inspectedNodeId) return null;
 
-  const panelTitle = node !== undefined ? `Node (Value: ${node.value})` : 'Node Inspector';
+  const panelTitle = isImplicitGraph
+    ? virtualVal !== undefined && !isNaN(virtualVal)
+      ? `Node (Value: ${virtualVal})`
+      : 'Virtual Node Inspector'
+    : node !== undefined
+    ? `Node (Value: ${node.value})`
+    : 'Node Inspector';
 
   return (
     <motion.div
@@ -242,36 +276,52 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
         {!isMinimized && (
           <div className="flex-1 overflow-y-auto p-2.5 space-y-2.5 text-xs">
             {/* Primary Properties */}
-            <div className="grid grid-cols-2 gap-1.5">
-              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5">
-                <span className="text-[10px] uppercase font-bold text-muted block mb-0.5">
-                  Value (.val)
-                </span>
-                <span className="text-sm font-bold text-foreground">
-                  {node !== undefined ? node.value : 'N/A'}
+            {isImplicitGraph ? (
+              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-2">
+                <div className="flex items-center justify-between mb-0.5">
+                  <span className="text-[10px] uppercase font-bold text-muted">
+                    Scalar Value
+                  </span>
+                  <span className="text-[10px] text-zinc-400 font-mono">
+                    {inspectedNodeId}
+                  </span>
+                </div>
+                <span className="text-base font-bold text-foreground">
+                  Value: {virtualVal !== undefined && !isNaN(virtualVal) ? virtualVal : 'N/A'}
                 </span>
               </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5">
+                  <span className="text-[10px] uppercase font-bold text-muted block mb-0.5">
+                    Value (.val)
+                  </span>
+                  <span className="text-sm font-bold text-foreground">
+                    {node !== undefined ? node.value : 'N/A'}
+                  </span>
+                </div>
 
-              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5">
-                <span className="text-[10px] uppercase font-bold text-muted block mb-0.5">
-                  Next Pointer (.next)
-                </span>
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate min-h-[20px]">
-                  {node?.nextId ? (
-                    <>
-                      <ArrowRight className="h-3 w-3 text-easy shrink-0" />
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-easy/15 border border-easy/40 text-easy text-[11px] font-mono font-semibold">
-                        Node({nextNode ? nextNode.value : '?'})
+                <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5">
+                  <span className="text-[10px] uppercase font-bold text-muted block mb-0.5">
+                    Next Pointer (.next)
+                  </span>
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate min-h-[20px]">
+                    {node?.nextId ? (
+                      <>
+                        <ArrowRight className="h-3 w-3 text-easy shrink-0" />
+                        <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-easy/15 border border-easy/40 text-easy text-[11px] font-mono font-semibold">
+                          Node({nextNode ? nextNode.value : '?'})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-muted/70 text-[11px] font-mono font-medium">
+                        null
                       </span>
-                    </>
-                  ) : (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded bg-white/10 border border-white/20 text-muted/70 text-[11px] font-mono font-medium">
-                      null
-                    </span>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Last Mutated Info */}
             <div className="flex items-center justify-between rounded-md border border-[#3A3A3A] bg-black/20 px-2 py-1 text-xs">
@@ -324,39 +374,41 @@ export function ResizableNodeInspector({ containerRef }: ResizableNodeInspectorP
               )}
             </div>
 
-            {/* Path Preview */}
-            <div>
-              <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase text-muted mb-1">
-                <Route className="h-3 w-3 text-sky-400" />
-                <span>Path Preview</span>
-              </div>
-              <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap scrollbar-hide">
-                <div className="flex items-center gap-1.5">
-                  {pathPreview.items.map((item, idx) => (
-                    <React.Fragment key={idx}>
-                      {idx > 0 && <span className="text-muted/50 select-none">→</span>}
-                      {item.isCycle ? (
-                        <span className="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-400 font-bold text-[11px]">
-                          [Cycle]
-                        </span>
-                      ) : item.isNull ? (
-                        <span className="px-1.5 py-0.5 rounded bg-white/10 text-muted/70 text-[11px] font-mono">
-                          null
-                        </span>
-                      ) : item.isCurrent ? (
-                        <span className="px-1.5 py-0.5 rounded bg-easy/20 border border-easy/40 text-easy font-bold text-[11px]">
-                          {item.label}
-                        </span>
-                      ) : (
-                        <span className="text-foreground/90 font-medium text-[11px]">
-                          {item.label}
-                        </span>
-                      )}
-                    </React.Fragment>
-                  ))}
+            {/* Path Preview - Hidden in implicit-graph mode */}
+            {!isImplicitGraph && (
+              <div>
+                <div className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase text-muted mb-1">
+                  <Route className="h-3 w-3 text-sky-400" />
+                  <span>Path Preview</span>
+                </div>
+                <div className="rounded-md border border-[#3A3A3A] bg-black/20 p-1.5 font-mono text-xs text-foreground overflow-x-auto whitespace-nowrap scrollbar-hide">
+                  <div className="flex items-center gap-1.5">
+                    {pathPreview.items.map((item, idx) => (
+                      <React.Fragment key={idx}>
+                        {idx > 0 && <span className="text-muted/50 select-none">→</span>}
+                        {item.isCycle ? (
+                          <span className="px-1.5 py-0.5 rounded bg-red-500/20 border border-red-500/40 text-red-400 font-bold text-[11px]">
+                            [Cycle]
+                          </span>
+                        ) : item.isNull ? (
+                          <span className="px-1.5 py-0.5 rounded bg-white/10 text-muted/70 text-[11px] font-mono">
+                            null
+                          </span>
+                        ) : item.isCurrent ? (
+                          <span className="px-1.5 py-0.5 rounded bg-easy/20 border border-easy/40 text-easy font-bold text-[11px]">
+                            {item.label}
+                          </span>
+                        ) : (
+                          <span className="text-foreground/90 font-medium text-[11px]">
+                            {item.label}
+                          </span>
+                        )}
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         )}
       </div>

@@ -1,5 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import React from 'react';
+import { renderToString } from 'react-dom/server';
 import { useExecutionStore } from '@/lib/store/execution-store';
+import {
+  ResizableNodeInspector,
+  ResizableNodeInspectorProps,
+} from '../ResizableNodeInspector';
 
 describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
   beforeEach(() => {
@@ -136,5 +142,96 @@ describe('Node Inspector Spawn Position and Bounds Enforcement', () => {
     expect((latestFrame.nodes.node_0 as any).stateHistory).toBeUndefined();
     expect((latestFrame.nodes.node_0 as any).history).toBeUndefined();
   });
+
+  it('renders ResizableNodeInspector in implicit-graph mode hiding next & path preview and showing scalar value', () => {
+    useExecutionStore.setState({
+      inspectedNodeId: 'vnode-42',
+      frames: [
+        {
+          step: 0,
+          line: 1,
+          nodes: {},
+          pointers: {},
+          variables: { slow: 42, fast: 42 },
+          activeLine: 1,
+        } as any,
+      ],
+      currentStep: 0,
+    });
+
+    const testFrames = [
+      {
+        step: 0,
+        line: 1,
+        nodes: {},
+        pointers: {},
+        variables: { slow: 42, fast: 42 },
+        activeLine: 1,
+      } as any,
+    ];
+
+    const html = renderToString(
+      React.createElement<ResizableNodeInspectorProps>(ResizableNodeInspector, {
+        visualizerType: 'implicit-graph',
+        nodeId: 'vnode-42',
+        frames: testFrames,
+        currentStep: 0,
+      })
+    );
+
+    expect(html).toContain('Value: 42');
+    expect(html).toContain('vnode-42');
+    expect(html).toContain('slow');
+    expect(html).toContain('fast');
+    expect(html).not.toContain('Next Pointer (.next)');
+    expect(html).not.toContain('Path Preview');
+  });
+
+  it('retains linked-list mode UI in ResizableNodeInspector with .val, .next, and path preview', () => {
+    useExecutionStore.setState({
+      inspectedNodeId: 'node_0',
+      frames: [
+        {
+          step: 0,
+          line: 1,
+          nodes: {
+            node_0: { id: 'node_0', value: 1, nextId: null },
+          },
+          pointers: { head: 'node_0' },
+          variables: {},
+          activeLine: 1,
+        } as any,
+      ],
+      currentStep: 0,
+    });
+
+    const testFrames = [
+      {
+        step: 0,
+        line: 1,
+        nodes: {
+          node_0: { id: 'node_0', value: 1, nextId: null },
+        },
+        pointers: { head: 'node_0' },
+        variables: {},
+        activeLine: 1,
+      } as any,
+    ];
+
+    const html = renderToString(
+      React.createElement<ResizableNodeInspectorProps>(ResizableNodeInspector, {
+        visualizerType: 'linked-list',
+        nodeId: 'node_0',
+        frames: testFrames,
+        currentStep: 0,
+      })
+    );
+
+    expect(html).toContain('Value (.val)');
+    expect(html).toContain('Next Pointer (.next)');
+    expect(html).toContain('Path Preview');
+    expect(html).toContain('head');
+  });
 });
+
 

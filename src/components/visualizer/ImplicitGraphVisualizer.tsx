@@ -23,6 +23,7 @@ import { StandardExecutionPanel } from './StandardExecutionPanel';
 import { EmptyState } from '../workspace/EmptyState';
 import { PointerBadge } from './PointerBadge';
 import { CycleEdge } from './CycleEdge';
+import { ResizableNodeInspector } from './ResizableNodeInspector';
 import { useSmartViewport } from '../player/useSmartViewport';
 import { AlertCircle, Sparkles, Repeat } from 'lucide-react';
 
@@ -40,6 +41,7 @@ function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
     isCycle,
     isActive,
     activePointerColor,
+    visualizerType = 'implicit-graph',
   } = data as any;
 
   const baseStyle: React.CSSProperties = isActive
@@ -62,6 +64,7 @@ function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
   return (
     <div
       style={baseStyle}
+      onClick={() => useExecutionStore.getState().setInspectedNodeId(id)}
       className={`relative flex h-14 w-20 items-center justify-center rounded-xl border font-mono select-none transition-all duration-200 cursor-pointer ${statusClasses}`}
     >
       {/* Floating Pointer Badges dynamically attached above this node */}
@@ -73,6 +76,8 @@ function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
               name={pointerName}
               nodeId={id}
               nodeVal={val}
+              visualizerType={visualizerType}
+              activePointers={pointers}
             />
           ))}
         </div>
@@ -179,6 +184,7 @@ export function computeImplicitGraph({
               isHappy: initialN === 1,
               isCycle: false,
               isActive: true,
+              visualizerType: problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph',
             },
           },
         ],
@@ -366,6 +372,7 @@ export function computeImplicitGraph({
         isHappy,
         isCycle,
         isActive,
+        visualizerType: problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph',
       },
     });
   });
@@ -543,6 +550,15 @@ function ImplicitGraphFlowCanvas({
           className="!absolute !bottom-2 !right-2 !left-auto !top-auto !m-0 !bg-panel !border-border !fill-foreground !shadow-md [&>button]:!bg-panel [&>button]:!border-border [&>button]:!fill-foreground [&>button:hover]:!bg-panel-hover scale-90 sm:scale-100 origin-bottom-right"
         />
       </ReactFlow>
+
+      {/* Floating Resizable Node Inspector adapted for Implicit Graphs */}
+      {isDebugMode && (
+        <ResizableNodeInspector
+          containerRef={flowContainerRef}
+          visualizerType={problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph'}
+          visualizerConfig={problem.visualizerConfig}
+        />
+      )}
     </div>
   );
 }

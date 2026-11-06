@@ -194,7 +194,13 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
       visualizerTabTitle="Visualizer"
       extraDocks={(containerRef) => (
         <>
-          {isDebugMode && <ResizableNodeInspector containerRef={containerRef} />}
+          {isDebugMode && (
+            <ResizableNodeInspector
+              containerRef={containerRef}
+              visualizerType={problem.visualizerConfig?.type || 'linked-list'}
+              visualizerConfig={problem.visualizerConfig}
+            />
+          )}
           {isDebugMode && <PointerInspector containerRef={containerRef} />}
         </>
       )}

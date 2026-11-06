@@ -42,6 +42,8 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
                 nodeId="null"
                 nodeVal={null}
                 nextVal={null}
+                visualizerType="linked-list"
+                activePointers={pointers}
               />
             ))}
           </div>
@@ -117,6 +119,8 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
               nodeId={id}
               nodeVal={val}
               nextVal={nextVal}
+              visualizerType="linked-list"
+              activePointers={pointers}
             />
           ))}
         </div>

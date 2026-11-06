@@ -11,6 +11,9 @@ export interface PointerBadgeProps {
   nodeVal?: number | string | null;
   nextVal?: number | string | null;
   onExpand?: (name: string) => void;
+  visualizerType?: string;
+  visualizerConfig?: { type: string };
+  activePointers?: string[];
 }
 
 export function PointerBadge({
@@ -19,9 +22,15 @@ export function PointerBadge({
   nodeVal,
   nextVal,
   onExpand,
+  visualizerType: propVisualizerType,
+  visualizerConfig,
+  activePointers,
 }: PointerBadgeProps) {
   const [isOpen, setIsOpen] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const mode = visualizerConfig?.type ?? propVisualizerType ?? 'linked-list';
+  const isImplicitGraph = mode === 'implicit-graph';
 
   const normalized = name.toLowerCase();
   const themeColor = getPointerThemeColor(name);
@@ -75,7 +84,15 @@ export function PointerBadge({
       ? `next: Node(val: ${nextVal})`
       : 'next: null';
 
-  const valDisplay = nodeVal !== undefined ? `val: ${nodeVal ?? 'null'}` : null;
+  const valDisplay =
+    nodeVal !== undefined
+      ? isImplicitGraph
+        ? `Value: ${nodeVal ?? 'null'}`
+        : `val: ${nodeVal ?? 'null'}`
+      : null;
+
+  const pointersList =
+    activePointers && activePointers.length > 0 ? activePointers : [name];
 
   return (
     <div
@@ -119,20 +136,52 @@ export function PointerBadge({
           </div>
         )}
 
-        <div className="text-zinc-400 py-0.5 text-[10.5px]">
-          {nextDisplay}
-        </div>
+        {/* Next Pointer (.next) - Hidden in implicit-graph mode */}
+        {!isImplicitGraph && (
+          <div className="text-zinc-400 py-0.5 text-[10.5px]">
+            {nextDisplay}
+          </div>
+        )}
 
-        {/* Expand Button for Resizable Inspector */}
-        <button
-          type="button"
-          onClick={handleExpand}
-          onTouchEnd={handleExpand}
-          className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 px-2 py-1.5 text-[10.5px] text-zinc-200 font-semibold transition-colors cursor-pointer border border-zinc-700/60 pointer-events-auto touch-manipulation"
-        >
-          <Maximize2 className="h-3 w-3" />
-          <span>Expand</span>
-        </button>
+        {/* Active Tracked Pointers List - Shown in implicit-graph mode */}
+        {isImplicitGraph && pointersList.length > 0 && (
+          <div className="mt-1 pt-1 border-t border-zinc-700/60 text-[10.5px]">
+            <span className="text-zinc-400 text-[10px] uppercase font-semibold block mb-0.5">
+              Active Pointers:
+            </span>
+            <div className="flex flex-wrap gap-1">
+              {pointersList.map((p) => {
+                const pColor = getPointerThemeColor(p);
+                return (
+                  <span
+                    key={p}
+                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[9.5px] font-mono font-bold uppercase shadow-2xs border"
+                    style={{
+                      color: pColor,
+                      backgroundColor: `${pColor}22`,
+                      borderColor: `${pColor}55`,
+                    }}
+                  >
+                    {p}
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Expand Button for Resizable Inspector - Hidden in implicit-graph mode */}
+        {!isImplicitGraph && (
+          <button
+            type="button"
+            onClick={handleExpand}
+            onTouchEnd={handleExpand}
+            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 px-2 py-1.5 text-[10.5px] text-zinc-200 font-semibold transition-colors cursor-pointer border border-zinc-700/60 pointer-events-auto touch-manipulation"
+          >
+            <Maximize2 className="h-3 w-3" />
+            <span>Expand</span>
+          </button>
+        )}
       </div>
     </div>
   );
