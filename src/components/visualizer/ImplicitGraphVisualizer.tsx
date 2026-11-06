@@ -1,19 +1,30 @@
 'use client';
 
-import React, { useMemo, useRef, useEffect } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
+import {
+  ReactFlow,
+  Background,
+  Controls,
+  ReactFlowProvider,
+  useReactFlow,
+  NodeTypes,
+  EdgeTypes,
+  Handle,
+  Position,
+  NodeProps,
+  MarkerType,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
+
 import { ProblemDef, TestCase } from '@/types';
 import { useExecutionStore } from '@/lib/store/execution-store';
 import { useThemeStore } from '@/lib/store/theme-store';
 import { StandardExecutionPanel } from './StandardExecutionPanel';
 import { EmptyState } from '../workspace/EmptyState';
-import {
-  ArrowRight,
-  Repeat,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles,
-  Zap,
-} from 'lucide-react';
+import { PointerBadge } from './PointerBadge';
+import { CycleEdge } from './CycleEdge';
+import { useSmartViewport } from '../player/useSmartViewport';
+import { AlertCircle, Sparkles, Repeat } from 'lucide-react';
 
 export interface ImplicitGraphVisualizerProps {
   problem: ProblemDef;
@@ -21,274 +32,396 @@ export interface ImplicitGraphVisualizerProps {
   allTestCases?: TestCase[];
 }
 
-interface SequenceItem {
-  id: string;
-  value: number;
-  index: number;
-  isHappy: boolean;
-  isCycle: boolean;
+function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
+  const {
+    val,
+    pointers = [],
+    isHappy,
+    isCycle,
+    isActive,
+    activePointerColor,
+  } = data as any;
+
+  const baseStyle: React.CSSProperties = isActive
+    ? {
+        borderColor: activePointerColor || (isHappy ? '#10b981' : '#FFA116'),
+        boxShadow: `0 0 16px ${activePointerColor || (isHappy ? '#10b981' : '#FFA116')}55`,
+        transform: 'scale(1.04)',
+      }
+    : {};
+
+  let statusClasses = 'border-border bg-panel text-foreground';
+  if (isHappy) {
+    statusClasses =
+      'border-emerald-500/80 bg-emerald-500/15 text-emerald-400 ring-2 ring-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.25)]';
+  } else if (isCycle) {
+    statusClasses =
+      'border-amber-500/80 bg-amber-950/30 text-amber-300 ring-1 ring-amber-500/40';
+  }
+
+  return (
+    <div
+      style={baseStyle}
+      className={`relative flex h-14 w-20 items-center justify-center rounded-xl border font-mono select-none transition-all duration-200 cursor-pointer ${statusClasses}`}
+    >
+      {/* Floating Pointer Badges dynamically attached above this node */}
+      {pointers.length > 0 && (
+        <div className="absolute -top-7 flex w-full items-center justify-center gap-1 z-30">
+          {pointers.map((pointerName: string) => (
+            <PointerBadge
+              key={pointerName}
+              name={pointerName}
+              nodeId={id}
+              nodeVal={val}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Happy State Badge */}
+      {isHappy && (
+        <span className="absolute -bottom-3 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-sans font-bold text-white shadow-xs flex items-center gap-0.5 tracking-wider uppercase">
+          <Sparkles className="h-2.5 w-2.5" /> Happy
+        </span>
+      )}
+
+      {/* Cycle State Badge */}
+      {isCycle && !isHappy && (
+        <span className="absolute -bottom-3 rounded-full bg-amber-500/90 px-1.5 py-0.5 text-[9px] font-sans font-medium text-black shadow-xs flex items-center gap-0.5">
+          <Repeat className="h-2.5 w-2.5" /> Cycle
+        </span>
+      )}
+
+      {/* Target Handles */}
+      <Handle
+        type="target"
+        position={Position.Left}
+        id="target-left"
+        className="!h-2 !w-2 !border-none !bg-border hover:!bg-emerald-400 transition-colors"
+      />
+      <Handle
+        type="target"
+        position={Position.Bottom}
+        id="target-bottom"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+      />
+
+      {/* Centered Monospace Value */}
+      <span className="text-base font-bold tracking-tight">{val}</span>
+
+      {/* Source Handles */}
+      <Handle
+        type="source"
+        position={Position.Right}
+        id="source-right"
+        className="!h-2 !w-2 !border-none !bg-border hover:!bg-emerald-400 transition-colors"
+      />
+      <Handle
+        type="source"
+        position={Position.Bottom}
+        id="source-bottom"
+        className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
+      />
+    </div>
+  );
 }
 
-export function ImplicitGraphVisualizer({ problem }: ImplicitGraphVisualizerProps) {
-  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
-  const frames = useExecutionStore((state) => state.frames);
-  const currentStep = useExecutionStore((state) => state.currentStep);
-  const executionResult = useExecutionStore((state) => state.executionResult);
-  const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
+const NODE_TYPES: NodeTypes = {
+  virtualSequenceNode: VirtualSequenceNodeComponent,
+};
+
+const EDGE_TYPES: EdgeTypes = {
+  cycleEdge: CycleEdge,
+};
+
+function ImplicitGraphFlowCanvas({
+  problem,
+  activeTestCase,
+}: {
+  problem: ProblemDef;
+  activeTestCase?: TestCase;
+}) {
+  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
   const theme = useThemeStore((state) => state.theme);
   const isDark = theme === 'dark';
 
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const frames = useExecutionStore((state) => state.frames);
+  const currentStep = useExecutionStore((state) => state.currentStep);
+  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
+  const executionResult = useExecutionStore((state) => state.executionResult);
 
-  // Current frame variable snapshot
-  const currentFrame = frames && frames.length > 0 && currentStep < frames.length ? frames[currentStep] : null;
+  const { fitView } = useReactFlow();
+  const flowContainerRef = useRef<HTMLDivElement>(null);
+
+  // Smart Viewport Auto-Follow
+  const { onMoveStart } = useSmartViewport(flowContainerRef);
+
+  const currentFrame =
+    frames && frames.length > 0 && currentStep < frames.length
+      ? frames[currentStep]
+      : null;
   const currentVars = (currentFrame?.variables as Record<string, any>) || {};
 
-  // Extract raw primitive variables
-  const currentSlow = typeof currentVars.slow === 'number' ? currentVars.slow : undefined;
-  const currentFast = typeof currentVars.fast === 'number' ? currentVars.fast : undefined;
-  const inputN = typeof currentVars.n === 'number' ? currentVars.n : undefined;
-
-  // Build the chronological sequence of discovered values up to currentStep
-  const { sequenceItems, cycleRepeats, isConverged } = useMemo(() => {
+  const { nodes, edges } = useMemo(() => {
     if (!frames || frames.length === 0) {
-      return { sequenceItems: [], cycleRepeats: new Set<number>(), isConverged: false };
+      const initialN = activeTestCase?.input?.n ?? activeTestCase?.input?.num;
+      if (initialN !== undefined) {
+        return {
+          nodes: [
+            {
+              id: `vnode-${initialN}`,
+              type: 'virtualSequenceNode',
+              position: { x: 40, y: 120 },
+              zIndex: 10,
+              data: {
+                val: initialN,
+                pointers: ['n'],
+                isHappy: initialN === 1,
+                isCycle: false,
+                isActive: true,
+              },
+            },
+          ],
+          edges: [],
+        };
+      }
+      return { nodes: [], edges: [] };
     }
 
-    const seenMap = new Map<number, number>(); // value -> first seen index
-    const items: SequenceItem[] = [];
-    const cycleSet = new Set<number>();
-    let converged = false;
+    const maxStep = Math.min(currentStep, frames.length - 1);
+    const sequenceValues: number[] = [];
+    const seen = new Set<number>();
+    let cycleTargetVal: number | null = null;
 
-    // We scan frames up to currentStep to discover values
-    const maxScanStep = Math.min(currentStep, frames.length - 1);
-
-    for (let i = 0; i <= maxScanStep; i++) {
+    // Scan frames up to currentStep to extract discovered transition values
+    for (let i = 0; i <= maxStep; i++) {
       const f = frames[i];
       if (!f || !f.variables) continue;
+      const v = f.variables as Record<string, any>;
 
-      const vars = f.variables as Record<string, any>;
-      const candidates: number[] = [];
-
-      if (typeof vars.n === 'number') candidates.push(vars.n);
-      if (typeof vars.slow === 'number') candidates.push(vars.slow);
-      if (typeof vars.fast === 'number') candidates.push(vars.fast);
-
-      for (const val of candidates) {
-        if (!seenMap.has(val)) {
-          const idx = items.length;
-          seenMap.set(val, idx);
-          const isHappy = val === 1;
-          if (isHappy) converged = true;
-          items.push({
-            id: `seq-${val}-${idx}`,
-            value: val,
-            index: idx,
-            isHappy,
-            isCycle: false,
-          });
+      for (const val of Object.values(v)) {
+        if (typeof val === 'number') {
+          if (!seen.has(val)) {
+            seen.add(val);
+            sequenceValues.push(val);
+          }
         }
       }
     }
 
-    // Check if fast or slow repeats an existing value (cycle detection)
-    if (currentSlow !== undefined && currentFast !== undefined && currentSlow === currentFast && currentSlow !== 1) {
-      cycleSet.add(currentSlow);
+    // Detect cycle if slow === fast and slow !== 1
+    if (
+      typeof currentVars.slow === 'number' &&
+      typeof currentVars.fast === 'number' &&
+      currentVars.slow === currentVars.fast &&
+      currentVars.slow !== 1
+    ) {
+      cycleTargetVal = currentVars.slow;
     }
 
-    return {
-      sequenceItems: items,
-      cycleRepeats: cycleSet,
-      isConverged: converged,
-    };
-  }, [frames, currentStep, currentSlow, currentFast]);
+    // Dynamic variable mapping: attach WHATEVER scalar variables are in currentFrame.variables
+    const matchingPointersMap = new Map<number, string[]>();
+    for (const [varName, varVal] of Object.entries(currentVars)) {
+      if (typeof varVal === 'number') {
+        if (!matchingPointersMap.has(varVal)) {
+          matchingPointersMap.set(varVal, []);
+        }
+        matchingPointersMap.get(varVal)!.push(varName);
+      }
+    }
 
-  // Auto-scroll to keep the active pointer cards in view
+    const flowNodes: any[] = [];
+    const flowEdges: any[] = [];
+
+    const COL_SPACING = 220;
+    const ROW_Y = 120;
+
+    sequenceValues.forEach((val, colIdx) => {
+      const ptrs = matchingPointersMap.get(val) || [];
+      const isHappy = val === 1;
+      const isCycle = cycleTargetVal === val;
+      const isActive = ptrs.length > 0;
+
+      flowNodes.push({
+        id: `vnode-${val}`,
+        type: 'virtualSequenceNode',
+        position: { x: colIdx * COL_SPACING + 40, y: ROW_Y },
+        zIndex: 10,
+        data: {
+          val,
+          pointers: ptrs,
+          isHappy,
+          isCycle,
+          isActive,
+        },
+      });
+    });
+
+    // Forward smoothstep edges between consecutive values
+    for (let i = 0; i < sequenceValues.length - 1; i++) {
+      const fromVal = sequenceValues[i];
+      const toVal = sequenceValues[i + 1];
+      const isTraversed =
+        currentVars.slow === toVal || currentVars.fast === toVal;
+
+      flowEdges.push({
+        id: `e-${fromVal}-${toVal}`,
+        source: `vnode-${fromVal}`,
+        target: `vnode-${toVal}`,
+        sourceHandle: 'source-right',
+        targetHandle: 'target-left',
+        type: 'smoothstep',
+        pathOptions: { borderRadius: 12, offset: 24 },
+        zIndex: 1,
+        animated: isTraversed,
+        style: isTraversed
+          ? { stroke: '#10B981', strokeWidth: 3 }
+          : { stroke: '#8A8A8A', strokeWidth: 2 },
+        markerEnd: {
+          type: MarkerType.ArrowClosed,
+          color: isTraversed ? '#10B981' : '#8A8A8A',
+          width: 14,
+          height: 14,
+        },
+      });
+    }
+
+    // Cycle back-edge if a cycle loop is formed
+    if (cycleTargetVal !== null && sequenceValues.includes(cycleTargetVal)) {
+      const lastVal = sequenceValues[sequenceValues.length - 1];
+      if (lastVal !== cycleTargetVal) {
+        flowEdges.push({
+          id: `e-cycle-${lastVal}-${cycleTargetVal}`,
+          source: `vnode-${lastVal}`,
+          target: `vnode-${cycleTargetVal}`,
+          sourceHandle: 'source-bottom',
+          targetHandle: 'target-bottom',
+          type: 'cycleEdge',
+          zIndex: 1,
+          animated: true,
+          style: { stroke: '#FFA116', strokeWidth: 2.5 },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: '#FFA116',
+            width: 16,
+            height: 16,
+          },
+        });
+      }
+    }
+
+    return { nodes: flowNodes, edges: flowEdges };
+  }, [frames, currentStep, currentVars, activeTestCase]);
+
+  // Smooth fitView on testcase, frame, or step change
   useEffect(() => {
-    if (!scrollContainerRef.current) return;
-    const activeEl = scrollContainerRef.current.querySelector('[data-active="true"]');
-    if (activeEl) {
-      activeEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
-  }, [currentStep, currentSlow, currentFast]);
+    const timer = setTimeout(() => {
+      fitView({ padding: 0.25, duration: 400 });
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [activeTestCase?.id, activeCaseIndex, frames, isPlayerOpen, fitView]);
+
+  const nodeCount = nodes.length;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fitView({ padding: 0.25, duration: 300 });
+    }, 30);
+    return () => clearTimeout(timer);
+  }, [nodeCount, fitView]);
 
   return (
-    <StandardExecutionPanel problem={problem} visualizerTabTitle="Sequence Visualizer">
-      {() => (
-        <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col bg-background">
-          {isDebugMode ? (
-            <div className="relative flex-1 min-h-0 h-full w-full flex flex-col p-4 sm:p-6 select-none overflow-y-auto">
-              {/* Top Banner: Error or Execution Status */}
-              {executionResult?.error && (
-                <div className="mb-4 flex items-center justify-between rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-500 shadow-xs">
-                  <div className="flex items-center gap-2">
-                    <AlertCircle className="h-4 w-4 shrink-0 text-red-500" />
-                    <span>Error at step {currentStep}: {executionResult.error.message}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={jumpToCrashFrame}
-                    className="rounded bg-red-600 px-2.5 py-1 text-xs font-semibold text-white shadow-xs hover:bg-red-500 cursor-pointer"
-                  >
-                    Jump to Crash
-                  </button>
-                </div>
-              )}
+    <div
+      ref={flowContainerRef}
+      className="relative flex-1 min-h-0 h-full w-full overflow-hidden bg-background"
+    >
+      {/* Error Banner */}
+      {executionResult?.error && isDebugMode && (
+        <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-[#281414] dark:border-[#482020] px-3 py-1.5 text-xs text-red-500 dark:text-[#f87171] shadow-xs">
+          <AlertCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-[#f87171]" />
+          <span>Execution encountered an error at step {currentStep}</span>
+          <button
+            type="button"
+            onClick={jumpToCrashFrame}
+            className="shrink-0 rounded-md bg-red-600 hover:bg-red-500 px-2.5 py-1 text-xs font-semibold text-white shadow-xs transition-colors cursor-pointer active:scale-95 whitespace-nowrap"
+          >
+            Jump to Crash Frame
+          </button>
+        </div>
+      )}
 
-              {/* Status Header Cards */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
-                <div className="rounded-xl border border-border bg-panel p-3 shadow-xs">
-                  <div className="text-[11px] font-medium text-muted uppercase tracking-wider">Starting Number</div>
-                  <div className="text-xl font-bold font-mono text-foreground mt-0.5">
-                    {inputN ?? '-'}
-                  </div>
-                </div>
+      <ReactFlow
+        key={`flow-canvas-${activeTestCase?.id ?? activeCaseIndex}`}
+        nodes={nodes}
+        edges={edges}
+        nodeTypes={NODE_TYPES}
+        edgeTypes={EDGE_TYPES}
+        className="flex-1 min-h-0 h-full w-full"
+        style={{ width: '100%', height: '100%' }}
+        defaultEdgeOptions={{
+          type: 'smoothstep',
+          zIndex: 1,
+        }}
+        fitView
+        fitViewOptions={{ padding: 0.25, minZoom: 0.75, maxZoom: 1.2 }}
+        minZoom={0.5}
+        maxZoom={2}
+        nodesDraggable={true}
+        nodesConnectable={false}
+        elementsSelectable={true}
+        panOnDrag={true}
+        zoomOnPinch={true}
+        zoomOnDoubleClick={true}
+        preventScrolling={false}
+        proOptions={{ hideAttribution: true }}
+        onMoveStart={onMoveStart}
+      >
+        <Background
+          color={isDark ? '#303030' : '#E5E5E5'}
+          gap={16}
+          size={1}
+        />
+        <Controls
+          showInteractive={false}
+          position="bottom-right"
+          className="!absolute !bottom-2 !right-2 !left-auto !top-auto !m-0 !bg-panel !border-border !fill-foreground !shadow-md [&>button]:!bg-panel [&>button]:!border-border [&>button]:!fill-foreground [&>button:hover]:!bg-panel-hover scale-90 sm:scale-100 origin-bottom-right"
+        />
+      </ReactFlow>
+    </div>
+  );
+}
 
-                <div className="rounded-xl border border-border bg-panel p-3 shadow-xs">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-emerald-400 uppercase tracking-wider">
-                    <span>Slow Pointer</span>
-                    <span className="text-[10px] rounded bg-emerald-500/15 px-1.5 py-0.2">1x Speed</span>
-                  </div>
-                  <div className="text-xl font-bold font-mono text-emerald-400 mt-0.5">
-                    {currentSlow !== undefined ? currentSlow : '-'}
-                  </div>
-                </div>
+export function ImplicitGraphVisualizer({
+  problem,
+}: ImplicitGraphVisualizerProps) {
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
 
-                <div className="rounded-xl border border-border bg-panel p-3 shadow-xs">
-                  <div className="flex items-center justify-between text-[11px] font-medium text-purple-400 uppercase tracking-wider">
-                    <span>Fast Pointer</span>
-                    <span className="text-[10px] rounded bg-purple-500/15 px-1.5 py-0.2">2x Speed</span>
-                  </div>
-                  <div className="text-xl font-bold font-mono text-purple-400 mt-0.5">
-                    {currentFast !== undefined ? currentFast : '-'}
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-border bg-panel p-3 shadow-xs">
-                  <div className="text-[11px] font-medium text-muted uppercase tracking-wider">Status</div>
-                  <div className="flex items-center gap-1.5 mt-0.5 text-xs font-semibold">
-                    {currentFast === 1 ? (
-                      <span className="inline-flex items-center gap-1 text-emerald-400">
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Happy (Converged)</span>
-                      </span>
-                    ) : currentSlow !== undefined && currentSlow === currentFast && currentStep > 1 ? (
-                      <span className="inline-flex items-center gap-1 text-amber-400">
-                        <Repeat className="h-4 w-4" />
-                        <span>Cycle Encountered</span>
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 text-sky-400">
-                        <Zap className="h-4 w-4" />
-                        <span>Traversing...</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              {/* Main Sequence Visualization Track */}
-              <div className="flex-1 min-h-[220px] flex flex-col justify-center rounded-2xl border border-border/80 bg-panel/50 p-6 relative overflow-hidden">
-                <div className="absolute top-3 left-4 flex items-center gap-2 text-xs font-semibold text-muted">
-                  <Sparkles className="h-3.5 w-3.5 text-accent" />
-                  <span>Implicit Value Transition Sequence</span>
-                </div>
-
-                {sequenceItems.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-12 text-center text-muted">
-                    <p className="text-xs">Step through the code to trace number transitions.</p>
-                  </div>
-                ) : (
-                  <div
-                    ref={scrollContainerRef}
-                    className="flex items-center gap-3 overflow-x-auto py-10 px-2 scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent"
-                  >
-                    {sequenceItems.map((item, idx) => {
-                      const isSlowHere = currentSlow === item.value;
-                      const isFastHere = currentFast === item.value;
-                      const isBothHere = isSlowHere && isFastHere;
-                      const hasCycle = cycleRepeats.has(item.value);
-
-                      return (
-                        <React.Fragment key={item.id}>
-                          {/* Sequence Card Bubble */}
-                          <div
-                            data-active={isSlowHere || isFastHere}
-                            className={`relative flex flex-col items-center justify-center shrink-0 w-24 h-24 rounded-2xl border transition-all duration-200 select-none ${
-                              item.isHappy
-                                ? 'border-emerald-500 bg-emerald-500/10 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
-                                : hasCycle
-                                ? 'border-amber-500 bg-amber-500/10 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.25)]'
-                                : isBothHere
-                                ? 'border-accent bg-accent/15 text-foreground shadow-[0_0_20px_rgba(59,130,246,0.3)] scale-105'
-                                : isSlowHere
-                                ? 'border-emerald-500/80 bg-emerald-500/10 text-foreground scale-105 shadow-md'
-                                : isFastHere
-                                ? 'border-purple-500/80 bg-purple-500/10 text-foreground scale-105 shadow-md'
-                                : 'border-border bg-panel text-foreground/80'
-                            }`}
-                          >
-                            {/* Floating Top Pointer Badges */}
-                            <div className="absolute -top-7 flex items-center gap-1">
-                              {isBothHere ? (
-                                <span className="inline-flex items-center gap-1 rounded-full bg-blue-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-md animate-bounce">
-                                  <span>slow & fast</span>
-                                </span>
-                              ) : (
-                                <>
-                                  {isSlowHere && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-                                      <span>slow</span>
-                                    </span>
-                                  )}
-                                  {isFastHere && (
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-md">
-                                      <span>fast</span>
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                            </div>
-
-                            {/* Value Number */}
-                            <span className="text-2xl font-black font-mono tracking-tight">
-                              {item.value}
-                            </span>
-
-                            {/* Sub-label */}
-                            <span className="text-[10px] font-medium text-muted mt-1">
-                              {item.isHappy ? '★ Target (1)' : `Step #${item.index}`}
-                            </span>
-
-                            {/* Bottom Cycle Indicator */}
-                            {hasCycle && (
-                              <div className="absolute -bottom-6 flex items-center gap-1 text-[10px] text-amber-400 font-semibold">
-                                <Repeat className="h-3 w-3" />
-                                <span>Cycle Loop</span>
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Arrow Between Sequence Items */}
-                          {idx < sequenceItems.length - 1 && (
-                            <div className="flex flex-col items-center justify-center shrink-0 text-muted/60 px-1">
-                              <span className="text-[10px] font-mono text-muted/70 mb-0.5">getNext()</span>
-                              <ArrowRight className="h-5 w-5 text-muted/80" />
-                            </div>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <EmptyState />
-          )}
+  return (
+    <StandardExecutionPanel
+      problem={problem}
+      visualizerTabTitle="Sequence Visualizer"
+    >
+      {({ activeTestCase }) => (
+        <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
+          <div
+            aria-hidden={!isDebugMode}
+            className={
+              !isDebugMode
+                ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
+                : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
+            }
+          >
+            <ReactFlowProvider>
+              <ImplicitGraphFlowCanvas
+                problem={problem}
+                activeTestCase={activeTestCase}
+              />
+            </ReactFlowProvider>
+          </div>
+          {!isDebugMode && <EmptyState />}
         </div>
       )}
     </StandardExecutionPanel>
   );
 }
-

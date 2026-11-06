@@ -5,11 +5,11 @@ import { EXEC_TIMEOUT, MAX_EXECUTION_TIME } from '@/lib/worker/executor-client';
 
 describe('ImplicitGraphVisualizer & Secure Sandbox Contract', () => {
   it('enforces Web Worker environment stripping of harmful network & storage APIs', () => {
-    // In executor.worker.ts, self/globalThis harmful APIs are stripped
-    expect((globalThis as any).fetch).toBeUndefined();
-    expect((globalThis as any).XMLHttpRequest).toBeUndefined();
-    expect((globalThis as any).indexedDB).toBeUndefined();
-    expect((globalThis as any).localStorage).toBeUndefined();
+    // In executor.worker.ts, self/globalThis harmful APIs throw Security Exception when accessed
+    expect(() => (globalThis as any).fetch).toThrow('disabled in this sandbox');
+    expect(() => (globalThis as any).XMLHttpRequest).toThrow('disabled in this sandbox');
+    expect(() => (globalThis as any).indexedDB).toThrow('disabled in this sandbox');
+    expect(() => (globalThis as any).localStorage).toThrow('disabled in this sandbox');
   });
 
   it('guarantees 3000ms execution timeout watchdog constant', () => {

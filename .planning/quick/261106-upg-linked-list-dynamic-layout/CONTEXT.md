@@ -20,3 +20,4 @@ When a list is reversed or reordered (such as in Reorder List #143 or Reverse Li
 3. **Verification**:
    - Unit tests covering dynamic topological ordering, reversed sublist left-to-right placement, multi-chain parallel rows, and cycle edge preservation.
    - Zero regressions across existing test suite (`bun test`).
+

@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCachedProblems } from '@/lib/db/repository';
+import { fetchAllProblemsFromDb } from '@/lib/db/repository';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET(request: NextRequest) {
   try {
@@ -12,7 +15,7 @@ export async function GET(request: NextRequest) {
     const isAll = limitParam === 'all' || limitParam === '0' || (!limitParam && !pageParam);
     const page = Math.max(1, parseInt(pageParam || '1', 10));
 
-    let problems = await getCachedProblems();
+    let problems = await fetchAllProblemsFromDb();
 
     // Filters
     if (category && category !== 'All') {
@@ -63,6 +66,12 @@ export async function GET(request: NextRequest) {
         testCaseCount: p.testCases.length,
         isImplemented: p.isImplemented ?? false,
       })),
+    }, {
+      headers: {
+        'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+        Pragma: 'no-cache',
+        Expires: '0',
+      },
     });
   } catch (err: any) {
     if (err?.digest === 'NEXT_PRERENDER_INTERRUPTED') {

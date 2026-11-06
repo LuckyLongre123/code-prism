@@ -829,7 +829,7 @@ export class ExecutionTracker implements NodeTracker {
   /**
    * Initializes tracker in implicit array mode (Find the Duplicate Number #287).
    */
-  public initImplicitArray(nums: number[]): void {
+  public initImplicitArray(nums: number[], readOnly: boolean = true): void {
     this.isImplicitMode = true;
     this.isImplicitArrayMode = true;
     this.implicitGetNext = undefined;
@@ -882,7 +882,7 @@ export class ExecutionTracker implements NodeTracker {
 
 
 
-    this.registerHeapArray('nums', nums, true);
+    this.registerHeapArray('nums', nums, readOnly);
 
     this.maybePushFrame(
       'init',

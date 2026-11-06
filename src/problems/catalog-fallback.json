@@ -7156,7 +7156,8 @@
       }
     ],
     "engineConfig": {
-      "fnName": "solution",
+      "fnName": "isPalindrome",
+      "entryFunction": "isPalindrome",
       "executionMode": "function",
       "params": [
         {
@@ -7170,7 +7171,7 @@
         "comparator": "strict-boolean",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list))\n      return !1;\n    const a = input.list;\n    for (let i = 0, j = a.length - 1;i < j; i++, j--)\n      if (a[i] !== a[j])\n        return !1;\n    return !0;\n  }",
+      "oracleSolverCode": "function isPalindrome(head) {\n  if (!head || !head.next) return true;\n  let slow = head, fast = head;\n  while (fast && fast.next) {\n    slow = slow.next;\n    fast = fast.next.next;\n  }\n  let prev = null, curr = slow;\n  while (curr) {\n    let nextTemp = curr.next;\n    curr.next = prev;\n    prev = curr;\n    curr = nextTemp;\n  }\n  let p1 = head, p2 = prev;\n  while (p2) {\n    if (p1.val !== p2.val) return false;\n    p1 = p1.next;\n    p2 = p2.next;\n  }\n  return true;\n}\nconst solve = isPalindrome;",
       "paramTypes": [
         "ListNode"
       ],
@@ -7257,7 +7258,16 @@
     },
     "order": 44,
     "isImplemented": true,
-    "officialUrl": "https://leetcode.com/problems/palindrome-linked-list/"
+    "officialUrl": "https://leetcode.com/problems/palindrome-linked-list/",
+    "executionConfig": {
+      "fnName": "isPalindrome",
+      "entryFunction": "isPalindrome",
+      "executionMode": "function",
+      "paramTypes": [
+        "ListNode"
+      ],
+      "returnType": "boolean"
+    }
   },
   {
     "questionNumber": 45,

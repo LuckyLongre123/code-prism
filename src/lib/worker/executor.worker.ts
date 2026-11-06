@@ -1,55 +1,60 @@
-import {
-  Frame,
-  NodeData,
-  ProblemDef,
-  TestCase,
-  ValidationResult,
-  ListNode,
-  TreeNode,
-  Node,
-} from '@/types';
-import { transformUserCode, stripTypes } from '@/lib/instrumentation/babel-transformer';
-import {
-  ExecutionTracker,
-  wrapLinkedList,
-  wrapArrayProxy,
-  NODE_ID_KEY,
-  createInstrumentedListNodeClass,
-  createInstrumentedTreeNodeClass,
-  createInstrumentedGenericNodeClass,
-} from '@/lib/tracker';
-import {
-  translateRuntimeError,
-  TranslatedError,
-} from './error-translator';
-import { getProblemById } from '@/problems/registry';
-import { createUniversalProblemDef, UniversalEngineDriver } from '@/lib/engine/driver-factory';
 import { createLinkedList } from '@/lib/data-structures/linked-list';
 import { createBinaryTree } from '@/lib/data-structures/tree';
 import { ProblemEngineConfig } from '@/lib/db/models/Problem';
+import { createUniversalProblemDef, UniversalEngineDriver } from '@/lib/engine/driver-factory';
+import { stripTypes, transformUserCode } from '@/lib/instrumentation/babel-transformer';
+import {
+  createInstrumentedGenericNodeClass,
+  createInstrumentedListNodeClass,
+  createInstrumentedTreeNodeClass,
+  ExecutionTracker,
+  NODE_ID_KEY,
+  wrapArrayProxy,
+  wrapLinkedList,
+} from '@/lib/tracker';
+import { getProblemById } from '@/problems/registry';
+import {
+  Frame,
+  ListNode,
+  Node,
+  NodeData,
+  ProblemDef,
+  TestCase,
+  TreeNode,
+  ValidationResult,
+} from '@/types';
+import {
+  TranslatedError,
+  translateRuntimeError,
+} from './error-translator';
 
 // PART 1: THE SECURE WEB WORKER SANDBOX (Security & Anti-Crash)
 // Explicitly delete harmful browser APIs to prevent network attacks, data leaks, and persistent access
-if (typeof self !== 'undefined') {
-  (self as any).fetch = undefined;
-  (self as any).XMLHttpRequest = undefined;
-  (self as any).indexedDB = undefined;
-  (self as any).localStorage = undefined;
-}
-if (typeof globalThis !== 'undefined') {
-  (globalThis as any).fetch = undefined;
-  (globalThis as any).XMLHttpRequest = undefined;
-  (globalThis as any).indexedDB = undefined;
-  (globalThis as any).localStorage = undefined;
-}
+const isWebWorker = typeof window === 'undefined' && typeof self !== 'undefined';
 
-// Default global class definitions in Worker context before execution
-if (typeof self !== 'undefined') {
+if (isWebWorker) {
+  // 1. Secure Sandbox: Disable harmful APIs properly using Object.defineProperty
+  const blockedAPIs = ['fetch', 'XMLHttpRequest', 'indexedDB', 'localStorage', 'sessionStorage'];
+
+  blockedAPIs.forEach((api) => {
+    try {
+      const override = {
+        get: () => { throw new Error(`Security Exception: ${api} is disabled in this sandbox.`); },
+        configurable: false,
+        enumerable: false
+      };
+      Object.defineProperty(self, api, override);
+      Object.defineProperty(globalThis, api, override);
+    } catch (e) {
+      // Ignore if property is already strictly locked by the browser
+    }
+  });
+
+  // 2. Default global class definitions in Worker context before execution
   (self as any).ListNode = ListNode;
   (self as any).TreeNode = TreeNode;
   (self as any).Node = Node;
-}
-if (typeof globalThis !== 'undefined') {
+
   (globalThis as any).ListNode = ListNode;
   (globalThis as any).TreeNode = TreeNode;
   (globalThis as any).Node = Node;
@@ -152,24 +157,24 @@ export function serializeArg(arg: unknown, visited = new WeakSet<object>()): str
  */
 function createFastTracker(): ExecutionTracker {
   return {
-    init: () => {},
-    initImplicit: () => {},
-    initImplicitArray: () => {},
-    recordIllegalArrayMutation: () => {},
+    init: () => { },
+    initImplicit: () => { },
+    initImplicitArray: () => { },
+    recordIllegalArrayMutation: () => { },
     hasIllegalArrayMutation: () => false,
-    recordImplicitAccess: () => {},
+    recordImplicitAccess: () => { },
     line: () => true,
     setVar: (_name: string, val: unknown) => val,
-    recordMutation: () => {},
+    recordMutation: () => { },
     returnVal: (val: unknown) => val,
-    recordError: () => {},
-    checkStepLimit: () => {},
+    recordError: () => { },
+    checkStepLimit: () => { },
     getCurrentLine: () => 1,
     getFrames: () => [],
     snapshotNodes: () => ({}),
     registerNewNode: (_val: number) => 'runtime_node',
-    registerHeapArray: () => {},
-    recordArrayAccess: () => {},
+    registerHeapArray: () => { },
+    recordArrayAccess: () => { },
     snapshotHeapArrays: () => ({}),
     isReadOnlyArray: () => false,
   } as unknown as ExecutionTracker;
@@ -908,7 +913,11 @@ export async function executeSandbox(
         }
       } else if (tcInput && tcInput.type === 'implicit') {
         if (Array.isArray(tcInput.initialValue)) {
-          tracker.initImplicitArray(tcInput.initialValue);
+          const isReadOnly =
+            (problemDef as any)?.rules?.noArrayMutation ??
+            (problemDef as any)?.constraints?.rules?.noArrayMutation ??
+            (problemDef?.id === 'find-the-duplicate-number' || (problemDef as any)?.slug === 'find-the-duplicate-number');
+          tracker.initImplicitArray(tcInput.initialValue, isReadOnly);
           const proxiedArray = wrapArrayProxy(tcInput.initialValue, tracker);
           tcOriginalInput = freshTcInput.nums ?? freshTcInput;
           tcOutput = runner([proxiedArray, tcInput.getNext], tracker);

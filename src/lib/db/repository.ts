@@ -300,29 +300,15 @@ export async function fetchProblemBySlugFromDb(slug: string): Promise<UniversalP
 }
 
 /**
- * Next.js App Router cached problem list.
- * Tags: ['problems']
- * Cache duration: 3600 seconds with ISR / on-demand revalidation.
+ * Problem list fetcher with strict DB-first priority and zero stale cache.
  */
-export const getCachedProblems = unstable_cache(
-  async () => fetchAllProblemsFromDb(),
-  ['all-problems-cache'],
-  {
-    revalidate: 3600,
-    tags: ['problems'],
-  }
-);
+export async function getCachedProblems(): Promise<UniversalProblemItem[]> {
+  return fetchAllProblemsFromDb();
+}
 
 /**
- * Next.js App Router cached problem detail.
- * Tags: ['problems', `problem-${slug}`]
+ * Problem detail fetcher with strict DB-first priority and zero stale cache.
  */
-export const getCachedProblemBySlug = (slug: string) =>
-  unstable_cache(
-    async () => fetchProblemBySlugFromDb(slug),
-    [`problem-detail-${slug}`],
-    {
-      revalidate: 3600,
-      tags: ['problems', `problem-${slug}`],
-    }
-  )();
+export async function getCachedProblemBySlug(slug: string): Promise<UniversalProblemItem | null> {
+  return fetchProblemBySlugFromDb(slug);
+}

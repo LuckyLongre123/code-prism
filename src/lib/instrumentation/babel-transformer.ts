@@ -846,7 +846,13 @@ export function transformUserCode(
   var setTimeout = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic visualizer sandbox'); };
   var setInterval = function() { throw new Error('Async timer APIs (setTimeout/setInterval) are not supported in algorithmic visualizer sandbox'); };
 ${transformedCode}
-  return ${targetFunction}(...__inputs);
+  if (typeof ${targetFunction} === 'function') {
+    return ${targetFunction}(...__inputs);
+  }
+  if (typeof solve === 'function') {
+    return solve(...__inputs);
+  }
+  throw new ReferenceError("${targetFunction} is not defined");
 })`;
 }
 

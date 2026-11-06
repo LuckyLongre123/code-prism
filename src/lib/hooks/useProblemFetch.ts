@@ -56,7 +56,13 @@ export function useProblemFetch(slug: string, initialProblem?: any): {
     // Client-side fetch to ensure freshest document from MongoDB
     async function fetchFreshProblem() {
       try {
-        const res = await fetch(`/api/problems/${slug}`);
+        const res = await fetch(`/api/problems/${slug}`, {
+          cache: 'no-store',
+          headers: {
+            'Cache-Control': 'no-cache, no-store',
+            Pragma: 'no-cache',
+          },
+        });
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data && !isCancelled) {

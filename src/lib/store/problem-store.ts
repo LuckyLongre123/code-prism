@@ -125,7 +125,13 @@ export const useProblemStore = create<ProblemStore>()(
         // Fetch all problems from DB once
         set({ isCacheLoading: true });
         try {
-          const res = await fetch('/api/problems?limit=all');
+          const res = await fetch('/api/problems?limit=all', {
+            cache: 'no-store',
+            headers: {
+              'Cache-Control': 'no-cache, no-store',
+              Pragma: 'no-cache',
+            },
+          });
           if (res.ok) {
             const json = await res.json();
             if (json.success && Array.isArray(json.data) && json.data.length > 0) {
