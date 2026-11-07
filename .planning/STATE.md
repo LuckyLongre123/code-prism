@@ -159,7 +159,7 @@ Resume file: none
 | 101 | Adapt node inspector and pointer badge popover dynamically based on visualizerConfig.type | 2026-11-06 | 2439219 | Complete | .planning/quick/261106-adapt-node-inspector-visualizer-type |
 | 102 | Remove duplicate header buttons, fix Code icon typo, and apply premium theming to floating controls | 2026-11-07 | 6c1eeb4 | Complete | .planning/quick/261107-floating-controls-theming-cleanup |
 | 103 | Redesign problem catalog with minimalist LeetCode aesthetic, row cleanup, and advanced filter popover | 2026-11-07 | f3b2402 | Complete | .planning/quick/261107-redesign-problem-catalog-leetcode-aesthetic |
-| 104 | Resolve z-index clipping of Filter Popover on Home Page and enforce LeetCode filter popover globally in Workspace Sidebar | 2026-11-07 | pending | Complete | .planning/quick/261107-filter-zindex-and-sidebar-sync |
+| 104 | Resolve z-index clipping of Filter Popover on Home Page and enforce LeetCode filter popover globally in Workspace Sidebar | 2026-11-07 | ac84c89 | Complete | .planning/quick/261107-filter-zindex-and-sidebar-sync |
 
 ---
 *Initialized: 2026-10-09*
