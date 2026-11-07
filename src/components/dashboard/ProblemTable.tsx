@@ -126,7 +126,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
       : Math.min(safeCurrentPage * pageSize, problems.length);
 
   return (
-    <div className="flex flex-col gap-3 relative z-10">
+    <div className="flex flex-col gap-3 relative z-0">
       {/* Table Container */}
       <div className="overflow-hidden rounded-xl bg-panel/75 border border-border shadow-xs backdrop-blur-xs">
         {/* Responsive Table View with Horizontal Scroll */}

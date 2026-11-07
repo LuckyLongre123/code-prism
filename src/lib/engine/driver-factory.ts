@@ -9,8 +9,6 @@ import {
 import {
   createLinkedList,
   linkedListToArray,
-  getNodeAt,
-  RandomListNode,
   createRandomLinkedList,
   randomLinkedListToArray,
 } from "@/lib/data-structures/linked-list";
@@ -24,7 +22,6 @@ import {
   ProblemEngineConfig,
   UniversalTestCase,
   EngineParam,
-  ReturnContract,
   ConstraintRules,
   ProblemConstraints,
 } from "@/lib/db/models/Problem";

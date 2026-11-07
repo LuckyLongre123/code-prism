@@ -141,8 +141,8 @@ export function CustomSelect({
         <div
           role="listbox"
           aria-label={ariaLabel || placeholder}
-          style={{ backgroundColor: "#121214" }}
-          className="absolute right-0 top-full mt-1.5 w-full min-w-[210px] max-h-56 overflow-y-auto rounded-lg border border-zinc-700 p-1 shadow-2xl z-[120] custom-scrollbar animate-in fade-in zoom-in-95"
+          style={{ backgroundColor: "#121214", opacity: 1 }}
+          className="absolute right-0 top-full mt-1.5 w-full min-w-[210px] max-h-56 overflow-y-auto rounded-lg border border-zinc-700 bg-[#121214] bg-zinc-900 opacity-100 isolate p-1 shadow-2xl z-[120] custom-scrollbar animate-in fade-in zoom-in-95"
         >
           {items.map((item, idx) => {
             if (isGroup(item)) {

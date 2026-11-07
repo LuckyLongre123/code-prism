@@ -248,11 +248,11 @@ export default function ProblemLibraryPage() {
           hasActiveFilters={hasActiveFilters}
           totalFilteredCount={filteredProblems.length}
           totalCount={allProblems.length}
-          showTopics={false}
+          showTopics={true}
         />
 
         {/* Informational Alert / Notice Banner */}
-        <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200/90 shadow-xs">
+        <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200/90 shadow-xs relative z-0">
           <Info className="h-4 w-4 shrink-0 text-sky-400 mt-0.5 sm:mt-0" />
           <p className="leading-relaxed">
             <strong className="font-semibold text-sky-300">Note:</strong> Custom

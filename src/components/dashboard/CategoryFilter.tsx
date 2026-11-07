@@ -473,10 +473,11 @@ export function CategoryFilter({
                   aria-label="Filter Options"
                   style={{
                     backgroundColor: "#18181b",
+                    opacity: 1,
                     width: "380px",
                     maxWidth: "calc(100vw - 2rem)",
                   }}
-                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-[100] rounded-xl border border-zinc-700/80 p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
+                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-[100] rounded-xl border border-zinc-700/80 bg-[#18181b] bg-zinc-900 opacity-100 isolate p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
                 >
                   {/* Popover Header */}
                   <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-zinc-800">
