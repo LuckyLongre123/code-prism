@@ -1,47 +1,45 @@
-import mongoose, { Schema, Document, Model } from 'mongoose';
+import mongoose, { Schema, Document, Model } from "mongoose";
 
-export type ProblemDifficulty = 'Easy' | 'Medium' | 'Hard';
-export type SourceTag = 'LeetCode' | 'GFG' | 'Other';
+export type ProblemDifficulty = "Easy" | "Medium" | "Hard";
+export type SourceTag = "LeetCode" | "GFG" | "Other";
 
 export type ParamType =
-  | 'ListNode'
-  | 'CyclicListNode'
-  | 'RandomListNode'
-  | 'TreeNode'
-  | 'GraphAdjacencyList'
-  | 'number'
-  | 'string'
-  | 'boolean'
-  | 'number[]'
-  | 'string[]'
-  | 'number[][]'
-  | 'char[][]';
+  | "ListNode"
+  | "CyclicListNode"
+  | "RandomListNode"
+  | "TreeNode"
+  | "GraphAdjacencyList"
+  | "number"
+  | "string"
+  | "boolean"
+  | "number[]"
+  | "string[]"
+  | "number[][]"
+  | "char[][]";
 
 export type ReturnType =
-  | 'ListNode'
-  | 'ListNodeRef'
-  | 'TreeNode'
-  | 'number'
-  | 'string'
-  | 'boolean'
-  | 'number[]'
-  | 'string[]'
-  | 'number[][]'
-  | 'void-in-place'
-  | 'void-mutate'
-  | 'void-mutated-head';
+  | "ListNode"
+  | "ListNodeRef"
+  | "TreeNode"
+  | "number"
+  | "string"
+  | "boolean"
+  | "number[]"
+  | "string[]"
+  | "number[][]"
+  | "void-in-place"
+  | "void-mutate"
+  | "void-mutated-head";
 
 export type ReturnComparator =
-  | 'strict-deep-equal'
-  | 'strict-boolean'
-  | 'node-reference-id'
-  | 'unordered-set-equal'
-  | 'float-epsilon';
+  | "strict-deep-equal"
+  | "strict-boolean"
+  | "node-reference-id"
+  | "unordered-set-equal"
+  | "float-epsilon";
 
 export type ResultFormatter =
-  | 'standard'
-  | 'leetcode-cycle-node'
-  | 'in-place-prefix-slice';
+  "standard" | "leetcode-cycle-node" | "in-place-prefix-slice";
 
 export interface ConstraintRules {
   minNodes?: number;
@@ -73,10 +71,18 @@ export interface ReturnContract {
 }
 
 export interface VisualizerInstructions {
-  type: 'linked-list' | '1d-array' | 'binary-tree' | 'graph' | 'matrix' | 'code-only' | string;
+  type:
+    | "linked-list"
+    | "1d-array"
+    | "binary-tree"
+    | "graph"
+    | "matrix"
+    | "code-only"
+    | string;
   pointerNames?: string[];
   highlightColors?: Record<string, string>;
-  layout?: 'linear' | 'circular' | 'tree-dag' | 'force-directed' | 'grid' | string;
+  layout?:
+    "linear" | "circular" | "tree-dag" | "force-directed" | "grid" | string;
   showIndices?: boolean;
   [key: string]: unknown;
 }
@@ -84,7 +90,7 @@ export interface VisualizerInstructions {
 export interface ProblemEngineConfig {
   fnName: string;
   entryFunction?: string;
-  executionMode?: 'function' | 'class-design';
+  executionMode?: "function" | "class-design";
   params?: EngineParam[];
   returnContract?: ReturnContract;
   oracleSolverCode?: string;
@@ -107,7 +113,7 @@ export interface HeapTrackingConfig {
 
 export interface ImplicitGraphConfig {
   enabled: boolean;
-  mode: 'none' | 'math-sequence' | 'array-index-hop' | 'circular-offset-hop';
+  mode: "none" | "math-sequence" | "array-index-hop" | "circular-offset-hop";
   dualSignatureGetNext?: boolean;
 }
 
@@ -126,23 +132,23 @@ export interface TrackerConfig {
 }
 
 export type VisualizerConfigType =
-  | 'linked-list'
-  | 'implicit-graph'
-  | 'array-1d'
-  | 'matrix-2d'
-  | 'tree-hierarchy'
-  | 'graph-network'
-  | 'stack-recursion'
-  | 'code-only';
+  | "linked-list"
+  | "implicit-graph"
+  | "array-1d"
+  | "matrix-2d"
+  | "tree-hierarchy"
+  | "graph-network"
+  | "stack-recursion"
+  | "code-only";
 
 export interface LayoutInstruction {
   algorithm:
-    | 'linear-with-2d-cycle-ring'
-    | 'multi-list-parallel'
-    | 'contiguous-tape'
-    | 'matrix-grid'
-    | 'dagre-tree'
-    | 'force-directed-graph'
+    | "linear-with-2d-cycle-ring"
+    | "multi-list-parallel"
+    | "contiguous-tape"
+    | "matrix-grid"
+    | "dagre-tree"
+    | "force-directed-graph"
     | string;
   nodeSpacingPx?: number;
   renderNullTerminals?: boolean;
@@ -159,7 +165,7 @@ export interface NodeMapping {
 export interface EdgeMapping {
   property: string;
   label?: string;
-  style?: 'solid-directed' | 'dashed-virtual' | 'curved-random' | 'tree-branch';
+  style?: "solid-directed" | "dashed-virtual" | "curved-random" | "tree-branch";
   strokeColor?: string;
   cycleStrokeColor?: string;
   mutationFlashColor?: string;
@@ -231,13 +237,17 @@ const TestCaseSchema = new Schema<UniversalTestCase>(
     isHidden: { type: Boolean, default: false },
     explanation: { type: String },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const EngineConfigSchema = new Schema<ProblemEngineConfig>(
   {
     fnName: { type: String, required: true },
-    executionMode: { type: String, enum: ['function', 'class-design'], default: 'function' },
+    executionMode: {
+      type: String,
+      enum: ["function", "class-design"],
+      default: "function",
+    },
     params: { type: [Schema.Types.Mixed], default: [] },
     returnContract: { type: Schema.Types.Mixed },
     oracleSolverCode: { type: String },
@@ -247,7 +257,7 @@ const EngineConfigSchema = new Schema<ProblemEngineConfig>(
     constraints: { type: Schema.Types.Mixed },
     oracleCode: { type: String },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const ProblemSchema = new Schema<IProblem>(
@@ -276,12 +286,12 @@ const ProblemSchema = new Schema<IProblem>(
     },
     sourceTag: {
       type: String,
-      enum: ['LeetCode', 'GFG', 'Other'],
-      default: 'LeetCode',
+      enum: ["LeetCode", "GFG", "Other"],
+      default: "LeetCode",
     },
     difficulty: {
       type: String,
-      enum: ['Easy', 'Medium', 'Hard'],
+      enum: ["Easy", "Medium", "Hard"],
       required: true,
       index: true,
     },
@@ -310,9 +320,9 @@ const ProblemSchema = new Schema<IProblem>(
       type: Schema.Types.Mixed,
     },
     starterCode: {
-      typescript: { type: String, default: '' },
-      javascript: { type: String, default: '' },
-      cpp: { type: String, default: '' },
+      typescript: { type: String, default: "" },
+      javascript: { type: String, default: "" },
+      cpp: { type: String, default: "" },
     },
     testCases: {
       type: [TestCaseSchema],
@@ -353,15 +363,15 @@ const ProblemSchema = new Schema<IProblem>(
         return ret;
       },
     },
-  }
+  },
 );
 
 // Virtual topic getter for backward compatibility
-ProblemSchema.virtual('topic').get(function (this: IProblem) {
+ProblemSchema.virtual("topic").get(function (this: IProblem) {
   return this.category;
 });
 
 // Prevent re-compilation of model in Next.js HMR
 export const ProblemModel: Model<IProblem> =
   (mongoose.models && mongoose.models.Problem) ||
-  mongoose.model<IProblem>('Problem', ProblemSchema);
+  mongoose.model<IProblem>("Problem", ProblemSchema);

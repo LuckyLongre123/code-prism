@@ -33,6 +33,7 @@ bun run scripts/add-problem.js reverse-linked-list --register
 ```
 
 This will:
+
 1. Create `src/problems/<slug>.ts` initialized from `src/problems/_template.ts`.
 2. Automatically import and register the problem into `src/problems/registry.ts`.
 
@@ -41,6 +42,7 @@ This will:
 ### Step 2: Fetch LeetCode Ground Truth
 
 If not already provided in the prompt, look up the problem on LeetCode or query your knowledge base to obtain:
+
 1. **Exact problem statement** (including variable formatting like `head`, `val`, `next`).
 2. **Official examples** (Input, Output, Explanation).
 3. **Official constraints** (e.g. number of nodes range, node value range, cycle positions).
@@ -54,15 +56,15 @@ If not already provided in the prompt, look up the problem on LeetCode or query 
 
 Ensure all core fields are accurately configured:
 
-| Field | Type | Options / Guidelines |
-|---|---|---|
-| `id` | `string` | Kebab-case matching file name (e.g. `'reverse-linked-list'`). Must match `/workspace/<id>`. |
-| `title` | `string` | Official LeetCode Title (e.g. `'Reverse Linked List'`). |
-| `order` | `number` | Display sequence number on the dashboard (check `.planning/PROBLEM_BACKLOG.md`). |
-| `dataStructureCategory` | `DataStructureCategory` | `'LinkedList'` (or `'Tree'`, `'Graph'`, `'Array'` for v2). |
-| `category` | `Category` | `'Pointer Tracking'` \| `'Mutation/Reordering'` \| `'Two Pointers'` \| `'Implicit Linked Lists'`. |
-| `difficulty` | `Difficulty` | `'Easy'` \| `'Medium'` \| `'Hard'`. |
-| `visualizerType` | `VisualizerType` | `'linked-list'` (standard inspection) \| `'mutation'` (in-place rewiring) \| `'implicit-array'` (virtual graphs). |
+| Field                   | Type                    | Options / Guidelines                                                                                              |
+| ----------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `id`                    | `string`                | Kebab-case matching file name (e.g. `'reverse-linked-list'`). Must match `/workspace/<id>`.                       |
+| `title`                 | `string`                | Official LeetCode Title (e.g. `'Reverse Linked List'`).                                                           |
+| `order`                 | `number`                | Display sequence number on the dashboard (check `.planning/PROBLEM_BACKLOG.md`).                                  |
+| `dataStructureCategory` | `DataStructureCategory` | `'LinkedList'` (or `'Tree'`, `'Graph'`, `'Array'` for v2).                                                        |
+| `category`              | `Category`              | `'Pointer Tracking'` \| `'Mutation/Reordering'` \| `'Two Pointers'` \| `'Implicit Linked Lists'`.                 |
+| `difficulty`            | `Difficulty`            | `'Easy'` \| `'Medium'` \| `'Hard'`.                                                                               |
+| `visualizerType`        | `VisualizerType`        | `'linked-list'` (standard inspection) \| `'mutation'` (in-place rewiring) \| `'implicit-array'` (virtual graphs). |
 
 ---
 
@@ -107,7 +109,7 @@ starterCode: `/**
  */
 
 function reverseList(head: ListNode | null): ListNode | null {
-    
+
 }`,
 
 starterCodes: {
@@ -124,7 +126,7 @@ starterCodes: {
  * @return {ListNode}
  */
 var reverseList = function(head) {
-    
+
 };`,
 },
 ```
@@ -134,35 +136,37 @@ var reverseList = function(head) {
 ### Step 6: Test Cases
 
 Provide at least 3 comprehensive test cases in `testCases`:
+
 1. **Example 1**: Standard, multi-node happy path.
 2. **Example 2**: Minimal or boundary case (e.g. 1 node, 2 nodes, or even vs odd length).
 3. **Example 3**: Edge case (empty list `[]`, negative numbers, or cycle if applicable).
 
 Format:
+
 ```ts
 testCases: [
   {
-    id: '<slug>-1',
-    name: 'Example 1: Standard list',
+    id: "<slug>-1",
+    name: "Example 1: Standard list",
     input: { list: [1, 2, 3, 4, 5] },
     expected: [5, 4, 3, 2, 1],
-    explanation: 'Standard multi-node reversal.',
+    explanation: "Standard multi-node reversal.",
   },
   {
-    id: '<slug>-2',
-    name: 'Example 2: Two nodes',
+    id: "<slug>-2",
+    name: "Example 2: Two nodes",
     input: { list: [1, 2] },
     expected: [2, 1],
-    explanation: 'Minimal list of length 2.',
+    explanation: "Minimal list of length 2.",
   },
   {
-    id: '<slug>-3',
-    name: 'Example 3: Empty list',
+    id: "<slug>-3",
+    name: "Example 3: Empty list",
     input: { list: [] },
     expected: [],
-    explanation: 'Empty list should return null/empty.',
+    explanation: "Empty list should return null/empty.",
   },
-]
+];
 ```
 
 ---
@@ -170,6 +174,7 @@ testCases: [
 ### Step 7: Input Construction (`buildInput`)
 
 AlgoTrace uses a discriminated union `ProblemInput`:
+
 - **Explicit Linked Lists**:
   ```ts
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
@@ -193,10 +198,15 @@ AlgoTrace uses a discriminated union `ProblemInput`:
 Tailor the `validate` function to the return contract of the problem:
 
 #### Pattern A: Function Returns a `ListNode | null` (e.g., Reverse List, Merge Two Lists)
+
 ```ts
-validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, number[]>): ValidationResult => {
+validate: (
+  result: unknown,
+  context: ValidationContext<LinkedListTestCaseInput, number[]>,
+): ValidationResult => {
   const expected = context.testCase.expected;
-  const resultNode = result instanceof ListNode ? result : (result as ListNode | null);
+  const resultNode =
+    result instanceof ListNode ? result : (result as ListNode | null);
   const actualValues = resultNode ? linkedListToArray(resultNode).values : [];
 
   const passed =
@@ -207,18 +217,24 @@ validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, 
     passed,
     actual: actualValues,
     message: passed
-      ? 'Test passed successfully'
-      : `Expected [${expected.join(', ')}], but got [${actualValues.join(', ')}]`,
+      ? "Test passed successfully"
+      : `Expected [${expected.join(", ")}], but got [${actualValues.join(", ")}]`,
   };
-}
+};
 ```
 
 #### Pattern B: Function Mutates In-Place and Returns `void` (e.g., Reorder List)
+
 ```ts
-validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, number[]>): ValidationResult => {
+validate: (
+  result: unknown,
+  context: ValidationContext<LinkedListTestCaseInput, number[]>,
+): ValidationResult => {
   const originalHead = context.originalInput as ListNode | null;
   const expected = context.testCase.expected;
-  const actualValues = originalHead ? linkedListToArray(originalHead).values : [];
+  const actualValues = originalHead
+    ? linkedListToArray(originalHead).values
+    : [];
 
   const passed =
     actualValues.length === expected.length &&
@@ -228,30 +244,38 @@ validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, 
     passed,
     actual: actualValues,
     message: passed
-      ? 'Test passed successfully'
-      : `Expected [${expected.join(', ')}], but got [${actualValues.join(', ')}]`,
+      ? "Test passed successfully"
+      : `Expected [${expected.join(", ")}], but got [${actualValues.join(", ")}]`,
   };
-}
+};
 ```
 
 #### Pattern C: Function Returns a Primitive or Boolean (e.g., Linked List Cycle, Palindrome, Happy Number)
+
 ```ts
-validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, boolean>): ValidationResult => {
+validate: (
+  result: unknown,
+  context: ValidationContext<LinkedListTestCaseInput, boolean>,
+): ValidationResult => {
   const expected = context.testCase.expected;
   // STRICT EQUALITY: Never use Boolean(result) or loose == equality.
   // Falsy outputs like null, undefined, or 0 must NEVER match false.
-  const passed = typeof result === 'boolean' && result === expected;
+  const passed = typeof result === "boolean" && result === expected;
   const formattedActual =
-    result === null ? 'null' : result === undefined ? 'undefined' : String(result);
+    result === null
+      ? "null"
+      : result === undefined
+        ? "undefined"
+        : String(result);
 
   return {
     passed,
     actual: result,
     message: passed
-      ? 'Test passed successfully'
+      ? "Test passed successfully"
       : `Expected ${expected}, but got ${formattedActual}`,
   };
-}
+};
 ```
 
 ---
@@ -259,6 +283,7 @@ validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, 
 ### Step 9: Registry Verification
 
 Verify that `src/problems/registry.ts` contains:
+
 1. `import { <camelCase> } from './<slug>';`
 2. `<camelCase>` inside `problemsList` array.
 3. `<camelCase>` inside the `export { ... }` block.
@@ -270,16 +295,20 @@ Verify that `src/problems/registry.ts` contains:
 Before declaring completion or committing:
 
 1. **TypeScript Type Check**:
+
    ```bash
    bun x tsc --noEmit
    ```
-   *Requirement: Must exit with code 0 and zero compiler errors.*
+
+   _Requirement: Must exit with code 0 and zero compiler errors._
 
 2. **Automated Unit Tests**:
+
    ```bash
    bun test
    ```
-   *Requirement: All existing and new tests must pass.*
+
+   _Requirement: All existing and new tests must pass._
 
 3. **Browser Smoke Test**:
    - Navigate to `http://localhost:3000/workspace/<slug>`
@@ -291,6 +320,7 @@ Before declaring completion or committing:
 ### Step 11: Atomic Git Commit
 
 Commit changes atomically with a standardized commit message:
+
 ```bash
 git add src/problems/<slug>.ts src/problems/registry.ts
 git commit -m "feat(problems): add LeetCode <number> - <title>"

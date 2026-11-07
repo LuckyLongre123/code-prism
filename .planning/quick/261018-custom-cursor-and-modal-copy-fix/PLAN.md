@@ -1,6 +1,7 @@
 # Quick Task 33: Custom Cursor Engine & Modal Copywriting Fixes
 
 ## Goal
+
 Fix the Next.js 16 prerender build error in `Footer.tsx`, clean up unused imports in `SettingsPage`, implement a global Custom Cursor feature (standard shapes, color tinting, Base64 PNG/SVG upload under 100KB), and update the Danger Zone modal copy to match human-friendly phrasing.
 
 ## Key Implementations

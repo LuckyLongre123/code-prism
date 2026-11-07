@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useExecutionStore } from "@/lib/store/execution-store";
 import {
   Check,
   ChevronDown,
@@ -17,12 +17,12 @@ import {
   SkipBack,
   SkipForward,
   X,
-} from 'lucide-react';
-import React, { useEffect, useState } from 'react';
-import { motion, useDragControls } from 'framer-motion';
-import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
-import { TimelineScrubber } from './TimelineScrubber';
-import { usePlaybackEngine } from './usePlaybackEngine';
+} from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { motion, useDragControls } from "framer-motion";
+import { usePanelResize, PanelResizeGrip } from "@/lib/hooks/usePanelResize";
+import { TimelineScrubber } from "./TimelineScrubber";
+import { usePlaybackEngine } from "./usePlaybackEngine";
 
 export interface TimeTravelPlayerProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
@@ -30,14 +30,18 @@ export interface TimeTravelPlayerProps {
   frames?: any[];
 }
 
-export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: propFrames }: TimeTravelPlayerProps = {}) {
+export function TimeTravelPlayer({
+  containerRef,
+  isOpen: propIsOpen,
+  frames: propFrames,
+}: TimeTravelPlayerProps = {}) {
   // Activate RAF delta-time auto-advance loop
   usePlaybackEngine();
 
   const dragControls = useDragControls();
   const [isMinimized, setIsMinimized] = useState(false);
   const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
   });
 
@@ -59,8 +63,8 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
     const handleResize = () => {
       setIsMobile(window.innerWidth < 768);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
   const storeFrames = useExecutionStore((state) => state.frames);
@@ -76,16 +80,21 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
   const jumpToEnd = useExecutionStore((state) => state.jumpToEnd);
   const stepBackward = useExecutionStore((state) => state.stepBackward);
   const stepForward = useExecutionStore((state) => state.stepForward);
-  const jumpToNextBreakpoint = useExecutionStore((state) => state.jumpToNextBreakpoint);
-  const jumpToPreviousBreakpoint = useExecutionStore((state) => state.jumpToPreviousBreakpoint);
+  const jumpToNextBreakpoint = useExecutionStore(
+    (state) => state.jumpToNextBreakpoint,
+  );
+  const jumpToPreviousBreakpoint = useExecutionStore(
+    (state) => state.jumpToPreviousBreakpoint,
+  );
   const togglePlay = useExecutionStore((state) => state.togglePlay);
   const setPlaybackSpeed = useExecutionStore((state) => state.setPlaybackSpeed);
   const storeIsTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
   const storeIsPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
-  const isTrackerOpen = propIsOpen !== undefined ? propIsOpen : storeIsTrackerOpen;
-  const isPlayerOpen = propIsOpen !== undefined ? propIsOpen : storeIsPlayerOpen;
+  const isTrackerOpen =
+    propIsOpen !== undefined ? propIsOpen : storeIsTrackerOpen;
+  const isPlayerOpen =
+    propIsOpen !== undefined ? propIsOpen : storeIsPlayerOpen;
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
-  const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const toggleAutoFollow = useExecutionStore((state) => state.toggleAutoFollow);
 
   const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
@@ -93,24 +102,25 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (speedMenuRef.current && !speedMenuRef.current.contains(e.target as Node)) {
+      if (
+        speedMenuRef.current &&
+        !speedMenuRef.current.contains(e.target as Node)
+      ) {
         setIsSpeedMenuOpen(false);
       }
     };
     if (isSpeedMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }
   }, [isSpeedMenuOpen]);
 
-  // Strict unmount when tracker dock is closed by user
-  if (!isTrackerOpen && !isPlayerOpen) {
-    return null;
-  }
-
   const totalSteps = frames.length;
   const currentFrame = frames[currentStep];
-  const isAtBreakpoint = Boolean(currentFrame?.line && breakpoints.includes(currentFrame.line));
+  const isAtBreakpoint = Boolean(
+    currentFrame?.line && breakpoints.includes(currentFrame.line),
+  );
 
   const displayMessage = React.useMemo(() => {
     if (!currentFrame) {
@@ -120,15 +130,21 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
     if (currentFrame.inlineEvaluation?.formattedText) {
       return currentFrame.inlineEvaluation.formattedText;
     }
-    const rawMsg = currentFrame.message || `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
+    const rawMsg =
+      currentFrame.message ||
+      `Execution step ${currentStep} of ${Math.max(0, totalSteps - 1)}`;
     // Fallback cleanup: if message had redundant breakpoint hit prefix prepended, strip it
-    if (rawMsg.includes(': [')) {
-      const idx = rawMsg.indexOf(': [');
+    if (rawMsg.includes(": [")) {
+      const idx = rawMsg.indexOf(": [");
       return rawMsg.slice(idx + 2);
     }
     return rawMsg;
   }, [currentFrame, currentStep, totalSteps]);
 
+  // Strict unmount when tracker dock is closed by user
+  if (!isTrackerOpen && !isPlayerOpen) {
+    return null;
+  }
 
   // When frames are loading or empty during testcase switch, keep the player dock mounted
   if (totalSteps === 0) {
@@ -137,7 +153,11 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
         <div className="fixed bottom-0 left-0 right-0 w-full z-40 select-none rounded-t-xl rounded-b-none border-t border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground animate-in fade-in">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-easy" />
-            <span>{isRunning ? 'Tracing test case execution...' : 'Initializing debugger...'}</span>
+            <span>
+              {isRunning
+                ? "Tracing test case execution..."
+                : "Initializing debugger..."}
+            </span>
           </div>
           <button
             type="button"
@@ -157,7 +177,11 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
         <div className="rounded-2xl border border-border/80 bg-panel/95 backdrop-blur-md px-4 py-3 shadow-2xl flex items-center justify-between text-xs text-muted-foreground">
           <div className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin text-easy" />
-            <span>{isRunning ? 'Tracing test case execution...' : 'Initializing debugger...'}</span>
+            <span>
+              {isRunning
+                ? "Tracing test case execution..."
+                : "Initializing debugger..."}
+            </span>
           </div>
           <button
             type="button"
@@ -177,21 +201,31 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile ? 'rounded-t-2xl rounded-b-none border-x-0 border-b-0' : 'rounded-2xl'
-        }`}
+      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${
+        isMobile
+          ? "rounded-t-2xl rounded-b-none border-x-0 border-b-0"
+          : "rounded-2xl"
+      }`}
     >
       {/* Top Header: Action Subtitle & Window Controls (D-06, D-03) */}
-      <div 
+      <div
         className="player-dock-drag-handle flex items-start sm:items-center justify-between pb-1.5 border-b border-border/40 text-xs cursor-grab active:cursor-grabbing select-none gap-2 pointer-events-auto"
         onPointerDown={(e) => {
           const target = e.target as HTMLElement;
-          if (target.closest('button, input, select, [role="button"], [role="slider"]')) return;
+          if (
+            target.closest(
+              'button, input, select, [role="button"], [role="slider"]',
+            )
+          )
+            return;
           dragControls.start(e);
         }}
-        style={{ touchAction: 'none' }}
+        style={{ touchAction: "none" }}
       >
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0 pr-1 flex-1">
-          {!isMobile && <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />}
+          {!isMobile && (
+            <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />
+          )}
           {currentFrame && (
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-panel-border/90 text-foreground border border-border/60 shrink-0">
               {currentFrame.event}
@@ -199,7 +233,8 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
           )}
           {isAtBreakpoint && (
             <span className="font-mono text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40 shrink-0 flex items-center gap-1">
-              <CircleDot className="h-2.5 w-2.5 fill-current" /> BP: Line {currentFrame?.line}
+              <CircleDot className="h-2.5 w-2.5 fill-current" /> BP: Line{" "}
+              {currentFrame?.line}
             </span>
           )}
           <span
@@ -215,10 +250,14 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
             type="button"
             onClick={() => setIsMinimized(!isMinimized)}
             className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-panel-border transition-colors cursor-pointer"
-            title={isMinimized ? 'Expand player' : 'Minimize player'}
-            aria-label={isMinimized ? 'Expand player' : 'Minimize player'}
+            title={isMinimized ? "Expand player" : "Minimize player"}
+            aria-label={isMinimized ? "Expand player" : "Minimize player"}
           >
-            {isMinimized ? <Maximize2 className="h-3.5 w-3.5" /> : <Minimize2 className="h-3.5 w-3.5" />}
+            {isMinimized ? (
+              <Maximize2 className="h-3.5 w-3.5" />
+            ) : (
+              <Minimize2 className="h-3.5 w-3.5" />
+            )}
           </button>
           <button
             type="button"
@@ -255,22 +294,26 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                 type="button"
                 onClick={jumpToPreviousBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
-                  ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
-                  : 'text-muted-foreground/30 cursor-not-allowed'
-                  }`}
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  breakpoints.length > 0
+                    ? "text-muted-foreground hover:text-red-400 hover:bg-panel-border"
+                    : "text-muted-foreground/30 cursor-not-allowed"
+                }`}
                 title={
                   breakpoints.length > 0
-                    ? 'Previous Breakpoint'
-                    : 'No breakpoints set (click editor gutter to add)'
+                    ? "Previous Breakpoint"
+                    : "No breakpoints set (click editor gutter to add)"
                 }
                 aria-label="Previous Breakpoint"
               >
                 <div className="flex items-center -space-x-1">
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
-                      }`}
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      breakpoints.length > 0
+                        ? "bg-red-500"
+                        : "bg-muted-foreground/30"
+                    }`}
                   />
                 </div>
               </button>
@@ -289,8 +332,12 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                 type="button"
                 onClick={togglePlay}
                 className="flex h-7 w-7 items-center justify-center rounded-lg bg-easy text-black shadow-xs hover:bg-easy/90 transition-transform active:scale-95 cursor-pointer"
-                title={isPlaying ? 'Pause execution (Space)' : 'Play execution (Space)'}
-                aria-label={isPlaying ? 'Pause' : 'Play'}
+                title={
+                  isPlaying
+                    ? "Pause execution (Space)"
+                    : "Play execution (Space)"
+                }
+                aria-label={isPlaying ? "Pause" : "Play"}
               >
                 {isPlaying ? (
                   <Pause className="h-3.5 w-3.5 fill-black" />
@@ -313,21 +360,25 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                 type="button"
                 onClick={jumpToNextBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
-                  ? 'text-muted-foreground hover:text-red-400 hover:bg-panel-border'
-                  : 'text-muted-foreground/30 cursor-not-allowed'
-                  }`}
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
+                  breakpoints.length > 0
+                    ? "text-muted-foreground hover:text-red-400 hover:bg-panel-border"
+                    : "text-muted-foreground/30 cursor-not-allowed"
+                }`}
                 title={
                   breakpoints.length > 0
-                    ? 'Next Breakpoint'
-                    : 'No breakpoints set (click editor gutter to add)'
+                    ? "Next Breakpoint"
+                    : "No breakpoints set (click editor gutter to add)"
                 }
                 aria-label="Next Breakpoint"
               >
                 <div className="flex items-center -space-x-1">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0 ? 'bg-red-500' : 'bg-muted-foreground/30'
-                      }`}
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      breakpoints.length > 0
+                        ? "bg-red-500"
+                        : "bg-muted-foreground/30"
+                    }`}
                   />
                   <ChevronRight className="h-3.5 w-3.5" />
                 </div>
@@ -348,7 +399,10 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
             <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-2">
               <span className="flex items-center gap-1.5 font-mono text-xs text-muted-foreground font-semibold bg-background/60 px-2.5 py-1 rounded-md border border-border/40">
                 {isAtBreakpoint && (
-                  <span className="h-2 w-2 rounded-full bg-red-500 shadow-xs animate-pulse" title="Paused at Breakpoint" />
+                  <span
+                    className="h-2 w-2 rounded-full bg-red-500 shadow-xs animate-pulse"
+                    title="Paused at Breakpoint"
+                  />
                 )}
                 Step {currentStep} / {Math.max(0, totalSteps - 1)}
               </span>
@@ -364,7 +418,9 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                     aria-expanded={isSpeedMenuOpen}
                   >
                     <span>{playbackSpeed}x</span>
-                    <ChevronDown className={`h-3 w-3 text-muted transition-transform duration-150 ${isSpeedMenuOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown
+                      className={`h-3 w-3 text-muted transition-transform duration-150 ${isSpeedMenuOpen ? "rotate-180" : ""}`}
+                    />
                   </button>
 
                   {isSpeedMenuOpen && (
@@ -379,12 +435,14 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                           }}
                           className={`flex items-center justify-between px-2 py-1 text-[11px] font-mono font-medium rounded transition-colors cursor-pointer ${
                             playbackSpeed === s
-                              ? 'bg-easy/15 text-easy font-bold'
-                              : 'text-foreground hover:bg-panel-hover'
+                              ? "bg-easy/15 text-easy font-bold"
+                              : "text-foreground hover:bg-panel-hover"
                           }`}
                         >
                           <span>{s}x</span>
-                          {playbackSpeed === s && <Check className="h-3 w-3 text-easy ml-1.5 shrink-0" />}
+                          {playbackSpeed === s && (
+                            <Check className="h-3 w-3 text-easy ml-1.5 shrink-0" />
+                          )}
                         </button>
                       ))}
                     </div>
@@ -394,11 +452,16 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
                 <button
                   type="button"
                   onClick={toggleAutoFollow}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${autoFollow
-                    ? 'text-easy bg-easy/10 border border-easy/30'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-panel-border border border-transparent'
-                    }`}
-                  title={autoFollow ? 'Auto-follow camera: ON' : 'Auto-follow camera: OFF'}
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                    autoFollow
+                      ? "text-easy bg-easy/10 border border-easy/30"
+                      : "text-muted-foreground hover:text-foreground hover:bg-panel-border border border-transparent"
+                  }`}
+                  title={
+                    autoFollow
+                      ? "Auto-follow camera: ON"
+                      : "Auto-follow camera: OFF"
+                  }
                   aria-label="Toggle camera auto-follow"
                 >
                   <Crosshair className="h-3.5 w-3.5" />
@@ -439,9 +502,9 @@ export function TimeTravelPlayer({ containerRef, isOpen: propIsOpen, frames: pro
         bottom: 16,
         left: 16,
         right: 16,
-        margin: '0 auto',
+        margin: "0 auto",
         width: size.width,
-        maxWidth: 'calc(100% - 32px)',
+        maxWidth: "calc(100% - 32px)",
       }}
     >
       {innerContent}

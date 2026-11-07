@@ -1,10 +1,17 @@
-'use client';
+"use client";
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { AlertTriangle, RotateCcw, ArrowLeft, Bug, Loader2 } from 'lucide-react';
-import { Navbar } from '@/components/navbar/Navbar';
-import { safeLocalStorage } from '@/lib/storage/safe-storage';
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  AlertTriangle,
+  RotateCcw,
+  ArrowLeft,
+  Bug,
+  Loader2,
+} from "lucide-react";
+import { Navbar } from "@/components/navbar/Navbar";
+import { safeLocalStorage } from "@/lib/storage/safe-storage";
 
 interface WorkspaceErrorProps {
   error: Error & { digest?: string };
@@ -12,42 +19,48 @@ interface WorkspaceErrorProps {
 }
 
 export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
-  const [recoveryState, setRecoveryState] = useState<'recovering' | 'redirecting' | 'error'>('recovering');
+  const router = useRouter();
+  const [recoveryState, setRecoveryState] = useState<
+    "recovering" | "redirecting" | "error"
+  >("recovering");
 
   useEffect(() => {
     // Log error to console for debugging
-    console.error('[AlgoTrace Workspace Error Boundary]:', error);
+    console.error("[AlgoTrace Workspace Error Boundary]:", error);
 
     try {
-      if (typeof window === 'undefined') return;
+      if (typeof window === "undefined") return;
 
-      const rawCount = safeLocalStorage.getItem('workspace_crash_count');
+      const rawCount = safeLocalStorage.getItem("workspace_crash_count");
       const count = rawCount ? parseInt(rawCount, 10) : 0;
       const validCount = Number.isNaN(count) ? 0 : count;
 
       if (validCount < 3) {
         // Auto-reload logic (attempts 1 to 3)
-        setRecoveryState('recovering');
-        safeLocalStorage.setItem('workspace_crash_count', String(validCount + 1));
+        setRecoveryState("recovering");
+        safeLocalStorage.setItem(
+          "workspace_crash_count",
+          String(validCount + 1),
+        );
         window.location.reload();
       } else {
         // Infinite loop detected (3 or more consecutive crashes without successful mount)
-        setRecoveryState('redirecting');
-        safeLocalStorage.setItem('workspace_crash_count', '0');
-        window.location.href = '/';
+        setRecoveryState("redirecting");
+        safeLocalStorage.setItem("workspace_crash_count", "0");
+        router.push("/");
       }
     } catch {
       // Silently fall back to manual recovery without logging storage errors
-      setRecoveryState('error');
+      setRecoveryState("error");
     }
-  }, [error]);
+  }, [error, router]);
 
   const handleTryAgain = () => {
-    safeLocalStorage.setItem('workspace_crash_count', '0');
+    safeLocalStorage.setItem("workspace_crash_count", "0");
     reset();
   };
 
-  if (recoveryState === 'recovering') {
+  if (recoveryState === "recovering") {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-20 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-easy/10 text-easy ring-1 ring-easy/25 shadow-sm animate-pulse">
@@ -63,7 +76,7 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
     );
   }
 
-  if (recoveryState === 'redirecting') {
+  if (recoveryState === "redirecting") {
     return (
       <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center px-4 py-20 text-center">
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-medium/10 text-medium ring-1 ring-medium/25 shadow-sm animate-pulse">
@@ -73,7 +86,8 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
           Redirecting to problems...
         </h2>
         <p className="mt-2 text-xs text-muted sm:text-sm max-w-sm">
-          Multiple recovery attempts failed. Returning safely to the problem library.
+          Multiple recovery attempts failed. Returning safely to the problem
+          library.
         </p>
       </div>
     );
@@ -94,7 +108,8 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
           Workspace Error
         </h1>
         <p className="mt-2 text-xs text-muted sm:text-sm max-w-md">
-          An unexpected error occurred while loading this problem workspace. The visualizer and editor instances have been safely contained.
+          An unexpected error occurred while loading this problem workspace. The
+          visualizer and editor instances have been safely contained.
         </p>
 
         {/* Error Details Card */}
@@ -106,7 +121,9 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
             </div>
             <p className="text-foreground/90 break-words">{error.message}</p>
             {error.digest && (
-              <p className="mt-1 text-[10px] text-muted/60">Digest: {error.digest}</p>
+              <p className="mt-1 text-[10px] text-muted/60">
+                Digest: {error.digest}
+              </p>
             )}
           </div>
         )}

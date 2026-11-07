@@ -28,6 +28,7 @@
    - Added a subtle `Ready` pill badge in both desktop table and mobile card views in `src/components/dashboard/ProblemTable.tsx` when viewing all problems.
 
 ## Verification
+
 - un run scripts/seed-problems.ts: 303 problems generated, 8 marked isImplemented: true, 295 marked isImplemented: false, MongoDB synced.
 - un test: All 180 tests across 34 files passed with 0 failures.
 - un x tsc --noEmit: Full project TypeScript typecheck passed with 0 errors.

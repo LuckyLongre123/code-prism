@@ -16,13 +16,13 @@ created: 2026-10-24
 
 ## Design System
 
-| Property | Value |
-|----------|-------|
-| Tool | none (Tailwind CSS v4 custom theme tokens) |
-| Preset | not applicable |
-| Component library | custom (React Flow @xyflow/react, react-rnd, Monaco Editor) |
-| Icon library | lucide-react |
-| Font | -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, and font-mono |
+| Property          | Value                                                                            |
+| ----------------- | -------------------------------------------------------------------------------- |
+| Tool              | none (Tailwind CSS v4 custom theme tokens)                                       |
+| Preset            | not applicable                                                                   |
+| Component library | custom (React Flow @xyflow/react, react-rnd, Monaco Editor)                      |
+| Icon library      | lucide-react                                                                     |
+| Font              | -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif, and font-mono |
 
 ---
 
@@ -30,15 +30,15 @@ created: 2026-10-24
 
 Declared values (strictly multiples of 4):
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| xs | 4px | Icon gaps, badge padding, inline indicator margins |
-| sm | 8px | Button padding-y, card gaps, tab item spacing, chip gaps |
-| md | 16px | Container padding, panel margins, card padding, modal gutters |
-| lg | 24px | Section padding, drawer padding, banner padding |
-| xl | 32px | Major component gaps, visualizer dock separation |
-| 2xl | 48px | Canvas margin bounds, top-level layout spacing |
-| 3xl | 64px | Page boundary gutters |
+| Token | Value | Usage                                                         |
+| ----- | ----- | ------------------------------------------------------------- |
+| xs    | 4px   | Icon gaps, badge padding, inline indicator margins            |
+| sm    | 8px   | Button padding-y, card gaps, tab item spacing, chip gaps      |
+| md    | 16px  | Container padding, panel margins, card padding, modal gutters |
+| lg    | 24px  | Section padding, drawer padding, banner padding               |
+| xl    | 32px  | Major component gaps, visualizer dock separation              |
+| 2xl   | 48px  | Canvas margin bounds, top-level layout spacing                |
+| 3xl   | 64px  | Page boundary gutters                                         |
 
 Exceptions: none
 
@@ -46,16 +46,17 @@ Exceptions: none
 
 ## Typography
 
-| Role | Size | Weight | Line Height |
-|------|------|--------|-------------|
-| Caption / Pill | 11px | 600 (Semibold) | 1.2 |
-| Label / Monospace | 13px | 400 (Regular) | 1.4 |
-| Body | 14px | 400 (Regular) | 1.5 |
-| Heading | 18px | 600 (Semibold) | 1.25 |
+| Role              | Size | Weight         | Line Height |
+| ----------------- | ---- | -------------- | ----------- |
+| Caption / Pill    | 11px | 600 (Semibold) | 1.2         |
+| Label / Monospace | 13px | 400 (Regular)  | 1.4         |
+| Body              | 14px | 400 (Regular)  | 1.5         |
+| Heading           | 18px | 600 (Semibold) | 1.25        |
 
 Declared font sizes: 4 (11px, 13px, 14px, 18px)  
 Declared font weights: 2 (Regular 400, Semibold 600)  
 Font families:
+
 - Primary UI: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
 - Code, Variables, Graph Node Values, Stdout: `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace`
 
@@ -63,15 +64,17 @@ Font families:
 
 ## Color
 
-| Role | Dark Theme | Light Theme | Usage |
-|------|------------|-------------|-------|
-| Dominant (60%) | `#1A1A1A` | `#FFFFFF` | Canvas background, workspace page backgrounds |
-| Secondary (30%) | `#262626` | `#F7F7F8` | Left panel, editor container, dock, card surfaces, borders (`#303030` / `#E5E5E5`) |
-| Accent (10%) | Listed below | Listed below | Strictly reserved for semantic UI items below |
-| Destructive / Error | `#EF4444` | `#DC2626` | Offending line tint, crash banner, error pip, crash scrubber |
+| Role                | Dark Theme   | Light Theme  | Usage                                                                              |
+| ------------------- | ------------ | ------------ | ---------------------------------------------------------------------------------- |
+| Dominant (60%)      | `#1A1A1A`    | `#FFFFFF`    | Canvas background, workspace page backgrounds                                      |
+| Secondary (30%)     | `#262626`    | `#F7F7F8`    | Left panel, editor container, dock, card surfaces, borders (`#303030` / `#E5E5E5`) |
+| Accent (10%)        | Listed below | Listed below | Strictly reserved for semantic UI items below                                      |
+| Destructive / Error | `#EF4444`    | `#DC2626`    | Offending line tint, crash banner, error pip, crash scrubber                       |
 
 ### Accent Color Reservations (Strictly Defined)
+
 Accent colors are NOT used for generic interactive buttons. They are strictly reserved for:
+
 1. **Easy Green (`#00B8A3` / `#22C55E`):**
    - Primary `Run Code` action button
    - `slow`, `curr`, `head` pointer badges & focus rings
@@ -99,7 +102,7 @@ Accent colors are NOT used for generic interactive buttons. They are strictly re
    - In execution mode, the active linked list node (`scale(1.04)`, `ring-2`, breathing glow matching active pointer color) draws the primary user focus.
 
 2. **Variables Tab Focal Point:**
-   - *Active Pointers* section pinned to top of tab: color-coded badge chips matching the canvas nodes with target node value pills.
+   - _Active Pointers_ section pinned to top of tab: color-coded badge chips matching the canvas nodes with target node value pills.
    - Pointer row hover reveals an interactive indicator; clicking centers the canvas camera.
 
 3. **Error State Focal Point:**
@@ -119,34 +122,34 @@ Accent colors are NOT used for generic interactive buttons. They are strictly re
 
 ## Copywriting Contract
 
-| Element | Copy |
-|---------|------|
-| Primary Run CTA | `Run Code` |
-| Primary Debug CTA | `Debug Solution` |
-| Jump to Crash Frame CTA | `Jump to Crash Frame` |
-| Copy Stdout CTA | `Copy Stdout` |
-| Variables Tab Empty State Heading | `No Execution Active` |
-| Variables Tab Empty State Body | `Run your solution or start the debugger to inspect variables step-by-step.` |
-| Variables Tab Empty State CTA | `Run Code` |
-| Stdout Block Header | `Stdout` |
-| Stdout Truncation Warning | `[... stdout truncated: 100 lines limit reached]` |
-| Null Pointer Error Banner | `Null Pointer Dereference: You tried to read .next on line {line} where {pointer} was null. Check loop termination or add a null guard.` |
-| TLE Error Banner | `Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating. Check loop variable update logic.` |
-| Step Limit Error Banner | `Step Limit Exceeded: Visualization capped at 1,000 steps. Inspect frames below to trace loop execution.` |
-| Subtle Debug Hint (TLE / Wrong Answer) | `💡 Tip: Step through the time-travel visualizer above to see exactly where your logic broke.` |
-| Reset Confirmation Heading | `Reset Code` |
-| Reset Confirmation Body | `Are you sure you want to revert your code to the default template? Your current changes will be discarded.` |
-| Reset Confirmation Confirm CTA | `Reset to Template` |
-| Reset Confirmation Cancel CTA | `Cancel` |
+| Element                                | Copy                                                                                                                                     |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Primary Run CTA                        | `Run Code`                                                                                                                               |
+| Primary Debug CTA                      | `Debug Solution`                                                                                                                         |
+| Jump to Crash Frame CTA                | `Jump to Crash Frame`                                                                                                                    |
+| Copy Stdout CTA                        | `Copy Stdout`                                                                                                                            |
+| Variables Tab Empty State Heading      | `No Execution Active`                                                                                                                    |
+| Variables Tab Empty State Body         | `Run your solution or start the debugger to inspect variables step-by-step.`                                                             |
+| Variables Tab Empty State CTA          | `Run Code`                                                                                                                               |
+| Stdout Block Header                    | `Stdout`                                                                                                                                 |
+| Stdout Truncation Warning              | `[... stdout truncated: 100 lines limit reached]`                                                                                        |
+| Null Pointer Error Banner              | `Null Pointer Dereference: You tried to read .next on line {line} where {pointer} was null. Check loop termination or add a null guard.` |
+| TLE Error Banner                       | `Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating. Check loop variable update logic.`                   |
+| Step Limit Error Banner                | `Step Limit Exceeded: Visualization capped at 1,000 steps. Inspect frames below to trace loop execution.`                                |
+| Subtle Debug Hint (TLE / Wrong Answer) | `💡 Tip: Step through the time-travel visualizer above to see exactly where your logic broke.`                                           |
+| Reset Confirmation Heading             | `Reset Code`                                                                                                                             |
+| Reset Confirmation Body                | `Are you sure you want to revert your code to the default template? Your current changes will be discarded.`                             |
+| Reset Confirmation Confirm CTA         | `Reset to Template`                                                                                                                      |
+| Reset Confirmation Cancel CTA          | `Cancel`                                                                                                                                 |
 
 ---
 
 ## Registry Safety
 
-| Registry | Blocks Used | Safety Gate |
-|----------|-------------|-------------|
-| shadcn official | none | not required — internal components only |
-| third-party | none | not required — internal components only |
+| Registry        | Blocks Used | Safety Gate                             |
+| --------------- | ----------- | --------------------------------------- |
+| shadcn official | none        | not required — internal components only |
+| third-party     | none        | not required — internal components only |
 
 ---
 

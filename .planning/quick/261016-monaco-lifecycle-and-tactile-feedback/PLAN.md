@@ -6,6 +6,7 @@
 ## Tasks
 
 ### Task 1: Monaco Lifecycle Cleanup & Problem Key Binding
+
 - **Files**:
   - `src/components/editor/CodeEditor.tsx`
   - `src/lib/monaco/setup.ts`
@@ -17,6 +18,7 @@
     - Add initialization guard so Monaco theme and extraLib definitions are not redundantly registered on every mount.
 
 ### Task 2: Safe ProblemListDropdown Routing
+
 - **Files**:
   - `src/components/navbar/ProblemListDropdown.tsx`
 - **Actions**:
@@ -25,6 +27,7 @@
   - Automatically triggers `nextjs-toploader` on click and allows Next.js route prefetching.
 
 ### Task 3: Global Tactile Click Feedback & Theme-Aware Cursor
+
 - **Files**:
   - `src/app/globals.css`
 - **Actions**:
@@ -32,6 +35,7 @@
   - Confirm theme-aware custom SVG pointer cursors remain globally applied across light and dark modes.
 
 ## Verification
+
 - Run `bun test` to verify unit test suite.
 - Run `bun run build` to verify clean production compilation.
 - Browser test: navigate repeatedly between problems using ProblemListDropdown, verify 0 console errors, verify tactile click shrink on buttons, and verify custom cursor.

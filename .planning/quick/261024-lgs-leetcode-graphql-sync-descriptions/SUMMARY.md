@@ -8,6 +8,7 @@ date: 2026-10-24
 # Quick Task Summary: LeetCode GraphQL Sync for Problem Descriptions
 
 ## Objective
+
 Fetch the official HTML problem descriptions for all 303 problems using the LeetCode GraphQL API (`https://leetcode.com/graphql`) and immediately update them in the MongoDB database one-by-one as responses arrive with a strict rate-limiting delay.
 
 ## Delivered Artifacts & Scripts
@@ -39,6 +40,7 @@ Fetch the official HTML problem descriptions for all 303 problems using the Leet
    - Extended `serverSelectionTimeoutMS` to 20,000ms in `src/lib/db/connect.ts` for reliable replica set discovery.
 
 ## Execution Verification
+
 - Verified test script with `bun scripts/test-lc-api.ts` -> Status 200, returned 2,034 chars of HTML.
 - Verified 3-problem sample run -> `merge-sorted-array`, `remove-element`, `remove-duplicates-from-sorted-array` updated in MongoDB.
 - Verified MongoDB document updates -> `ProblemModel.findOne({ slug: 'two-sum' })` confirmed `description` updated.

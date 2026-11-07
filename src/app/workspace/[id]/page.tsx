@@ -1,8 +1,8 @@
-import { Suspense } from 'react';
-import { unstable_noStore as noStore } from 'next/cache';
-import { fetchProblemBySlugFromDb } from '@/lib/db/repository';
-import { WorkspaceContent } from './WorkspaceContent';
-import WorkspaceSkeleton from './loading';
+import { Suspense } from "react";
+import { unstable_noStore as noStore } from "next/cache";
+import { fetchProblemBySlugFromDb } from "@/lib/db/repository";
+import { WorkspaceContent } from "./WorkspaceContent";
+import WorkspaceSkeleton from "./loading";
 
 interface PageProps {
   params: Promise<{ id: string }>;

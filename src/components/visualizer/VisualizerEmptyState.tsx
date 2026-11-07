@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { Bug, Play } from 'lucide-react';
-import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
+import React from "react";
+import { Bug, Play } from "lucide-react";
+import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
 
 interface VisualizerEmptyStateProps {
   onStartDebug?: () => void;
@@ -14,7 +14,10 @@ interface VisualizerEmptyStateProps {
  * Displayed when there is no active debug session while preserving
  * background pre-loading of the actual canvas.
  */
-export function VisualizerEmptyState({ onStartDebug, className = '' }: VisualizerEmptyStateProps) {
+export function VisualizerEmptyState({
+  onStartDebug,
+  className = "",
+}: VisualizerEmptyStateProps) {
   const triggerDebug = useExecutionStore((state) => state.triggerDebug);
   const isRunning = useExecutionStore((state) => state.isRunning);
 
@@ -23,19 +26,19 @@ export function VisualizerEmptyState({ onStartDebug, className = '' }: Visualize
       onStartDebug();
       return;
     }
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("algotrace:maximize-bottom-panel"));
     }
     try {
       triggerDebug();
     } catch (err: any) {
-      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+      if (err instanceof RateLimitError || err?.name === "RateLimitError") {
         const remaining = err.secondsRemaining ?? 3;
-        if (typeof window !== 'undefined') {
+        if (typeof window !== "undefined") {
           window.dispatchEvent(
-            new CustomEvent('algotrace:rate-limit', {
+            new CustomEvent("algotrace:rate-limit", {
               detail: { secondsRemaining: remaining },
-            })
+            }),
           );
         }
       }
@@ -56,7 +59,8 @@ export function VisualizerEmptyState({ onStartDebug, className = '' }: Visualize
           No Active Debug Session
         </h3>
         <p className="text-xs text-muted max-w-xs sm:max-w-sm mx-auto leading-relaxed">
-          Click <span className="font-semibold text-foreground">Debug</span> to visualize data structures step-by-step.
+          Click <span className="font-semibold text-foreground">Debug</span> to
+          visualize data structures step-by-step.
         </p>
       </div>
 
@@ -77,4 +81,3 @@ export function VisualizerEmptyState({ onStartDebug, className = '' }: Visualize
     </div>
   );
 }
-

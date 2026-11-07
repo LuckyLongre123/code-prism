@@ -18,7 +18,12 @@ export class TreeNode {
  * Example: [3, 9, 20, null, null, 15, 7]
  */
 export function createBinaryTree(values: (number | null)[]): TreeNode | null {
-  if (!values || values.length === 0 || values[0] === null || values[0] === undefined) {
+  if (
+    !values ||
+    values.length === 0 ||
+    values[0] === null ||
+    values[0] === undefined
+  ) {
     return null;
   }
 

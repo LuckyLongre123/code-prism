@@ -1,8 +1,13 @@
-'use client';
+"use client";
 
-import React, { useEffect, useSyncExternalStore, useState, useMemo } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import React, {
+  useEffect,
+  useSyncExternalStore,
+  useState,
+  useMemo,
+} from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Sun,
   Moon,
@@ -18,12 +23,12 @@ import {
   Loader2,
   Clock,
   Square,
-} from 'lucide-react';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { useExecutionStore, RateLimitError } from '@/lib/store/execution-store';
-import { getAllProblems, getProblemById } from '@/problems/registry';
-import { ProblemListDropdown } from './ProblemListDropdown';
-import { Toast } from '@/components/ui/Toast';
+} from "lucide-react";
+import { useThemeStore } from "@/lib/store/theme-store";
+import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
+import { getAllProblems } from "@/problems/registry";
+import { ProblemListDropdown } from "./ProblemListDropdown";
+import { Toast } from "@/components/ui/Toast";
 
 const emptySubscribe = () => () => {};
 
@@ -44,18 +49,17 @@ export function WorkspaceNavbar() {
   const isRunning = useExecutionStore((state) => state.isRunning);
   const isExecuting = useExecutionStore((state) => state.isExecuting);
   const isBusy = isRunning || isExecuting;
-  const runExecution = useExecutionStore((state) => state.runExecution);
   const currentCode = useExecutionStore((state) => state.currentCode);
-  const currentProblem = useExecutionStore((state) => state.currentProblem);
 
   // Countdown interval when cooldown is active
+  const isCooldownActive = cooldown > 0;
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (!isCooldownActive) return;
     const interval = setInterval(() => {
       setCooldown((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => clearInterval(interval);
-  }, [cooldown > 0]);
+  }, [isCooldownActive]);
 
   const [cppToastMessage, setCppToastMessage] = useState<string | null>(null);
 
@@ -85,8 +89,9 @@ export function WorkspaceNavbar() {
       setCooldown(remaining);
       setShowWarningToast(true);
     };
-    window.addEventListener('algotrace:rate-limit', handleRateLimitEvent);
-    return () => window.removeEventListener('algotrace:rate-limit', handleRateLimitEvent);
+    window.addEventListener("algotrace:rate-limit", handleRateLimitEvent);
+    return () =>
+      window.removeEventListener("algotrace:rate-limit", handleRateLimitEvent);
   }, []);
 
   // Listen for C++ notice event
@@ -95,36 +100,37 @@ export function WorkspaceNavbar() {
       const custom = e as CustomEvent<{ message: string }>;
       setCppToastMessage(
         custom.detail?.message ||
-          'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+          "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
       );
     };
-    window.addEventListener('algotrace:cpp-notice', handleCppNotice);
-    return () => window.removeEventListener('algotrace:cpp-notice', handleCppNotice);
+    window.addEventListener("algotrace:cpp-notice", handleCppNotice);
+    return () =>
+      window.removeEventListener("algotrace:cpp-notice", handleCppNotice);
   }, []);
 
   // Safe client hydration detection
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
   // Synchronize Zustand theme store state with <html class="dark|light">
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.remove('light');
-      root.classList.add('dark');
+    if (theme === "dark") {
+      root.classList.remove("light");
+      root.classList.add("dark");
     } else {
-      root.classList.remove('dark');
-      root.classList.add('light');
+      root.classList.remove("dark");
+      root.classList.add("light");
     }
   }, [theme]);
 
   // Synchronize across browser tabs via storage events
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'algotrace-theme-store' && e.newValue) {
+      if (e.key === "algotrace-theme-store" && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.state?.theme) {
@@ -136,8 +142,8 @@ export function WorkspaceNavbar() {
       }
     };
 
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   // Determine current active problem ID from URL pathname
@@ -176,7 +182,7 @@ export function WorkspaceNavbar() {
       if (activeEditor) {
         try {
           const val = activeEditor.getValue();
-          if (typeof val === 'string' && val.length > 0) {
+          if (typeof val === "string" && val.length > 0) {
             latestCode = val;
           }
         } catch {}
@@ -186,23 +192,25 @@ export function WorkspaceNavbar() {
       }
       useExecutionStore.getState().setEditorFullscreen(false);
       useExecutionStore.getState().setVisualizerFullscreen(false);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("algotrace:maximize-bottom-panel"),
+        );
       }
       triggerRun();
 
       // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
         setTimeout(() => {
-          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          const bottomPanel = document.getElementById("mobile-bottom-panel");
           if (bottomPanel) {
-            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         }, 50);
       }
     } catch (err: any) {
-      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+      if (err instanceof RateLimitError || err?.name === "RateLimitError") {
         const remaining = err.secondsRemaining ?? 3;
         setCooldown(remaining);
         setShowWarningToast(true);
@@ -218,7 +226,7 @@ export function WorkspaceNavbar() {
       if (activeEditor) {
         try {
           const val = activeEditor.getValue();
-          if (typeof val === 'string' && val.length > 0) {
+          if (typeof val === "string" && val.length > 0) {
             latestCode = val;
           }
         } catch {}
@@ -227,23 +235,25 @@ export function WorkspaceNavbar() {
         useExecutionStore.getState().setCurrentCode(latestCode);
       }
       useExecutionStore.getState().setEditorFullscreen(false);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("algotrace:maximize-bottom-panel"),
+        );
       }
       triggerDebug();
 
       // Auto-scroll on small screens (<1024px) to the Visualizer bottom panel
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-        window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
+        window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
         setTimeout(() => {
-          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          const bottomPanel = document.getElementById("mobile-bottom-panel");
           if (bottomPanel) {
-            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         }, 50);
       }
     } catch (err: any) {
-      if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+      if (err instanceof RateLimitError || err?.name === "RateLimitError") {
         const remaining = err.secondsRemaining ?? 3;
         setCooldown(remaining);
         setShowWarningToast(true);
@@ -281,8 +291,8 @@ export function WorkspaceNavbar() {
             aria-label="Problem List"
             className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md px-2 sm:px-2 py-1.5 sm:py-1 text-sm sm:text-sm font-medium transition-all active:scale-95 select-none cursor-pointer shrink-0 ${
               problemListOpen
-                ? 'bg-panel-hover text-foreground font-semibold'
-                : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                ? "bg-panel-hover text-foreground font-semibold"
+                : "text-muted hover:text-foreground hover:bg-panel-hover"
             }`}
             title="View Problem List"
           >
@@ -290,7 +300,7 @@ export function WorkspaceNavbar() {
             <span className="hidden sm:inline">Problem List</span>
             <ChevronDown
               className={`h-3 w-3 sm:h-3 sm:w-3 text-muted transition-transform duration-150 ${
-                problemListOpen ? 'rotate-180' : ''
+                problemListOpen ? "rotate-180" : ""
               }`}
             />
           </button>
@@ -298,17 +308,33 @@ export function WorkspaceNavbar() {
           {/* Navigation Arrows (< and >) - visible only on sm+ to prevent tight overflow */}
           <div className="hidden sm:flex items-center text-muted shrink-0">
             <Link
-              href={prevProblem ? `/workspace/${prevProblem.id}` : '#'}
-              aria-label={prevProblem ? `Previous Problem: ${prevProblem.title}` : 'Previous Problem'}
-              title={prevProblem ? `Previous Problem: ${prevProblem.title}` : 'Previous Problem'}
+              href={prevProblem ? `/workspace/${prevProblem.id}` : "#"}
+              aria-label={
+                prevProblem
+                  ? `Previous Problem: ${prevProblem.title}`
+                  : "Previous Problem"
+              }
+              title={
+                prevProblem
+                  ? `Previous Problem: ${prevProblem.title}`
+                  : "Previous Problem"
+              }
               className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
             >
               <ChevronLeft className="h-4 w-4" />
             </Link>
             <Link
-              href={nextProblem ? `/workspace/${nextProblem.id}` : '#'}
-              aria-label={nextProblem ? `Next Problem: ${nextProblem.title}` : 'Next Problem'}
-              title={nextProblem ? `Next Problem: ${nextProblem.title}` : 'Next Problem'}
+              href={nextProblem ? `/workspace/${nextProblem.id}` : "#"}
+              aria-label={
+                nextProblem
+                  ? `Next Problem: ${nextProblem.title}`
+                  : "Next Problem"
+              }
+              title={
+                nextProblem
+                  ? `Next Problem: ${nextProblem.title}`
+                  : "Next Problem"
+              }
               className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
             >
               <ChevronRight className="h-4 w-4" />
@@ -330,10 +356,18 @@ export function WorkspaceNavbar() {
             type="button"
             disabled={isBusy || cooldown > 0}
             onClick={handleRunClick}
-            aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
-            title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Run Code (Ctrl+Enter / ⌘+Enter)"}
+            aria-label={
+              cooldown > 0
+                ? `Wait ${cooldown}s`
+                : "Run Code (Ctrl+Enter / ⌘+Enter)"
+            }
+            title={
+              cooldown > 0
+                ? `Please wait ${cooldown} seconds`
+                : "Run Code (Ctrl+Enter / ⌘+Enter)"
+            }
             className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-              isBusy || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+              isBusy || cooldown > 0 ? "opacity-75 cursor-not-allowed" : ""
             }`}
           >
             {isBusy ? (
@@ -344,7 +378,9 @@ export function WorkspaceNavbar() {
             ) : cooldown > 0 ? (
               <>
                 <Clock className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-amber-500 animate-pulse" />
-                <span className="text-amber-500 font-medium">Wait {cooldown}s</span>
+                <span className="text-amber-500 font-medium">
+                  Wait {cooldown}s
+                </span>
               </>
             ) : (
               <>
@@ -376,13 +412,21 @@ export function WorkspaceNavbar() {
               type="button"
               disabled={isBusy || cooldown > 0}
               onClick={handleDebugClick}
-              aria-label={cooldown > 0 ? `Wait ${cooldown}s` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
-              title={cooldown > 0 ? `Please wait ${cooldown} seconds` : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"}
+              aria-label={
+                cooldown > 0
+                  ? `Wait ${cooldown}s`
+                  : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
+              }
+              title={
+                cooldown > 0
+                  ? `Please wait ${cooldown} seconds`
+                  : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
+              }
               className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-                isBusy || cooldown > 0 ? 'opacity-75 cursor-not-allowed' : ''
+                isBusy || cooldown > 0 ? "opacity-75 cursor-not-allowed" : ""
               }`}
             >
-              {isBusy && runMessage?.includes('Tracing') ? (
+              {isBusy && runMessage?.includes("Tracing") ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-medium" />
                   <span>Tracing...</span>
@@ -406,7 +450,7 @@ export function WorkspaceNavbar() {
             aria-label="Toggle color theme"
             className="flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
-            {mounted && theme === 'light' ? (
+            {mounted && theme === "light" ? (
               <Moon className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-foreground" />
             ) : (
               <Sun className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-accent" />
@@ -445,7 +489,7 @@ export function WorkspaceNavbar() {
 
       {/* C++ Execution Notice Toast */}
       <Toast
-        message={cppToastMessage || ''}
+        message={cppToastMessage || ""}
         isVisible={!!cppToastMessage}
         position="top-center"
         variant="warning"

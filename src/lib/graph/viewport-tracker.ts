@@ -19,7 +19,7 @@ export interface NodePoint {
 export function isNodeInSafeViewport(
   node: NodePoint,
   viewport: ViewportBox,
-  padding = 60
+  padding = 60,
 ): boolean {
   const nodeW = node.width ?? 64;
   const nodeH = node.height ?? 48;
@@ -29,10 +29,5 @@ export function isNodeInSafeViewport(
   const minY = viewport.y + padding;
   const maxY = viewport.y + viewport.height - nodeH - padding;
 
-  return (
-    node.x >= minX &&
-    node.x <= maxX &&
-    node.y >= minY &&
-    node.y <= maxY
-  );
+  return node.x >= minX && node.x <= maxX && node.y >= minY && node.y <= maxY;
 }

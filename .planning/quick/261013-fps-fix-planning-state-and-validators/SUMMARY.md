@@ -35,5 +35,6 @@ description: Fix planning inconsistencies, state files, requirement metrics, fra
    - Updated frontmatter status to `complete` in all quick `PLAN.md` files (`261013-crr`, `261013-ovh`, `261013-nz0`, `261013-ool`, and `261013-fps`).
 
 ## Verification
+
 - `bun run lint`: 0 errors.
 - `bun x tsc --noEmit`: 0 errors.

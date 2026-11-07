@@ -1,12 +1,14 @@
 # Feature Plan: Draggable Global Call Stack Visualizer for Debug Mode
 
 ## 1. Overview & Objective
+
 Add a foundational, floating, draggable, and resizable **Call Stack** visualizer to Debug Mode.
 This panel gives learners immediate visibility into the execution context (the active function frame and global scope), displaying live line numbers, function signatures, and execution badges as they scrub and step through algorithms, while laying the architectural foundation for future recursion and stack-based visualizers.
 
 ---
 
 ## 2. User Alignments & Architectural Decisions (from Discuss Phase)
+
 1. **Initial Visibility & Toggle**:
    - Opens automatically by default when entering Debug Mode (`runDebug`).
    - A dedicated canvas action bar button with `<Layers />` icon (`Stack`) allows toggling visibility on/off anytime during debugging.
@@ -24,6 +26,7 @@ This panel gives learners immediate visibility into the execution context (the a
 ## 3. Detailed Implementation Steps
 
 ### Phase 1: Execution Store State (`src/lib/store/execution-store.ts`)
+
 - Add state slice:
   - `isCallStackOpen: boolean` (default: `true`)
   - `setIsCallStackOpen: (isOpen: boolean) => void`
@@ -33,6 +36,7 @@ This panel gives learners immediate visibility into the execution context (the a
   - Inside `stopDebugging()` and `reset()`: ensure state is cleanly restored.
 
 ### Phase 2: Call Stack Component (`src/components/workspace/CallStackPanel.tsx`)
+
 - Build standalone floating panel with `framer-motion` (`motion.div`, `useDragControls`) and `usePanelResize` (custom resize handles).
 - **Header**:
   - Drag handle grip (`GripHorizontal`).
@@ -58,6 +62,7 @@ This panel gives learners immediate visibility into the execution context (the a
   - Styled with LeetCode dark mode styling: `bg-[#1A1A1A]/95 backdrop-blur-md border border-border/80 rounded-xl shadow-xl`.
 
 ### Phase 3: Visualizer Canvas Integration (`src/components/visualizer/`)
+
 - In `LinkedListVisualizer.tsx`:
   - Mount `<CallStackPanel problem={problem} containerRef={containerRef} />` inside `VisualizerFlowCanvas`.
   - In canvas top-right action bar, insert the `<Layers />` toggle button between the `</> Code` button and the Full Screen toggle.
@@ -66,6 +71,7 @@ This panel gives learners immediate visibility into the execution context (the a
   - Integrate toolbar button and mount `<CallStackPanel />` identically for full multi-problem family consistency.
 
 ### Phase 4: Unit Testing & Verification
+
 - Create `src/components/workspace/__tests__/call-stack-panel.test.ts`:
   1. Test state management: `isCallStackOpen`, `setIsCallStackOpen`, `toggleCallStack`.
   2. Test `runDebug` auto-open behavior and `stopDebugging` reset.
@@ -79,8 +85,8 @@ This panel gives learners immediate visibility into the execution context (the a
 ---
 
 ## 4. Edge Cases & Safeguards
+
 - **Pre-execution / Step 0**: If execution has not produced runtime frames yet, display starter function signature and `Line 1` gracefully without throwing.
 - **Runtime Errors**: If `currentFrame.event === 'error'` or `currentFrame.error`, the active frame highlights in red (`text-hard`, `border-hard/40`) with an `Error` badge.
 - **Full-Screen Mode**: In full-screen visualizer mode, `containerRef` expands to fill the viewport; Call Stack stays clamped to the full-screen canvas without jumping or disappearing.
 - **Zero Layout Shift**: Because it is rendered with `absolute` / floating coordinates inside `VisualizerFlowCanvas`, it has zero impact on React Flow canvas nodes or split-pane allotment.
-

@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React, { useState, useRef } from 'react';
-import { Maximize2 } from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getPointerThemeColor } from '@/lib/graph/frame-layout';
+import React, { useState, useRef } from "react";
+import { Maximize2 } from "lucide-react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { getPointerThemeColor } from "@/lib/graph/frame-layout";
 
 export interface PointerBadgeProps {
   name: string;
@@ -29,30 +29,30 @@ export function PointerBadge({
   const [isOpen, setIsOpen] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const mode = visualizerConfig?.type ?? propVisualizerType ?? 'linked-list';
-  const isImplicitGraph = mode === 'implicit-graph';
+  const mode = visualizerConfig?.type ?? propVisualizerType ?? "linked-list";
+  const isImplicitGraph = mode === "implicit-graph";
 
   const normalized = name.toLowerCase();
   const themeColor = getPointerThemeColor(name);
 
-  let colorClasses = '';
+  let colorClasses = "";
   let badgeStyle: React.CSSProperties = {
     backgroundColor: `${themeColor}22`,
     color: themeColor,
     borderColor: `${themeColor}66`,
   };
 
-  if (normalized === 'head' || normalized === 'curr' || normalized === 'slow') {
-    colorClasses = 'bg-easy/20 text-easy border-easy/40';
+  if (normalized === "head" || normalized === "curr" || normalized === "slow") {
+    colorClasses = "bg-easy/20 text-easy border-easy/40";
     badgeStyle = {};
-  } else if (normalized === 'fast') {
-    colorClasses = 'bg-medium/20 text-medium border-medium/40';
+  } else if (normalized === "fast") {
+    colorClasses = "bg-medium/20 text-medium border-medium/40";
     badgeStyle = {};
-  } else if (normalized === 'prev') {
-    colorClasses = 'bg-lc-blue/20 text-lc-blue border-lc-blue/40';
+  } else if (normalized === "prev") {
+    colorClasses = "bg-lc-blue/20 text-lc-blue border-lc-blue/40";
     badgeStyle = {};
-  } else if (normalized.includes('trunc') || normalized.includes('limit')) {
-    colorClasses = 'bg-medium/20 text-medium border-medium/50';
+  } else if (normalized.includes("trunc") || normalized.includes("limit")) {
+    colorClasses = "bg-medium/20 text-medium border-medium/50";
     badgeStyle = {};
   }
 
@@ -82,13 +82,13 @@ export function PointerBadge({
   const nextDisplay =
     nextVal !== null && nextVal !== undefined
       ? `next: Node(val: ${nextVal})`
-      : 'next: null';
+      : "next: null";
 
   const valDisplay =
     nodeVal !== undefined
       ? isImplicitGraph
-        ? `Value: ${nodeVal ?? 'null'}`
-        : `val: ${nodeVal ?? 'null'}`
+        ? `Value: ${nodeVal ?? "null"}`
+        : `val: ${nodeVal ?? "null"}`
       : null;
 
   const pointersList =
@@ -115,8 +115,8 @@ export function PointerBadge({
       <div
         className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 min-w-[150px] p-2 rounded-md bg-zinc-900/95 backdrop-blur-md border border-zinc-700/80 shadow-2xl text-left font-mono text-[11px] leading-tight transition-all duration-150 pointer-events-auto ${
           isOpen
-            ? 'opacity-100 scale-100 visible'
-            : 'opacity-0 scale-95 invisible group-hover:opacity-100 group-hover:scale-100 group-hover:visible'
+            ? "opacity-100 scale-100 visible"
+            : "opacity-0 scale-95 invisible group-hover:opacity-100 group-hover:scale-100 group-hover:visible"
         }`}
       >
         <div className="flex items-center justify-between gap-2 border-b border-zinc-700/60 pb-1 mb-1">

@@ -1,0 +1,42 @@
+# Dependency directories
+node_modules/
+.pnpm-store/
+
+# Build and output directories
+dist/
+build/
+out/
+.next/
+.nuxt/
+target/
+
+# Cache directories
+.cache/
+.eslintcache/
+.parcel-cache/
+.turbo/
+
+# Coverage and test outputs
+coverage/
+*.lcov
+
+# System and IDE files
+.DS_Store
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+
+# Configuration & metadata files
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+bun.lockb
+
+# Generated or minified assets
+*.min.js
+*.min.css
+public/vendor/
+
+/.planning

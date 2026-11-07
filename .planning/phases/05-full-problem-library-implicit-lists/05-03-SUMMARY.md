@@ -3,7 +3,7 @@
 **Plan:** 05-03  
 **Wave:** 3  
 **Status:** Complete  
-**Requirements Addressed:** `PROB-04`, `CFG-02`, `CFG-03`  
+**Requirements Addressed:** `PROB-04`, `CFG-02`, `CFG-03`
 
 ---
 

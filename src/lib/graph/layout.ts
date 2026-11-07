@@ -1,7 +1,8 @@
-import { Node, Edge, MarkerType } from '@xyflow/react';
-import { ProblemDef, TestCase, ListNode } from '@/types';
+import { Node, Edge, MarkerType } from "@xyflow/react";
+import { ProblemDef, TestCase, ListNode } from "@/types";
 
-export type LayoutAlgorithm = 'dynamic-hierarchical' | 'contiguous-tape' | 'force-directed';
+export type LayoutAlgorithm =
+  "dynamic-hierarchical" | "contiguous-tape" | "force-directed";
 
 export const MAX_VISUALIZED_NODES = 20;
 
@@ -15,7 +16,7 @@ export interface LinkedListNodeData extends Record<string, unknown> {
   invalidValueMessage?: string;
 }
 
-export type CustomFlowNode = Node<LinkedListNodeData, 'linkedListNode'>;
+export type CustomFlowNode = Node<LinkedListNodeData, "linkedListNode">;
 
 export type FlowEdge = Edge & {
   pathOptions?: {
@@ -41,7 +42,7 @@ export interface CycleGeometry {
 
 export function detectCycleInOrderedList(
   orderedNodes: { id: string; nextId: string | null }[],
-  nodeIndexMap: Map<string, number>
+  nodeIndexMap: Map<string, number>,
 ): CycleGeometry {
   for (let sourceIndex = 0; sourceIndex < orderedNodes.length; sourceIndex++) {
     const nextId = orderedNodes[sourceIndex].nextId;
@@ -74,7 +75,7 @@ export function detectCycleInOrderedList(
 export function computeNodePositions(
   nodeCount: number,
   _cycleInfo?: CycleGeometry,
-  horizontalSpacing = 220
+  horizontalSpacing = 220,
 ): { x: number; y: number }[] {
   const positions: { x: number; y: number }[] = [];
   for (let i = 0; i < nodeCount; i++) {
@@ -94,7 +95,7 @@ export function computeNodePositions(
  */
 export function computeInitialGraph(
   problem: ProblemDef,
-  testCase?: TestCase
+  testCase?: TestCase,
 ): GraphLayoutResult {
   const activeTestCase = testCase ?? problem.testCases[0];
   if (!activeTestCase) {
@@ -105,7 +106,7 @@ export function computeInitialGraph(
   try {
     problemInput = problem.buildInput(activeTestCase.input);
   } catch (err) {
-    console.error('Failed to build graph input from testcase:', err);
+    console.error("Failed to build graph input from testcase:", err);
     return { nodes: [], edges: [], truncated: false };
   }
 
@@ -114,18 +115,18 @@ export function computeInitialGraph(
   }
 
   // 1. Explicit Linked List handling
-  if (problemInput.type === 'explicit') {
+  if (problemInput.type === "explicit") {
     const head = problemInput.head;
     if (!head) {
       return {
         nodes: [
           {
-            id: 'node-null',
-            type: 'linkedListNode',
+            id: "node-null",
+            type: "linkedListNode",
             position: { x: 40, y: 80 },
             data: {
-              val: 'null',
-              pointers: ['head'],
+              val: "null",
+              pointers: ["head"],
               isNull: true,
             },
           },
@@ -165,12 +166,12 @@ export function computeInitialGraph(
       const nodeId = `node-${idx}`;
       nodes.push({
         id: nodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: idx * 220 + 40, y: 80 },
         zIndex: 10,
         data: {
           val: curr.val,
-          pointers: idx === 0 ? ['head'] : [],
+          pointers: idx === 0 ? ["head"] : [],
         },
       });
 
@@ -184,16 +185,16 @@ export function computeInitialGraph(
         id: `e-${i - 1}-${i}`,
         source: `node-${i - 1}`,
         target: `node-${i}`,
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
+        sourceHandle: "source-right",
+        targetHandle: "target-left",
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        style: { stroke: "#8A8A8A", strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
+          color: "#8A8A8A",
           width: 14,
           height: 14,
         },
@@ -208,15 +209,15 @@ export function computeInitialGraph(
         id: `e-cycle-${cycleSourceIdx}-${cycleTargetIdx}`,
         source: `node-${cycleSourceIdx}`,
         target: `node-${cycleTargetIdx}`,
-        sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-        targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
-        type: 'cycleEdge',
+        sourceHandle: isSelfLoop ? "source-top" : "source-bottom",
+        targetHandle: isSelfLoop ? "target-top" : "target-bottom",
+        type: "cycleEdge",
         zIndex: 1,
         animated: true,
-        style: { stroke: '#FFA116', strokeWidth: 2.5 },
+        style: { stroke: "#FFA116", strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#FFA116',
+          color: "#FFA116",
           width: 16,
           height: 16,
         },
@@ -225,14 +226,14 @@ export function computeInitialGraph(
 
     // If list does not cycle and wasn't truncated prematurely, connect tail to explicit 'null' node
     if (!hasCycle && !isTruncated && nodes.length > 0) {
-      const nullNodeId = 'node-null';
+      const nullNodeId = "node-null";
       nodes.push({
         id: nullNodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: nodes.length * 220 + 40, y: 80 },
         zIndex: 10,
         data: {
-          val: 'null',
+          val: "null",
           pointers: [],
           isNull: true,
         },
@@ -242,16 +243,16 @@ export function computeInitialGraph(
         id: `e-${nodes.length - 2}-null`,
         source: `node-${nodes.length - 2}`,
         target: nullNodeId,
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
+        sourceHandle: "source-right",
+        targetHandle: "target-left",
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        style: { stroke: "#8A8A8A", strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
+          color: "#8A8A8A",
           width: 14,
           height: 14,
         },
@@ -262,7 +263,7 @@ export function computeInitialGraph(
   }
 
   // 2. Implicit Linked List handling (Happy Number sequence or Find Duplicate array)
-  if (problemInput.type === 'implicit') {
+  if (problemInput.type === "implicit") {
     const nodes: CustomFlowNode[] = [];
     const edges: FlowEdge[] = [];
 
@@ -279,11 +280,15 @@ export function computeInitialGraph(
       let cycleStartIndex = -1;
       let cycleEndIndex = -1;
 
-      while (curr < count && !visitedIndices.has(curr) && orderedIndices.length < count) {
+      while (
+        curr < count &&
+        !visitedIndices.has(curr) &&
+        orderedIndices.length < count
+      ) {
         visitedIndices.set(curr, orderedIndices.length);
         orderedIndices.push(curr);
         const nextIdx = nums[curr];
-        if (typeof nextIdx === 'number' && nextIdx >= 0 && nextIdx < count) {
+        if (typeof nextIdx === "number" && nextIdx >= 0 && nextIdx < count) {
           if (visitedIndices.has(nextIdx)) {
             cycleStartIndex = visitedIndices.get(nextIdx)!;
             cycleEndIndex = orderedIndices.length - 1;
@@ -302,31 +307,38 @@ export function computeInitialGraph(
         }
       }
 
-      const cycleInfo: CycleGeometry = cycleStartIndex >= 0 ? {
-        hasCycle: true,
-        leadInCount: cycleStartIndex,
-        cycleCount: cycleEndIndex - cycleStartIndex + 1,
-        cycleStartIndex,
-        cycleEndIndex,
-      } : {
-        hasCycle: false,
-        leadInCount: orderedIndices.length,
-        cycleCount: 0,
-        cycleStartIndex: -1,
-        cycleEndIndex: -1,
-      };
+      const cycleInfo: CycleGeometry =
+        cycleStartIndex >= 0
+          ? {
+              hasCycle: true,
+              leadInCount: cycleStartIndex,
+              cycleCount: cycleEndIndex - cycleStartIndex + 1,
+              cycleStartIndex,
+              cycleEndIndex,
+            }
+          : {
+              hasCycle: false,
+              leadInCount: orderedIndices.length,
+              cycleCount: 0,
+              cycleStartIndex: -1,
+              cycleEndIndex: -1,
+            };
 
-      const positions = computeNodePositions(orderedIndices.length, cycleInfo, 220);
+      const positions = computeNodePositions(
+        orderedIndices.length,
+        cycleInfo,
+        220,
+      );
 
       orderedIndices.forEach((idx, i) => {
         nodes.push({
           id: `node-${idx}`,
-          type: 'linkedListNode',
+          type: "linkedListNode",
           position: positions[i] ?? { x: i * 220 + 40, y: 80 },
           zIndex: 10,
           data: {
             val: nums[idx],
-            pointers: idx === 0 ? ['head'] : [],
+            pointers: idx === 0 ? ["head"] : [],
           },
         });
       });
@@ -334,23 +346,34 @@ export function computeInitialGraph(
       // Construct edges: each node idx points to nums[idx]
       orderedIndices.forEach((idx) => {
         const targetIdx = nums[idx];
-        if (typeof targetIdx === 'number' && targetIdx >= 0 && targetIdx < count) {
-          const isCycleEdge = cycleStartIndex >= 0 && idx === orderedIndices[cycleEndIndex] && targetIdx === orderedIndices[cycleStartIndex];
+        if (
+          typeof targetIdx === "number" &&
+          targetIdx >= 0 &&
+          targetIdx < count
+        ) {
+          const isCycleEdge =
+            cycleStartIndex >= 0 &&
+            idx === orderedIndices[cycleEndIndex] &&
+            targetIdx === orderedIndices[cycleStartIndex];
           if (isCycleEdge) {
             const isSelfLoop = cycleStartIndex === cycleEndIndex;
             edges.push({
               id: `e-cycle-${idx}-${targetIdx}`,
               source: `node-${idx}`,
               target: `node-${targetIdx}`,
-              sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-              targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
-              type: 'cycleEdge',
+              sourceHandle: isSelfLoop ? "source-top" : "source-bottom",
+              targetHandle: isSelfLoop ? "target-top" : "target-bottom",
+              type: "cycleEdge",
               zIndex: 1,
               animated: true,
-              style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
+              style: {
+                stroke: "#FFA116",
+                strokeWidth: 2.5,
+                strokeDasharray: "5 4",
+              },
               markerEnd: {
                 type: MarkerType.ArrowClosed,
-                color: '#FFA116',
+                color: "#FFA116",
                 width: 16,
                 height: 16,
               },
@@ -360,15 +383,19 @@ export function computeInitialGraph(
               id: `e-${idx}-${targetIdx}`,
               source: `node-${idx}`,
               target: `node-${targetIdx}`,
-              sourceHandle: 'source-right',
-              targetHandle: 'target-left',
-              type: 'smoothstep',
+              sourceHandle: "source-right",
+              targetHandle: "target-left",
+              type: "smoothstep",
               pathOptions: { borderRadius: 12, offset: 24 },
               zIndex: 1,
-              style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
+              style: {
+                stroke: "#38bdf8",
+                strokeWidth: 2,
+                strokeDasharray: "5 4",
+              },
               markerEnd: {
                 type: MarkerType.ArrowClosed,
-                color: '#38bdf8',
+                color: "#38bdf8",
                 width: 14,
                 height: 14,
               },
@@ -396,15 +423,19 @@ export function computeInitialGraph(
           id: `e-cycle-${sourceIdx}-${targetIdx}`,
           source: `node-${sourceIdx}`,
           target: `node-${targetIdx}`,
-          sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-          targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
-          type: 'cycleEdge',
+          sourceHandle: isSelfLoop ? "source-top" : "source-bottom",
+          targetHandle: isSelfLoop ? "target-top" : "target-bottom",
+          type: "cycleEdge",
           zIndex: 1,
           animated: true,
-          style: { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' },
+          style: {
+            stroke: "#FFA116",
+            strokeWidth: 2.5,
+            strokeDasharray: "5 4",
+          },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: '#FFA116',
+            color: "#FFA116",
             width: 16,
             height: 16,
           },
@@ -417,12 +448,12 @@ export function computeInitialGraph(
 
       nodes.push({
         id: nodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: i * 220 + 40, y: 80 },
         zIndex: 10,
         data: {
           val: currentVal,
-          pointers: i === 0 ? ['head', 'n'] : [],
+          pointers: i === 0 ? ["head", "n"] : [],
         },
       });
 
@@ -431,15 +462,15 @@ export function computeInitialGraph(
           id: `e-${i - 1}-${i}`,
           source: `node-${i - 1}`,
           target: nodeId,
-          sourceHandle: 'source-right',
-          targetHandle: 'target-left',
-          type: 'smoothstep',
+          sourceHandle: "source-right",
+          targetHandle: "target-left",
+          type: "smoothstep",
           pathOptions: { borderRadius: 12, offset: 24 },
           zIndex: 1,
-          style: { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' },
+          style: { stroke: "#38bdf8", strokeWidth: 2, strokeDasharray: "5 4" },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: '#38bdf8',
+            color: "#38bdf8",
             width: 14,
             height: 14,
           },
@@ -466,15 +497,15 @@ export function computeInitialGraph(
 
     // Visually indicate truncation on the canvas if safety cutoff was reached
     if (hitCutoff && nodes.length > 0) {
-      const truncNodeId = 'node-truncated';
+      const truncNodeId = "node-truncated";
       nodes.push({
         id: truncNodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: i * 220 + 40, y: 80 },
         zIndex: 10,
         data: {
-          val: '…',
-          pointers: ['truncated'],
+          val: "…",
+          pointers: ["truncated"],
         },
       });
 
@@ -482,14 +513,14 @@ export function computeInitialGraph(
         id: `e-${i - 1}-truncated`,
         source: `node-${i - 1}`,
         target: truncNodeId,
-        type: 'smoothstep',
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: true,
-        style: { stroke: '#FFA116', strokeDasharray: '4 4' },
+        style: { stroke: "#FFA116", strokeDasharray: "4 4" },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#FFA116',
+          color: "#FFA116",
         },
       });
     }

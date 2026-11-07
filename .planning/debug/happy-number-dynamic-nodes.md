@@ -2,14 +2,16 @@
 
 **Status**: resolved  
 **Date**: 2026-10-19  
-**Issue**: The React Flow visualizer fails to render nodes during time-travel debugging specifically for the 'Happy Number' problem.  
+**Issue**: The React Flow visualizer fails to render nodes during time-travel debugging specifically for the 'Happy Number' problem.
 
 ## 1. Symptoms & Initial Investigation
+
 - In the React Flow visualizer, selecting 'Happy Number' initially showed nodes on mount (via static `computeInitialGraph`).
 - However, as soon as the user clicked "Debug" or "Run" and the time-travel player opened (`isPlayerOpen = true`), all nodes completely disappeared from the canvas (`nodes: [], edges: []`).
 - Furthermore, scrubbing the scrubber slider across steps never displayed nodes or pointers.
 
 ## 2. Root Cause Analysis
+
 1. **Empty Node Map in Worker Trace**:
    - In `src/lib/worker/executor.worker.ts`, when executing implicit linked list problems (`problemInput.type === 'implicit'`), the worker previously executed:
      ```ts
@@ -24,6 +26,7 @@
    - In `src/components/visualizer/LinkedListVisualizer.tsx`, the `fitView` effect had an explicit guard `if (isPlayerOpen && frames.length > 0) return;`. As newly discovered dynamic nodes appeared on the canvas, the viewport never adapted or re-centered the camera bounds.
 
 ## 3. Solution Applied
+
 1. **`ExecutionTracker` Implicit Mode (`src/lib/tracker/execution-tracker.ts`)**:
    - Implemented `initImplicit(initialValue, getNext?)`:
      - Creates the initial node `node_0` with `value: initialValue` and pointers `head: 'node_0', n: 'node_0'`.
@@ -44,6 +47,7 @@
    - Added an auto-layout effect tracking `nodes.length`: whenever dynamic nodes are discovered as the scrubber advances, React Flow's `fitView` is smoothly triggered with `{ padding: 0.25, minZoom: 0.75, maxZoom: 1.2, duration: 200 }`.
 
 ## 4. Automated Verification
+
 - Created [`src/lib/worker/__tests__/happy-number-trace.test.ts`](file:///d:/DEV/mode-trace/src/lib/worker/__tests__/happy-number-trace.test.ts):
   - **Happy Number (n = 19)**: Confirms frame 0 has 1 node (`x: 40, y: 80`), final frame has 5 nodes dynamically rendered (`19 -> 82 -> 68 -> 100 -> 1`), 4 forward edges + 1 self-loop edge on 1, and `fast` pointer on `node_4`.
   - **Unhappy Number (n = 2)**: Confirms all 9 nodes (`2 -> 4 -> ... -> 20`) are discovered, with a cyclic `cycleEdge` connecting node 20 back to node 4.

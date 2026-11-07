@@ -9,6 +9,7 @@
 ## 1. Accomplishments
 
 ### Area 1: Mobile Editor Overlay & Button Fixes
+
 - **Hide Resize Ribbon**:
   - Lowered sash z-index from `40 !important` to `20 !important` in `src/app/globals.css`.
   - Added CSS rule `body.mobile-editor-open [class*="sash-module_sash"], body.mobile-editor-open .sash { display: none !important; }`.
@@ -20,12 +21,14 @@
   - Added `min-h-[200px]` to mobile visualizer pane when expanded.
 
 ### Area 2: LeetCode-Style Red Error Line (All Screens)
+
 - **Monaco Runtime / Syntax Error Decoration**:
   - In `src/app/globals.css`, defined `.algo-error-text` with `#F87171 !important` bright red text and `font-weight: 500`.
   - In `src/components/editor/CodeEditor.tsx`, updated `updateErrorHighlight()` to compute `maxCol = model.getLineMaxColumn(errLine)` and apply `inlineClassName: 'algo-error-text'` across `new monaco.Range(errLine, 1, errLine, maxCol)` alongside `isWholeLine: true` with `.algo-error-line` subtle dark red background.
   - Automatically clears upon typing in both desktop and mobile editor instances.
 
 ### Area 3: Floating Read-Only Editor Bugs (Visualizer)
+
 - **State Restoration**:
   - In `src/components/visualizer/FloatingCodePanel.tsx`, added a `useEffect` on `isFloatingCodeOpen` that automatically restores `updateLineHighlight()` and `updateBreakpointDecorations()` from the active execution store with a 50ms layout delay when re-opened.
   - Added delayed refresh in `handleOnMount`.
@@ -34,6 +37,7 @@
   - Pinning the top-left origin guarantees that dragging the right edge expands the panel to the right without collapsing the left anchor.
 
 ### Area 4: Tracker UX Fixes (Visualizer)
+
 - **Close & Show Tracker Button**:
   - In `src/components/player/TimeTravelPlayer.tsx`, added strict unmount check: `if (!isTrackerOpen && !isPlayerOpen) return null;`. Clicking 'X' reliably unmounts the dock.
   - In `LinkedListVisualizer.tsx`, `TreeVisualizer.tsx`, `ArrayVisualizer.tsx`, and `CodeOnlyVisualizer.tsx`, updated the condition to show the "Show Tracker" button whenever `(frames.length > 0 || isDebugMode) && !isTrackerOpen && !isPlayerOpen`. Clicking it invokes `setIsTrackerOpen(true)`.
@@ -42,6 +46,7 @@
   - Added `0.25` to valid playback speeds in `src/lib/store/execution-store.ts`.
 
 ### Area 5: Problem List Optimization & LeetCode Filter UI
+
 - **Single DB Fetch + LocalStorage Caching**:
   - In `src/lib/store/problem-store.ts`, added `cachedProblems: CachedProblemItem[]`, `hasCachedFromDb: boolean`, and `initProblemCache: () => Promise<void>`.
   - Persisted in localStorage via Zustand `persist` (`algotrace-problem-store`).
@@ -59,5 +64,6 @@
 ---
 
 ## 2. Verification
+
 - `bunx tsc --noEmit`: 0 errors
 - `bun test`: 218 pass, 0 fail (1203 expect calls across 43 files)

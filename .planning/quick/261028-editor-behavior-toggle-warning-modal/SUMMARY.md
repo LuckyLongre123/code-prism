@@ -5,7 +5,9 @@
 **Commit:** pending
 
 ## Overview
+
 Implemented platform-specific safeguards and quick toggles for the 'Editor Behavior' setting:
+
 1. **Mobile Warning Modal (`src/app/settings/page.tsx`)**:
    - Added safeguard on mobile screens (`< 768px`) using `useMediaQuery('(max-width: 767px)', false)`.
    - When attempting to switch Editor Behavior to 'Desktop' on a mobile device, a warning modal is displayed:
@@ -27,6 +29,6 @@ Implemented platform-specific safeguards and quick toggles for the 'Editor Behav
    - Verified store state updates and mobile warning trigger logic.
 
 ## Verification
+
 - TypeScript check (`node node_modules/typescript/bin/tsc --noEmit`): 0 errors.
 - Unit tests (`bun test`): 225 passed, 0 failed across 45 test suites.
-

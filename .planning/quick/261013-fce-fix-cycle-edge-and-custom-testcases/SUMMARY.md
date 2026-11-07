@@ -9,10 +9,12 @@ description: Fix React Flow cycle back-edge rendering bug and implement base sup
 # Quick Task Summary: Fix Cycle Edge Rendering & Custom Testcase Support
 
 ## Objective
+
 1. **Cycle Edge Rendering Fix**: Update edge creation to route back-edges from bottom handles as curved paths underneath the linear nodes, visually creating a clean cycle loop.
 2. **Custom Testcase Support**: Add UI and local state enabling users to input and parse custom JSON test cases and dynamically visualize them on the React Flow canvas.
 
 ## Key Changes
+
 1. **`src/components/visualizer/LinkedListNode.tsx`**:
    - Added `target-top` / `source-top` (Position.Top) for self-referential loops.
    - Added `target-bottom` / `source-bottom` (Position.Bottom) for cycle back-edges.
@@ -33,6 +35,7 @@ description: Fix React Flow cycle back-edge rendering bug and implement base sup
    - Added custom case deletion support.
 
 ## Verification & Quality Gates
+
 - **TypeScript**: `bun x tsc --noEmit` &rarr; 0 errors
 - **Build**: `bun run build` &rarr; 0 errors, all 9 routes prerendered
 - **Browser UAT**:

@@ -9,7 +9,9 @@ description: Critical Architecture & UI Refactor addressing CodeRabbit review fe
 # Quick Task: CodeRabbit Architecture & UI Refactor
 
 ## Objective
+
 Address CodeRabbit review feedback for theme synchronization, semantic styling, and execution engine contracts to ensure v2 scalability:
+
 1. **Theme & UI (Dynamic Colors & Hydration)**:
    - Map LeetCode dark mode colors and light mode equivalents to CSS variables under `.dark` and `:root` in `src/app/globals.css`.
    - Refactor `src/app/page.tsx`, `CategoryFilter.tsx`, `ProblemTable.tsx`, `Navbar.tsx`, `WorkspaceContent.tsx`, and `VisualizerMount.tsx` to use semantic Tailwind classes (`bg-background`, `text-foreground`, `bg-panel`, `border-border`, etc.) instead of hardcoded hex codes.
@@ -24,6 +26,7 @@ Address CodeRabbit review feedback for theme synchronization, semantic styling, 
    - Update `PRD.md`, `.planning/PROJECT.md`, and `GEMINI.md`.
 
 ## Execution Steps
+
 - Task 1: Create `src/lib/store/theme-store.ts` and update `src/app/globals.css` with semantic variables.
 - Task 2: Refactor UI components to semantic classes and implement theme synchronization with `useEffect`.
 - Task 3: Refactor `src/types/index.ts` with `NodeData`, standardized `Frame`, `ProblemInput` discriminated union, and updated `ProblemDef`.

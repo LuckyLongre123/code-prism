@@ -6,6 +6,7 @@
 ## Tasks
 
 ### Task 1: Global Top Loader Integration
+
 - **Files**:
   - `src/app/layout.tsx`
   - `package.json`
@@ -15,6 +16,7 @@
   - Automatically binds to `<Link>` clicks and Next.js router transitions.
 
 ### Task 2: Next.js Loading UI for Route Streaming
+
 - **Files**:
   - `src/app/loading.tsx` (new)
   - `src/app/workspace/[id]/loading.tsx`
@@ -23,6 +25,7 @@
   - Ensure `src/app/workspace/[id]/loading.tsx` provides zero-delay skeleton fallback during workspace navigation.
 
 ### Task 3: Elegant Inline Feedback (No Blocking Popups)
+
 - **Files**:
   - `src/components/dashboard/ProblemTable.tsx`
   - `src/components/navbar/ProblemListDropdown.tsx`
@@ -34,6 +37,7 @@
     - When a problem item is clicked, immediately show an inline `Loader2` spinner replacing the right arrow and apply `opacity-60` to indicate pending transition.
 
 ## Verification
+
 - Run `bun test` to verify test suite.
 - Run `bun run build` to verify clean Next.js build.
 - Browser test with simulated network throttling to confirm top loader and inline spinners.

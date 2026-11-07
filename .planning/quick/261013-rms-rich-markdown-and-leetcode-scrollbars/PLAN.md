@@ -9,6 +9,7 @@ description: Upgrade Problem Description panel to rich Markdown with code chips 
 # Quick Task: Rich Markdown Problem Description & Global LeetCode Scrollbars
 
 ## Objective
+
 1. **Rich Markdown in Problem Description**:
    - Install `react-markdown`.
    - Create `src/components/workspace/MarkdownRenderer.tsx` with customized components for inline code chips, pre/code blocks, responsive images, lists, and links.

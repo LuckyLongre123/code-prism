@@ -1,7 +1,9 @@
 # Quick Task 42: Draggable Floating Code Panel & Interactive Breakpoints
 
 ## Goal
+
 Implement a high-productivity full-screen debugging experience:
+
 1. Draggable, resizable floating code panel (`react-rnd`) over the React Flow visualizer in fullscreen mode with a synced, read-only Monaco editor and active line highlight.
 2. Interactive breakpoints in the Monaco gutter (`GUTTER_GLYPH_MARGIN` onMouseDown) rendered with standard red circle glyphs.
 3. Checkpoint navigation in the Time-Travel Player dock to step backward and forward between user-defined breakpoints.
@@ -10,6 +12,7 @@ Implement a high-productivity full-screen debugging experience:
 ## Planned Changes
 
 ### 1. Execution Store Extensions (`src/lib/store/execution-store.ts`)
+
 - State:
   - `breakpoints: number[]` (unique line numbers)
   - `isFloatingCodeOpen: boolean` (default: true in fullscreen, toggleable)
@@ -23,6 +26,7 @@ Implement a high-productivity full-screen debugging experience:
   - `jumpToPreviousBreakpoint: () => void`: finds previous frame where `breakpoints.includes(frame.line)` and sets `currentStep`
 
 ### 2. Interactive Breakpoints in Main Code Editor (`src/components/editor/CodeEditor.tsx` & `globals.css`)
+
 - Configure Monaco editor with `glyphMargin: true`.
 - Listen to `editor.onMouseDown` and detect `e.target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN`.
 - When clicked, toggle the clicked line in `useExecutionStore.getState().toggleBreakpoint(lineNumber)`.
@@ -30,6 +34,7 @@ Implement a high-productivity full-screen debugging experience:
 - Add CSS in `globals.css` for `.algo-breakpoint-glyph` / `.monaco-editor .algo-breakpoint-glyph` (vibrant red circle with soft glow).
 
 ### 3. Floating Code Panel in Fullscreen Visualizer (`src/components/visualizer/FloatingCodePanel.tsx` & `LinkedListVisualizer.tsx`)
+
 - Install `react-rnd` (completed).
 - Create `FloatingCodePanel.tsx`:
   - Uses `<Rnd>` with default bounds (e.g. top-right or top-left, width: 440px, height: 360px).
@@ -42,6 +47,7 @@ Implement a high-productivity full-screen debugging experience:
   - Add a toggle button in the fullscreen header to show/hide the floating code panel.
 
 ### 4. Checkpoint Navigation & Scrubber Markers (`TimeTravelPlayer.tsx` & `TimelineScrubber.tsx`)
+
 - In `TimeTravelPlayer.tsx`:
   - Add "Prev Breakpoint" and "Next Breakpoint" buttons (`SkipBack` / `SkipForward` with breakpoint indicator or dedicated icons).
   - Hook them up to `jumpToPreviousBreakpoint` and `jumpToNextBreakpoint`.
@@ -52,5 +58,6 @@ Implement a high-productivity full-screen debugging experience:
   - Render small red marker pips on the scrubber track for visual checkpoints.
 
 ### 5. Automated Tests & Verification
+
 - Unit test in `src/lib/store/__tests__/execution-store.test.ts` for breakpoint toggling and next/previous jump logic.
 - Run `bun test` and `bun run build`.

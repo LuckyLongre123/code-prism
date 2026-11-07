@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'bun:test';
-import { executeSandbox, ExecuteRequest } from '../executor.worker';
-import { getProblemById } from '@/problems/registry';
+import { describe, it, expect } from "bun:test";
+import { executeSandbox, ExecuteRequest } from "../executor.worker";
+import { getProblemById } from "@/problems/registry";
 
-describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
-  it('Run mode produces zero trace frames and zero framesMap entries', async () => {
-    const problem = getProblemById('linked-list-cycle')!;
+describe("Run Mode Engine Isolation & Zero UI State Bleeding", () => {
+  it("Run mode produces zero trace frames and zero framesMap entries", async () => {
+    const problem = getProblemById("linked-list-cycle")!;
     const code = `
       function hasCycle(head: ListNode | null): boolean {
         if (!head || !head.next) return false;
@@ -20,13 +20,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     `;
 
     const request: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemId: problem.id,
       problemDef: problem,
       activeTestCase: problem.testCases[0],
       allTestCases: problem.testCases,
-      mode: 'run',
+      mode: "run",
     };
 
     const response = await executeSandbox(request);
@@ -34,11 +34,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     expect(response.frames).toEqual([]);
     expect(response.framesMap).toEqual({});
     expect(response.validation?.passed).toBe(true);
-    expect(response.batchValidation?.passedCount).toBe(problem.testCases.length);
+    expect(response.batchValidation?.passedCount).toBe(
+      problem.testCases.length,
+    );
   });
 
-  it('evaluates Problem 44 (Palindrome LinkedList) cleanly in Run mode', async () => {
-    const problem = getProblemById('palindrome-linked-list')!;
+  it("evaluates Problem 44 (Palindrome LinkedList) cleanly in Run mode", async () => {
+    const problem = getProblemById("palindrome-linked-list")!;
     const correctCode = `
       function isPalindrome(head: ListNode | null): boolean {
         const vals: number[] = [];
@@ -58,13 +60,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     `;
 
     const request: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code: correctCode,
       problemId: problem.id,
       problemDef: problem,
       activeTestCase: problem.testCases[0],
       allTestCases: problem.testCases,
-      mode: 'run',
+      mode: "run",
     };
 
     const response = await executeSandbox(request);
@@ -72,11 +74,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     expect(response.frames).toEqual([]);
     expect(response.framesMap).toEqual({});
     expect(response.validation?.passed).toBe(true);
-    expect(response.batchValidation?.passedCount).toBe(problem.testCases.length);
+    expect(response.batchValidation?.passedCount).toBe(
+      problem.testCases.length,
+    );
   });
 
-  it('evaluates Problem 61 (Maximum Subarray Sum with One Deletion) without crashing on array inputs', async () => {
-    const problem = getProblemById('maximum-subarray-sum-with-one-deletion');
+  it("evaluates Problem 61 (Maximum Subarray Sum with One Deletion) without crashing on array inputs", async () => {
+    const problem = getProblemById("maximum-subarray-sum-with-one-deletion");
     expect(problem).toBeDefined();
     if (!problem) return;
 
@@ -98,13 +102,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     `;
 
     const request: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code: solutionCode,
       problemId: problem.id,
       problemDef: problem,
       activeTestCase: problem.testCases[0],
       allTestCases: problem.testCases,
-      mode: 'run',
+      mode: "run",
     };
 
     const response = await executeSandbox(request);
@@ -117,8 +121,8 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     expect(response.batchValidation?.results[1].actual).toBe(42);
   });
 
-  it('captures user stdout during Run mode without creating frames', async () => {
-    const problem = getProblemById('middle-of-linked-list')!;
+  it("captures user stdout during Run mode without creating frames", async () => {
+    const problem = getProblemById("middle-of-linked-list")!;
     const codeWithLog = `
       function middleNode(head: ListNode | null): ListNode | null {
         console.log("Analyzing linked list middle...");
@@ -134,13 +138,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     `;
 
     const request: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code: codeWithLog,
       problemId: problem.id,
       problemDef: problem,
       activeTestCase: problem.testCases[0],
       allTestCases: [problem.testCases[0]],
-      mode: 'run',
+      mode: "run",
     };
 
     const response = await executeSandbox(request);
@@ -148,11 +152,11 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     expect(response.frames).toEqual([]);
     expect(response.stdout).toBeDefined();
     expect(response.stdout!.length).toBeGreaterThan(0);
-    expect(response.stdout![0]).toContain('Analyzing linked list middle...');
+    expect(response.stdout![0]).toContain("Analyzing linked list middle...");
   });
 
-  it('handles in-place void-mutating algorithms (e.g. Reorder List) in Run mode', async () => {
-    const problem = getProblemById('reorder-list')!;
+  it("handles in-place void-mutating algorithms (e.g. Reorder List) in Run mode", async () => {
+    const problem = getProblemById("reorder-list")!;
     const solution = `
       function reorderList(head: ListNode | null): void {
         if (!head || !head.next) return;
@@ -175,13 +179,13 @@ describe('Run Mode Engine Isolation & Zero UI State Bleeding', () => {
     `;
 
     const request: ExecuteRequest = {
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code: solution,
       problemId: problem.id,
       problemDef: problem,
       activeTestCase: problem.testCases[0],
       allTestCases: problem.testCases,
-      mode: 'run',
+      mode: "run",
     };
 
     const response = await executeSandbox(request);

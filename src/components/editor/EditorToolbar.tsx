@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import {
   Check,
@@ -11,12 +11,12 @@ import {
   Plus,
   RotateCcw,
   Smartphone,
-} from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
-import { useSettingsStore } from '@/lib/store/settings-store';
-import { ResetConfirmModal } from './ResetConfirmModal';
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { useSettingsStore } from "@/lib/store/settings-store";
+import { ResetConfirmModal } from "./ResetConfirmModal";
 
-export type EditorLanguage = 'typescript' | 'javascript' | 'cpp';
+export type EditorLanguage = "typescript" | "javascript" | "cpp";
 
 export interface SupportedLanguage {
   id: EditorLanguage;
@@ -24,12 +24,12 @@ export interface SupportedLanguage {
 }
 
 export const SUPPORTED_LANGUAGES: SupportedLanguage[] = [
-  { id: 'typescript', label: 'TypeScript' },
-  { id: 'javascript', label: 'JavaScript' },
-  { id: 'cpp', label: 'C++' },
+  { id: "typescript", label: "TypeScript" },
+  { id: "javascript", label: "JavaScript" },
+  { id: "cpp", label: "C++" },
 ];
 
-export type SaveStatus = 'saving' | 'saved';
+export type SaveStatus = "saving" | "saved";
 
 interface EditorToolbarProps {
   language: EditorLanguage;
@@ -52,33 +52,42 @@ export function EditorToolbar({
   onZoomOut,
   isFullscreen,
   onToggleFullscreen,
-  saveStatus = 'saved',
+  saveStatus = "saved",
 }: EditorToolbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const editorBehavior = useSettingsStore((state) => state.editorBehavior);
-  const setEditorBehavior = useSettingsStore((state) => state.setEditorBehavior);
+  const setEditorBehavior = useSettingsStore(
+    (state) => state.setEditorBehavior,
+  );
   const [modeDropdownOpen, setModeDropdownOpen] = useState(false);
   const modeDropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setDropdownOpen(false);
       }
-      if (modeDropdownRef.current && !modeDropdownRef.current.contains(e.target as Node)) {
+      if (
+        modeDropdownRef.current &&
+        !modeDropdownRef.current.contains(e.target as Node)
+      ) {
         setModeDropdownOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const currentLang =
-    SUPPORTED_LANGUAGES.find((l) => l.id === language) ?? SUPPORTED_LANGUAGES[0];
+    SUPPORTED_LANGUAGES.find((l) => l.id === language) ??
+    SUPPORTED_LANGUAGES[0];
 
   return (
     <>
@@ -97,9 +106,15 @@ export function EditorToolbar({
             >
               <span className="hidden sm:inline">{currentLang.label}</span>
               <span className="sm:hidden font-mono text-xs">
-                {currentLang.id === 'typescript' ? 'TS' : currentLang.id === 'javascript' ? 'JS' : 'C++'}
+                {currentLang.id === "typescript"
+                  ? "TS"
+                  : currentLang.id === "javascript"
+                    ? "JS"
+                    : "C++"}
               </span>
-              <ChevronDown className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${dropdownOpen ? 'rotate-180' : ''}`} />
+              <ChevronDown
+                className={`h-3.5 w-3.5 text-muted transition-transform duration-150 ${dropdownOpen ? "rotate-180" : ""}`}
+              />
             </button>
 
             {dropdownOpen && (
@@ -117,10 +132,11 @@ export function EditorToolbar({
                       onLanguageChange(lang.id);
                       setDropdownOpen(false);
                     }}
-                    className={`w-full rounded px-2.5 py-1.5 text-left text-xs sm:text-sm transition-colors ${lang.id === language
-                      ? 'bg-easy/10 font-semibold text-easy'
-                      : 'text-foreground hover:bg-panel-hover'
-                      }`}
+                    className={`w-full rounded px-2.5 py-1.5 text-left text-xs sm:text-sm transition-colors ${
+                      lang.id === language
+                        ? "bg-easy/10 font-semibold text-easy"
+                        : "text-foreground hover:bg-panel-hover"
+                    }`}
                   >
                     {lang.label}
                   </button>
@@ -160,8 +176,11 @@ export function EditorToolbar({
         </div>
 
         {/* Center: State-Aware Inline Save Status */}
-        <div className="flex items-center gap-1.5 text-xs text-muted" aria-live="polite">
-          {saveStatus === 'saving' ? (
+        <div
+          className="flex items-center gap-1.5 text-xs text-muted"
+          aria-live="polite"
+        >
+          {saveStatus === "saving" ? (
             <span className="flex items-center gap-1.5 font-medium text-accent animate-pulse">
               <span className="inline-block h-1.5 w-1.5 rounded-full bg-accent" />
               <span>Saving...</span>
@@ -186,21 +205,21 @@ export function EditorToolbar({
               title="Editor Mode"
               className="flex items-center gap-1.5 rounded border border-border bg-background px-2.5 py-1 text-xs text-muted hover:text-foreground hover:bg-panel-hover active:scale-95 transition-all cursor-pointer shadow-2xs"
             >
-              {editorBehavior === 'phone' ? (
+              {editorBehavior === "phone" ? (
                 <Smartphone className="h-3.5 w-3.5 text-accent" />
               ) : (
                 <Laptop className="h-3.5 w-3.5 text-easy" />
               )}
               <span className="text-xs font-medium">
-                {editorBehavior === 'phone'
-                  ? 'Phone Mode'
-                  : editorBehavior === 'desktop'
-                  ? 'Desktop Mode'
-                  : 'Auto Mode'}
+                {editorBehavior === "phone"
+                  ? "Phone Mode"
+                  : editorBehavior === "desktop"
+                    ? "Desktop Mode"
+                    : "Auto Mode"}
               </span>
               <ChevronDown
                 className={`h-3 w-3 text-muted transition-transform duration-150 ${
-                  modeDropdownOpen ? 'rotate-180' : ''
+                  modeDropdownOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
@@ -217,15 +236,15 @@ export function EditorToolbar({
                   <button
                     type="button"
                     role="option"
-                    aria-selected={editorBehavior === 'desktop'}
+                    aria-selected={editorBehavior === "desktop"}
                     onClick={() => {
-                      setEditorBehavior('desktop');
+                      setEditorBehavior("desktop");
                       setModeDropdownOpen(false);
                     }}
                     className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === 'desktop'
-                        ? 'bg-easy/10 text-foreground'
-                        : 'hover:bg-panel-hover text-muted hover:text-foreground'
+                      editorBehavior === "desktop"
+                        ? "bg-easy/10 text-foreground"
+                        : "hover:bg-panel-hover text-muted hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -235,7 +254,7 @@ export function EditorToolbar({
                           Desktop Mode (Advanced)
                         </span>
                       </div>
-                      {editorBehavior === 'desktop' && (
+                      {editorBehavior === "desktop" && (
                         <Check className="h-3.5 w-3.5 text-easy" />
                       )}
                     </div>
@@ -247,15 +266,15 @@ export function EditorToolbar({
                   <button
                     type="button"
                     role="option"
-                    aria-selected={editorBehavior === 'phone'}
+                    aria-selected={editorBehavior === "phone"}
                     onClick={() => {
-                      setEditorBehavior('phone');
+                      setEditorBehavior("phone");
                       setModeDropdownOpen(false);
                     }}
                     className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === 'phone'
-                        ? 'bg-accent/10 text-foreground'
-                        : 'hover:bg-panel-hover text-muted hover:text-foreground'
+                      editorBehavior === "phone"
+                        ? "bg-accent/10 text-foreground"
+                        : "hover:bg-panel-hover text-muted hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
@@ -265,7 +284,7 @@ export function EditorToolbar({
                           Phone Mode (Native Textarea)
                         </span>
                       </div>
-                      {editorBehavior === 'phone' && (
+                      {editorBehavior === "phone" && (
                         <Check className="h-3.5 w-3.5 text-accent" />
                       )}
                     </div>
@@ -277,25 +296,27 @@ export function EditorToolbar({
                   <button
                     type="button"
                     role="option"
-                    aria-selected={editorBehavior === 'auto'}
+                    aria-selected={editorBehavior === "auto"}
                     onClick={() => {
-                      setEditorBehavior('auto');
+                      setEditorBehavior("auto");
                       setModeDropdownOpen(false);
                     }}
                     className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === 'auto'
-                        ? 'bg-muted/10 text-foreground'
-                        : 'hover:bg-panel-hover text-muted hover:text-foreground'
+                      editorBehavior === "auto"
+                        ? "bg-muted/10 text-foreground"
+                        : "hover:bg-panel-hover text-muted hover:text-foreground"
                     }`}
                   >
                     <div className="flex items-center justify-between w-full">
                       <div className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 flex items-center justify-center text-[10px] font-bold text-muted-fg">A</span>
+                        <span className="h-3.5 w-3.5 flex items-center justify-center text-[10px] font-bold text-muted-fg">
+                          A
+                        </span>
                         <span className="text-xs font-medium text-foreground">
                           Auto (Screen Adaptive)
                         </span>
                       </div>
-                      {editorBehavior === 'auto' && (
+                      {editorBehavior === "auto" && (
                         <Check className="h-3.5 w-3.5 text-foreground" />
                       )}
                     </div>
@@ -334,8 +355,8 @@ export function EditorToolbar({
             <button
               type="button"
               onClick={onToggleFullscreen}
-              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              aria-label={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+              title={isFullscreen ? "Exit Full Screen" : "Full Screen"}
+              aria-label={isFullscreen ? "Exit Full Screen" : "Full Screen"}
               className="hidden md:flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
             >
               {isFullscreen ? (
@@ -343,7 +364,9 @@ export function EditorToolbar({
               ) : (
                 <Maximize2 className="h-4 w-4 text-muted-fg shrink-0" />
               )}
-              <span className="hidden xl:inline-block">{isFullscreen ? 'Exit Full Screen' : 'Full Screen'}</span>
+              <span className="hidden xl:inline-block">
+                {isFullscreen ? "Exit Full Screen" : "Full Screen"}
+              </span>
             </button>
           )}
         </div>

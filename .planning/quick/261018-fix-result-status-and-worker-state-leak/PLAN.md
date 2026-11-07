@@ -1,9 +1,10 @@
 # Quick Task 28: Fix Contradictory Test Result Status and Web Worker Batch Execution State Leak
 
 **Date:** 2026-10-18  
-**Status:** In Progress  
+**Status:** In Progress
 
 ## Context & Objectives
+
 1. **Contradictory Test Result Status Logic:**
    - In `ExecutionResultCard.tsx`, the overall header status was evaluating only `result.validation?.passed` of the single active testcase rather than checking all testcase batch results. If Case 1 passed but Case 2 failed, the header still displayed "Accepted".
    - Update `getExecutionStatus` so the overall status is "Accepted" if and only if all test cases passed (`results.every(r => r.passed === true)`). If any case fails, it must display "Wrong Answer".
@@ -15,6 +16,7 @@
    - Ensure `validate` properly serializes and compares `actualSuffix` against `expectedSuffix`.
 
 ## Tasks
+
 1. Update `ExecutionResultCard.tsx` with all-cases `isAccepted` check, `selectedCaseIdx` sync on prop update, and `batchResult.actual` display.
 2. Update `executor.worker.ts` with deep-cloned `buildInput` invocation per test case and `actual` in `BatchTestCaseResult`.
 3. Update `src/problems/middle-of-linked-list.ts` with serialized `expected` test cases and robust validator logic.

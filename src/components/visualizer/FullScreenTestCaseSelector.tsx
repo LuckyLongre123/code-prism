@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ChevronDown } from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { TestCase } from '@/types';
+import React from "react";
+import { ChevronDown } from "lucide-react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { TestCase } from "@/types";
 
 export interface FullScreenTestCaseSelectorProps {
   testCases: TestCase[];
@@ -17,10 +17,14 @@ export interface FullScreenTestCaseSelectorProps {
  */
 export function FullScreenTestCaseSelector({
   testCases,
-  className = '',
+  className = "",
 }: FullScreenTestCaseSelectorProps) {
-  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
-  const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
+  const activeCaseIndex = useExecutionStore(
+    (state) => state.activeTestCaseIndex,
+  );
+  const setActiveCaseIndex = useExecutionStore(
+    (state) => state.setActiveTestCaseIndex,
+  );
 
   if (!testCases || testCases.length === 0) return null;
 
@@ -35,9 +39,15 @@ export function FullScreenTestCaseSelector({
           aria-label="Select test case"
         >
           {testCases.map((tc, idx) => {
-            const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+            const label = tc.id.startsWith("custom-")
+              ? tc.name
+              : `Case ${idx + 1}`;
             return (
-              <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+              <option
+                key={tc.id ?? idx}
+                value={idx}
+                className="bg-panel text-foreground"
+              >
                 {label}
               </option>
             );
@@ -52,7 +62,9 @@ export function FullScreenTestCaseSelector({
           <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel/90 backdrop-blur p-0.5 shadow-xs select-none">
             {testCases.map((tc, idx) => {
               const isActive = activeCaseIndex === idx;
-              const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+              const label = tc.id.startsWith("custom-")
+                ? tc.name
+                : `Case ${idx + 1}`;
               return (
                 <button
                   key={tc.id ?? idx}
@@ -60,8 +72,8 @@ export function FullScreenTestCaseSelector({
                   onClick={() => setActiveCaseIndex(idx)}
                   className={`px-2.5 py-1 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
                     isActive
-                      ? 'bg-easy text-background font-semibold shadow-xs'
-                      : 'text-muted hover:text-foreground hover:bg-panel'
+                      ? "bg-easy text-background font-semibold shadow-xs"
+                      : "text-muted hover:text-foreground hover:bg-panel"
                   }`}
                   title={`Switch to ${label}`}
                 >
@@ -79,9 +91,15 @@ export function FullScreenTestCaseSelector({
               aria-label="Select test case"
             >
               {testCases.map((tc, idx) => {
-                const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                const label = tc.id.startsWith("custom-")
+                  ? tc.name
+                  : `Case ${idx + 1}`;
                 return (
-                  <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+                  <option
+                    key={tc.id ?? idx}
+                    value={idx}
+                    className="bg-panel text-foreground"
+                  >
                     {label}
                   </option>
                 );
@@ -94,4 +112,3 @@ export function FullScreenTestCaseSelector({
     </div>
   );
 }
-

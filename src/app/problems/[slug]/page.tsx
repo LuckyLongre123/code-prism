@@ -1,8 +1,8 @@
-import { Suspense } from 'react';
-import { unstable_noStore as noStore } from 'next/cache';
-import { fetchProblemBySlugFromDb } from '@/lib/db/repository';
-import { WorkspaceContent } from '@/app/workspace/[id]/WorkspaceContent';
-import WorkspaceSkeleton from '@/app/workspace/[id]/loading';
+import { Suspense } from "react";
+import { unstable_noStore as noStore } from "next/cache";
+import { fetchProblemBySlugFromDb } from "@/lib/db/repository";
+import { WorkspaceContent } from "@/app/workspace/[id]/WorkspaceContent";
+import WorkspaceSkeleton from "@/app/workspace/[id]/loading";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -29,4 +29,3 @@ export default async function ProblemsSlugPage({ params }: PageProps) {
     </Suspense>
   );
 }
-

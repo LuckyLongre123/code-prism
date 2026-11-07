@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'bun:test';
-import { executeSandbox } from '../executor.worker';
-import { middleOfLinkedList } from '@/problems/middle-of-linked-list';
+import { describe, it, expect } from "bun:test";
+import { executeSandbox } from "../executor.worker";
+import { middleOfLinkedList } from "@/problems/middle-of-linked-list";
 
-describe('Batch Execution Isolation & State Leak Prevention', () => {
-  it('correctly executes middleNode on all test cases without state leak or mutation interference', async () => {
+describe("Batch Execution Isolation & State Leak Prevention", () => {
+  it("correctly executes middleNode on all test cases without state leak or mutation interference", async () => {
     const code = `
       function middleNode(head) {
         let slow = head;
@@ -18,28 +18,32 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     const allCases = middleOfLinkedList.testCases;
     const response = await executeSandbox({
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemDef: middleOfLinkedList,
       activeTestCase: allCases[0],
       allTestCases: allCases,
     });
 
-    expect(response.type).toBe('EXECUTION_RESULT');
+    expect(response.type).toBe("EXECUTION_RESULT");
     expect(response.error).toBeNull();
     expect(response.validation?.passed).toBe(true);
 
     // Active testcase output (Case 1: [1,2,3,4,5]) must be middle node starting at 3 -> [3, 4, 5]
     expect(response.output).toEqual({
-      __type: 'ListNode',
+      __type: "ListNode",
       values: [3, 4, 5],
       hasCycle: false,
     });
 
     // Batch validation must have all test cases passed with isolated inputs
     expect(response.batchValidation).toBeDefined();
-    expect(response.batchValidation?.totalCount).toBe(middleOfLinkedList.testCases.length);
-    expect(response.batchValidation?.passedCount).toBe(middleOfLinkedList.testCases.length);
+    expect(response.batchValidation?.totalCount).toBe(
+      middleOfLinkedList.testCases.length,
+    );
+    expect(response.batchValidation?.passedCount).toBe(
+      middleOfLinkedList.testCases.length,
+    );
 
     const results = response.batchValidation?.results ?? [];
     expect(results).toHaveLength(middleOfLinkedList.testCases.length);
@@ -47,25 +51,25 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     // Case 1 actual
     expect(results[0].actual).toEqual({
-      __type: 'ListNode',
+      __type: "ListNode",
       values: [3, 4, 5],
       hasCycle: false,
     });
     // Case 2 actual ([1,2,3,4,5,6] -> [4, 5, 6])
     expect(results[1].actual).toEqual({
-      __type: 'ListNode',
+      __type: "ListNode",
       values: [4, 5, 6],
       hasCycle: false,
     });
     // Case 3 actual ([1] -> [1])
     expect(results[2].actual).toEqual({
-      __type: 'ListNode',
+      __type: "ListNode",
       values: [1],
       hasCycle: false,
     });
   });
 
-  it('guarantees batch loop testcases receive fresh ListNode instances even if code mutates the head', async () => {
+  it("guarantees batch loop testcases receive fresh ListNode instances even if code mutates the head", async () => {
     // Deliberately sever the list in the user code: head.next = null
     const code = `
       function middleNode(head) {
@@ -78,7 +82,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     const allCases = middleOfLinkedList.testCases;
     const response = await executeSandbox({
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemDef: middleOfLinkedList,
       activeTestCase: allCases[0],
@@ -97,7 +101,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
     expect(results[1].passed).toBe(false); // returned [1] instead of [4,5,6]
   });
 
-  it('marks overall batch validation as failed if any testcase fails', async () => {
+  it("marks overall batch validation as failed if any testcase fails", async () => {
     // Flawed code: only handles odd lengths
     const code = `
       function middleNode(head) {
@@ -111,7 +115,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     const allCases = middleOfLinkedList.testCases;
     const response = await executeSandbox({
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemDef: middleOfLinkedList,
       activeTestCase: allCases[0],
@@ -128,7 +132,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
     expect(results.every((r) => r.passed === true)).toBe(false);
   });
 
-  it('generates full framesMap containing frames for every test case in batch execution', async () => {
+  it("generates full framesMap containing frames for every test case in batch execution", async () => {
     const code = `
       function middleNode(head) {
         let slow = head;
@@ -143,7 +147,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     const allCases = middleOfLinkedList.testCases;
     const response = await executeSandbox({
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemDef: middleOfLinkedList,
       activeTestCase: allCases[0],
@@ -156,11 +160,11 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
       expect(tcFrames).toBeDefined();
       expect(Array.isArray(tcFrames)).toBe(true);
       expect(tcFrames!.length).toBeGreaterThan(0);
-      expect(tcFrames![0].event).toBe('init');
+      expect(tcFrames![0].event).toBe("init");
     }
   });
 
-  it('captures runtime error on specific testcase as an error frame in framesMap while completing other cases', async () => {
+  it("captures runtime error on specific testcase as an error frame in framesMap while completing other cases", async () => {
     // Code that crashes only on lists of even length (Case 2: [1,2,3,4,5,6])
     const code = `
       function middleNode(head) {
@@ -180,7 +184,7 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
 
     const allCases = middleOfLinkedList.testCases;
     const response = await executeSandbox({
-      type: 'EXECUTE',
+      type: "EXECUTE",
       code,
       problemDef: middleOfLinkedList,
       activeTestCase: allCases[0], // Case 1 has 5 nodes -> no crash
@@ -191,13 +195,13 @@ describe('Batch Execution Isolation & State Leak Prevention', () => {
     // Case 1 frames exist without error frame
     const case1Frames = response.framesMap?.[allCases[0].id] ?? [];
     expect(case1Frames.length).toBeGreaterThan(0);
-    expect(case1Frames.some((f) => f.event === 'error')).toBe(false);
+    expect(case1Frames.some((f) => f.event === "error")).toBe(false);
 
     // Case 2 frames exist and contain error frame
     const case2Frames = response.framesMap?.[allCases[1].id] ?? [];
     expect(case2Frames.length).toBeGreaterThan(0);
-    const errorFrame = case2Frames.find((f) => f.event === 'error');
+    const errorFrame = case2Frames.find((f) => f.event === "error");
     expect(errorFrame).toBeDefined();
-    expect(errorFrame?.error?.message).toContain('NullPointerError');
+    expect(errorFrame?.error?.message).toContain("NullPointerError");
   });
 });

@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useTransition, useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useTransition, useState, useMemo } from "react";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Circle,
@@ -12,10 +12,10 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-} from 'lucide-react';
-import { ProblemDef, Difficulty } from '@/types';
-import { useProblemStore } from '@/lib/store/problem-store';
-import { isProblemReadyToRun } from '@/problems/registry';
+} from "lucide-react";
+import { ProblemDef, Difficulty } from "@/types";
+import { useProblemStore } from "@/lib/store/problem-store";
+import { isProblemReadyToRun } from "@/problems/registry";
 
 interface ProblemTableProps {
   problems: ProblemDef[];
@@ -24,21 +24,21 @@ interface ProblemTableProps {
 
 export function getDifficultyBadge(difficulty: Difficulty) {
   switch (difficulty) {
-    case 'Easy':
+    case "Easy":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B8A3]/10 border border-[#00B8A3]/25 px-2.5 py-0.5 text-xs font-semibold text-[#00B8A3] shadow-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-[#00B8A3]" />
           Easy
         </span>
       );
-    case 'Medium':
+    case "Medium":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFA116]/10 border border-[#FFA116]/25 px-2.5 py-0.5 text-xs font-semibold text-[#FFA116] shadow-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-[#FFA116]" />
           Medium
         </span>
       );
-    case 'Hard':
+    case "Hard":
       return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F8615C]/10 border border-[#F8615C]/25 px-2.5 py-0.5 text-xs font-semibold text-[#F8615C] shadow-xs">
           <span className="h-1.5 w-1.5 rounded-full bg-[#F8615C]" />
@@ -65,9 +65,11 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
   const safeCurrentPage = Math.min(currentPage, totalPages);
 
   // Reset pagination to page 1 whenever filtered problems list changes to prevent layout shifts
-  React.useEffect(() => {
+  const [prevProblemsLength, setPrevProblemsLength] = useState(problems.length);
+  if (problems.length !== prevProblemsLength) {
+    setPrevProblemsLength(problems.length);
     setCurrentPage(1);
-  }, [problems.length]);
+  }
 
   const paginatedProblems = useMemo(() => {
     if (pageSize === -1) return problems; // 'All' option
@@ -87,7 +89,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
     if (newPage >= 1 && newPage <= totalPages) {
       setCurrentPage(newPage);
       // Smooth scroll back to top of table
-      window.scrollTo({ top: 120, behavior: 'smooth' });
+      window.scrollTo({ top: 120, behavior: "smooth" });
     }
   };
 
@@ -101,7 +103,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
           No matching problems found
         </h3>
         <p className="mt-1.5 max-w-sm text-xs text-muted">
-          Try selecting another category, adjusting your difficulty filters, or clearing your search term.
+          Try selecting another category, adjusting your difficulty filters, or
+          clearing your search term.
         </p>
         {onResetFilters && (
           <button
@@ -117,10 +120,13 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
   }
 
   const startIdx = pageSize === -1 ? 1 : (safeCurrentPage - 1) * pageSize + 1;
-  const endIdx = pageSize === -1 ? problems.length : Math.min(safeCurrentPage * pageSize, problems.length);
+  const endIdx =
+    pageSize === -1
+      ? problems.length
+      : Math.min(safeCurrentPage * pageSize, problems.length);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 relative z-10">
       {/* Table Container */}
       <div className="overflow-hidden rounded-xl bg-panel/75 border border-border shadow-xs backdrop-blur-xs">
         {/* Responsive Table View with Horizontal Scroll */}
@@ -128,10 +134,16 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
           <table className="w-full min-w-[580px] text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-border bg-panel text-muted select-none">
-                <th scope="col" className="w-12 py-3.5 pl-4 pr-1 text-center font-medium">
+                <th
+                  scope="col"
+                  className="w-12 py-3.5 pl-4 pr-1 text-center font-medium"
+                >
                   Status
                 </th>
-                <th scope="col" className="w-16 py-3.5 px-3 font-medium text-center">
+                <th
+                  scope="col"
+                  className="w-16 py-3.5 px-3 font-medium text-center"
+                >
                   #
                 </th>
                 <th scope="col" className="py-3.5 px-4 font-medium">
@@ -143,7 +155,10 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 <th scope="col" className="w-32 py-3.5 px-4 font-medium">
                   Difficulty
                 </th>
-                <th scope="col" className="w-28 py-3.5 pr-4 pl-2 text-right font-medium">
+                <th
+                  scope="col"
+                  className="w-28 py-3.5 pr-4 pl-2 text-right font-medium"
+                >
                   Action
                 </th>
               </tr>
@@ -151,7 +166,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
             <tbody className="divide-y divide-border/60">
               {paginatedProblems.map((problem) => {
                 const solved = isSolved(problem.id);
-                const isTargetNavigating = isPending && navigatingId === problem.id;
+                const isTargetNavigating =
+                  isPending && navigatingId === problem.id;
                 const problemNum = problem.questionNumber || problem.order;
                 const isReadyToRun = isProblemReadyToRun(problem);
 
@@ -160,8 +176,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                     key={problem.id}
                     className={`group transition-colors ${
                       isReadyToRun
-                        ? 'hover:bg-panel-hover/60'
-                        : 'opacity-50 hover:opacity-75 bg-panel/20'
+                        ? "hover:bg-panel-hover/60"
+                        : "opacity-50 hover:opacity-75 bg-panel/20"
                     }`}
                   >
                     {/* Status Toggle / Icon */}
@@ -169,8 +185,12 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       <button
                         type="button"
                         onClick={() => toggleSolved(problem.id)}
-                        title={solved ? 'Mark as Unsolved' : 'Mark as Solved'}
-                        aria-label={solved ? `${problem.title} is Solved` : `${problem.title} is Unsolved`}
+                        title={solved ? "Mark as Unsolved" : "Mark as Solved"}
+                        aria-label={
+                          solved
+                            ? `${problem.title} is Solved`
+                            : `${problem.title} is Unsolved`
+                        }
                         className="inline-flex cursor-pointer items-center justify-center transition-transform hover:scale-115"
                       >
                         {solved ? (
@@ -183,7 +203,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                     {/* Question Number */}
                     <td className="py-3 px-3 text-center text-xs font-mono text-muted group-hover:text-foreground transition-colors">
-                      {problemNum ? `${problemNum}` : '—'}
+                      {problemNum ? `${problemNum}` : "—"}
                     </td>
 
                     {/* Title */}
@@ -191,14 +211,20 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                       <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
-                          onClick={(e) => isReadyToRun && handleNavigate(problem.id, e)}
+                          onClick={(e) =>
+                            isReadyToRun && handleNavigate(problem.id, e)
+                          }
                           disabled={!isReadyToRun}
                           className={`inline-flex items-center gap-2 font-medium transition-colors text-left ${
                             isReadyToRun
-                              ? 'text-foreground hover:text-[#0A84FF] cursor-pointer'
-                              : 'text-muted-foreground/80 cursor-not-allowed'
+                              ? "text-foreground hover:text-[#0A84FF] cursor-pointer"
+                              : "text-muted-foreground/80 cursor-not-allowed"
                           }`}
-                          title={isReadyToRun ? problem.title : `${problem.title} (Pending data sync)`}
+                          title={
+                            isReadyToRun
+                              ? problem.title
+                              : `${problem.title} (Pending data sync)`
+                          }
                         >
                           <span className="font-semibold text-[13px] sm:text-sm">
                             {problem.title}
@@ -230,7 +256,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                           onClick={(e) => handleNavigate(problem.id, e)}
                           disabled={isTargetNavigating}
                           className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1.5 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover hover:border-accent/30 border border-transparent active:scale-95 cursor-pointer shadow-xs ${
-                            isTargetNavigating ? 'opacity-60 cursor-wait' : ''
+                            isTargetNavigating ? "opacity-60 cursor-wait" : ""
                           }`}
                         >
                           {isTargetNavigating ? (
@@ -269,13 +295,22 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
         {/* Left: Range and Page Size */}
         <div className="flex flex-wrap items-center justify-between sm:justify-start gap-2 sm:gap-3">
           <span className="text-[11px] sm:text-xs">
-            Showing <strong className="text-foreground font-semibold">{startIdx}</strong>–
-            <strong className="text-foreground font-semibold">{endIdx}</strong> of{' '}
-            <strong className="text-foreground font-semibold">{problems.length}</strong> problems
+            Showing{" "}
+            <strong className="text-foreground font-semibold">
+              {startIdx}
+            </strong>
+            –<strong className="text-foreground font-semibold">{endIdx}</strong>{" "}
+            of{" "}
+            <strong className="text-foreground font-semibold">
+              {problems.length}
+            </strong>{" "}
+            problems
           </span>
 
           <div className="flex items-center gap-1 sm:border-l sm:border-border sm:pl-3">
-            <span className="text-[11px] text-muted hidden xs:inline">Per page:</span>
+            <span className="text-[11px] text-muted hidden xs:inline">
+              Per page:
+            </span>
             {[25, 50, 100].map((size) => (
               <button
                 key={size}
@@ -286,8 +321,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 }}
                 className={`rounded-md px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
                   pageSize === size
-                    ? 'bg-panel-border text-foreground font-bold shadow-2xs'
-                    : 'text-muted hover:text-foreground'
+                    ? "bg-panel-border text-foreground font-bold shadow-2xs"
+                    : "text-muted hover:text-foreground"
                 }`}
               >
                 {size}
@@ -301,8 +336,8 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
               }}
               className={`rounded-md px-1.5 sm:px-2 py-0.5 text-[11px] sm:text-xs font-medium cursor-pointer transition-colors ${
                 pageSize === -1
-                  ? 'bg-panel-border text-foreground font-bold shadow-2xs'
-                  : 'text-muted hover:text-foreground'
+                  ? "bg-panel-border text-foreground font-bold shadow-2xs"
+                  : "text-muted hover:text-foreground"
               }`}
             >
               All

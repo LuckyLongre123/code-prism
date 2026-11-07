@@ -3,7 +3,7 @@
 **Plan:** 06-01  
 **Wave:** 1  
 **Status:** Complete  
-**Requirements Addressed:** `ERR-01`, `FRAME-01`, `FRAME-02`  
+**Requirements Addressed:** `ERR-01`, `FRAME-01`, `FRAME-02`
 
 ---
 

@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from "react";
 
 /**
  * Custom hook to track CSS media query matching state using React's useSyncExternalStore.
@@ -9,16 +9,19 @@ import { useSyncExternalStore } from 'react';
 export function useMediaQuery(query: string, serverDefault = true): boolean {
   return useSyncExternalStore(
     (callback) => {
-      if (typeof window === 'undefined') {
+      if (typeof window === "undefined") {
         return () => {};
       }
       const mediaQueryList = window.matchMedia(query);
-      mediaQueryList.addEventListener('change', callback);
+      mediaQueryList.addEventListener("change", callback);
       return () => {
-        mediaQueryList.removeEventListener('change', callback);
+        mediaQueryList.removeEventListener("change", callback);
       };
     },
-    () => (typeof window !== 'undefined' ? window.matchMedia(query).matches : serverDefault),
-    () => serverDefault
+    () =>
+      typeof window !== "undefined"
+        ? window.matchMedia(query).matches
+        : serverDefault,
+    () => serverDefault,
   );
 }

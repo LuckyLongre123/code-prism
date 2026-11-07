@@ -2,13 +2,14 @@
 
 **Execution Date:** 2026-10-16  
 **Directory:** `.planning/quick/261016-monaco-lifecycle-and-tactile-feedback/`  
-**Status:** Complete  
+**Status:** Complete
 
 ---
 
 ## 1. Objectives & Delivered Fixes
 
 ### A. Monaco Lifecycle Crashes ('InstantiationService' & 'ERR Canceled')
+
 - **Root Cause**:
   1. Next.js reused the editor wrapper while background suggestions, language worker promises, and hover events were running.
   2. Calling `model.dispose()` while the model was still attached to an active editor view caused Monaco's rendering loop to attempt accessing a disposed model's `InstantiationService`, throwing `InstantiationService has been disposed` and `Cannot read properties of undefined (reading 'domNode')`.
@@ -24,6 +25,7 @@
     - Added initialization guard `monacoInitialized` to prevent duplicate theme registration and duplicate TypeScript `extraLib` declarations across mounts.
 
 ### B. Zero-Lag Font Zoom Feature
+
 - **Ctrl + Scroll Zoom**: Enabled Monaco native `mouseWheelZoom: true` in `<Editor options={{ mouseWheelZoom: true, ... }} />`. Ctrl + Mouse Wheel zooming runs entirely within Monaco's optimized canvas/DOM rendering pipeline without triggering React state updates or layout lag.
 - **Font Size UI Controls (+ / -)**:
   - In `src/components/editor/EditorToolbar.tsx`, added two sleek icon buttons for `+` (Zoom In) and `-` (Zoom Out) adjacent to the Format and Reset buttons.
@@ -33,18 +35,31 @@
   - Scaling applies instantaneously with zero transition lag.
 
 ### C. Safe Problem List Navigation
+
 - **Problem**: Wrapping dropdown item clicks in competing `useTransition` and `router.push()` alongside `onClose()` caused concurrent React state reconciliations that confused editor mounting.
 - **Solution**:
   - In `src/components/navbar/ProblemListDropdown.tsx`: Used Next.js native `<Link href={`/workspace/${prob.id}`} onClick={onClose}>` for clean, single-pass client navigation with automatic route prefetching and seamless `nextjs-toploader` integration.
 
 ### D. Restored Global Tactile Feedback & Theme Cursor
+
 - In `src/app/globals.css`:
   - Added global tactile scale effect for all interactive buttons, tabs, pills, and inputs:
     ```css
-    button, [role="button"], [role="tab"], input[type="button"], input[type="submit"], .btn-tactile, .tab-pill, .pill {
+    button,
+    [role="button"],
+    [role="tab"],
+    input[type="button"],
+    input[type="submit"],
+    .btn-tactile,
+    .tab-pill,
+    .pill {
       transition: transform 75ms cubic-bezier(0.4, 0, 0.2, 1);
     }
-    button:active:not(:disabled), [role="button"]:active:not([aria-disabled="true"]):not(:disabled), [role="tab"]:active:not([aria-disabled="true"]):not(:disabled), .tab-pill:active, .pill:active {
+    button:active:not(:disabled),
+    [role="button"]:active:not([aria-disabled="true"]):not(:disabled),
+    [role="tab"]:active:not([aria-disabled="true"]):not(:disabled),
+    .tab-pill:active,
+    .pill:active {
       transform: scale(0.95);
     }
     ```

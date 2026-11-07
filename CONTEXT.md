@@ -1,6 +1,6 @@
 # AlgoTrace Problem Engine — Database Schema Specification (`CONTEXT.md`)
 
-This document serves as the **authoritative reference contract** for the MongoDB JSON document schema used by the AlgoTrace Problem Execution & Visualization Engine. 
+This document serves as the **authoritative reference contract** for the MongoDB JSON document schema used by the AlgoTrace Problem Execution & Visualization Engine.
 
 When generating or seeding problems into AlgoTrace, all problem documents **must strictly adhere** to the schema and formatting rules defined below.
 
@@ -39,18 +39,14 @@ Below is the complete, production-grade JSON document for **Problem #44: Palindr
       "resultFormatter": "standard"
     },
     "oracleSolverCode": "(input) => {\n    if (!Array.isArray(input.list))\n      return !1;\n    const a = input.list;\n    for (let i = 0, j = a.length - 1;i < j; i++, j--)\n      if (a[i] !== a[j])\n        return !1;\n    return !0;\n  }",
-    "paramTypes": [
-      "ListNode"
-    ],
+    "paramTypes": ["ListNode"],
     "returnType": "boolean"
   },
   "executionConfig": {
     "fnName": "isPalindrome",
     "entryFunction": "isPalindrome",
     "executionMode": "function",
-    "paramTypes": [
-      "ListNode"
-    ],
+    "paramTypes": ["ListNode"],
     "returnType": "boolean"
   },
   "examples": [
@@ -147,8 +143,29 @@ Below is the complete, production-grade JSON document for **Problem #44: Palindr
       "dualSignatureGetNext": false
     },
     "pointerHeuristics": {
-      "explicitNodePointers": ["head", "slow", "fast", "curr", "prev", "next", "nextTemp", "dummy", "tail"],
-      "arrayIndexPointers": ["i", "j", "k", "left", "right", "low", "high", "mid", "slow", "fast"],
+      "explicitNodePointers": [
+        "head",
+        "slow",
+        "fast",
+        "curr",
+        "prev",
+        "next",
+        "nextTemp",
+        "dummy",
+        "tail"
+      ],
+      "arrayIndexPointers": [
+        "i",
+        "j",
+        "k",
+        "left",
+        "right",
+        "low",
+        "high",
+        "mid",
+        "slow",
+        "fast"
+      ],
       "windowRangePair": null
     }
   },
@@ -184,13 +201,14 @@ Below is the complete, production-grade JSON document for **Problem #44: Palindr
 
 > **CRITICAL RULE:**
 > Always use standard, clean JSON primitive types:
+>
 > - Numbers: `44`, `234`, `0` (never `NumberInt(44)` or `{"$numberInt": "44"}`)
 > - Booleans: `true`, `false`
 > - Strings: `"..."`
 > - Arrays: `[...]`
 > - Objects: `{...}`
 > - Null: `null`
-> 
+>
 > **Do NOT use MongoDB extended JSON or BSON type constructors** (such as `ObjectId(...)`, `ISODate(...)`, `NumberInt(...)`, or `NumberLong(...)`). Mongoose handles schema validation, casting, timestamps, and ID generation automatically upon document insertion.
 
 ---
@@ -199,40 +217,45 @@ Below is the complete, production-grade JSON document for **Problem #44: Palindr
 
 ### 3.1 Top-Level Base Metadata
 
-| Field | Type | Description | Example |
-|---|---|---|---|
-| `questionNumber` | `number` | Master catalogue / LeetCode number. | `44` |
-| `slug` | `string` | Unique kebab-case URL slug identifier. | `"palindrome-linked-list"` |
-| `title` | `string` | Official LeetCode title. | `"Palindrome LinkedList"` |
-| `leetcodeId` | `number \| null` | Numerical ID on LeetCode if different from questionNumber, or null. | `234` |
-| `sourceTag` | `string` | Provenance tag: `"LeetCode"`, `"GFG"`, or `"Other"`. | `"LeetCode"` |
-| `difficulty` | `string` | Difficulty tier: `"Easy"`, `"Medium"`, or `"Hard"`. | `"Easy"` |
-| `category` | `string` | Algorithmic pillar/pattern classification. | `"Fast & Slow Pointers"` |
-| `topic` | `string` | Primary topic label. | `"Fast & Slow Pointers"` |
-| `subTopic` | `string` | Granular pattern or secondary topic. | `"Pointer Tracking"` |
-| `officialUrl` | `string` | Official problem URL on LeetCode. | `"https://leetcode.com/problems/palindrome-linked-list/"` |
-| `order` | `number` | Sort sequence order in library views. | `44` |
-| `isImplemented` | `boolean` | Flag indicating readiness (`true`). | `true` |
+| Field            | Type             | Description                                                         | Example                                                   |
+| ---------------- | ---------------- | ------------------------------------------------------------------- | --------------------------------------------------------- |
+| `questionNumber` | `number`         | Master catalogue / LeetCode number.                                 | `44`                                                      |
+| `slug`           | `string`         | Unique kebab-case URL slug identifier.                              | `"palindrome-linked-list"`                                |
+| `title`          | `string`         | Official LeetCode title.                                            | `"Palindrome LinkedList"`                                 |
+| `leetcodeId`     | `number \| null` | Numerical ID on LeetCode if different from questionNumber, or null. | `234`                                                     |
+| `sourceTag`      | `string`         | Provenance tag: `"LeetCode"`, `"GFG"`, or `"Other"`.                | `"LeetCode"`                                              |
+| `difficulty`     | `string`         | Difficulty tier: `"Easy"`, `"Medium"`, or `"Hard"`.                 | `"Easy"`                                                  |
+| `category`       | `string`         | Algorithmic pillar/pattern classification.                          | `"Fast & Slow Pointers"`                                  |
+| `topic`          | `string`         | Primary topic label.                                                | `"Fast & Slow Pointers"`                                  |
+| `subTopic`       | `string`         | Granular pattern or secondary topic.                                | `"Pointer Tracking"`                                      |
+| `officialUrl`    | `string`         | Official problem URL on LeetCode.                                   | `"https://leetcode.com/problems/palindrome-linked-list/"` |
+| `order`          | `number`         | Sort sequence order in library views.                               | `44`                                                      |
+| `isImplemented`  | `boolean`        | Flag indicating readiness (`true`).                                 | `true`                                                    |
 
 ---
 
 ### 3.2 Problem Statement & Content
 
 #### `description` (`string`, HTML Formatted)
+
 - Must be a rich HTML string representing the official LeetCode problem description.
 - Retain official elements: `<p>`, `<code>`, `<em>`, `<strong>`, `<ul>`, `<li>`, `<img>`, `<pre>`, and `<sup>`.
 - Escape quotes appropriately for JSON compatibility (`\"` or valid JSON string encoding).
 - Do not use markdown inside `description` if HTML tags are present.
 
 #### `examples` (`Array<Object>`)
+
 Array of structured user-facing examples.
 Each object must contain:
+
 - `inputText` (`string`): The textual representation of input (e.g., `"head = [1,2,2,1]"` or `"nums = [2,7,11,15], target = 9"`).
 - `outputText` (`string`): The expected output as string (e.g., `"true"`, `"[0,1]"`).
 - `explanation` (`string`, optional): A concise explanation clarifying why the output was reached.
 
 #### `constraints` (`Object`)
+
 Contains:
+
 - `rawText` (`string[]`): Array of individual constraint statements as presented by LeetCode (e.g., `["1 <= nums.length <= 10^5", "-10^9 <= nums[i] <= 10^9"]`).
 
 ---
@@ -241,18 +264,19 @@ Contains:
 
 The `engineConfig` governs how the Web Worker sandbox executes user code, provides inputs, and verifies outputs.
 
-| Key | Type | Description |
-|---|---|---|
-| `fnName` | `string` | The exact entry function name defined in the user's starter code (e.g., `"isPalindrome"`, `"twoSum"`, `"reverseList"`). |
-| `executionMode` | `string` | `"function"` (standard competitive programming function) or `"class-design"` (data structure classes like LRUCache). |
-| `params` | `Array<ParamDef>` | Ordered parameter specifications matching the function signature. |
-| `returnContract` | `Object` | How the engine compares user output against expected output. |
-| `paramTypes` | `string[]` | Array of parameter type names (e.g., `["ListNode"]`, `["number[]", "number"]`). |
-| `returnType` | `string` | Return type indicator (`"boolean"`, `"ListNode"`, `"ListNodeRef"`, `"number"`, `"number[]"`, `"void-in-place"`, `"void-mutate"`, `"void-mutated-head"`). |
-| `visualizerInstructions` | `Object` | High-level instructions (`type`: `"linked-list" \| "1d-array" \| "matrix" \| "binary-tree" \| "graph" \| "code-only"`). |
-| `oracleSolverCode` | `string` | Standalone JavaScript function (as a string) computing the ground truth output from input. |
+| Key                      | Type              | Description                                                                                                                                              |
+| ------------------------ | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fnName`                 | `string`          | The exact entry function name defined in the user's starter code (e.g., `"isPalindrome"`, `"twoSum"`, `"reverseList"`).                                  |
+| `executionMode`          | `string`          | `"function"` (standard competitive programming function) or `"class-design"` (data structure classes like LRUCache).                                     |
+| `params`                 | `Array<ParamDef>` | Ordered parameter specifications matching the function signature.                                                                                        |
+| `returnContract`         | `Object`          | How the engine compares user output against expected output.                                                                                             |
+| `paramTypes`             | `string[]`        | Array of parameter type names (e.g., `["ListNode"]`, `["number[]", "number"]`).                                                                          |
+| `returnType`             | `string`          | Return type indicator (`"boolean"`, `"ListNode"`, `"ListNodeRef"`, `"number"`, `"number[]"`, `"void-in-place"`, `"void-mutate"`, `"void-mutated-head"`). |
+| `visualizerInstructions` | `Object`          | High-level instructions (`type`: `"linked-list" \| "1d-array" \| "matrix" \| "binary-tree" \| "graph" \| "code-only"`).                                  |
+| `oracleSolverCode`       | `string`          | Standalone JavaScript function (as a string) computing the ground truth output from input.                                                               |
 
 #### Parameter Definition Object (`params`):
+
 ```json
 {
   "name": "head",
@@ -261,6 +285,7 @@ The `engineConfig` governs how the Web Worker sandbox executes user code, provid
   "cyclePosParam": "pos"
 }
 ```
+
 - Supported `type` values:
   - `"ListNode"`: Singly-linked list head.
   - `"CyclicListNode"`: Linked list with optional cycle injected via hidden `cyclePosParam`.
@@ -273,6 +298,7 @@ The `engineConfig` governs how the Web Worker sandbox executes user code, provid
   - `"boolean"`: Primitive boolean.
 
 #### Return Contract Object (`returnContract`):
+
 ```json
 {
   "type": "boolean",
@@ -280,6 +306,7 @@ The `engineConfig` governs how the Web Worker sandbox executes user code, provid
   "resultFormatter": "standard"
 }
 ```
+
 - `comparator`:
   - `"strict-boolean"`: Strictly validates boolean true/false (rejects truthy/falsy strings or numbers).
   - `"strict-deep-equal"`: Deep equality check for primitives, arrays, or objects.
@@ -292,6 +319,7 @@ The `engineConfig` governs how the Web Worker sandbox executes user code, provid
   - `"in-place-prefix-slice"`: For in-place array modification problems (e.g., Remove Duplicates).
 
 #### `oracleSolverCode` (The Reference Oracle)
+
 - Must be a serialized JavaScript function or arrow function accepting a single parameter `input`.
 - The `input` object contains the parameter keys defined in `testCases[i].input`.
 - It must run standalone in a standard JavaScript runtime without any external imports.
@@ -322,12 +350,14 @@ Must supply fully formatted starter code for all three primary languages:
 ### 3.5 `testCases` (Evaluation Suite)
 
 A problem must define **at least 4 to 6 test cases**:
+
 1. Official LeetCode Example 1
 2. Official LeetCode Example 2
 3. Edge Case (e.g., single node/element, empty or minimal valid input, all identical elements)
 4. Stress / Varied Case (odd vs. even length, negative numbers, maximum values)
 
 Each testcase object requires:
+
 ```json
 {
   "id": "palin-1",
@@ -404,4 +434,4 @@ Provide standard tracker & visualizer configurations so the problem renders clea
 }
 ```
 
-*(For Array, Tree, or Graph problems, adjust `visualizerConfig.type` and `layoutInstruction.algorithm` accordingly).*
+_(For Array, Tree, or Graph problems, adjust `visualizerConfig.type` and `layoutInstruction.algorithm` accordingly)._

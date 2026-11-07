@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from "react";
+import { ChevronDown, Check } from "lucide-react";
 
 export interface CustomSelectOption {
   value: string;
@@ -24,8 +24,10 @@ export interface CustomSelectProps {
   ariaLabel?: string;
 }
 
-function isGroup(item: CustomSelectOption | CustomSelectGroup): item is CustomSelectGroup {
-  return 'group' in item && Array.isArray((item as CustomSelectGroup).options);
+function isGroup(
+  item: CustomSelectOption | CustomSelectGroup,
+): item is CustomSelectGroup {
+  return "group" in item && Array.isArray((item as CustomSelectGroup).options);
 }
 
 export function CustomSelect({
@@ -33,8 +35,8 @@ export function CustomSelect({
   value,
   onChange,
   items,
-  placeholder = 'Select...',
-  className = 'w-44',
+  placeholder = "Select...",
+  className = "w-44",
   ariaLabel,
 }: CustomSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
@@ -45,7 +47,7 @@ export function CustomSelect({
     for (const item of items) {
       if (isGroup(item)) {
         const found = item.options.find(
-          (opt) => opt.value.toLowerCase() === value.toLowerCase()
+          (opt) => opt.value.toLowerCase() === value.toLowerCase(),
         );
         if (found) return found.label;
       } else {
@@ -60,27 +62,30 @@ export function CustomSelect({
   // Close on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target as Node)
+      ) {
         setIsOpen(false);
       }
     };
     if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
 
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === "Escape" && isOpen) {
         setIsOpen(false);
       }
     };
     if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
+      window.addEventListener("keydown", handleKeyDown);
     }
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
   return (
@@ -126,7 +131,7 @@ export function CustomSelect({
         <span className="truncate pr-1 text-left">{activeLabel}</span>
         <ChevronDown
           className={`h-3.5 w-3.5 text-muted shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-foreground' : ''
+            isOpen ? "rotate-180 text-foreground" : ""
           }`}
         />
       </button>
@@ -136,7 +141,8 @@ export function CustomSelect({
         <div
           role="listbox"
           aria-label={ariaLabel || placeholder}
-          className="absolute right-0 top-full mt-1.5 w-full min-w-[210px] max-h-56 overflow-y-auto rounded-lg border border-zinc-700 bg-zinc-950 p-1 shadow-2xl z-[120] custom-scrollbar animate-in fade-in zoom-in-95"
+          style={{ backgroundColor: "#121214" }}
+          className="absolute right-0 top-full mt-1.5 w-full min-w-[210px] max-h-56 overflow-y-auto rounded-lg border border-zinc-700 p-1 shadow-2xl z-[120] custom-scrollbar animate-in fade-in zoom-in-95"
         >
           {items.map((item, idx) => {
             if (isGroup(item)) {
@@ -160,8 +166,8 @@ export function CustomSelect({
                         }}
                         className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${
                           isSelected
-                            ? 'bg-accent/15 text-accent font-semibold'
-                            : 'text-foreground hover:bg-zinc-800/80'
+                            ? "bg-accent/15 text-accent font-semibold"
+                            : "text-foreground hover:bg-zinc-800/80"
                         }`}
                       >
                         <span className="truncate">{opt.label}</span>
@@ -188,8 +194,8 @@ export function CustomSelect({
                 }}
                 className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded text-xs transition-colors cursor-pointer text-left ${
                   isSelected
-                    ? 'bg-accent/15 text-accent font-semibold'
-                    : 'text-foreground hover:bg-zinc-800/80'
+                    ? "bg-accent/15 text-accent font-semibold"
+                    : "text-foreground hover:bg-zinc-800/80"
                 }`}
               >
                 <span className="truncate">{item.label}</span>

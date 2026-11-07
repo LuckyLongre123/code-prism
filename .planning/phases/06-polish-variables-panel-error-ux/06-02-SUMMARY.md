@@ -3,7 +3,7 @@
 **Plan:** 06-02  
 **Wave:** 1  
 **Status:** Complete  
-**Requirements Addressed:** `VARS-01`, `VARS-02`  
+**Requirements Addressed:** `VARS-01`, `VARS-02`
 
 ---
 

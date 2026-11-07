@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { Frame } from '@/types';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getPointerThemeColor } from '@/lib/graph/frame-layout';
-import { Variable, Compass, Layers } from 'lucide-react';
+import React from "react";
+import { Frame } from "@/types";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { getPointerThemeColor } from "@/lib/graph/frame-layout";
+import { Variable, Compass, Layers } from "lucide-react";
 
 export function areFramesVariablesEqual(
   prevFrame: Frame | undefined,
-  nextFrame: Frame | undefined
+  nextFrame: Frame | undefined,
 ): boolean {
   if (prevFrame === nextFrame) return true;
   if (!prevFrame || !nextFrame) return false;
@@ -42,11 +42,17 @@ interface LocalVariablesPanelProps {
   frame?: Frame;
 }
 
-function LocalVariablesPanelInner({ frame: propFrame }: LocalVariablesPanelProps) {
+function LocalVariablesPanelInner({
+  frame: propFrame,
+}: LocalVariablesPanelProps) {
   const storeFrames = useExecutionStore((state) => state.frames);
   const storeStep = useExecutionStore((state) => state.currentStep);
 
-  const frame = propFrame ?? (storeFrames && storeFrames.length > 0 ? storeFrames[storeStep] : undefined);
+  const frame =
+    propFrame ??
+    (storeFrames && storeFrames.length > 0
+      ? storeFrames[storeStep]
+      : undefined);
 
   const variables = frame?.variables ?? {};
   const pointers = frame?.pointers ?? {};
@@ -61,7 +67,9 @@ function LocalVariablesPanelInner({ frame: propFrame }: LocalVariablesPanelProps
       <div className="flex flex-col items-center justify-center p-6 text-center text-muted select-none">
         <Variable className="h-6 w-6 text-muted/40 mb-2" />
         <p className="text-xs font-mono">No local variables in current step</p>
-        <span className="text-[10px] text-muted/60 mt-1">Variables and pointers appear here as execution advances</span>
+        <span className="text-[10px] text-muted/60 mt-1">
+          Variables and pointers appear here as execution advances
+        </span>
       </div>
     );
   }
@@ -92,7 +100,9 @@ function LocalVariablesPanelInner({ frame: propFrame }: LocalVariablesPanelProps
                       className="h-2 w-2 rounded-full shrink-0"
                       style={{ backgroundColor: color }}
                     />
-                    <span className="font-semibold text-foreground truncate">{name}</span>
+                    <span className="font-semibold text-foreground truncate">
+                      {name}
+                    </span>
                   </div>
                   <span
                     className="text-[11px] font-mono px-1.5 py-0.5 rounded truncate ml-1 shrink-0"
@@ -102,7 +112,9 @@ function LocalVariablesPanelInner({ frame: propFrame }: LocalVariablesPanelProps
                       border: `1px solid ${color}30`,
                     }}
                   >
-                    {targetId === null ? 'null' : targetId.replace(/^node[_-]/, '#')}
+                    {targetId === null
+                      ? "null"
+                      : targetId.replace(/^node[_-]/, "#")}
                   </span>
                 </div>
               );
@@ -127,28 +139,30 @@ function LocalVariablesPanelInner({ frame: propFrame }: LocalVariablesPanelProps
               const valType = typeof val;
               const valDisplay =
                 val === null
-                  ? 'null'
+                  ? "null"
                   : val === undefined
-                  ? 'undefined'
-                  : typeof val === 'object'
-                  ? JSON.stringify(val)
-                  : String(val);
+                    ? "undefined"
+                    : typeof val === "object"
+                      ? JSON.stringify(val)
+                      : String(val);
 
               const colorClass =
-                valType === 'number'
-                  ? 'text-amber-400 bg-amber-400/10 border-amber-400/20'
-                  : valType === 'boolean'
-                  ? 'text-sky-400 bg-sky-400/10 border-sky-400/20'
-                  : valType === 'string'
-                  ? 'text-emerald-400 bg-emerald-400/10 border-emerald-400/20'
-                  : 'text-muted bg-white/5 border-border/60';
+                valType === "number"
+                  ? "text-amber-400 bg-amber-400/10 border-amber-400/20"
+                  : valType === "boolean"
+                    ? "text-sky-400 bg-sky-400/10 border-sky-400/20"
+                    : valType === "string"
+                      ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/20"
+                      : "text-muted bg-white/5 border-border/60";
 
               return (
                 <div
                   key={name}
                   className="flex items-center justify-between px-2.5 py-1.5 rounded-lg border border-border/60 bg-black/20 dark:bg-black/30 backdrop-blur-sm"
                 >
-                  <span className="font-semibold text-foreground/90 truncate mr-2">{name}</span>
+                  <span className="font-semibold text-foreground/90 truncate mr-2">
+                    {name}
+                  </span>
                   <span
                     className={`text-[11px] font-mono px-1.5 py-0.5 rounded border truncate shrink-0 max-w-[120px] ${colorClass}`}
                     title={valDisplay}
@@ -169,5 +183,5 @@ export const LocalVariablesPanel = React.memo(
   LocalVariablesPanelInner,
   (prevProps, nextProps) => {
     return areFramesVariablesEqual(prevProps.frame, nextProps.frame);
-  }
+  },
 );

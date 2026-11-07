@@ -82,6 +82,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 1. Global App Shell & System Infrastructure
 
 ### 1.1 Theme Engine (Dark / Light Mode)
+
 - **Source:** [`src/lib/store/theme-store.ts`](file:///d:/DEV/mode-trace/src/lib/store/theme-store.ts)
 - **What it does:** Provides app-wide dark and light mode synchronization. Supports `'dark'`, `'light'`, or `'system'` detection.
 - **How it reacts:**
@@ -91,6 +92,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **UI Transition:** All theme transitions execute with smooth 200ms CSS transitions on background and text colors.
 
 ### 1.2 Custom Cursor Engine
+
 - **Source:** [`src/components/ui/CustomCursorEngine.tsx`](file:///d:/DEV/mode-trace/src/components/ui/CustomCursorEngine.tsx), [`src/lib/store/settings-store.ts`](file:///d:/DEV/mode-trace/src/lib/store/settings-store.ts)
 - **What it does:** Replaces the standard browser arrow and pointer cursors with custom visual cursors across the entire app, including the Monaco code editor.
 - **Preset Options:**
@@ -109,6 +111,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Cleanup:** On unmount, removes style tags and restores system defaults.
 
 ### 1.3 Click Ripple Effect System
+
 - **Source:** [`src/components/ui/ClickEffect.tsx`](file:///d:/DEV/mode-trace/src/components/ui/ClickEffect.tsx)
 - **What it does:** Spawns an animated, expanding radial ripple ring wherever the user clicks or taps anywhere in the interface.
 - **Configurable Attributes (Settings):**
@@ -121,19 +124,21 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Animation Execution:** Calculates click `clientX` and `clientY`. Dynamically generates an absolute positioned circle element with `radial-gradient(circle, ${hexToRgba(color, 0.45)} 0%, transparent 70%)`. Animates from `scale(0)` to `scale(1)` with opacity decaying from `1` to `0` over 450ms (`cubic-bezier(0.1, 0.8, 0.2, 1)`). Removes the DOM node on animation complete.
 
 ### 1.4 Global Toast Notification System
+
 - **Source:** [`src/components/ui/Toast.tsx`](file:///d:/DEV/mode-trace/src/components/ui/Toast.tsx)
 - **What it does:** Renders stacked, floating alert messages in the top-center of the viewport for user feedback, errors, and system events.
 - **Message Types:** `info`, `success`, `warning`, `error`.
 - **How it reacts:**
   - **Trigger Events:**
-    - Manual code save (`Ctrl+S` / `Cmd+S`): Shows green success toast *"Code saved locally"*.
-    - Rate Limit Hit: Shows yellow warning toast *"Execution rate limit reached. Please wait X seconds."*
-    - C++ Run Attempt: Shows info toast *"C++ execution requires WASM runtime (coming in v2). Switch to TypeScript to execute."*
+    - Manual code save (`Ctrl+S` / `Cmd+S`): Shows green success toast _"Code saved locally"_.
+    - Rate Limit Hit: Shows yellow warning toast _"Execution rate limit reached. Please wait X seconds."_
+    - C++ Run Attempt: Shows info toast _"C++ execution requires WASM runtime (coming in v2). Switch to TypeScript to execute."_
     - Testcase Input Validation Failure: Shows red error toast describing constraint violation.
   - **Visual Presentation:** Slides down from top with cubic spring bounce, displays icon corresponding to severity (Checkmark, AlertTriangle, Info, XCircle), and includes a manual close button.
   - **Auto-Dismiss:** Automatically fades out and unmounts after 3000ms. If the user hovers over the toast, the dismiss timer pauses.
 
 ### 1.5 Safe LocalStorage Layer
+
 - **Source:** [`src/lib/storage/safe-storage.ts`](file:///d:/DEV/mode-trace/src/lib/storage/safe-storage.ts)
 - **What it does:** Wraps browser `localStorage` in an exception-safe proxy with an in-memory fallback.
 - **How it reacts:**
@@ -146,29 +151,32 @@ This document provides an exhaustive, granular inventory of every feature, capab
     - `workspace_crash_count` — crash recovery counter.
 
 ### 1.6 Workspace Error Boundary & Crash Protection
+
 - **Source:** [`src/app/workspace/[id]/error.tsx`](file:///d:/DEV/mode-trace/src/app/workspace/[id]/error.tsx)
 - **What it does:** Catches fatal client-side rendering crashes within the visualizer or editor without breaking the rest of the application.
 - **How it reacts:**
   - **Automatic Self-Healing:** On crash, increments `localStorage.getItem('workspace_crash_count')`. If count $< 3$, performs an immediate silent reload to attempt auto-recovery.
   - **Loop Prevention:** If 3 consecutive crashes occur within 10 seconds, ceases reloading and renders a friendly recovery UI with two action buttons:
-    - *Reset Problem & Cache:* Wipes stored custom code for the current problem and reloads.
-    - *Return to Library:* Clears crash counters and redirects user safely to `/`.
+    - _Reset Problem & Cache:_ Wipes stored custom code for the current problem and reloads.
+    - _Return to Library:_ Clears crash counters and redirects user safely to `/`.
 
 ---
 
 ## 2. Navigation & Global Menus
 
 ### 2.1 Main Header Navbar
+
 - **Source:** [`src/components/navbar/MainNavbar.tsx`](file:///d:/DEV/mode-trace/src/components/navbar/MainNavbar.tsx)
 - **What it does:** Primary top header across marketing and library pages (`/`, `/about`, `/contact`, `/settings`).
 - **How it reacts:**
   - **Branding Link:** Displays the AlgoTrace logo with connected linked-list node icons. Clicking navigates to `/`.
-  - **Active Route Highlighting:** Links to *Problems*, *About*, *Contact*, and *Settings* apply accent colors and bottom indicator borders when matching the current path.
+  - **Active Route Highlighting:** Links to _Problems_, _About_, _Contact_, and _Settings_ apply accent colors and bottom indicator borders when matching the current path.
   - **Theme Toggle Pill:** Clicking the Moon/Sun icon toggles between dark and light themes with an icon rotation animation.
   - **GitHub Repository Link:** External link with GitHub octocat icon; opens in a secure new tab (`rel="noreferrer"`).
   - **Mobile Hamburger Drawer:** On screens $< 768\text{px}$, collapses links into a slide-over mobile drawer. Tapping outside the drawer or tapping any navigation link automatically closes it.
 
 ### 2.2 Workspace Header Navbar
+
 - **Source:** [`src/components/navbar/WorkspaceNavbar.tsx`](file:///d:/DEV/mode-trace/src/components/navbar/WorkspaceNavbar.tsx)
 - **What it does:** High-density, tool-centric navigation bar rendered exclusively on `/workspace/[id]` routes.
 - **How it reacts:**
@@ -179,23 +187,25 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Language Selector:** Dropdown offering `TypeScript` and `C++`. Switching languages updates the Monaco editor language and restores code from that language's storage slot.
   - **Run Button:**
     - Normal State: Green button with Play icon. Triggers complete testcase evaluation in worker.
-    - Running State: Shows spinner with text *"Running..."*.
-    - Rate Limited State: Disabled, shows countdown text *"Wait Xs"*.
+    - Running State: Shows spinner with text _"Running..."_.
+    - Rate Limited State: Disabled, shows countdown text _"Wait Xs"_.
   - **Debug Button:**
     - Normal State: Blue button with Bug icon. Executes code, launches floating player dock, and switches visualizer to full-view time-travel mode.
-    - Active Debugging State: Amber button with text *"Stop Debug"*. Clicking stops playback, closes debugger dock, and restores split-pane view.
+    - Active Debugging State: Amber button with text _"Stop Debug"_. Clicking stops playback, closes debugger dock, and restores split-pane view.
 
 ### 2.3 Problem Selector Dropdown
+
 - **Source:** [`src/components/navbar/ProblemListDropdown.tsx`](file:///d:/DEV/mode-trace/src/components/navbar/ProblemListDropdown.tsx)
 - **What it does:** Allows fast switching between problems without returning to the home page.
 - **How it reacts:**
   - **Click Trigger:** Toggles a floating popup positioned directly beneath the problem title in the workspace header.
   - **Search Input:** Autofocused search field. Filters problem titles, categories, and tags in real time as the user types.
-  - **Grouped Sections:** Categorizes problems by difficulty: *Easy* (green header), *Medium* (amber header), *Hard* (red header).
+  - **Grouped Sections:** Categorizes problems by difficulty: _Easy_ (green header), _Medium_ (amber header), _Hard_ (red header).
   - **Item State:** The currently open problem is highlighted with an accent background and a checkmark. Solved problems display a small green checkmark icon.
   - **Keyboard Navigation:** Supports `ArrowUp` / `ArrowDown` to navigate results, `Enter` to open problem, and `Escape` to close dropdown. Clicking outside triggers click-away dismissal.
 
 ### 2.4 Global Footer
+
 - **Source:** [`src/components/footer/Footer.tsx`](file:///d:/DEV/mode-trace/src/components/footer/Footer.tsx)
 - **What it does:** Marketing footer rendered on library and documentation pages.
 - **How it reacts:**
@@ -207,30 +217,34 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 3. Problem Catalog & Landing Page (`/`)
 
 ### 3.1 Hero Banner & Quick Launch
+
 - **Source:** [`src/app/page.tsx`](file:///d:/DEV/mode-trace/src/app/page.tsx)
 - **What it does:** High-impact introduction highlighting AlgoTrace's time-travel debugging value proposition.
 - **How it reacts:**
   - **Metrics Counter:** Displays total number of curated Linked List problems and current solved count based on `localStorage`.
-  - **Quick Start CTA:** High-contrast button *"Start Tracing (Reverse Linked List)"* navigating directly to `/workspace/reverse-linked-list`.
+  - **Quick Start CTA:** High-contrast button _"Start Tracing (Reverse Linked List)"_ navigating directly to `/workspace/reverse-linked-list`.
 
 ### 3.2 Search & Multi-Criteria Filtering
+
 - **Source:** [`src/app/page.tsx`](file:///d:/DEV/mode-trace/src/app/page.tsx)
 - **What it does:** Instant client-side filtering for finding problems.
 - **How it reacts:**
   - **Search Input:** Real-time query matching against problem title, slug, description, and keyword tags (e.g., "fast slow", "cycle", "reversal").
   - **Difficulty Filter Chips:** Buttons for `All`, `Easy`, `Medium`, and `Hard`. Selecting a difficulty filters the problem cards immediately.
   - **Status Filter:** Toggle for `All`, `Solved`, and `Unsolved`.
-  - **Active Filter Reset:** If no problems match search criteria, displays an empty state illustration with a *"Clear all filters"* button that resets inputs to defaults.
+  - **Active Filter Reset:** If no problems match search criteria, displays an empty state illustration with a _"Clear all filters"_ button that resets inputs to defaults.
 
 ### 3.3 Problem Cards Grid
+
 - **Source:** [`src/app/page.tsx`](file:///d:/DEV/mode-trace/src/app/page.tsx)
 - **What it does:** Responsive grid (1 column on mobile, 2 on tablet, 3 on desktop) displaying interactive problem cards.
 - **How it reacts:**
   - **Card Hover Effects:** Subtle scale up (`scale-[1.01]`), border illumination, and background glow.
-  - **Tags & Badges:** Renders difficulty badge (Easy green, Medium yellow, Hard red), algorithm pattern tag (e.g., *Two Pointers*, *Fast & Slow*), and testcase count.
+  - **Tags & Badges:** Renders difficulty badge (Easy green, Medium yellow, Hard red), algorithm pattern tag (e.g., _Two Pointers_, _Fast & Slow_), and testcase count.
   - **Click Reaction:** Clicking any card opens `/workspace/[id]` with the starter code and default testcases preloaded.
 
 ### 3.4 Solved Status Persistence
+
 - **Source:** [`src/lib/store/problem-store.ts`](file:///d:/DEV/mode-trace/src/lib/store/problem-store.ts)
 - **What it does:** Tracks problem completion status across sessions.
 - **How it reacts:**
@@ -243,24 +257,27 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 4. Marketing & Informational Pages
 
 ### 4.1 About Page (`/about`)
+
 - **Source:** [`src/app/about/page.tsx`](file:///d:/DEV/mode-trace/src/app/about/page.tsx)
 - **What it does:** In-depth explanation of AlgoTrace's mental model and engineering architecture.
 - **How it reacts:**
   - **Side-by-Side Comparison:** Interactive comparison between traditional "Blind Debugging" (null pointer guesswork, terminal log spam, browser freezing) and AlgoTrace "Visual Clarity" (real-time pointer tracking, line-by-line rewind, visual cycle paths).
   - **Engineering Pillars:** Explains the 4 core pillars: Live Graph Canvas, Isolated Web Worker, Time-Travel Snapshots, and Interview Pattern Mastery.
-  - **Direct Sandbox Demo CTA:** Direct link to test the visualizer on *Middle of the Linked List*.
+  - **Direct Sandbox Demo CTA:** Direct link to test the visualizer on _Middle of the Linked List_.
 
 ### 4.2 Contact & Feedback Page (`/contact`)
+
 - **Source:** [`src/app/contact/page.tsx`](file:///d:/DEV/mode-trace/src/app/contact/page.tsx)
 - **What it does:** Contact and user feedback form.
 - **How it reacts:**
   - **Category Pills:** Selectors for `Feature Request`, `Bug Report`, `Problem Request`, `General Feedback`, and `Other`. Clicking toggles active pill styling.
   - **Live Character Counter:** Displays character count `X / 1000` under the message area. Textarea enforces `maxLength={1000}`.
-  - **Form Validation & Submission:** Verifies name, email format, and message presence. Displays a spinner (`Loader2`) on submit button for 500ms, then transitions to an animated success card *"Message Sent!"*.
-  - **Reset Action:** Success card features a *"Send another message"* button that resets the form fields.
+  - **Form Validation & Submission:** Verifies name, email format, and message presence. Displays a spinner (`Loader2`) on submit button for 500ms, then transitions to an animated success card _"Message Sent!"_.
+  - **Reset Action:** Success card features a _"Send another message"_ button that resets the form fields.
   - **Direct Links:** Sidebar links for GitHub Issues and direct email `support@algotrace.dev`.
 
 ### 4.3 Settings Page (`/settings`)
+
 - **Source:** [`src/app/settings/page.tsx`](file:///d:/DEV/mode-trace/src/app/settings/page.tsx)
 - **What it does:** Full configuration center for cursor styles, ripple effects, themes, and code editor defaults.
 - **How it reacts:**
@@ -280,6 +297,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 5. Workspace Shell & Panels (`/workspace/[id]`)
 
 ### 5.1 Split Pane Layout & Resizing
+
 - **Source:** [`src/components/layout/WorkspaceLayout.tsx`](file:///d:/DEV/mode-trace/src/components/layout/WorkspaceLayout.tsx)
 - **What it does:** Split-screen layout dividing Problem Description / Testcases (left) and Visualizer / Monaco Editor (right).
 - **How it reacts:**
@@ -289,6 +307,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Debug Mode Maximization:** When Debug Mode starts, the layout automatically expands the visualizer to full width and collapses the editor into a compact floating code panel.
 
 ### 5.2 Problem Description Panel
+
 - **Source:** [`src/components/workspace/ProblemDescriptionPanel.tsx`](file:///d:/DEV/mode-trace/src/components/workspace/ProblemDescriptionPanel.tsx)
 - **What it does:** Left panel hosting problem requirements, examples, testcase editor, and execution results.
 - **How it reacts:**
@@ -297,13 +316,15 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Tags & Metadata:** Displays problem category, time complexity targets, and difficulty badges.
 
 ### 5.3 Markdown & Syntax Renderer
+
 - **Source:** [`src/components/workspace/MarkdownRenderer.tsx`](file:///d:/DEV/mode-trace/src/components/workspace/MarkdownRenderer.tsx)
 - **What it does:** Formats problem statements, mathematical expressions, and inline code blocks cleanly.
 - **How it reacts:**
   - Formats variables, arrays, and complexity notations (`O(N)`) in styled monospace blocks.
-  - Code snippet blocks feature a top-right *Copy to Clipboard* button that changes to a checkmark for 2000ms upon successful copy.
+  - Code snippet blocks feature a top-right _Copy to Clipboard_ button that changes to a checkmark for 2000ms upon successful copy.
 
 ### 5.4 Custom Testcase Manager
+
 - **Source:** [`src/components/workspace/ProblemDescriptionPanel.tsx`](file:///d:/DEV/mode-trace/src/components/workspace/ProblemDescriptionPanel.tsx)
 - **What it does:** Allows users to view, edit, add, or delete testcase inputs.
 - **How it reacts:**
@@ -315,20 +336,22 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Input Constraint Validation Banner:** As user types, validates input against problem constraints (`nodeCount`, `minVal`, `maxVal`). If violated, shows a clear warning banner explaining why the input is invalid.
 
 ### 5.5 Execution Test Results Panel
+
 - **Source:** [`src/components/workspace/ExecutionResultCard.tsx`](file:///d:/DEV/mode-trace/src/components/workspace/ExecutionResultCard.tsx)
-- **What it does:** Displays outcomes across all testcases after clicking *Run*.
+- **What it does:** Displays outcomes across all testcases after clicking _Run_.
 - **How it reacts:**
   - **Status Header:** Displays big green `Accepted` banner if all cases pass, or red `Wrong Answer` / `Runtime Error`.
   - **Case Tab Pills:** Selectable tabs for each testcase showing green checkmark or red cross.
   - **Execution Metrics:** Displays total execution time in milliseconds and total execution steps taken.
-  - **Input / Output Comparison:** Shows *Input*, *Expected Output*, and *Your Output* with visual diff highlights showing where lists diverge.
-  - **Error Traceback:** If an exception occurred, renders humanized error description with an *Inspect Line* button that jumps Monaco editor cursor to the faulty line.
+  - **Input / Output Comparison:** Shows _Input_, _Expected Output_, and _Your Output_ with visual diff highlights showing where lists diverge.
+  - **Error Traceback:** If an exception occurred, renders humanized error description with an _Inspect Line_ button that jumps Monaco editor cursor to the faulty line.
 
 ---
 
 ## 6. Monaco Code Editor & Tooling
 
 ### 6.1 Monaco Editor Integration
+
 - **Source:** [`src/components/editor/CodeEditor.tsx`](file:///d:/DEV/mode-trace/src/components/editor/CodeEditor.tsx), [`src/lib/monaco/setup.ts`](file:///d:/DEV/mode-trace/src/lib/monaco/setup.ts)
 - **What it does:** Professional in-browser code editor using Monaco (VS Code core) loaded dynamically.
 - **How it reacts:**
@@ -337,6 +360,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Read-Only Locking:** Automatically locks editor (`readOnly: true`) when Debug Mode is running to prevent editing code mid-execution. Restores editability when debug mode exits.
 
 ### 6.2 TypeScript / JavaScript IntelliSense & Autocomplete
+
 - **Source:** [`src/lib/monaco/setup.ts`](file:///d:/DEV/mode-trace/src/lib/monaco/setup.ts)
 - **What it does:** Full type safety, auto-completion, and method signature tips.
 - **How it reacts:**
@@ -352,6 +376,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Full syntax error squiggles and compiler warnings powered by Monaco's built-in TypeScript language worker.
 
 ### 6.3 C++ IntelliSense, Grammar & Snippet Engine
+
 - **Source:** [`src/lib/monaco/cpp-support.ts`](file:///d:/DEV/mode-trace/src/lib/monaco/cpp-support.ts)
 - **What it does:** Provides syntax highlighting, auto-completion, and snippets for C++ code.
 - **How it reacts:**
@@ -361,42 +386,47 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Hover Tooltips:** Hovering over `ListNode`, `nullptr`, or keywords displays documentation tooltips explaining pointer mechanics and memory behavior.
 
 ### 6.4 Editor Action Toolbar
+
 - **Source:** [`src/components/editor/EditorToolbar.tsx`](file:///d:/DEV/mode-trace/src/components/editor/EditorToolbar.tsx)
 - **What it does:** Header bar directly above the code editor containing language switches, font size controls, and status indicators.
 - **How it reacts:**
   - **Language Selector:** Switching updates editor grammar and switches active code buffer.
   - **Font Size Zoom:** Buttons for `A-` and `A+` that dynamically resize editor font between 12px and 20px.
   - **Save Indicator:**
-    - Shows spinning indicator *"Saving..."* during keystrokes.
-    - Shows green text *"Auto-saved"* once debounced save completes.
+    - Shows spinning indicator _"Saving..."_ during keystrokes.
+    - Shows green text _"Auto-saved"_ once debounced save completes.
   - **Reset Code Button:** Tooltip button with circular undo icon; triggers the Reset Confirmation Modal.
 
 ### 6.5 Auto-Save & Manual Save Engine
+
 - **Source:** [`src/components/editor/CodeEditor.tsx`](file:///d:/DEV/mode-trace/src/components/editor/CodeEditor.tsx)
 - **What it does:** Persists code continuously without risking data loss.
 - **How it reacts:**
   - **Debounced Auto-Save:** Keystrokes are debounced at 500ms. Once typing pauses, writes to `safeLocalStorage` under `algotrace:code:${problemId}:${language}`.
-  - **Manual Save Interception (`Ctrl+S` / `Cmd+S`):** Intercepts standard browser save dialog, immediately commits code to storage, flashes the toolbar indicator, and spawns a brief green toast *"Code saved locally"*.
+  - **Manual Save Interception (`Ctrl+S` / `Cmd+S`):** Intercepts standard browser save dialog, immediately commits code to storage, flashes the toolbar indicator, and spawns a brief green toast _"Code saved locally"_.
 
 ### 6.6 Code Reset Modal
+
 - **Source:** [`src/components/editor/ResetConfirmModal.tsx`](file:///d:/DEV/mode-trace/src/components/editor/ResetConfirmModal.tsx)
 - **What it does:** Confirmation dialog preventing accidental destruction of user code.
 - **How it reacts:**
   - Clicking the Reset icon in the toolbar opens this modal over a blurred backdrop.
   - Warns that custom edits will be lost and restored to the default starter template.
-  - Clicking *Cancel* or pressing `Escape` dismisses without changes.
-  - Clicking *Reset Code* wipes stored code for this problem/language, repopulates starter code, and closes modal.
+  - Clicking _Cancel_ or pressing `Escape` dismisses without changes.
+  - Clicking _Reset Code_ wipes stored code for this problem/language, repopulates starter code, and closes modal.
 
 ### 6.7 Gutter Breakpoints
+
 - **Source:** [`src/components/editor/CodeEditor.tsx`](file:///d:/DEV/mode-trace/src/components/editor/CodeEditor.tsx), [`src/lib/store/execution-store.ts`](file:///d:/DEV/mode-trace/src/lib/store/execution-store.ts)
 - **What it does:** Allows users to set visual debugging breakpoints on any line of code.
 - **How it reacts:**
   - **Margin Click:** Clicking Monaco's glyph margin next to a line number toggles a red circular breakpoint indicator.
   - **Store Synchronization:** Adds/removes the line number from `executionStore.breakpoints[]`.
   - **Timeline Scrubber Integration:** Red breakpoint markers appear directly on the playback timeline scrubber track at every step corresponding to that line.
-  - **Debugger Jumping:** In Debug Mode, clicking the *Next Breakpoint* button in the player jumps playback forward directly to the next frame that hit a breakpoint line.
+  - **Debugger Jumping:** In Debug Mode, clicking the _Next Breakpoint_ button in the player jumps playback forward directly to the next frame that hit a breakpoint line.
 
 ### 6.8 Floating Code Panel (Debug Mode)
+
 - **Source:** [`src/components/visualizer/FloatingCodePanel.tsx`](file:///d:/DEV/mode-trace/src/components/visualizer/FloatingCodePanel.tsx)
 - **What it does:** Movable floating window displaying the active source code and local variables when the visualizer is expanded.
 - **How it reacts:**
@@ -410,6 +440,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 7. Code Execution Sandbox & Web Worker
 
 ### 7.1 Dedicated Web Worker Execution Architecture
+
 - **Source:** [`src/lib/worker/executor.worker.ts`](file:///d:/DEV/mode-trace/src/lib/worker/executor.worker.ts)
 - **What it does:** Completely isolates user code execution off the main browser thread.
 - **How it reacts:**
@@ -418,6 +449,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Evaluates user code using dynamic constructor wrapping: `new Function(...)` inside the isolated worker context.
 
 ### 7.2 Main Thread Watchdog Timer (2000ms Hard Limit)
+
 - **Source:** [`src/lib/worker/executor-client.ts`](file:///d:/DEV/mode-trace/src/lib/worker/executor-client.ts)
 - **What it does:** Enforces a strict 2000ms maximum execution duration.
 - **How it reacts:**
@@ -426,6 +458,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Spawns a fresh worker instance to replace it, resets execution loading state, and generates a human-readable `TimeLimitExceeded` error.
 
 ### 7.3 Sliding-Window Rate Limiter Guard
+
 - **Source:** [`src/lib/worker/executor-client.ts`](file:///d:/DEV/mode-trace/src/lib/worker/executor-client.ts)
 - **What it does:** Prevents execution spam and system overload.
 - **How it reacts:**
@@ -434,6 +467,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Dispatches `algotrace:rate-limit` window event, displays the warning toast, and starts the countdown timer on the navbar Run button.
 
 ### 7.4 C++ Pre-Execution Interception
+
 - **Source:** [`src/lib/worker/executor-client.ts`](file:///d:/DEV/mode-trace/src/lib/worker/executor-client.ts)
 - **What it does:** Intercepts C++ runs gracefully while client-side WASM compilation is under active development.
 - **How it reacts:**
@@ -441,6 +475,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Dispatches `algotrace:cpp-notice` event, displays a compilation status note in the test result tab, and toasts a friendly notice that full C++ WASM compilation is scheduled for v2.
 
 ### 7.5 Payload Sanitization & Circular Reference Stripping
+
 - **Source:** [`src/lib/worker/executor.worker.ts`](file:///d:/DEV/mode-trace/src/lib/worker/executor.worker.ts)
 - **What it does:** Serializes complex linked list structures safely for `postMessage`.
 - **How it reacts:**
@@ -448,18 +483,20 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - The worker uses a visited-node `Set` to traverse and flatten objects into a decoupled list of node snapshots and pointer maps, guaranteeing failure-free IPC transmission.
 
 ### 7.6 Human-Friendly Error Translation Engine
+
 - **Source:** [`src/lib/worker/error-translator.ts`](file:///d:/DEV/mode-trace/src/lib/worker/error-translator.ts)
 - **What it does:** Translates cryptic JavaScript engine errors into educational explanations.
 - **How it reacts:**
-  - `Cannot read property 'next' of null` $\rightarrow$ *"Null Pointer Dereference: You tried to access .next on a node that was null. Check your loop termination condition (e.g., while (curr && curr.next))."*
-  - `Step limit exceeded` $\rightarrow$ *"Step Limit Reached (1000 steps): Your code likely has an infinite loop that did not terminate."*
-  - `Maximum call stack size exceeded` $\rightarrow$ *"Stack Overflow: Your recursive function exceeded the call stack limit. Check your base case."*
+  - `Cannot read property 'next' of null` $\rightarrow$ _"Null Pointer Dereference: You tried to access .next on a node that was null. Check your loop termination condition (e.g., while (curr && curr.next))."_
+  - `Step limit exceeded` $\rightarrow$ _"Step Limit Reached (1000 steps): Your code likely has an infinite loop that did not terminate."_
+  - `Maximum call stack size exceeded` $\rightarrow$ _"Stack Overflow: Your recursive function exceeded the call stack limit. Check your base case."_
 
 ---
 
 ## 8. Babel AST Instrumentation & Tracking Engine
 
 ### 8.1 Dynamic Babel AST Transformation
+
 - **Source:** [`src/lib/instrumentation/babel-transformer.ts`](file:///d:/DEV/mode-trace/src/lib/instrumentation/babel-transformer.ts)
 - **What it does:** Uses `@babel/standalone` loaded in the worker to parse and instrument user code before evaluation.
 - **How it reacts:**
@@ -467,6 +504,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Injects tracking callbacks seamlessly without altering algorithmic behavior or variable scopes.
 
 ### 8.2 AST Hook Injection Rules
+
 - **Source:** [`src/lib/instrumentation/babel-transformer.ts`](file:///d:/DEV/mode-trace/src/lib/instrumentation/babel-transformer.ts)
 - **What it does:** Detects every point of interest in user code to generate time-travel frames.
 - **How it reacts:**
@@ -476,10 +514,12 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Return Statements:** Instruments `return slow;` into `return __trace.returnVal(slow, line);`.
 
 ### 8.3 Multi-Language Comment & Directive Stripper
+
 - **Source:** [`src/lib/instrumentation/babel-transformer.ts`](file:///d:/DEV/mode-trace/src/lib/instrumentation/babel-transformer.ts)
 - **What it does:** Strips non-JS directives like C++ `#include <iostream>` or `using namespace std;` if pasted into the JS execution pipe.
 
 ### 8.4 ListNode Proxy Tracking
+
 - **Source:** [`src/lib/tracker/proxy-node.ts`](file:///d:/DEV/mode-trace/src/lib/tracker/proxy-node.ts)
 - **What it does:** Wraps every `ListNode` instance in a JavaScript `Proxy`.
 - **How it reacts:**
@@ -487,6 +527,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Getter Interception (`get`):** Intercepts `.val` and `.next` reads to track traversal operations.
 
 ### 8.5 Array Proxy Tracking & Mutation Interception
+
 - **Source:** [`src/lib/tracker/proxy-node.ts`](file:///d:/DEV/mode-trace/src/lib/tracker/proxy-node.ts)
 - **What it does:** Monitors array reads and writes for problems operating on array inputs.
 - **How it reacts:**
@@ -494,6 +535,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - For problems where modifying input arrays is prohibited, detects unauthorized array writes and flags a validation warning.
 
 ### 8.6 Deterministic Snapshot Generator
+
 - **Source:** [`src/lib/tracker/execution-tracker.ts`](file:///d:/DEV/mode-trace/src/lib/tracker/execution-tracker.ts)
 - **What it does:** Assembles complete, immutable state frames at each step.
 - **How it reacts:**
@@ -503,17 +545,19 @@ This document provides an exhaustive, granular inventory of every feature, capab
     - `nodes`: Map of all existing nodes (`Record<string, NodeData>`) with their `.val` and `.next` targets.
     - `pointers`: Active variable names (`head`, `slow`, `fast`, `curr`, `prev`) and which node ID they reference.
     - `eventType`: `'init' | 'step' | 'pointer-change' | 'mutation' | 'return' | 'error'`.
-    - `description`: English text explanation of the action taking place (e.g., *"slow advanced to Node 2"*).
+    - `description`: English text explanation of the action taking place (e.g., _"slow advanced to Node 2"_).
 
 ### 8.7 Micro-Step Noise Filtering
+
 - **Source:** [`src/lib/tracker/execution-tracker.ts`](file:///d:/DEV/mode-trace/src/lib/tracker/execution-tracker.ts)
 - **What it does:** Eliminates redundant intermediate frames that clutter playback without providing visual insight.
 - **How it reacts:**
   - If consecutive AST events do not change any pointer locations, node values, or lines of code, the tracker collapses them into a single step to keep playback clean and responsive.
 
 ### 8.8 Implicit Scalar / Array Problem Support
+
 - **Source:** [`src/lib/tracker/execution-tracker.ts`](file:///d:/DEV/mode-trace/src/lib/tracker/execution-tracker.ts)
-- **What it does:** Allows problems without explicit `ListNode` instances (e.g., *Happy Number* or *Linked List Cycle II* array variants) to be visualized as dynamic nodes on the graph.
+- **What it does:** Allows problems without explicit `ListNode` instances (e.g., _Happy Number_ or _Linked List Cycle II_ array variants) to be visualized as dynamic nodes on the graph.
 - **How it reacts:**
   - Generates virtual nodes dynamically as new scalar values are produced by the algorithm's iteration.
 
@@ -522,6 +566,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 9. Interactive Graph Visualizer (React Flow)
 
 ### 9.1 Interactive Canvas & Controls
+
 - **Source:** [`src/components/visualizer/LinkedListVisualizer.tsx`](file:///d:/DEV/mode-trace/src/components/visualizer/LinkedListVisualizer.tsx)
 - **What it does:** High-performance graph canvas rendering nodes, edges, and pointers.
 - **How it reacts:**
@@ -531,6 +576,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Dot Grid Background:** Subtle grid background aligning with theme colors.
 
 ### 9.2 Custom Linked List Node Component
+
 - **Source:** [`src/components/visualizer/LinkedListNode.tsx`](file:///d:/DEV/mode-trace/src/components/visualizer/LinkedListNode.tsx)
 - **What it does:** Renders individual linked list nodes.
 - **How it reacts:**
@@ -540,6 +586,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Cycle Highlighting:** If a node is identified as the entry point or member of a cycle, its border highlights in vibrant red.
 
 ### 9.3 Pointer Badges & Stacking
+
 - **Source:** [`src/components/visualizer/PointerBadge.tsx`](file:///d:/DEV/mode-trace/src/components/visualizer/PointerBadge.tsx)
 - **What it does:** Renders color-coded pill labels for active pointer variables pointing to a node.
 - **How it reacts:**
@@ -551,6 +598,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Multiple Pointer Stacking:** When multiple pointers point to the exact same node (e.g., `slow` and `fast` meet at node 3), badges stack cleanly above the node with distinct vertical offsets, preventing text overlap.
 
 ### 9.4 Forward Edges & Smoothstep Routing
+
 - **Source:** [`src/lib/graph/layout.ts`](file:///d:/DEV/mode-trace/src/lib/graph/layout.ts)
 - **What it does:** Connects sequential nodes using directional smoothstep bezier edges.
 - **How it reacts:**
@@ -558,6 +606,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Edge stroke animates with flowing particles when active traversal occurs across that link.
 
 ### 9.5 2D Circular Cycle Layout Engine
+
 - **Source:** [`src/lib/graph/frame-layout.ts`](file:///d:/DEV/mode-trace/src/lib/graph/frame-layout.ts)
 - **What it does:** Automatically detects cycles and computes optimal geometric layouts.
 - **How it reacts:**
@@ -568,6 +617,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Self-Loop ($K = 1$ node):** Renders a looping teardrop edge returning directly to itself.
 
 ### 9.6 Custom Cycle Edge (Curved Arc with Flow Particles)
+
 - **Source:** [`src/components/visualizer/CycleEdge.tsx`](file:///d:/DEV/mode-trace/src/components/visualizer/CycleEdge.tsx)
 - **What it does:** Custom SVG edge path specifically for the closing edge of a cycle.
 - **How it reacts:**
@@ -575,6 +625,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Rendered in bright accent color with animated dashing to emphasize the presence of a loop.
 
 ### 9.7 Null Terminal Node
+
 - **Source:** [`src/lib/graph/layout.ts`](file:///d:/DEV/mode-trace/src/lib/graph/layout.ts)
 - **What it does:** Renders a special terminal node for linked lists ending in `null`.
 - **How it reacts:**
@@ -583,6 +634,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - If a cycle is formed and `tail.next` points to a valid node, the `null` node dynamically vanishes from the canvas.
 
 ### 9.8 Smart Viewport Auto-Tracking
+
 - **Source:** [`src/components/player/useSmartViewport.ts`](file:///d:/DEV/mode-trace/src/components/player/useSmartViewport.ts)
 - **What it does:** Automatically centers the camera on the active node during stepping without user intervention.
 - **How it reacts:**
@@ -591,6 +643,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **User Override Lock:** If the user manually clicks and drags the canvas to inspect a specific area, auto-tracking automatically pauses for 5 seconds to avoid fighting user control.
 
 ### 9.9 Large Input Safeguard (20-Node Cutoff)
+
 - **Source:** [`src/lib/graph/layout.ts`](file:///d:/DEV/mode-trace/src/lib/graph/layout.ts)
 - **What it does:** Protects canvas performance on massive testcase inputs ($N > 20$).
 - **How it reacts:**
@@ -603,14 +656,16 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ## 10. Time-Travel Debugger & Playback Engine
 
 ### 10.1 Floating Player Dock
+
 - **Source:** [`src/components/player/TimeTravelPlayer.tsx`](file:///d:/DEV/mode-trace/src/components/player/TimeTravelPlayer.tsx)
 - **What it does:** Glassmorphism control dock floating over the bottom of the visualizer during execution and debugging.
 - **How it reacts:**
   - **Draggable Handle:** Can be repositioned or docked to the bottom center of the canvas.
   - **Step Counter:** Displays exact position: `Step X of Y` (e.g., `Step 14 of 42`).
-  - **Frame Description:** Displays current action explanation: e.g., *"Line 8: curr advanced to Node 3"*.
+  - **Frame Description:** Displays current action explanation: e.g., _"Line 8: curr advanced to Node 3"_.
 
 ### 10.2 60 FPS RequestAnimationFrame Playback Engine
+
 - **Source:** [`src/components/player/usePlaybackEngine.ts`](file:///d:/DEV/mode-trace/src/components/player/usePlaybackEngine.ts)
 - **What it does:** High-precision playback loop driving smooth animations across frames.
 - **How it reacts:**
@@ -620,6 +675,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Background Tab Throttling:** Detects `document.hidden` via visibility API; pauses playback automatically if the user switches browser tabs to save battery and memory.
 
 ### 10.3 Playback Speed Selector
+
 - **Source:** [`src/components/player/TimeTravelPlayer.tsx`](file:///d:/DEV/mode-trace/src/components/player/TimeTravelPlayer.tsx)
 - **What it does:** Controls playback speed rate.
 - **Options:** `0.5x`, `1x`, `2x`, `4x`.
@@ -627,6 +683,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - Clicking any speed pill updates playback timing immediately without resetting current position or interrupting active playback.
 
 ### 10.4 Stepping & Navigation Controls
+
 - **Source:** [`src/components/player/TimeTravelPlayer.tsx`](file:///d:/DEV/mode-trace/src/components/player/TimeTravelPlayer.tsx)
 - **What it does:** Granular manual stepping controls.
 - **Buttons & Behaviors:**
@@ -639,6 +696,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Next Breakpoint (`->*`):** Scans forward through upcoming frames; jumps to the next frame matching any breakpoint line.
 
 ### 10.5 Timeline Scrubber & Event Milestone Markers
+
 - **Source:** [`src/components/player/TimelineScrubber.tsx`](file:///d:/DEV/mode-trace/src/components/player/TimelineScrubber.tsx)
 - **What it does:** Interactive scrub bar allowing instant random-access seeking across execution history.
 - **How it reacts:**
@@ -650,6 +708,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Hover Preview:** Hovering over any point on the scrubber displays a floating tooltip with the target line number and action description.
 
 ### 10.6 Local Variables Inspector Panel
+
 - **Source:** [`src/components/player/LocalVariablesPanel.tsx`](file:///d:/DEV/mode-trace/src/components/player/LocalVariablesPanel.tsx)
 - **What it does:** Live table showing all in-scope variables at the current execution step.
 - **How it reacts:**
@@ -658,6 +717,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Change Highlight:** If a variable changed value during the current step, its row illuminates with a subtle blue transition highlight for 300ms.
 
 ### 10.7 Global Keyboard Shortcuts Manager
+
 - **Source:** [`src/components/player/useKeyboardShortcuts.ts`](file:///d:/DEV/mode-trace/src/components/player/useKeyboardShortcuts.ts)
 - **What it does:** Full keyboard control of the debugger without touching the mouse.
 - **Key Mappings:**
@@ -672,4 +732,4 @@ This document provides an exhaustive, granular inventory of every feature, capab
 
 ---
 
-*Catalog verified against the complete AlgoTrace codebase.*
+_Catalog verified against the complete AlgoTrace codebase._

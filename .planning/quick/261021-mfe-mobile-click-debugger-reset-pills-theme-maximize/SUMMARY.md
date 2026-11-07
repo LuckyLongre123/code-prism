@@ -22,5 +22,6 @@
    - Moved `toggleVisualizerMaximize` outside the visualizer-specific tab guard so the split-view maximize/expand button is rendered across all right-hand panel sub-tabs (Visualizer, Testcase, and Result).
 
 ## Verification
+
 - `bun test`: All 129 tests across 23 test files passed cleanly.
 - `bun run build`: Next.js Turbopack build and TypeScript typechecking completed with 0 errors.

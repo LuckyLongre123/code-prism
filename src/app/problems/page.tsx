@@ -1,2 +1,2 @@
-import ProblemLibraryPage from '../page';
+import ProblemLibraryPage from "../page";
 export default ProblemLibraryPage;

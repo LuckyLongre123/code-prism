@@ -21,7 +21,13 @@ affects: [04-time-travel-player]
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [Zustand reactive execution orchestration, tab auto-switching with preservation of edit overrides, collapsible error trace drawer, XSS-safe text rendering]
+  patterns:
+    [
+      Zustand reactive execution orchestration,
+      tab auto-switching with preservation of edit overrides,
+      collapsible error trace drawer,
+      XSS-safe text rendering,
+    ]
 
 key-files:
   created:

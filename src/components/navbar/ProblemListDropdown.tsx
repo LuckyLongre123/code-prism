@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useState, useMemo, useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import React, { useState, useMemo, useEffect, useRef } from "react";
+import Link from "next/link";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   X,
   Search,
@@ -16,17 +16,20 @@ import {
   RotateCcw,
   Sparkles,
   Play,
-  Eye,
-} from 'lucide-react';
-import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
-import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
-import { Difficulty } from '@/types';
-import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
+} from "lucide-react";
+import {
+  getAllProblems,
+  isProblemReadyToRun,
+  isProblemReadyToVisualize,
+} from "@/problems/registry";
+import { useProblemStore, CachedProblemItem } from "@/lib/store/problem-store";
+import { Difficulty } from "@/types";
+import { DSA_PILLARS } from "@/lib/constants/dsa-pillars";
 import {
   CustomSelect,
   CustomSelectOption,
   CustomSelectGroup,
-} from '@/components/ui/CustomSelect';
+} from "@/components/ui/CustomSelect";
 
 interface ProblemListDropdownProps {
   isOpen: boolean;
@@ -39,11 +42,14 @@ export function ProblemListDropdown({
   onClose,
   currentProblemId,
 }: ProblemListDropdownProps) {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<'all' | 'solved' | 'unsolved'>('all');
-  const [selectedTopic, setSelectedTopic] = useState<string>('all');
-  const [readyToVisualizeOnly, setReadyToVisualizeOnly] = useState<boolean>(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>("all");
+  const [selectedStatus, setSelectedStatus] = useState<
+    "all" | "solved" | "unsolved"
+  >("all");
+  const [selectedTopic, setSelectedTopic] = useState<string>("all");
+  const [readyToVisualizeOnly, setReadyToVisualizeOnly] =
+    useState<boolean>(true);
   const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(true);
   const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
 
@@ -80,38 +86,6 @@ export function ProblemListDropdown({
     }));
   }, [cachedProblems]);
 
-  // Derive unique topics
-  const availableTopics = useMemo(() => {
-    const topicSet = new Set<string>();
-    for (const p of problems) {
-      const top = p.topic || p.category;
-      if (top) topicSet.add(top);
-    }
-    const priority = [
-      'Linked List',
-      'Tree',
-      'Graph',
-      'Dynamic Programming',
-      'Array',
-      'String',
-      'Stack',
-      'Heap',
-      'Binary Search',
-      'Two Pointers',
-      'Sliding Window',
-    ];
-    const list = Array.from(topicSet);
-    list.sort((a, b) => {
-      const aIdx = priority.findIndex((p) => a.toLowerCase().includes(p.toLowerCase()));
-      const bIdx = priority.findIndex((p) => b.toLowerCase().includes(p.toLowerCase()));
-      if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
-      if (aIdx !== -1) return -1;
-      if (bIdx !== -1) return 1;
-      return a.localeCompare(b);
-    });
-    return list;
-  }, [problems]);
-
   // Dynamic difficulty counts within active scope
   const difficultyCounts = useMemo(() => {
     let base = problems;
@@ -122,65 +96,73 @@ export function ProblemListDropdown({
     }
     return {
       all: base.length,
-      easy: base.filter((p) => p.difficulty?.toLowerCase() === 'easy').length,
-      medium: base.filter((p) => p.difficulty?.toLowerCase() === 'medium').length,
-      hard: base.filter((p) => p.difficulty?.toLowerCase() === 'hard').length,
+      easy: base.filter((p) => p.difficulty?.toLowerCase() === "easy").length,
+      medium: base.filter((p) => p.difficulty?.toLowerCase() === "medium")
+        .length,
+      hard: base.filter((p) => p.difficulty?.toLowerCase() === "hard").length,
     };
   }, [problems, readyToVisualizeOnly, readyToRunOnly]);
 
   const readyToVisualizeCount = useMemo(
     () => problems.filter(isProblemReadyToVisualize).length,
-    [problems]
+    [problems],
   );
   const readyToRunCount = useMemo(
-    () => problems.filter((p) => p.isImplemented || isProblemReadyToRun(p)).length,
-    [problems]
+    () =>
+      problems.filter((p) => p.isImplemented || isProblemReadyToRun(p)).length,
+    [problems],
   );
 
   // Count active filters (checking against progressive disclosure defaults: readyToVisualizeOnly = true, readyToRunOnly = true)
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (selectedDifficulty.toLowerCase() !== 'all') count++;
-    if (selectedStatus.toLowerCase() !== 'all') count++;
-    if (selectedTopic.toLowerCase() !== 'all') count++;
+    if (selectedDifficulty.toLowerCase() !== "all") count++;
+    if (selectedStatus.toLowerCase() !== "all") count++;
+    if (selectedTopic.toLowerCase() !== "all") count++;
     if (!readyToVisualizeOnly) count++;
     if (!readyToRunOnly) count++;
     return count;
-  }, [selectedDifficulty, selectedStatus, selectedTopic, readyToVisualizeOnly, readyToRunOnly]);
+  }, [
+    selectedDifficulty,
+    selectedStatus,
+    selectedTopic,
+    readyToVisualizeOnly,
+    readyToRunOnly,
+  ]);
 
   const handleResetFilters = () => {
-    setSelectedDifficulty('all');
-    setSelectedStatus('all');
-    setSelectedTopic('all');
+    setSelectedDifficulty("all");
+    setSelectedStatus("all");
+    setSelectedTopic("all");
     setReadyToVisualizeOnly(true);
     setReadyToRunOnly(true);
-    setSearchQuery('');
+    setSearchQuery("");
   };
 
   const statusItems: CustomSelectOption[] = useMemo(
     () => [
-      { value: 'all', label: 'All Status' },
-      { value: 'solved', label: 'Solved' },
-      { value: 'unsolved', label: 'Unsolved' },
+      { value: "all", label: "All Status" },
+      { value: "solved", label: "Solved" },
+      { value: "unsolved", label: "Unsolved" },
     ],
-    []
+    [],
   );
 
   const difficultyItems: CustomSelectOption[] = useMemo(
     () => [
-      { value: 'all', label: `All (${difficultyCounts.all ?? 0})` },
-      { value: 'easy', label: `Easy (${difficultyCounts.easy ?? 0})` },
-      { value: 'medium', label: `Medium (${difficultyCounts.medium ?? 0})` },
-      { value: 'hard', label: `Hard (${difficultyCounts.hard ?? 0})` },
+      { value: "all", label: `All (${difficultyCounts.all ?? 0})` },
+      { value: "easy", label: `Easy (${difficultyCounts.easy ?? 0})` },
+      { value: "medium", label: `Medium (${difficultyCounts.medium ?? 0})` },
+      { value: "hard", label: `Hard (${difficultyCounts.hard ?? 0})` },
     ],
-    [difficultyCounts]
+    [difficultyCounts],
   );
 
   const topicItems: (CustomSelectOption | CustomSelectGroup)[] = useMemo(() => {
     const groups: (CustomSelectOption | CustomSelectGroup)[] = [
-      { value: 'all', label: 'All Topics' },
+      { value: "all", label: "All Topics" },
     ];
-    for (const pillar of DSA_PILLARS.filter((p) => p.id !== 'all')) {
+    for (const pillar of DSA_PILLARS.filter((p) => p.id !== "all")) {
       groups.push({
         group: pillar.label,
         options: pillar.categories.map((cat) => ({
@@ -200,7 +182,7 @@ export function ProblemListDropdown({
       }, 50);
       return () => clearTimeout(timer);
     } else {
-      setSearchQuery('');
+      setSearchQuery("");
       setIsFilterOpen(false);
     }
   }, [isOpen]);
@@ -208,7 +190,7 @@ export function ProblemListDropdown({
   // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === "Escape" && isOpen) {
         if (isFilterOpen) {
           setIsFilterOpen(false);
         } else {
@@ -216,8 +198,8 @@ export function ProblemListDropdown({
         }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, isFilterOpen, onClose]);
 
   // Close on click outside panel
@@ -229,13 +211,13 @@ export function ProblemListDropdown({
         !panelRef.current.contains(e.target as Node)
       ) {
         const target = e.target as HTMLElement;
-        if (!target.closest('#problem-list-toggle-btn')) {
+        if (!target.closest("#problem-list-toggle-btn")) {
           onClose();
         }
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen, onClose]);
 
   // Close filter popover on click outside popover
@@ -251,19 +233,22 @@ export function ProblemListDropdown({
         setIsFilterOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleFilterOutsideClick);
-    return () => document.removeEventListener('mousedown', handleFilterOutsideClick);
+    document.addEventListener("mousedown", handleFilterOutsideClick);
+    return () =>
+      document.removeEventListener("mousedown", handleFilterOutsideClick);
   }, [isFilterOpen]);
 
   // In-memory instant filtering
   const filteredProblems = useMemo(() => {
     return problems.filter((problem) => {
       // 1. Search Query
-      if (searchQuery.trim() !== '') {
+      if (searchQuery.trim() !== "") {
         const q = searchQuery.toLowerCase();
         const matchesTitle = problem.title.toLowerCase().includes(q);
-        const matchesCategory = (problem.category || '').toLowerCase().includes(q);
-        const matchesTopic = (problem.topic || '').toLowerCase().includes(q);
+        const matchesCategory = (problem.category || "")
+          .toLowerCase()
+          .includes(q);
+        const matchesTopic = (problem.topic || "").toLowerCase().includes(q);
         const matchesNum = String(problem.questionNumber).includes(q);
         if (!matchesTitle && !matchesCategory && !matchesTopic && !matchesNum) {
           return false;
@@ -271,22 +256,24 @@ export function ProblemListDropdown({
       }
 
       // 2. Difficulty
-      if (selectedDifficulty.toLowerCase() !== 'all') {
-        if (problem.difficulty.toLowerCase() !== selectedDifficulty.toLowerCase()) {
+      if (selectedDifficulty.toLowerCase() !== "all") {
+        if (
+          problem.difficulty.toLowerCase() !== selectedDifficulty.toLowerCase()
+        ) {
           return false;
         }
       }
 
       // 3. Status
-      if (selectedStatus.toLowerCase() !== 'all') {
+      if (selectedStatus.toLowerCase() !== "all") {
         const solved = isSolved(problem.id);
-        if (selectedStatus.toLowerCase() === 'solved' && !solved) return false;
-        if (selectedStatus.toLowerCase() === 'unsolved' && solved) return false;
+        if (selectedStatus.toLowerCase() === "solved" && !solved) return false;
+        if (selectedStatus.toLowerCase() === "unsolved" && solved) return false;
       }
 
       // 4. Topic
-      if (selectedTopic.toLowerCase() !== 'all') {
-        const pTopic = (problem.topic || problem.category || '').toLowerCase();
+      if (selectedTopic.toLowerCase() !== "all") {
+        const pTopic = (problem.topic || problem.category || "").toLowerCase();
         if (!pTopic.includes(selectedTopic.toLowerCase())) {
           return false;
         }
@@ -340,14 +327,14 @@ export function ProblemListDropdown({
 
   const getDifficultyColor = (diff: Difficulty) => {
     switch (diff) {
-      case 'Easy':
-        return 'text-easy';
-      case 'Medium':
-        return 'text-medium';
-      case 'Hard':
-        return 'text-hard';
+      case "Easy":
+        return "text-easy";
+      case "Medium":
+        return "text-medium";
+      case "Hard":
+        return "text-hard";
       default:
-        return 'text-muted';
+        return "text-muted";
     }
   };
 
@@ -392,7 +379,9 @@ export function ProblemListDropdown({
         </div>
 
         {/* Search & Filter Header with LeetCode Popover Filter */}
-        <div className={`relative border-b border-border p-3 bg-panel ${isFilterOpen ? 'z-40' : 'z-20'}`}>
+        <div
+          className={`relative border-b border-border p-3 bg-panel ${isFilterOpen ? "z-40" : "z-20"}`}
+        >
           <div className="flex items-center gap-2">
             {/* Search Input */}
             <div className="relative flex-1 flex items-center">
@@ -408,7 +397,7 @@ export function ProblemListDropdown({
               {searchQuery && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery('')}
+                  onClick={() => setSearchQuery("")}
                   className="absolute right-2.5 text-muted hover:text-foreground cursor-pointer"
                 >
                   <X className="h-3 w-3" />
@@ -417,7 +406,7 @@ export function ProblemListDropdown({
             </div>
 
             {/* LeetCode-style Filter Popover Trigger Button */}
-            <div className={`relative ${isFilterOpen ? 'z-50' : ''}`}>
+            <div className={`relative ${isFilterOpen ? "z-50" : ""}`}>
               <button
                 ref={filterBtnRef}
                 type="button"
@@ -425,8 +414,8 @@ export function ProblemListDropdown({
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
                 className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all shrink-0 cursor-pointer ${
                   activeFilterCount > 0 || isFilterOpen
-                    ? 'border-accent/60 bg-accent/15 text-accent shadow-xs'
-                    : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
+                    ? "border-accent/60 bg-accent/15 text-accent shadow-xs"
+                    : "border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover"
                 }`}
                 aria-expanded={isFilterOpen}
                 title="Filter Options"
@@ -447,10 +436,15 @@ export function ProblemListDropdown({
                   id="sidebar-filter-popover"
                   role="dialog"
                   aria-label="Filter Options"
-                  className="absolute right-0 top-full mt-2 w-auto sm:w-[360px] max-w-[calc(100vw-2rem)] z-[100] rounded-xl border border-zinc-700/80 bg-zinc-900 p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
+                  style={{
+                    backgroundColor: "#18181b",
+                    width: "360px",
+                    maxWidth: "calc(100vw - 2rem)",
+                  }}
+                  className="absolute right-0 top-full mt-2 z-[100] rounded-xl border border-zinc-700/80 p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
                 >
                   {/* Popover Header */}
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
+                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-zinc-800">
                     <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
                       <Filter className="h-4 w-4 text-accent" />
                       <span>Filter Options</span>
@@ -469,7 +463,7 @@ export function ProblemListDropdown({
                       <button
                         type="button"
                         onClick={() => setIsFilterOpen(false)}
-                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer"
+                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-zinc-800 transition-colors cursor-pointer"
                         aria-label="Close filter popover"
                       >
                         <X className="h-4 w-4" />
@@ -481,23 +475,27 @@ export function ProblemListDropdown({
                   <div className="divide-y divide-zinc-800/60 py-1">
                     {/* Row 1: Status */}
                     <div className="flex items-center justify-between gap-4 py-2.5">
-                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0 min-w-[85px]">
                         <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
                         <span>Status</span>
                       </div>
                       <CustomSelect
                         id="sidebar-filter-status-select"
                         value={selectedStatus.toLowerCase()}
-                        onChange={(val) => setSelectedStatus(val as any)}
+                        onChange={(val) =>
+                          setSelectedStatus(
+                            val as "all" | "solved" | "unsolved",
+                          )
+                        }
                         items={statusItems}
-                        className="w-44 shrink-0"
+                        className="w-48 shrink-0"
                         ariaLabel="Filter by Status"
                       />
                     </div>
 
                     {/* Row 2: Difficulty */}
                     <div className="flex items-center justify-between gap-4 py-2.5">
-                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0 min-w-[85px]">
                         <BarChart2 className="h-4 w-4 text-medium shrink-0" />
                         <span>Difficulty</span>
                       </div>
@@ -506,14 +504,14 @@ export function ProblemListDropdown({
                         value={selectedDifficulty.toLowerCase()}
                         onChange={(val) => setSelectedDifficulty(val)}
                         items={difficultyItems}
-                        className="w-44 shrink-0"
+                        className="w-48 shrink-0"
                         ariaLabel="Filter by Difficulty"
                       />
                     </div>
 
                     {/* Row 3: Topics */}
                     <div className="flex items-center justify-between gap-4 py-2.5">
-                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0 min-w-[85px]">
                         <Tag className="h-4 w-4 text-accent shrink-0" />
                         <span>Topics</span>
                       </div>
@@ -522,7 +520,7 @@ export function ProblemListDropdown({
                         value={selectedTopic}
                         onChange={(val) => setSelectedTopic(val)}
                         items={topicItems}
-                        className="w-44 shrink-0"
+                        className="w-48 shrink-0"
                         ariaLabel="Filter by Topic"
                       />
                     </div>
@@ -532,14 +530,22 @@ export function ProblemListDropdown({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
                         <div className="flex flex-col min-w-0">
-                          <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Visualize</span>
-                          <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Interactive canvas visualizers</span>
+                          <span className="text-xs font-medium text-foreground whitespace-nowrap">
+                            Ready to Visualize
+                          </span>
+                          <span className="text-[10px] text-muted whitespace-nowrap leading-tight">
+                            Interactive canvas visualizers
+                          </span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
-                          readyToVisualizeOnly ? 'bg-purple-500/25 text-purple-300' : 'bg-panel-border/80 text-muted'
-                        }`}>
+                        <span
+                          className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                            readyToVisualizeOnly
+                              ? "bg-purple-500/25 text-purple-300"
+                              : "bg-panel-border/80 text-muted"
+                          }`}
+                        >
                           {readyToVisualizeCount}
                         </span>
                         <button
@@ -555,12 +561,16 @@ export function ProblemListDropdown({
                             }
                           }}
                           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            readyToVisualizeOnly ? 'bg-purple-500' : 'bg-muted/30'
+                            readyToVisualizeOnly
+                              ? "bg-purple-500"
+                              : "bg-muted/30"
                           }`}
                         >
                           <span
                             className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                              readyToVisualizeOnly ? 'translate-x-4' : 'translate-x-0'
+                              readyToVisualizeOnly
+                                ? "translate-x-4"
+                                : "translate-x-0"
                             }`}
                           />
                         </button>
@@ -573,14 +583,22 @@ export function ProblemListDropdown({
                         <div className="flex items-center gap-2.5 min-w-0">
                           <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
                           <div className="flex flex-col min-w-0">
-                            <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Run</span>
-                            <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Execution &amp; debugger ready</span>
+                            <span className="text-xs font-medium text-foreground whitespace-nowrap">
+                              Ready to Run
+                            </span>
+                            <span className="text-[10px] text-muted whitespace-nowrap leading-tight">
+                              Execution &amp; debugger ready
+                            </span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
-                            readyToRunOnly ? 'bg-emerald-500/25 text-emerald-300' : 'bg-panel-border/80 text-muted'
-                          }`}>
+                          <span
+                            className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                              readyToRunOnly
+                                ? "bg-emerald-500/25 text-emerald-300"
+                                : "bg-panel-border/80 text-muted"
+                            }`}
+                          >
                             {readyToRunCount}
                           </span>
                           <button
@@ -590,12 +608,14 @@ export function ProblemListDropdown({
                             aria-checked={readyToRunOnly}
                             onClick={() => setReadyToRunOnly(!readyToRunOnly)}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              readyToRunOnly ? 'bg-emerald-500' : 'bg-muted/30'
+                              readyToRunOnly ? "bg-emerald-500" : "bg-muted/30"
                             }`}
                           >
                             <span
                               className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
+                                readyToRunOnly
+                                  ? "translate-x-4"
+                                  : "translate-x-0"
                               }`}
                             />
                           </button>
@@ -605,7 +625,7 @@ export function ProblemListDropdown({
                   </div>
 
                   {/* Popover Footer with Reset & Done */}
-                  <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-border/70">
+                  <div className="flex items-center justify-between pt-3 mt-1 border-t border-zinc-800">
                     <button
                       type="button"
                       id="sidebar-filter-reset-btn"
@@ -613,7 +633,7 @@ export function ProblemListDropdown({
                         handleResetFilters();
                         setIsFilterOpen(false);
                       }}
-                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-panel-hover transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Reset All</span>
@@ -621,7 +641,7 @@ export function ProblemListDropdown({
                     <button
                       type="button"
                       onClick={() => setIsFilterOpen(false)}
-                      className="px-3.5 py-1 text-xs font-semibold rounded-md bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
+                      className="px-4 py-1.5 text-xs font-semibold rounded-md bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
                     >
                       Done
                     </button>
@@ -640,7 +660,9 @@ export function ProblemListDropdown({
           {filteredProblems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
               <Filter className="h-8 w-8 text-muted/50 mb-2" />
-              <p className="text-xs font-medium text-foreground">No problems found</p>
+              <p className="text-xs font-medium text-foreground">
+                No problems found
+              </p>
               <p className="text-[11px] text-muted mt-0.5">
                 Try adjusting your search query or filter options.
               </p>
@@ -658,15 +680,17 @@ export function ProblemListDropdown({
             <div
               style={{
                 height: `${rowVirtualizer.getTotalSize()}px`,
-                width: '100%',
-                position: 'relative',
+                width: "100%",
+                position: "relative",
               }}
             >
               {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                 const prob = filteredProblems[virtualRow.index];
                 if (!prob) return null;
                 const solved = isSolved(prob.id);
-                const isActive = prob.id === currentProblemId || prob.slug === currentProblemId;
+                const isActive =
+                  prob.id === currentProblemId ||
+                  prob.slug === currentProblemId;
 
                 return (
                   <div
@@ -674,10 +698,10 @@ export function ProblemListDropdown({
                     data-index={virtualRow.index}
                     ref={rowVirtualizer.measureElement}
                     style={{
-                      position: 'absolute',
+                      position: "absolute",
                       top: 0,
                       left: 0,
-                      width: '100%',
+                      width: "100%",
                       transform: `translateY(${virtualRow.start}px)`,
                     }}
                   >
@@ -686,8 +710,8 @@ export function ProblemListDropdown({
                       onClick={onClose}
                       className={`w-full group flex items-center justify-between px-4 py-3 transition-colors text-left cursor-pointer border-b border-border/40 ${
                         isActive
-                          ? 'bg-panel-hover font-semibold'
-                          : 'hover:bg-panel-hover/60'
+                          ? "bg-panel-hover font-semibold"
+                          : "hover:bg-panel-hover/60"
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -709,8 +733,8 @@ export function ProblemListDropdown({
                             <span
                               className={`truncate ${
                                 isActive
-                                  ? 'text-foreground font-semibold'
-                                  : 'text-foreground/90 group-hover:text-foreground'
+                                  ? "text-foreground font-semibold"
+                                  : "text-foreground/90 group-hover:text-foreground"
                               }`}
                             >
                               {prob.title}
@@ -728,7 +752,7 @@ export function ProblemListDropdown({
                       <div className="flex items-center gap-2.5 shrink-0">
                         <span
                           className={`text-[11px] font-medium ${getDifficultyColor(
-                            prob.difficulty
+                            prob.difficulty,
                           )}`}
                         >
                           {prob.difficulty}
@@ -754,9 +778,7 @@ export function ProblemListDropdown({
             <span>Full Problem Library</span>
           </Link>
 
-          <span className="text-[10px] font-mono text-muted">
-            Esc to close
-          </span>
+          <span className="text-[10px] font-mono text-muted">Esc to close</span>
         </div>
       </div>
     </>

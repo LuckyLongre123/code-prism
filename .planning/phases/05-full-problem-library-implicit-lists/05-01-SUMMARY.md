@@ -3,7 +3,7 @@
 **Plan:** 05-01  
 **Wave:** 1  
 **Status:** Complete  
-**Requirements Addressed:** `VIZ-03`, `VIZ-04`, `CFG-02`  
+**Requirements Addressed:** `VIZ-03`, `VIZ-04`, `CFG-02`
 
 ---
 

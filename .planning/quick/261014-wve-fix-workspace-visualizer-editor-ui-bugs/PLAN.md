@@ -9,6 +9,7 @@ description: Fix critical UI/UX bugs in Workspace panel controls, testcase valid
 # Quick Task: Fix Workspace, Visualizer, and Editor UI/UX Bugs
 
 ## Objectives
+
 1. **Functional Panel Controls**:
    - Provide `WorkspacePanelContext` in `WorkspaceLayout` integrating `panelRef` from `react-resizable-panels`.
    - Wire Maximize and Collapse buttons in `LinkedListVisualizer` to `panelRef.current.collapse()`, `expand()`, and `resize()`.

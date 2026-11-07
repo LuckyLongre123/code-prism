@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import {
   Eye,
   CheckSquare,
@@ -20,17 +20,17 @@ import {
   Play,
   PanelLeftOpen,
   PanelLeftClose,
-} from 'lucide-react';
-import { ProblemDef, TestCase } from '@/types';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { useWorkspacePanels } from '@/components/workspace/WorkspacePanelContext';
-import { useKeyboardShortcuts } from '@/components/player/useKeyboardShortcuts';
-import { ExecutionResultCard } from './ExecutionResultCard';
-import { TestResultSkeleton } from './TestResultSkeleton';
-import { FloatingCodePanel } from './FloatingCodePanel';
-import { CallStackPanel } from '@/components/workspace/CallStackPanel';
-import { TimeTravelPlayer } from '@/components/player/TimeTravelPlayer';
-import { FullScreenTestCaseSelector } from './FullScreenTestCaseSelector';
+} from "lucide-react";
+import { ProblemDef, TestCase } from "@/types";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { useWorkspacePanels } from "@/components/workspace/WorkspacePanelContext";
+import { useKeyboardShortcuts } from "@/components/player/useKeyboardShortcuts";
+import { ExecutionResultCard } from "./ExecutionResultCard";
+import { TestResultSkeleton } from "./TestResultSkeleton";
+import { FloatingCodePanel } from "./FloatingCodePanel";
+import { CallStackPanel } from "@/components/workspace/CallStackPanel";
+import { TimeTravelPlayer } from "@/components/player/TimeTravelPlayer";
+import { FullScreenTestCaseSelector } from "./FullScreenTestCaseSelector";
 
 export interface VariableEntry {
   name: string;
@@ -42,17 +42,19 @@ export interface VariableEntry {
  * Derives a human-readable parameter name based on problem metadata or starterCode signature.
  */
 export function inferParamName(problem?: ProblemDef): string {
-  if (!problem) return 'input';
-  if (problem.dataStructureCategory === 'LinkedList') return 'head';
-  if (problem.dataStructureCategory === 'Tree') return 'root';
+  if (!problem) return "input";
+  if (problem.dataStructureCategory === "LinkedList") return "head";
+  if (problem.dataStructureCategory === "Tree") return "root";
   if (problem.starterCode) {
-    const match = problem.starterCode.match(/function\s+[a-zA-Z0-9_$]+\s*\(\s*([a-zA-Z_$][a-zA-Z0-9_$]*)/);
+    const match = problem.starterCode.match(
+      /function\s+[a-zA-Z0-9_$]+\s*\(\s*([a-zA-Z_$][a-zA-Z0-9_$]*)/,
+    );
     if (match && match[1]) {
       return match[1];
     }
   }
-  if (problem.dataStructureCategory === 'String') return 's';
-  return 'nums';
+  if (problem.dataStructureCategory === "String") return "s";
+  return "nums";
 }
 
 /**
@@ -60,10 +62,10 @@ export function inferParamName(problem?: ProblemDef): string {
  * Prevents React child object errors and handles 2D arrays, nulls, and primitives cleanly.
  */
 export function formatVariableValue(val: unknown): string {
-  if (val === null) return 'null';
-  if (val === undefined) return 'undefined';
-  if (typeof val === 'boolean' || typeof val === 'number') return String(val);
-  if (typeof val === 'string') {
+  if (val === null) return "null";
+  if (val === undefined) return "undefined";
+  if (typeof val === "boolean" || typeof val === "number") return String(val);
+  if (typeof val === "string") {
     if (
       (val.startsWith('"') && val.endsWith('"')) ||
       (val.startsWith("'") && val.endsWith("'"))
@@ -75,32 +77,32 @@ export function formatVariableValue(val: unknown): string {
   if (Array.isArray(val)) {
     try {
       const items = val.map((item) => {
-        if (item === null) return 'null';
-        if (item === undefined) return 'undefined';
-        if (typeof item === 'string') return JSON.stringify(item);
-        if (typeof item === 'object') return formatVariableValue(item);
+        if (item === null) return "null";
+        if (item === undefined) return "undefined";
+        if (typeof item === "string") return JSON.stringify(item);
+        if (typeof item === "object") return formatVariableValue(item);
         return String(item);
       });
-      return `[${items.join(', ')}]`;
+      return `[${items.join(", ")}]`;
     } catch {
       return JSON.stringify(val);
     }
   }
-  if (typeof val === 'object') {
-    if ('values' in (val as any) && Array.isArray((val as any).values)) {
-      return `[${(val as any).values.join(', ')}]`;
+  if (typeof val === "object") {
+    if ("values" in (val as any) && Array.isArray((val as any).values)) {
+      return `[${(val as any).values.join(", ")}]`;
     }
-    if ('val' in (val as any) || 'next' in (val as any)) {
+    if ("val" in (val as any) || "next" in (val as any)) {
       const values: number[] = [];
       const seen = new Set<unknown>();
       let curr: any = val;
-      while (curr && typeof curr === 'object') {
+      while (curr && typeof curr === "object") {
         if (seen.has(curr)) break;
         seen.add(curr);
         values.push(curr.val);
         curr = curr.next;
       }
-      return `[${values.join(', ')}]`;
+      return `[${values.join(", ")}]`;
     }
     try {
       return JSON.stringify(val);
@@ -116,42 +118,69 @@ export function formatVariableValue(val: unknown): string {
  * Maps any problem input shape (objects, arrays, primitives) into clean VariableEntry rows.
  * Guarantees zero React child object crashes.
  */
-export function getTestCaseVariables(input: unknown, problem?: ProblemDef): VariableEntry[] {
+export function getTestCaseVariables(
+  input: unknown,
+  problem?: ProblemDef,
+): VariableEntry[] {
   const fallbackParam = inferParamName(problem);
 
   if (input === null || input === undefined) {
-    return [{ name: `${fallbackParam} =`, key: fallbackParam, value: '[]' }];
+    return [{ name: `${fallbackParam} =`, key: fallbackParam, value: "[]" }];
   }
 
   if (Array.isArray(input)) {
-    return [{ name: `${fallbackParam} =`, key: fallbackParam, value: formatVariableValue(input) }];
+    return [
+      {
+        name: `${fallbackParam} =`,
+        key: fallbackParam,
+        value: formatVariableValue(input),
+      },
+    ];
   }
 
-  if (typeof input !== 'object') {
-    return [{ name: `${fallbackParam} =`, key: fallbackParam, value: formatVariableValue(input) }];
+  if (typeof input !== "object") {
+    return [
+      {
+        name: `${fallbackParam} =`,
+        key: fallbackParam,
+        value: formatVariableValue(input),
+      },
+    ];
   }
 
   const obj = input as Record<string, unknown>;
   const entries: VariableEntry[] = [];
 
   // Order priority: 'list', 'head', 'pos', then other keys
-  if ('list' in obj) {
-    entries.push({ name: 'head =', key: 'list', value: formatVariableValue(obj.list) });
-  } else if ('head' in obj) {
-    entries.push({ name: 'head =', key: 'head', value: formatVariableValue(obj.head) });
+  if ("list" in obj) {
+    entries.push({
+      name: "head =",
+      key: "list",
+      value: formatVariableValue(obj.list),
+    });
+  } else if ("head" in obj) {
+    entries.push({
+      name: "head =",
+      key: "head",
+      value: formatVariableValue(obj.head),
+    });
   }
 
-  if ('pos' in obj && obj.pos !== undefined) {
-    entries.push({ name: 'pos =', key: 'pos', value: String(obj.pos) });
+  if ("pos" in obj && obj.pos !== undefined) {
+    entries.push({ name: "pos =", key: "pos", value: String(obj.pos) });
   }
 
   for (const [key, val] of Object.entries(obj)) {
-    if (key === 'list' || key === 'head' || key === 'pos') continue;
+    if (key === "list" || key === "head" || key === "pos") continue;
     entries.push({ name: `${key} =`, key, value: formatVariableValue(val) });
   }
 
   if (entries.length === 0) {
-    entries.push({ name: `${fallbackParam} =`, key: fallbackParam, value: JSON.stringify(obj) });
+    entries.push({
+      name: `${fallbackParam} =`,
+      key: fallbackParam,
+      value: JSON.stringify(obj),
+    });
   }
 
   return entries;
@@ -160,33 +189,36 @@ export function getTestCaseVariables(input: unknown, problem?: ProblemDef): Vari
 /**
  * Universal Source Mode Line Formatter.
  */
-export function getRawSourceLines(cases: TestCase[], problem?: ProblemDef): string[] {
+export function getRawSourceLines(
+  cases: TestCase[],
+  _problem?: ProblemDef,
+): string[] {
   const lines: string[] = [];
   for (const tc of cases) {
     const input = tc.input;
     if (input === null || input === undefined) {
-      lines.push('[]');
+      lines.push("[]");
       continue;
     }
     if (Array.isArray(input)) {
       lines.push(formatVariableValue(input));
       continue;
     }
-    if (typeof input !== 'object') {
+    if (typeof input !== "object") {
       lines.push(formatVariableValue(input));
       continue;
     }
     const obj = input as Record<string, unknown>;
-    if ('list' in obj) {
+    if ("list" in obj) {
       lines.push(formatVariableValue(obj.list));
-    } else if ('head' in obj) {
+    } else if ("head" in obj) {
       lines.push(formatVariableValue(obj.head));
     }
-    if ('pos' in obj && obj.pos !== undefined) {
+    if ("pos" in obj && obj.pos !== undefined) {
       lines.push(String(obj.pos));
     }
     for (const [key, val] of Object.entries(obj)) {
-      if (key === 'list' || key === 'head' || key === 'pos') continue;
+      if (key === "list" || key === "head" || key === "pos") continue;
       lines.push(formatVariableValue(val));
     }
   }
@@ -203,11 +235,13 @@ export interface StandardExecutionPanelProps {
         activeCaseIndex: number;
         containerRef: React.RefObject<HTMLDivElement | null>;
       }) => React.ReactNode);
-  extraDocks?: (containerRef: React.RefObject<HTMLDivElement | null>) => React.ReactNode;
+  extraDocks?: (
+    containerRef: React.RefObject<HTMLDivElement | null>,
+  ) => React.ReactNode;
   headerActions?: React.ReactNode;
   visualizerTabTitle?: string;
   hideFloatingDocks?: boolean;
-  activeTab?: 'visualizer' | 'testcase' | 'result';
+  activeTab?: "visualizer" | "testcase" | "result";
   isDebugMode?: boolean;
   isFullScreen?: boolean;
   isFloatingCodeOpen?: boolean;
@@ -226,7 +260,7 @@ export function StandardExecutionPanel({
   children,
   extraDocks,
   headerActions,
-  visualizerTabTitle = 'Visualizer',
+  visualizerTabTitle = "Visualizer",
   hideFloatingDocks = false,
   activeTab: controlledActiveTab,
   isDebugMode: controlledIsDebugMode,
@@ -242,18 +276,34 @@ export function StandardExecutionPanel({
   const storeActiveTab = useExecutionStore((state) => state.activeTab);
   const activeTab = controlledActiveTab ?? storeActiveTab;
   const setActiveTab = useExecutionStore((state) => state.setActiveTab);
-  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
-  const setActiveCaseIndex = useExecutionStore((state) => state.setActiveTestCaseIndex);
+  const activeCaseIndex = useExecutionStore(
+    (state) => state.activeTestCaseIndex,
+  );
+  const setActiveCaseIndex = useExecutionStore(
+    (state) => state.setActiveTestCaseIndex,
+  );
   const executionResult = useExecutionStore((state) => state.executionResult);
   const isRunning = useExecutionStore((state) => state.isRunning);
 
   const customTestCases = useExecutionStore((state) => state.customTestCases);
-  const setCustomTestCases = useExecutionStore((state) => state.setCustomTestCases);
-  const testCaseInputOverrides = useExecutionStore((state) => state.testCaseInputOverrides);
-  const setTestCaseInputOverride = useExecutionStore((state) => state.setTestCaseInputOverride);
-  const removeCustomTestCase = useExecutionStore((state) => state.removeCustomTestCase);
-  const isVisualizerFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
-  const storeIsFullScreen = useExecutionStore((state) => state.isFullScreen ?? state.visualizerFullscreen);
+  const setCustomTestCases = useExecutionStore(
+    (state) => state.setCustomTestCases,
+  );
+  const testCaseInputOverrides = useExecutionStore(
+    (state) => state.testCaseInputOverrides,
+  );
+  const setTestCaseInputOverride = useExecutionStore(
+    (state) => state.setTestCaseInputOverride,
+  );
+  const removeCustomTestCase = useExecutionStore(
+    (state) => state.removeCustomTestCase,
+  );
+  const isVisualizerFullscreen = useExecutionStore(
+    (state) => state.visualizerFullscreen,
+  );
+  const storeIsFullScreen = useExecutionStore(
+    (state) => state.isFullScreen ?? state.visualizerFullscreen,
+  );
   const isFullScreen = controlledIsFullScreen ?? storeIsFullScreen;
   const setIsFullScreen = useExecutionStore((state) => state.setIsFullScreen);
   const toggleFullScreen = useExecutionStore((state) => state.toggleFullScreen);
@@ -264,10 +314,17 @@ export function StandardExecutionPanel({
   const isDebugMode = controlledIsDebugMode ?? storeIsDebugMode;
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = controlledFrames ?? storeFrames;
-  const storeIsFloatingCodeOpen = useExecutionStore((state) => state.isFloatingCodeOpen);
-  const isFloatingCodeOpen = controlledIsFloatingCodeOpen ?? storeIsFloatingCodeOpen;
-  const toggleFloatingCode = useExecutionStore((state) => state.toggleFloatingCode);
-  const storeIsCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
+  const storeIsFloatingCodeOpen = useExecutionStore(
+    (state) => state.isFloatingCodeOpen,
+  );
+  const isFloatingCodeOpen =
+    controlledIsFloatingCodeOpen ?? storeIsFloatingCodeOpen;
+  const toggleFloatingCode = useExecutionStore(
+    (state) => state.toggleFloatingCode,
+  );
+  const storeIsCallStackOpen = useExecutionStore(
+    (state) => state.isCallStackOpen,
+  );
   const isCallStackOpen = controlledIsCallStackOpen ?? storeIsCallStackOpen;
   const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
 
@@ -295,15 +352,19 @@ export function StandardExecutionPanel({
   useEffect(() => {
     if (!isFullScreen && !isVisualizerFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        if (isDebugMode && typeof window !== 'undefined' && window.innerWidth < 1024) {
+      if (e.key === "Escape") {
+        if (
+          isDebugMode &&
+          typeof window !== "undefined" &&
+          window.innerWidth < 1024
+        ) {
           return;
         }
         useExecutionStore.getState().setIsFullScreen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFullScreen, isVisualizerFullscreen, isDebugMode]);
 
   // Combined list of static + dynamically added custom test cases, with input overrides merged
@@ -330,7 +391,11 @@ export function StandardExecutionPanel({
     if (directErr !== undefined) return directErr;
     if (problem?.validateInput && activeTestCase?.input) {
       const res = problem.validateInput(activeTestCase.input as any);
-      return res.isValid ? null : (res.error ? String(res.error) : 'Invalid testcase input');
+      return res.isValid
+        ? null
+        : res.error
+          ? String(res.error)
+          : "Invalid testcase input";
     }
     return null;
   }, [activeTestCase, constraintErrors, problem]);
@@ -343,7 +408,11 @@ export function StandardExecutionPanel({
     return getRawSourceLines(allTestCases, problem);
   }, [allTestCases, problem]);
 
-  const getVariableValue = (caseId: string, key: string, fallback: string): string => {
+  const getVariableValue = (
+    caseId: string,
+    key: string,
+    fallback: string,
+  ): string => {
     const override = variableTextOverrides[caseId]?.[key];
     return override !== undefined ? String(override) : String(fallback);
   };
@@ -361,32 +430,34 @@ export function StandardExecutionPanel({
     let parsedVal: unknown = undefined;
     const trimmed = val.trim();
 
-    if (trimmed.startsWith('[') || trimmed.endsWith(']')) {
-      if (!trimmed.startsWith('[') || !trimmed.endsWith(']')) {
-        errorMsg = 'Invalid array syntax: Missing opening or closing bracket "[" / "]"';
+    if (trimmed.startsWith("[") || trimmed.endsWith("]")) {
+      if (!trimmed.startsWith("[") || !trimmed.endsWith("]")) {
+        errorMsg =
+          'Invalid array syntax: Missing opening or closing bracket "[" / "]"';
       } else {
         try {
           parsedVal = JSON.parse(trimmed);
           if (!Array.isArray(parsedVal)) {
-            errorMsg = 'Expected an array format, e.g. [1, 2, 3]';
+            errorMsg = "Expected an array format, e.g. [1, 2, 3]";
           }
         } catch (e: unknown) {
-          const message = e instanceof Error ? e.message : 'Syntax error';
+          const message = e instanceof Error ? e.message : "Syntax error";
           errorMsg = `Invalid JSON array: ${message}`;
         }
       }
-    } else if (trimmed === 'true' || trimmed === 'false') {
-      parsedVal = trimmed === 'true';
-    } else if (!isNaN(Number(trimmed)) && trimmed !== '') {
+    } else if (trimmed === "true" || trimmed === "false") {
+      parsedVal = trimmed === "true";
+    } else if (!isNaN(Number(trimmed)) && trimmed !== "") {
       parsedVal = Number(trimmed);
-    } else if (trimmed.startsWith('{') || trimmed.endsWith('}')) {
-      if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) {
-        errorMsg = 'Invalid JSON object: Missing opening or closing brace "{" / "}"';
+    } else if (trimmed.startsWith("{") || trimmed.endsWith("}")) {
+      if (!trimmed.startsWith("{") || !trimmed.endsWith("}")) {
+        errorMsg =
+          'Invalid JSON object: Missing opening or closing brace "{" / "}"';
       } else {
         try {
           parsedVal = JSON.parse(trimmed);
         } catch (e: unknown) {
-          const message = e instanceof Error ? e.message : 'Syntax error';
+          const message = e instanceof Error ? e.message : "Syntax error";
           errorMsg = `Invalid JSON object: ${message}`;
         }
       }
@@ -427,7 +498,7 @@ export function StandardExecutionPanel({
     let currentObj: unknown;
 
     if (
-      typeof currentBaseInput === 'object' &&
+      typeof currentBaseInput === "object" &&
       currentBaseInput !== null &&
       !Array.isArray(currentBaseInput)
     ) {
@@ -444,25 +515,34 @@ export function StandardExecutionPanel({
       const valResult = problem.validateInput(currentObj as any);
       setConstraintErrors((prev) => ({
         ...prev,
-        [caseId]: valResult.isValid ? null : (valResult.error ? String(valResult.error) : 'Invalid input'),
+        [caseId]: valResult.isValid
+          ? null
+          : valResult.error
+            ? String(valResult.error)
+            : "Invalid input",
       }));
     }
 
-    if (caseId.startsWith('custom-')) {
+    if (caseId.startsWith("custom-")) {
       if (problem?.oracle) {
         try {
           const updatedExpected = problem.oracle(currentObj as any);
           setCustomTestCases((prev) =>
-            prev.map((c) => (c.id === caseId ? { ...c, expected: updatedExpected } : c))
+            prev.map((c) =>
+              c.id === caseId ? { ...c, expected: updatedExpected } : c,
+            ),
           );
         } catch {
           // preserve
         }
-      } else if (problem?.id === 'linked-list-cycle') {
-        const posVal = key === 'pos' ? parsedVal : (currentObj as any)?.pos;
-        const expectedBool = posVal !== undefined && posVal !== -1 && posVal !== '-1';
+      } else if (problem?.id === "linked-list-cycle") {
+        const posVal = key === "pos" ? parsedVal : (currentObj as any)?.pos;
+        const expectedBool =
+          posVal !== undefined && posVal !== -1 && posVal !== "-1";
         setCustomTestCases((prev) =>
-          prev.map((c) => (c.id === caseId ? { ...c, expected: expectedBool } : c))
+          prev.map((c) =>
+            c.id === caseId ? { ...c, expected: expectedBool } : c,
+          ),
         );
       }
     }
@@ -474,8 +554,8 @@ export function StandardExecutionPanel({
       currentInput !== undefined
         ? JSON.parse(JSON.stringify(currentInput))
         : problem?.testCases?.[0]?.input !== undefined
-        ? JSON.parse(JSON.stringify(problem.testCases[0].input))
-        : { nums: [1, 2, 3, 4] };
+          ? JSON.parse(JSON.stringify(problem.testCases[0].input))
+          : { nums: [1, 2, 3, 4] };
 
     const newCaseId = `custom-${Date.now()}`;
     const newCaseIndex = allTestCases.length;
@@ -487,11 +567,11 @@ export function StandardExecutionPanel({
       } catch {
         computedExpected = activeTestCase?.expected ?? false;
       }
-    } else if (problem?.id === 'linked-list-cycle') {
+    } else if (problem?.id === "linked-list-cycle") {
       computedExpected =
         duplicatedInput?.pos !== undefined &&
         duplicatedInput.pos !== -1 &&
-        duplicatedInput.pos !== '-1';
+        duplicatedInput.pos !== "-1";
     }
 
     const newCase: TestCase = {
@@ -499,12 +579,12 @@ export function StandardExecutionPanel({
       name: `Case ${newCaseIndex + 1}`,
       input: duplicatedInput,
       expected: computedExpected,
-      explanation: 'User custom test case',
+      explanation: "User custom test case",
     };
 
     setCustomTestCases((prev) => [...prev, newCase]);
     setActiveCaseIndex(newCaseIndex);
-    setActiveTab('testcase');
+    setActiveTab("testcase");
   };
 
   const handleDeleteCustomCase = (caseId: string) => {
@@ -534,7 +614,9 @@ export function StandardExecutionPanel({
           <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted">
             <Terminal className="h-6 w-6" />
           </div>
-          <h3 className="text-sm font-semibold text-foreground">No Test Cases Available</h3>
+          <h3 className="text-sm font-semibold text-foreground">
+            No Test Cases Available
+          </h3>
           <p className="mt-1 max-w-sm text-xs text-muted">
             This problem does not currently define any test cases to visualize.
           </p>
@@ -555,24 +637,26 @@ export function StandardExecutionPanel({
     <div
       ref={containerRef}
       className={`relative flex w-full flex-col bg-panel select-none transition-all ${
-        isVisualizerCollapsed && !isFullScreen ? 'h-10 max-h-10 overflow-hidden' : 'h-full'
+        isVisualizerCollapsed && !isFullScreen
+          ? "h-10 max-h-10 overflow-hidden"
+          : "h-full"
       }`}
     >
       {/* Top Header Tabs matching LeetCode Panel Tabs (Strictly hidden in Full Size Mode) */}
       <div
         id="execution-panel-header"
         className={`${
-          isFullScreen ? 'hidden' : 'flex'
+          isFullScreen ? "hidden" : "flex"
         } h-10 items-center justify-between border-b border-border bg-panel px-2 sm:px-3 select-none shrink-0 overflow-x-auto whitespace-nowrap scrollbar-hide gap-2 min-w-0`}
       >
         <div className="flex items-center gap-1 sm:gap-1 shrink-0">
           <button
             type="button"
-            onClick={() => setActiveTab('visualizer')}
+            onClick={() => setActiveTab("visualizer")}
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === 'visualizer'
-                ? 'border-easy text-foreground font-semibold'
-                : 'border-transparent text-muted hover:text-foreground'
+              activeTab === "visualizer"
+                ? "border-easy text-foreground font-semibold"
+                : "border-transparent text-muted hover:text-foreground"
             }`}
           >
             <Eye className="h-4 w-4 sm:h-4 sm:w-4" />
@@ -581,11 +665,11 @@ export function StandardExecutionPanel({
 
           <button
             type="button"
-            onClick={() => setActiveTab('testcase')}
+            onClick={() => setActiveTab("testcase")}
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === 'testcase' || activeTab === ('testcases' as any)
-                ? 'border-easy text-foreground font-semibold'
-                : 'border-transparent text-muted hover:text-foreground'
+              activeTab === "testcase" || activeTab === ("testcases" as any)
+                ? "border-easy text-foreground font-semibold"
+                : "border-transparent text-muted hover:text-foreground"
             }`}
           >
             <CheckSquare className="h-4 w-4 sm:h-4 sm:w-4 text-[#2cbb5d]" />
@@ -594,11 +678,11 @@ export function StandardExecutionPanel({
 
           <button
             type="button"
-            onClick={() => setActiveTab('result')}
+            onClick={() => setActiveTab("result")}
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
-              activeTab === 'result' || activeTab === ('testresult' as any)
-                ? 'border-easy text-foreground font-semibold'
-                : 'border-transparent text-muted hover:text-foreground'
+              activeTab === "result" || activeTab === ("testresult" as any)
+                ? "border-easy text-foreground font-semibold"
+                : "border-transparent text-muted hover:text-foreground"
             }`}
             title="Execution results (Test Result)"
           >
@@ -613,7 +697,7 @@ export function StandardExecutionPanel({
 
         {/* Right Action Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2 text-muted shrink-0">
-          {activeTab === 'visualizer' && isDebugMode && (
+          {activeTab === "visualizer" && isDebugMode && (
             <div className="flex items-center gap-1.5 sm:gap-2">
               {/* Show Tracker Button (when actively debugging and dock is dismissed) */}
               {!isTrackerOpen && !isPlayerOpen && (
@@ -639,14 +723,22 @@ export function StandardExecutionPanel({
                   <div className="flex md:hidden relative items-center">
                     <select
                       value={activeCaseIndex}
-                      onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
+                      onChange={(e) =>
+                        setActiveCaseIndex(Number(e.target.value))
+                      }
                       className="h-7 appearance-none rounded-md border border-border/80 bg-background dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
                       aria-label="Select test case"
                     >
                       {allTestCases.map((tc, idx) => {
-                        const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                        const label = tc.id.startsWith("custom-")
+                          ? tc.name
+                          : `Case ${idx + 1}`;
                         return (
-                          <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+                          <option
+                            key={tc.id ?? idx}
+                            value={idx}
+                            className="bg-panel text-foreground"
+                          >
                             {label}
                           </option>
                         );
@@ -661,7 +753,9 @@ export function StandardExecutionPanel({
                       <div className="flex items-center gap-0.5 rounded-md border border-border/80 bg-panel-border/50 dark:bg-black/40 p-0.5 select-none">
                         {allTestCases.map((tc, idx) => {
                           const isActive = activeCaseIndex === idx;
-                          const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                          const label = tc.id.startsWith("custom-")
+                            ? tc.name
+                            : `Case ${idx + 1}`;
                           return (
                             <button
                               key={tc.id ?? idx}
@@ -669,8 +763,8 @@ export function StandardExecutionPanel({
                               onClick={() => setActiveCaseIndex(idx)}
                               className={`px-2 py-0.5 rounded text-xs font-mono font-medium transition-all active:scale-95 cursor-pointer ${
                                 isActive
-                                  ? 'bg-easy text-background font-semibold shadow-xs'
-                                  : 'text-muted hover:text-foreground hover:bg-panel'
+                                  ? "bg-easy text-background font-semibold shadow-xs"
+                                  : "text-muted hover:text-foreground hover:bg-panel"
                               }`}
                               title={`Switch to ${label}`}
                             >
@@ -683,14 +777,22 @@ export function StandardExecutionPanel({
                       <div className="relative inline-flex items-center">
                         <select
                           value={activeCaseIndex}
-                          onChange={(e) => setActiveCaseIndex(Number(e.target.value))}
+                          onChange={(e) =>
+                            setActiveCaseIndex(Number(e.target.value))
+                          }
                           className="h-7 appearance-none rounded-md border border-border/80 bg-background dark:bg-black/40 pl-2 pr-6 text-xs font-mono font-medium text-foreground cursor-pointer focus:outline-none focus:border-easy"
                           aria-label="Select test case"
                         >
                           {allTestCases.map((tc, idx) => {
-                            const label = tc.id.startsWith('custom-') ? tc.name : `Case ${idx + 1}`;
+                            const label = tc.id.startsWith("custom-")
+                              ? tc.name
+                              : `Case ${idx + 1}`;
                             return (
-                              <option key={tc.id ?? idx} value={idx} className="bg-panel text-foreground">
+                              <option
+                                key={tc.id ?? idx}
+                                value={idx}
+                                className="bg-panel text-foreground"
+                              >
                                 {label}
                               </option>
                             );
@@ -714,8 +816,12 @@ export function StandardExecutionPanel({
               type="button"
               onClick={toggleFullScreen}
               className="hidden md:flex items-center rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer text-muted hover:text-foreground"
-              title={isFullScreen ? 'Exit Full Screen (Show Sidebar)' : 'Full Size (Hide Sidebar)'}
-              aria-label={isFullScreen ? 'Exit Full Screen' : 'Full Size'}
+              title={
+                isFullScreen
+                  ? "Exit Full Screen (Show Sidebar)"
+                  : "Full Size (Hide Sidebar)"
+              }
+              aria-label={isFullScreen ? "Exit Full Screen" : "Full Size"}
             >
               {isFullScreen ? (
                 <PanelLeftOpen className="h-4 w-4" />
@@ -731,8 +837,12 @@ export function StandardExecutionPanel({
             type="button"
             onClick={toggleVisualizerMaximize}
             className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-            title={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
-            aria-label={isVisualizerMaximized ? 'Restore Panel Height' : 'Maximize Panel'}
+            title={
+              isVisualizerMaximized ? "Restore Panel Height" : "Maximize Panel"
+            }
+            aria-label={
+              isVisualizerMaximized ? "Restore Panel Height" : "Maximize Panel"
+            }
           >
             {isVisualizerMaximized ? (
               <Minimize2 className="h-4 w-4 sm:h-4 sm:w-4" />
@@ -746,8 +856,10 @@ export function StandardExecutionPanel({
             type="button"
             onClick={toggleVisualizerCollapse}
             className="rounded p-1.5 sm:p-1 hover:bg-panel-hover hover:text-foreground transition-all active:scale-95 cursor-pointer"
-            title={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
-            aria-label={isVisualizerCollapsed ? 'Expand panel' : 'Collapse panel'}
+            title={isVisualizerCollapsed ? "Expand panel" : "Collapse panel"}
+            aria-label={
+              isVisualizerCollapsed ? "Expand panel" : "Collapse panel"
+            }
           >
             {isVisualizerCollapsed ? (
               <ChevronUp className="h-4.5 w-4.5 sm:h-4.5 sm:w-4.5" />
@@ -765,7 +877,7 @@ export function StandardExecutionPanel({
           className="flex-1 min-h-0 h-full w-full overflow-hidden relative flex flex-col"
         >
           {/* TAB 1: Visualizer */}
-          {activeTab === 'visualizer' && (
+          {activeTab === "visualizer" && (
             <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
               {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector, Sleek Toggles & Exit Button) */}
               {isFullScreen && (
@@ -782,10 +894,14 @@ export function StandardExecutionPanel({
                         onClick={toggleFloatingCode}
                         className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
                           isFloatingCodeOpen
-                            ? 'bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]'
-                            : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent'
+                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
                         }`}
-                        title={isFloatingCodeOpen ? 'Hide Code Panel (C)' : 'Show Code Panel (C)'}
+                        title={
+                          isFloatingCodeOpen
+                            ? "Hide Code Panel (C)"
+                            : "Show Code Panel (C)"
+                        }
                         aria-label="Toggle Code Panel"
                       >
                         <Code className="h-3.5 w-3.5" />
@@ -798,10 +914,14 @@ export function StandardExecutionPanel({
                         onClick={toggleCallStack}
                         className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
                           isCallStackOpen
-                            ? 'bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]'
-                            : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent'
+                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
                         }`}
-                        title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                        title={
+                          isCallStackOpen
+                            ? "Hide Call Stack (S)"
+                            : "Show Call Stack (S)"
+                        }
                         aria-label="Toggle Call Stack"
                       >
                         <Layers className="h-3.5 w-3.5" />
@@ -836,10 +956,14 @@ export function StandardExecutionPanel({
                       onClick={toggleFloatingCode}
                       className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
                         isFloatingCodeOpen
-                          ? 'bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]'
-                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent'
+                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
                       }`}
-                      title={isFloatingCodeOpen ? 'Hide Code Panel (C)' : 'Show Code Panel (C)'}
+                      title={
+                        isFloatingCodeOpen
+                          ? "Hide Code Panel (C)"
+                          : "Show Code Panel (C)"
+                      }
                       aria-label="Toggle Code Panel"
                     >
                       <Code className="h-3.5 w-3.5" />
@@ -852,10 +976,14 @@ export function StandardExecutionPanel({
                       onClick={toggleCallStack}
                       className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
                         isCallStackOpen
-                          ? 'bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]'
-                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent'
+                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
                       }`}
-                      title={isCallStackOpen ? 'Hide Call Stack (S)' : 'Show Call Stack (S)'}
+                      title={
+                        isCallStackOpen
+                          ? "Hide Call Stack (S)"
+                          : "Show Call Stack (S)"
+                      }
                       aria-label="Toggle Call Stack"
                     >
                       <Layers className="h-3.5 w-3.5" />
@@ -878,13 +1006,16 @@ export function StandardExecutionPanel({
               )}
 
               {/* Non-debug visualizer fullscreen testcase selector fallback */}
-              {!isDebugMode && isVisualizerFullscreen && allTestCases && allTestCases.length > 0 && (
-                <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-3">
-                  <FullScreenTestCaseSelector testCases={allTestCases} />
-                </div>
-              )}
+              {!isDebugMode &&
+                isVisualizerFullscreen &&
+                allTestCases &&
+                allTestCases.length > 0 && (
+                  <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-3">
+                    <FullScreenTestCaseSelector testCases={allTestCases} />
+                  </div>
+                )}
 
-              {typeof children === 'function'
+              {typeof children === "function"
                 ? children({
                     activeTestCase,
                     allTestCases,
@@ -896,7 +1027,7 @@ export function StandardExecutionPanel({
           )}
 
           {/* TAB 2: Testcase */}
-          {(activeTab === 'testcase' || activeTab === ('testcases' as any)) && (
+          {(activeTab === "testcase" || activeTab === ("testcases" as any)) && (
             <div className="flex h-full flex-col overflow-y-auto p-2.5 sm:p-4 text-xs sm:text-sm font-mono text-foreground">
               {isSourceMode ? (
                 /* Raw Source Text View with Line Numbers */
@@ -915,7 +1046,10 @@ export function StandardExecutionPanel({
                       {/* Raw Content Lines */}
                       <div className="flex-1 pl-2.5 font-mono text-xs sm:text-sm text-foreground select-text">
                         {rawSourceLines.map((line, i) => (
-                          <div key={i} className="leading-6 whitespace-pre font-mono">
+                          <div
+                            key={i}
+                            className="leading-6 whitespace-pre font-mono"
+                          >
                             {line}
                           </div>
                         ))}
@@ -953,11 +1087,14 @@ export function StandardExecutionPanel({
                   {/* Case Selector Pills (Case 1, Case 2, Case 3, +) */}
                   <div className="flex items-center gap-1.5 sm:gap-2 mb-3 sm:mb-4 font-sans select-none flex-wrap">
                     {allTestCases.map((tc, idx) => {
-                      const isCustom = tc.id.startsWith('custom-');
+                      const isCustom = tc.id.startsWith("custom-");
                       const isActive = activeCaseIndex === idx;
                       const label = isCustom ? tc.name : `Case ${idx + 1}`;
                       return (
-                        <div key={tc.id ?? idx} className="relative group inline-flex items-center">
+                        <div
+                          key={tc.id ?? idx}
+                          className="relative group inline-flex items-center"
+                        >
                           <button
                             type="button"
                             onClick={() => {
@@ -965,8 +1102,8 @@ export function StandardExecutionPanel({
                             }}
                             className={`inline-flex items-center rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer ${
                               isActive
-                                ? 'bg-panel-border/90 dark:bg-[#323232] border border-border/80 dark:border-transparent text-foreground font-semibold shadow-xs'
-                                : 'text-muted hover:text-foreground hover:bg-panel-hover border border-transparent'
+                                ? "bg-panel-border/90 dark:bg-[#323232] border border-border/80 dark:border-transparent text-foreground font-semibold shadow-xs"
+                                : "text-muted hover:text-foreground hover:bg-panel-hover border border-transparent"
                             }`}
                           >
                             <span>{label}</span>
@@ -1004,11 +1141,12 @@ export function StandardExecutionPanel({
                     <div className="flex flex-1 flex-col justify-between">
                       <div className="space-y-3 sm:space-y-4 max-w-2xl w-full">
                         {variables.map((variable, idx) => {
-                          const variableError = validationErrors[activeTestCase.id]?.[variable.key];
+                          const variableError =
+                            validationErrors[activeTestCase.id]?.[variable.key];
                           const inputVal = getVariableValue(
                             activeTestCase.id,
                             variable.key,
-                            variable.value
+                            variable.value,
                           );
                           return (
                             <div
@@ -1021,10 +1159,10 @@ export function StandardExecutionPanel({
                               <div
                                 className={`w-full min-w-0 rounded-lg bg-background dark:bg-[#1A1A1A] border transition-all ${
                                   variableError
-                                    ? 'border-hard ring-1 ring-hard/30'
+                                    ? "border-hard ring-1 ring-hard/30"
                                     : focusedIndex === idx
-                                    ? 'border-lc-blue ring-1 ring-lc-blue/30'
-                                    : 'border-border/80 dark:border-border/60 hover:border-border'
+                                      ? "border-lc-blue ring-1 ring-lc-blue/30"
+                                      : "border-border/80 dark:border-border/60 hover:border-border"
                                 }`}
                               >
                                 <input
@@ -1035,7 +1173,7 @@ export function StandardExecutionPanel({
                                     handleVariableChange(
                                       activeTestCase.id,
                                       variable.key,
-                                      e.target.value
+                                      e.target.value,
                                     )
                                   }
                                   className="w-full min-w-0 bg-transparent px-3 py-2 sm:px-3.5 sm:py-2.5 font-mono text-sm sm:text-sm text-foreground focus:outline-none"
@@ -1045,7 +1183,9 @@ export function StandardExecutionPanel({
                               {variableError && (
                                 <div className="flex items-start gap-1.5 text-xs sm:text-xs text-hard font-sans pt-0.5 break-words">
                                   <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                                  <span className="break-words">{String(variableError)}</span>
+                                  <span className="break-words">
+                                    {String(variableError)}
+                                  </span>
                                 </div>
                               )}
                             </div>
@@ -1083,10 +1223,12 @@ export function StandardExecutionPanel({
                           </span>
                         </div>
 
-                        {activeTestCase.id.startsWith('custom-') && (
+                        {activeTestCase.id.startsWith("custom-") && (
                           <button
                             type="button"
-                            onClick={() => handleDeleteCustomCase(activeTestCase.id)}
+                            onClick={() =>
+                              handleDeleteCustomCase(activeTestCase.id)
+                            }
                             className="flex items-center gap-1 text-xs sm:text-xs text-hard/80 hover:text-hard transition-colors"
                           >
                             <Trash2 className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
@@ -1102,7 +1244,7 @@ export function StandardExecutionPanel({
           )}
 
           {/* TAB 3: Result */}
-          {(activeTab === 'result' || activeTab === ('testresult' as any)) && (
+          {(activeTab === "result" || activeTab === ("testresult" as any)) && (
             <div className="h-full w-full overflow-hidden">
               {isRunning ? (
                 <TestResultSkeleton />
@@ -1123,17 +1265,23 @@ export function StandardExecutionPanel({
                     No Execution Results Yet
                   </h3>
                   <p className="mt-1 max-w-sm text-xs text-muted">
-                    Click Run or press{' '}
+                    Click Run or press{" "}
                     <kbd className="rounded bg-background px-1.5 py-0.5 text-[10px] font-mono border border-border text-foreground">
                       Ctrl+↵
-                    </kbd>{' '}
+                    </kbd>{" "}
                     to execute your code against test cases.
                   </p>
                   <button
                     type="button"
                     onClick={() => {
-                      const { currentCode, runExecution } = useExecutionStore.getState();
-                      runExecution(problem, currentCode, allTestCases, activeCaseIndex);
+                      const { currentCode, runExecution } =
+                        useExecutionStore.getState();
+                      runExecution(
+                        problem,
+                        currentCode,
+                        allTestCases,
+                        activeCaseIndex,
+                      );
                     }}
                     className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-easy px-3.5 py-1.5 text-xs font-semibold text-background hover:bg-easy/90 transition-colors shadow-2xs active:scale-95 cursor-pointer"
                   >
@@ -1148,18 +1296,30 @@ export function StandardExecutionPanel({
       )}
 
       {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
-      {isDebugMode && !hideFloatingDocks && <FloatingCodePanel problem={problem} containerRef={containerRef} />}
       {isDebugMode && !hideFloatingDocks && (
-        <CallStackPanel problem={problem} containerRef={containerRef} isDebugMode={isDebugMode} />
+        <FloatingCodePanel problem={problem} containerRef={containerRef} />
       )}
-      {extraDocks?.(containerRef)}
-      {isDebugMode && (frames.length > 0 || isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)) && (
-        <TimeTravelPlayer
+      {isDebugMode && !hideFloatingDocks && (
+        <CallStackPanel
+          problem={problem}
           containerRef={containerRef}
-          isOpen={isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)}
-          frames={frames}
+          isDebugMode={isDebugMode}
         />
       )}
+      {extraDocks?.(containerRef)}
+      {isDebugMode &&
+        (frames.length > 0 ||
+          isTrackerOpen ||
+          isPlayerOpen ||
+          Boolean(controlledIsDebugMode)) && (
+          <TimeTravelPlayer
+            containerRef={containerRef}
+            isOpen={
+              isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)
+            }
+            frames={frames}
+          />
+        )}
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
       {isDebugMode && frames.length > 0 && !isTrackerOpen && !isPlayerOpen && (

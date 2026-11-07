@@ -1,6 +1,7 @@
 # Quick Task 32: Global Responsive Footer & Copywriting AI Slop Elimination
 
 ## Goal
+
 Build a sleek, responsive global footer (`Footer.tsx`), mount it safely on non-workspace pages while keeping `/workspace/[id]` 100dvh untouched, and refine copywriting across About, Contact, and Settings pages to sound natural, punchy, and developer-friendly.
 
 ## Key Implementations

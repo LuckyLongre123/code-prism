@@ -29,38 +29,38 @@ The plans for Phase 3 are well-architected, highly focused, and strictly aligned
 
 #### **HIGH SEVERITY**
 
-* **`postMessage` / `DataCloneError` on Proxy Objects:**
-  * *Issue:* The HTML5 Structured Clone Algorithm (used by `postMessage` and `structuredClone`) throws a `DataCloneError` when attempting to clone a `Proxy` object.
-  * *Risk:* If `variables` or `pointers` in a `Frame` store references to the raw `ListNode` Proxy instance rather than extracted primitive representations (e.g., node IDs or unwrapped primitive values), `self.postMessage({ frames, ... })` will throw a fatal unhandled exception at the end of execution.
-  * *Mitigation:* The `ExecutionTracker` must sanitize and unwrap all variables and pointer references into plain serializable values (e.g., mapping `ListNode` Proxies to their target `node.id` or primitive values) before writing them to a `Frame`.
+- **`postMessage` / `DataCloneError` on Proxy Objects:**
+  - _Issue:_ The HTML5 Structured Clone Algorithm (used by `postMessage` and `structuredClone`) throws a `DataCloneError` when attempting to clone a `Proxy` object.
+  - _Risk:_ If `variables` or `pointers` in a `Frame` store references to the raw `ListNode` Proxy instance rather than extracted primitive representations (e.g., node IDs or unwrapped primitive values), `self.postMessage({ frames, ... })` will throw a fatal unhandled exception at the end of execution.
+  - _Mitigation:_ The `ExecutionTracker` must sanitize and unwrap all variables and pointer references into plain serializable values (e.g., mapping `ListNode` Proxies to their target `node.id` or primitive values) before writing them to a `Frame`.
 
-* **Babel Condition Instrumentation Falsy Pitfall (`&&` vs. Sequence Operator):**
-  * *Issue:* Task 2 in Plan 03-01 mentions wrapping loop/if conditions with `(__trace.line(line) && condition)`.
-  * *Risk:* In JavaScript, if `__trace.line(line)` returns `undefined` (or any falsy value), `__trace.line(line) && condition` evaluates to `undefined`. This causes `while (condition)` or `if (condition)` to terminate immediately without evaluating `condition`. Even if it returns `true`, truthiness coercions can cause subtle bugs with non-boolean test expressions.
-  * *Mitigation:* Use a JavaScript **Sequence Expression** (comma operator) in AST transforms: `(__trace.line(line), condition)`. A sequence expression guarantees that `__trace.line` is evaluated for side effects, its return value is discarded, and the exact result/type of `condition` is preserved.
+- **Babel Condition Instrumentation Falsy Pitfall (`&&` vs. Sequence Operator):**
+  - _Issue:_ Task 2 in Plan 03-01 mentions wrapping loop/if conditions with `(__trace.line(line) && condition)`.
+  - _Risk:_ In JavaScript, if `__trace.line(line)` returns `undefined` (or any falsy value), `__trace.line(line) && condition` evaluates to `undefined`. This causes `while (condition)` or `if (condition)` to terminate immediately without evaluating `condition`. Even if it returns `true`, truthiness coercions can cause subtle bugs with non-boolean test expressions.
+  - _Mitigation:_ Use a JavaScript **Sequence Expression** (comma operator) in AST transforms: `(__trace.line(line), condition)`. A sequence expression guarantees that `__trace.line` is evaluated for side effects, its return value is discarded, and the exact result/type of `condition` is preserved.
 
 #### **MEDIUM SEVERITY**
 
-* **Cross-Browser Error Message Divergence in `error-translator.ts`:**
-  * *Issue:* Plan 03-02 relies on translating `TypeError: Cannot read properties of null (reading 'next')`.
-  * *Risk:* This exact string is V8-specific (Chrome/Edge/Node). Firefox throws `"head is null"` or `"head is undefined"`, and Safari (JavaScriptCore) throws `"'null' is not an object (evaluating 'head.next')"`. If regex patterns are overly specific to V8, users on Firefox or Safari will receive raw, unparsed errors.
-  * *Mitigation:* Ensure regex matchers in `error-translator.ts` normalize across V8, SpiderMonkey, and JavaScriptCore null-property errors.
+- **Cross-Browser Error Message Divergence in `error-translator.ts`:**
+  - _Issue:_ Plan 03-02 relies on translating `TypeError: Cannot read properties of null (reading 'next')`.
+  - _Risk:_ This exact string is V8-specific (Chrome/Edge/Node). Firefox throws `"head is null"` or `"head is undefined"`, and Safari (JavaScriptCore) throws `"'null' is not an object (evaluating 'head.next')"`. If regex patterns are overly specific to V8, users on Firefox or Safari will receive raw, unparsed errors.
+  - _Mitigation:_ Ensure regex matchers in `error-translator.ts` normalize across V8, SpiderMonkey, and JavaScriptCore null-property errors.
 
-* **State Contamination Across Batch Testcase Runs:**
-  * *Issue:* Problem testcases often pass linked lists into the solution function. Linked list algorithms commonly mutate the list in place (e.g., `reverseList`, `reorderList`).
-  * *Risk:* If testcase inputs are instantiated once and passed across multiple test runs, mutations from testcase 1 will corrupt the input for testcase 2.
-  * *Mitigation:* Ensure `buildInput()` produces freshly instantiated, deep-copied data structures for each testcase run.
+- **State Contamination Across Batch Testcase Runs:**
+  - _Issue:_ Problem testcases often pass linked lists into the solution function. Linked list algorithms commonly mutate the list in place (e.g., `reverseList`, `reorderList`).
+  - _Risk:_ If testcase inputs are instantiated once and passed across multiple test runs, mutations from testcase 1 will corrupt the input for testcase 2.
+  - _Mitigation:_ Ensure `buildInput()` produces freshly instantiated, deep-copied data structures for each testcase run.
 
-* **Worker Recreation Cold-Start Overhead:**
-  * *Issue:* On normal runs, the worker is reused (keeping Babel warm). When a worker is terminated by the 2000ms watchdog, a new worker is instantiated.
-  * *Risk:* The first execution on the new worker must re-fetch and re-parse the `@babel/standalone` chunk (~2MB+), which may take several hundred milliseconds and cause an apparent delay on the subsequent run.
-  * *Mitigation:* Verify that worker scripts are served with appropriate caching headers and that the UI maintains a loading spinner until Babel is ready.
+- **Worker Recreation Cold-Start Overhead:**
+  - _Issue:_ On normal runs, the worker is reused (keeping Babel warm). When a worker is terminated by the 2000ms watchdog, a new worker is instantiated.
+  - _Risk:_ The first execution on the new worker must re-fetch and re-parse the `@babel/standalone` chunk (~2MB+), which may take several hundred milliseconds and cause an apparent delay on the subsequent run.
+  - _Mitigation:_ Verify that worker scripts are served with appropriate caching headers and that the UI maintains a loading spinner until Babel is ready.
 
 #### **LOW SEVERITY**
 
-* **User Identifier Collision with `__trace`:**
-  * *Risk:* If a user declares a variable or parameter named `__trace`, it will shadow the execution harness tracker.
-  * *Mitigation:* Use an unforgeable or mangled symbol/variable name (e.g., `__algomete_trace__`) and validate that user code AST does not re-declare it.
+- **User Identifier Collision with `__trace`:**
+  - _Risk:_ If a user declares a variable or parameter named `__trace`, it will shadow the execution harness tracker.
+  - _Mitigation:_ Use an unforgeable or mangled symbol/variable name (e.g., `__algomete_trace__`) and validate that user code AST does not re-declare it.
 
 ---
 
@@ -75,20 +75,22 @@ The plans for Phase 3 are well-architected, highly focused, and strictly aligned
 
 ### 5. Risk Assessment
 
-* **Overall Risk Level:** **LOW-TO-MEDIUM**
-* **Justification:** The project has well-defined boundaries and strict constraints. The primary technical risks lie in the AST condition wrapper logic and structured clone serialization of Proxies across the Web Worker boundary. Both are easily prevented with the mitigations outlined above.
+- **Overall Risk Level:** **LOW-TO-MEDIUM**
+- **Justification:** The project has well-defined boundaries and strict constraints. The primary technical risks lie in the AST condition wrapper logic and structured clone serialization of Proxies across the Web Worker boundary. Both are easily prevented with the mitigations outlined above.
 
 ---
 
 ## Consensus Summary
 
 ### Agreed Strengths
+
 - **Worker-Side Compilation:** Moving Babel transpilation completely inside the worker chunk keeps the main thread responsive.
 - **Strict O(1) Snapshots:** Storing full immutable `Record<string, NodeData>` snapshots guarantees zero state drift and O(1) scrub performance for the upcoming visualizer time-travel player (Phase 4).
 - **Two-Tier Watchdog & Step Limits:** Enforcing both an in-worker 1,000-frame cutoff and a main-thread 2,000ms `setTimeout` termination provides airtight defense against browser tab lockups.
 - **Batch Evaluation with Single-Case Visual Tracking:** Batch execution delivers comprehensive pass/fail status across all test cases while recording full step frames only for the selected case, conserving worker memory.
 
 ### Key Concerns (High Priority)
+
 1. **`DataCloneError` on Proxy Objects (`postMessage`):** Structured clone will fail if `ListNode` Proxy instances are placed inside `Frame['variables']` or `Frame['pointers']`. Sanitizing values into IDs and serializable primitives is essential.
 2. **AST Condition Hook Operator:** Replacing logical `&&` with sequence expressions (`t.sequenceExpression([__trace.line(n), condition])`) prevents falsy condition evaluation bugs and preserves original condition types.
 3. **Cross-Browser Null Pointer Matching:** Generalizing error message regexes in `error-translator.ts` to accommodate V8, SpiderMonkey (Firefox), and JavaScriptCore (WebKit/Safari).

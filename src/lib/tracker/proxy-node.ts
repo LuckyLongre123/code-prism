@@ -1,18 +1,16 @@
-import { ListNode } from '@/types';
-import type { ExecutionTracker } from './execution-tracker';
+import { ListNode } from "@/types";
+import type { ExecutionTracker } from "./execution-tracker";
 
-export const PROXY_TAG = Symbol('isProxyNode');
-export const NODE_ID_KEY = Symbol('nodeId');
-export const ARRAY_PROXY_TAG = Symbol('isArrayProxy');
+export const PROXY_TAG = Symbol("isProxyNode");
+export const NODE_ID_KEY = Symbol("nodeId");
+export const ARRAY_PROXY_TAG = Symbol("isArrayProxy");
 
 /**
  * Checks if a value is a proxied ListNode or TreeNode.
  */
 export function isProxyNode(val: unknown): boolean {
   return (
-    typeof val === 'object' &&
-    val !== null &&
-    (val as any)[PROXY_TAG] === true
+    typeof val === "object" && val !== null && (val as any)[PROXY_TAG] === true
   );
 }
 
@@ -21,7 +19,7 @@ export function isProxyNode(val: unknown): boolean {
  */
 export function isArrayProxy(val: unknown): boolean {
   return (
-    typeof val === 'object' &&
+    typeof val === "object" &&
     val !== null &&
     (val as any)[ARRAY_PROXY_TAG] === true
   );
@@ -33,7 +31,7 @@ export function isArrayProxy(val: unknown): boolean {
  * and that val (if present) is a primitive (number, string, boolean).
  */
 export function isListNodeLike(val: unknown): val is ListNode {
-  if (typeof val !== 'object' || val === null) {
+  if (typeof val !== "object" || val === null) {
     return false;
   }
 
@@ -48,8 +46,8 @@ export function isListNodeLike(val: unknown): val is ListNode {
   }
 
   // Must have 'val' or 'next' property
-  const hasVal = 'val' in val;
-  const hasNext = 'next' in val;
+  const hasVal = "val" in val;
+  const hasNext = "next" in val;
   if (!hasVal && !hasNext) {
     return false;
   }
@@ -61,9 +59,9 @@ export function isListNodeLike(val: unknown): val is ListNode {
     if (
       v !== null &&
       v !== undefined &&
-      vType !== 'number' &&
-      vType !== 'string' &&
-      vType !== 'boolean'
+      vType !== "number" &&
+      vType !== "string" &&
+      vType !== "boolean"
     ) {
       return false;
     }
@@ -72,7 +70,7 @@ export function isListNodeLike(val: unknown): val is ListNode {
   // Validate next when present: must be null, undefined, or an object
   if (hasNext) {
     const n = (val as any).next;
-    if (n !== null && n !== undefined && typeof n !== 'object') {
+    if (n !== null && n !== undefined && typeof n !== "object") {
       return false;
     }
   }
@@ -84,20 +82,26 @@ export function isListNodeLike(val: unknown): val is ListNode {
  * Checks if a value is a raw or proxied TreeNode.
  */
 export function isTreeNodeLike(val: unknown): boolean {
-  if (typeof val !== 'object' || val === null) return false;
+  if (typeof val !== "object" || val === null) return false;
   if ((val as any)[PROXY_TAG] === true) return true;
-  return 'val' in val && ('left' in val || 'right' in val);
+  return "val" in val && ("left" in val || "right" in val);
 }
 
 /**
  * Extracts the internal node ID from a proxied or raw ListNode / TreeNode.
  */
 export function getNodeId(node: unknown): string | null {
-  if (!node || typeof node !== 'object') return null;
+  if (!node || typeof node !== "object") return null;
   return (node as any)[NODE_ID_KEY] ?? (node as any).__id ?? null;
 }
 
-const WATCHED_POINTER_PROPS = new Set(['next', 'prev', 'random', 'left', 'right']);
+const WATCHED_POINTER_PROPS = new Set([
+  "next",
+  "prev",
+  "random",
+  "left",
+  "right",
+]);
 
 /**
  * Creates a Proxy around a ListNode or TreeNode instance that intercepts property access and mutation.
@@ -107,7 +111,7 @@ const WATCHED_POINTER_PROPS = new Set(['next', 'prev', 'random', 'left', 'right'
 export function createNodeProxy<T extends object>(
   node: T,
   tracker: ExecutionTracker,
-  id?: string
+  id?: string,
 ): T {
   const nodeId = id ?? (node as any).__id ?? (node as any)[NODE_ID_KEY];
   if (nodeId) {
@@ -119,7 +123,7 @@ export function createNodeProxy<T extends object>(
       if (prop === PROXY_TAG) {
         return true;
       }
-      if (prop === NODE_ID_KEY || prop === '__id') {
+      if (prop === NODE_ID_KEY || prop === "__id") {
         return (target as any).__id ?? nodeId;
       }
       return Reflect.get(target, prop, receiver);
@@ -127,10 +131,14 @@ export function createNodeProxy<T extends object>(
 
     set(target, prop, value, receiver) {
       const propStr = String(prop);
-      if (propStr === 'val' && typeof value === 'number') {
+      if (propStr === "val" && typeof value === "number") {
         const targetId = (target as any).__id ?? nodeId;
         if (targetId && tracker) {
-          tracker.recordValueMutation(targetId, value, tracker.getCurrentLine());
+          tracker.recordValueMutation(
+            targetId,
+            value,
+            tracker.getCurrentLine(),
+          );
         }
         return Reflect.set(target, prop, value, receiver);
       }
@@ -140,8 +148,9 @@ export function createNodeProxy<T extends object>(
         // Retrieve previous target ID
         const oldVal = (target as any)[propStr];
         let oldTargetId: string | null = null;
-        if (oldVal && typeof oldVal === 'object') {
-          oldTargetId = (oldVal as any)[NODE_ID_KEY] ?? (oldVal as any).__id ?? null;
+        if (oldVal && typeof oldVal === "object") {
+          oldTargetId =
+            (oldVal as any)[NODE_ID_KEY] ?? (oldVal as any).__id ?? null;
         }
 
         let nextId: string | null = null;
@@ -158,7 +167,11 @@ export function createNodeProxy<T extends object>(
             } else {
               nextId = tracker.registerNewNode((value as any).val ?? 0);
             }
-            valueToSet = createNodeProxy(value as any, tracker, nextId ?? undefined);
+            valueToSet = createNodeProxy(
+              value as any,
+              tracker,
+              nextId ?? undefined,
+            );
           } else {
             // User bug: assigned a primitive like curr.next = 5
             invalidMessage = `Invalid .${propStr} = ${String(value)} (Expected Node)`;
@@ -172,7 +185,7 @@ export function createNodeProxy<T extends object>(
           tracker.getCurrentLine(),
           propStr,
           oldTargetId,
-          invalidMessage
+          invalidMessage,
         );
         return Reflect.set(target, prop, valueToSet, receiver);
       }
@@ -195,7 +208,9 @@ export function createInstrumentedListNodeClass(tracker: ExecutionTracker) {
     (this as any).__id = id;
     return createNodeProxy(this, tracker, id);
   }
-  return InstrumentedListNode as unknown as { new (val?: number, next?: any): ListNode };
+  return InstrumentedListNode as unknown as {
+    new (val?: number, next?: any): ListNode;
+  };
 }
 
 /**
@@ -203,7 +218,12 @@ export function createInstrumentedListNodeClass(tracker: ExecutionTracker) {
  * inside user code automatically registers in the tracker heap.
  */
 export function createInstrumentedTreeNodeClass(tracker: ExecutionTracker) {
-  function InstrumentedTreeNode(this: any, val?: number, left?: any, right?: any) {
+  function InstrumentedTreeNode(
+    this: any,
+    val?: number,
+    left?: any,
+    right?: any,
+  ) {
     this.val = val === undefined ? 0 : val;
     this.left = left === undefined ? null : left;
     this.right = right === undefined ? null : right;
@@ -211,7 +231,9 @@ export function createInstrumentedTreeNodeClass(tracker: ExecutionTracker) {
     (this as any).__id = id;
     return createNodeProxy(this, tracker, id);
   }
-  return InstrumentedTreeNode as unknown as { new (val?: number, left?: any, right?: any): any };
+  return InstrumentedTreeNode as unknown as {
+    new (val?: number, left?: any, right?: any): any;
+  };
 }
 
 /**
@@ -225,7 +247,7 @@ export function createInstrumentedGenericNodeClass(tracker: ExecutionTracker) {
     random?: any,
     left?: any,
     right?: any,
-    neighbors?: any[]
+    neighbors?: any[],
   ) {
     this.val = val === undefined ? 0 : val;
     this.next = next === undefined ? null : next;
@@ -233,7 +255,10 @@ export function createInstrumentedGenericNodeClass(tracker: ExecutionTracker) {
     this.left = left === undefined ? null : left;
     this.right = right === undefined ? null : right;
     this.neighbors = neighbors === undefined ? [] : neighbors;
-    const id = tracker.registerNewNode(typeof this.val === 'number' ? this.val : 0, null);
+    const id = tracker.registerNewNode(
+      typeof this.val === "number" ? this.val : 0,
+      null,
+    );
     (this as any).__id = id;
     return createNodeProxy(this, tracker, id);
   }
@@ -250,7 +275,7 @@ export function createInstrumentedGenericNodeClass(tracker: ExecutionTracker) {
  */
 export function wrapLinkedList(
   head: ListNode | null,
-  tracker: ExecutionTracker
+  tracker: ExecutionTracker,
 ): ListNode | null {
   if (!head) return null;
 
@@ -293,7 +318,7 @@ export function wrapLinkedList(
 export function wrapArrayProxy(
   arr: number[] | any[],
   tracker: ExecutionTracker,
-  arrayName: string = 'nums'
+  arrayName: string = "nums",
 ): any[] {
   if (!Array.isArray(arr)) return arr;
 
@@ -302,9 +327,9 @@ export function wrapArrayProxy(
   return new Proxy(arr, {
     get(target, prop, receiver) {
       if (prop === ARRAY_PROXY_TAG) return true;
-      if (typeof prop === 'string' && /^[0-9]+$/.test(prop)) {
+      if (typeof prop === "string" && /^[0-9]+$/.test(prop)) {
         const index = Number(prop);
-        tracker.recordArrayAccess(arrayName, index, 'read');
+        tracker.recordArrayAccess(arrayName, index, "read");
         if (index >= 0 && index < target.length) {
           tracker.recordImplicitAccess(index, target[index]);
         }
@@ -313,9 +338,9 @@ export function wrapArrayProxy(
       return Reflect.get(target, prop, receiver);
     },
     set(target, prop, value, receiver) {
-      if (typeof prop === 'string' && /^[0-9]+$/.test(prop)) {
+      if (typeof prop === "string" && /^[0-9]+$/.test(prop)) {
         const index = Number(prop);
-        tracker.recordArrayAccess(arrayName, index, 'write');
+        tracker.recordArrayAccess(arrayName, index, "write");
         if (tracker.isReadOnlyArray(arrayName)) {
           tracker.recordIllegalArrayMutation();
         }

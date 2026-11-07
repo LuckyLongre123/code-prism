@@ -23,17 +23,21 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 ### Active
 
 #### Problem Selection
+
 - [ ] At least 7 problems at launch: Cycle, Cycle II, Middle, Palindrome, Reorder, Happy Number, Find Duplicate
 - [ ] Solved status tracking integrated with execution runner and test results (unverified/active)
 
 #### Workspace UI & Controls
+
 - [ ] Keyboard shortcuts: Space to play/pause, Left/Right arrows to step frames while focused on canvas
 - [ ] Test Result tab active execution reporting (Phase 3 & 4)
 
 #### Code Editor
+
 - [ ] Run button / Ctrl+Enter execution dispatch to Web Worker (Phase 3)
 
 #### Sandbox Execution Engine
+
 - [ ] User code executed inside a Web Worker (never on main thread)
 - [ ] TypeScript transpilation: @babel/standalone with typescript preset strips TS annotations before passing code to Worker's Function constructor
 - [ ] Dynamic wrapper invocation: worker explicitly calls the user function via `const solve = ...; return solve(...inputs);`
@@ -46,12 +50,14 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 - [ ] Worker returns { frames, output, error } via postMessage
 
 #### Frame Schema
+
 - [ ] Standardized Frame schema with nodes as Record<string, NodeData> for O(1) lookups
 - [ ] Full snapshots per frame for v1 (no delta reconstruction) ensuring 100% reliable scrubber state
 - [ ] Frame captures: step, line, event type, full nodes snapshot, pointers map, variables map, optional message and error
 - [ ] Event types: init, line, mutation, pointer, return, error
 
 #### Time-Travel Player (Zustand)
+
 - [ ] Zustand store holds frames[], currentStep, isPlaying, speed, error
 - [ ] Slider bound to currentStep with drag-to-scrub
 - [ ] Play, Pause, Step Forward, Step Backward, Jump to Start, Jump to End controls
@@ -59,6 +65,7 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 - [ ] Auto-scroll React Flow canvas to the active node
 
 #### Visualization Engine (React Flow)
+
 - [ ] Custom ListNode node: rounded rectangle, value centered, pointer badges above
 - [ ] Cycle-aware layout: linear nodes in a row; cycle nodes in a circle below the linear segment
 - [ ] Curved back-edge for cyclic links; self-loop edge for self-referential nodes
@@ -69,16 +76,19 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 - [ ] Pan/zoom on the canvas
 
 #### Variables Panel
+
 - [ ] Side panel shows all tracked local variables and pointers per frame
 - [ ] Tooltip on pointer badge showing current value
 
 #### Error Handling
+
 - [ ] Worker catches runtime errors and maps to frame + line number
 - [ ] Monaco highlights the error line
 - [ ] Friendly error banner (e.g. "You tried to read .next of null at line 7.")
 - [ ] "Jump to crash frame" button
 
 #### Problem Configuration System
+
 - [ ] ProblemDef interface: id, title, difficulty, description, examples, constraints, template, visualizer type, buildInput, validate, testCases
 - [ ] visualizer types: linked-list, implicit-array, mutation
 - [ ] Each problem is a standalone config file; adding a new problem requires no changes to the engine
@@ -115,22 +125,23 @@ AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization
 
 ## Key Decisions
 
-| Decision | Rationale | Outcome |
-|---|---|---|
-| React Flow as visualization engine | Provides nodes, edges, custom components, pan/zoom, handles cycles — better fit than D3 or Canvas | Validated |
-| Zustand for time-travel state | Minimal boilerplate, excellent for high-frequency frame updates, avoids Context re-render issues | Pending |
-| Web Worker for execution | Prevents UI freeze during user code execution | Pending |
-| Hybrid Babel + Proxy instrumentation | Proxy catches .next mutations; Babel catches local variable reassignments — complete tracking | Pending |
-| getNext abstraction for implicit lists | Unifies all problem types under one rendering pipeline; users write natural code | Pending |
-| Full snapshots per frame for v1 | Storing full snapshots eliminates synchronization bugs in time-travel scrubbers | Validated |
-| @babel/standalone + dynamic import | Avoids adding Babel to server bundle; loaded lazily only when user clicks Run | Pending |
-| Vertical MVP phasing | Deliver working end-to-end slices before polishing | Validated |
+| Decision                               | Rationale                                                                                         | Outcome   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------- | --------- |
+| React Flow as visualization engine     | Provides nodes, edges, custom components, pan/zoom, handles cycles — better fit than D3 or Canvas | Validated |
+| Zustand for time-travel state          | Minimal boilerplate, excellent for high-frequency frame updates, avoids Context re-render issues  | Pending   |
+| Web Worker for execution               | Prevents UI freeze during user code execution                                                     | Pending   |
+| Hybrid Babel + Proxy instrumentation   | Proxy catches .next mutations; Babel catches local variable reassignments — complete tracking     | Pending   |
+| getNext abstraction for implicit lists | Unifies all problem types under one rendering pipeline; users write natural code                  | Pending   |
+| Full snapshots per frame for v1        | Storing full snapshots eliminates synchronization bugs in time-travel scrubbers                   | Validated |
+| @babel/standalone + dynamic import     | Avoids adding Babel to server bundle; loaded lazily only when user clicks Run                     | Pending   |
+| Vertical MVP phasing                   | Deliver working end-to-end slices before polishing                                                | Validated |
 
 ## Evolution
 
 This document evolves at phase transitions and milestone boundaries.
 
 After each phase transition (via /gsd-transition):
+
 1. Requirements invalidated? Move to Out of Scope with reason
 2. Requirements validated? Move to Validated with phase reference
 3. New requirements emerged? Add to Active
@@ -138,10 +149,12 @@ After each phase transition (via /gsd-transition):
 5. "What This Is" still accurate? Update if drifted
 
 After each milestone (via /gsd-complete-milestone):
+
 1. Full review of all sections
 2. Core Value check
 3. Audit Out of Scope
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-13 after Phase 2 completion*
+
+_Last updated: 2026-10-13 after Phase 2 completion_

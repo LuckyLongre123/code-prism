@@ -1,8 +1,13 @@
-'use client';
+"use client";
 
-import React from 'react';
-import parse, { DOMNode, Element, HTMLReactParserOptions, domToReact } from 'html-react-parser';
-import ReactMarkdown from 'react-markdown';
+import React from "react";
+import parse, {
+  DOMNode,
+  Element,
+  HTMLReactParserOptions,
+  domToReact,
+} from "html-react-parser";
+import ReactMarkdown from "react-markdown";
 
 export interface ProblemDescriptionRendererProps {
   content: string;
@@ -13,12 +18,12 @@ export interface ProblemDescriptionRendererProps {
  * Extracts plain text recursively from a DOM node.
  */
 export function getNodeText(node: any): string {
-  if (!node) return '';
-  if (node.type === 'text') return node.data || '';
+  if (!node) return "";
+  if (node.type === "text") return node.data || "";
   if (node.children && Array.isArray(node.children)) {
-    return node.children.map(getNodeText).join('');
+    return node.children.map(getNodeText).join("");
   }
-  return '';
+  return "";
 }
 
 /**
@@ -46,11 +51,13 @@ export function parseExampleBlock(rawText: string): ParsedExample | null {
   }
 
   const inputMatch = rawText.match(/Input:\s*([\s\S]*?)(?=(?:Output:|$))/i);
-  const outputMatch = rawText.match(/Output:\s*([\s\S]*?)(?=(?:Explanation:|$))/i);
+  const outputMatch = rawText.match(
+    /Output:\s*([\s\S]*?)(?=(?:Explanation:|$))/i,
+  );
   const explMatch = rawText.match(/Explanation:\s*([\s\S]*)$/i);
 
-  const input = inputMatch ? inputMatch[1].trim() : '';
-  const output = outputMatch ? outputMatch[1].trim() : '';
+  const input = inputMatch ? inputMatch[1].trim() : "";
+  const output = outputMatch ? outputMatch[1].trim() : "";
   const explanation = explMatch ? explMatch[1].trim() : null;
 
   return {
@@ -73,7 +80,7 @@ export function parseExampleBlock(rawText: string): ParsedExample | null {
  */
 export function ProblemDescriptionRenderer({
   content,
-  className = '',
+  className = "",
 }: ProblemDescriptionRendererProps) {
   if (!content) return null;
 
@@ -85,9 +92,9 @@ export function ProblemDescriptionRenderer({
         if (!(domNode instanceof Element)) return;
 
         // 1. Inline Code & Variables: intercept <code> tags
-        if (domNode.name === 'code') {
+        if (domNode.name === "code") {
           // If code is inside pre, let pre handle block rendering
-          if (domNode.parent && (domNode.parent as Element).name === 'pre') {
+          if (domNode.parent && (domNode.parent as Element).name === "pre") {
             return;
           }
           return (
@@ -98,7 +105,7 @@ export function ProblemDescriptionRenderer({
         }
 
         // 2. Examples Formatting: detect Example blocks (Input/Output/Explanation)
-        if (domNode.name === 'pre') {
+        if (domNode.name === "pre") {
           const fullText = getNodeText(domNode);
           const parsed = parseExampleBlock(fullText);
 
@@ -150,24 +157,24 @@ export function ProblemDescriptionRenderer({
         }
 
         // 3. Images Handling: max-w-full rounded-md mt-3
-        if (domNode.name === 'img') {
+        if (domNode.name === "img") {
           const src = domNode.attribs?.src;
-          const alt = domNode.attribs?.alt || 'Problem Illustration';
+          const alt = domNode.attribs?.alt || "Problem Illustration";
           return (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={src}
               alt={alt}
               className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
-              style={{ maxWidth: '100%', height: 'auto' }}
+              style={{ maxWidth: "100%", height: "auto" }}
             />
           );
         }
 
         // Example section headers: <strong class="example">Example 1:</strong>
         if (
-          domNode.name === 'strong' &&
-          (domNode.attribs?.class?.includes('example') ||
+          domNode.name === "strong" &&
+          (domNode.attribs?.class?.includes("example") ||
             /^Example\s+\d+:?/i.test(getNodeText(domNode).trim()))
         ) {
           return (
@@ -180,7 +187,7 @@ export function ProblemDescriptionRenderer({
 
         // Constraints header: <p><strong>Constraints:</strong></p>
         if (
-          domNode.name === 'p' &&
+          domNode.name === "p" &&
           /^Constraints:?$/i.test(getNodeText(domNode).trim())
         ) {
           return (
@@ -191,8 +198,10 @@ export function ProblemDescriptionRenderer({
         }
 
         // Paragraph tags
-        if (domNode.name === 'p') {
-          const text = getNodeText(domNode).replace(/\u00a0/g, ' ').trim();
+        if (domNode.name === "p") {
+          const text = getNodeText(domNode)
+            .replace(/\u00a0/g, " ")
+            .trim();
           // Empty paragraph spacing in LeetCode
           if (!text && (!domNode.children || domNode.children.length === 0)) {
             return <div className="h-1.5" />;
@@ -202,7 +211,9 @@ export function ProblemDescriptionRenderer({
           if (
             domNode.children?.length === 1 &&
             domNode.children[0] instanceof Element &&
-            ((domNode.children[0] as Element).attribs?.class?.includes('example') ||
+            ((domNode.children[0] as Element).attribs?.class?.includes(
+              "example",
+            ) ||
               /^Example\s+\d+:?/i.test(getNodeText(domNode.children[0]).trim()))
           ) {
             return domToReact(domNode.children as DOMNode[], options);
@@ -216,7 +227,7 @@ export function ProblemDescriptionRenderer({
         }
 
         // Lists (Constraints list)
-        if (domNode.name === 'ul') {
+        if (domNode.name === "ul") {
           return (
             <ul className="space-y-2 my-2.5 pl-0 list-none">
               {domToReact(domNode.children as DOMNode[], options)}
@@ -224,10 +235,12 @@ export function ProblemDescriptionRenderer({
           );
         }
 
-        if (domNode.name === 'li') {
+        if (domNode.name === "li") {
           return (
             <li className="flex items-start gap-2 text-foreground/90 text-xs sm:text-[14px] leading-relaxed">
-              <span className="text-muted select-none mt-1 font-mono text-xs">•</span>
+              <span className="text-muted select-none mt-1 font-mono text-xs">
+                •
+              </span>
               <span className="flex-1">
                 {domToReact(domNode.children as DOMNode[], options)}
               </span>
@@ -236,7 +249,7 @@ export function ProblemDescriptionRenderer({
         }
 
         // Links
-        if (domNode.name === 'a') {
+        if (domNode.name === "a") {
           return (
             <a
               href={domNode.attribs?.href}
@@ -252,7 +265,9 @@ export function ProblemDescriptionRenderer({
     };
 
     return (
-      <div className={`algotrace-description-content text-foreground/90 leading-relaxed select-text ${className}`}>
+      <div
+        className={`algotrace-description-content text-foreground/90 leading-relaxed select-text ${className}`}
+      >
         {parse(content, options)}
       </div>
     );
@@ -260,7 +275,9 @@ export function ProblemDescriptionRenderer({
 
   // Markdown Fallback
   return (
-    <div className={`prose-custom text-xs sm:text-[14px] md:text-[15px] text-foreground/90 leading-relaxed select-text ${className}`}>
+    <div
+      className={`prose-custom text-xs sm:text-[14px] md:text-[15px] text-foreground/90 leading-relaxed select-text ${className}`}
+    >
       <ReactMarkdown
         components={{
           p: ({ children }) => (
@@ -269,7 +286,7 @@ export function ProblemDescriptionRenderer({
             </p>
           ),
           code: ({ className: codeClassName, children, ...props }) => {
-            const isCodeBlock = codeClassName?.includes('language-');
+            const isCodeBlock = codeClassName?.includes("language-");
 
             if (!isCodeBlock) {
               return (
@@ -294,25 +311,27 @@ export function ProblemDescriptionRenderer({
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={src}
-              alt={alt || 'Problem Diagram'}
+              alt={alt || "Problem Diagram"}
               className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
-              style={{ maxWidth: '100%', height: 'auto' }}
+              style={{ maxWidth: "100%", height: "auto" }}
               {...props}
             />
           ),
           ul: ({ children }) => (
-            <ul className="space-y-2 my-2.5 pl-0 list-none">
-              {children}
-            </ul>
+            <ul className="space-y-2 my-2.5 pl-0 list-none">{children}</ul>
           ),
           li: ({ children }) => (
             <li className="flex items-start gap-2 text-foreground/90 text-xs sm:text-[14px] leading-relaxed">
-              <span className="text-muted select-none mt-1 font-mono text-xs">•</span>
+              <span className="text-muted select-none mt-1 font-mono text-xs">
+                •
+              </span>
               <span className="flex-1">{children}</span>
             </li>
           ),
           strong: ({ children }) => (
-            <strong className="font-semibold text-foreground">{children}</strong>
+            <strong className="font-semibold text-foreground">
+              {children}
+            </strong>
           ),
           em: ({ children }) => (
             <em className="italic text-foreground/95">{children}</em>

@@ -1,7 +1,10 @@
-'use client';
+"use client";
 
-import React, { useRef } from 'react';
-import { useExecutionStore, ExecutionStatus } from '@/lib/store/execution-store';
+import React, { useRef } from "react";
+import {
+  useExecutionStore,
+  ExecutionStatus,
+} from "@/lib/store/execution-store";
 import {
   Sparkles,
   Loader2,
@@ -9,7 +12,7 @@ import {
   XCircle,
   AlertTriangle,
   Bug,
-} from 'lucide-react';
+} from "lucide-react";
 
 export interface EmptyStateProps {
   statusOverride?: ExecutionStatus;
@@ -23,12 +26,12 @@ export function EmptyState({
   const storeStatus = useExecutionStore((s) => s.status);
   const storeResult = useExecutionStore((s) => s.executionResult);
 
-  const currentStatus = statusOverride ?? (storeStatus || 'idle');
+  const currentStatus = statusOverride ?? (storeStatus || "idle");
   const executionResult = executionResultOverride ?? storeResult;
 
   // Preserve previous non-running status while 'running' to avoid flicker
-  const lastNonRunningRef = useRef<ExecutionStatus>('idle');
-  if (currentStatus !== 'running') {
+  const lastNonRunningRef = useRef<ExecutionStatus>("idle");
+  if (currentStatus !== "running") {
     lastNonRunningRef.current = currentStatus;
   }
 
@@ -37,7 +40,7 @@ export function EmptyState({
   // Extract muted details if present
   let detailLine: string | null = null;
 
-  if (effectiveStatus === 'wrong_answer' && executionResult?.batchValidation) {
+  if (effectiveStatus === "wrong_answer" && executionResult?.batchValidation) {
     const bv = executionResult.batchValidation;
     const results = bv.results || [];
     const firstFailIdx = results.findIndex((r: any) => r.passed !== true);
@@ -45,61 +48,61 @@ export function EmptyState({
       detailLine = `Test ${firstFailIdx + 1} of ${bv.totalCount}`;
     }
   } else if (
-    (effectiveStatus === 'compile_error' ||
-      effectiveStatus === 'syntax_error' ||
-      effectiveStatus === 'runtime_error') &&
+    (effectiveStatus === "compile_error" ||
+      effectiveStatus === "syntax_error" ||
+      effectiveStatus === "runtime_error") &&
     executionResult?.error?.line
   ) {
     detailLine = `line ${executionResult.error.line}`;
   }
 
   // Render content config based on status
-  let heading = 'Ready to Time-Travel?';
-  let subtext = 'Run your code, then hit Debug to step through execution.';
+  let heading = "Ready to Time-Travel?";
+  let subtext = "Run your code, then hit Debug to step through execution.";
   let IconComponent = Sparkles;
   let isSpinning = false;
 
   switch (effectiveStatus) {
-    case 'running':
-      heading = 'Running…';
-      subtext = 'Waiting on execution result.';
+    case "running":
+      heading = "Running…";
+      subtext = "Waiting on execution result.";
       IconComponent = Loader2;
       isSpinning = true;
       break;
 
-    case 'accepted':
-      heading = 'Code Accepted';
+    case "accepted":
+      heading = "Code Accepted";
       subtext =
-        'Your logic is flawless. Hit Debug to watch your optimal solution in action.';
+        "Your logic is flawless. Hit Debug to watch your optimal solution in action.";
       IconComponent = CheckCircle2;
       break;
 
-    case 'wrong_answer':
-      heading = 'Wrong Answer';
+    case "wrong_answer":
+      heading = "Wrong Answer";
       subtext =
-        'Test cases failed. Hit Debug to step to the exact failing frame.';
+        "Test cases failed. Hit Debug to step to the exact failing frame.";
       IconComponent = XCircle;
       break;
 
-    case 'compile_error':
-    case 'syntax_error':
-      heading = 'Syntax Error';
+    case "compile_error":
+    case "syntax_error":
+      heading = "Syntax Error";
       subtext =
         "You can't visualize a typo. Fix your syntax before debugging logic.";
       IconComponent = AlertTriangle;
       break;
 
-    case 'runtime_error':
-      heading = 'Runtime Crash';
+    case "runtime_error":
+      heading = "Runtime Crash";
       subtext =
-        'Execution threw an exception. Hit Debug to inspect state at the crash.';
+        "Execution threw an exception. Hit Debug to inspect state at the crash.";
       IconComponent = Bug;
       break;
 
-    case 'idle':
+    case "idle":
     default:
-      heading = 'Ready to Time-Travel?';
-      subtext = 'Run your code, then hit Debug to step through execution.';
+      heading = "Ready to Time-Travel?";
+      subtext = "Run your code, then hit Debug to step through execution.";
       IconComponent = Sparkles;
       break;
   }
@@ -112,7 +115,7 @@ export function EmptyState({
     >
       <IconComponent
         className={`h-5 w-5 sm:h-6 sm:w-6 text-muted-foreground ${
-          isSpinning ? 'animate-spin' : ''
+          isSpinning ? "animate-spin" : ""
         }`}
         aria-hidden="true"
       />

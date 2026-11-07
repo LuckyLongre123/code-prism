@@ -1,4 +1,4 @@
-import * as Babel from '@babel/standalone';
+import * as Babel from "@babel/standalone";
 
 export class TransformError extends Error {
   line?: number;
@@ -6,7 +6,7 @@ export class TransformError extends Error {
 
   constructor(message: string, line?: number, column?: number) {
     super(message);
-    this.name = 'TransformError';
+    this.name = "TransformError";
     this.line = line;
     this.column = column;
   }
@@ -19,11 +19,11 @@ function getLine(node: any): number {
 function isTraceCall(node: any): boolean {
   return Boolean(
     node &&
-      node.type === 'CallExpression' &&
-      node.callee &&
-      node.callee.type === 'MemberExpression' &&
-      node.callee.object &&
-      node.callee.object.name === '__trace'
+    node.type === "CallExpression" &&
+    node.callee &&
+    node.callee.type === "MemberExpression" &&
+    node.callee.object &&
+    node.callee.object.name === "__trace",
   );
 }
 
@@ -33,7 +33,7 @@ function isTraceCall(node: any): boolean {
  */
 function createAlgoTracePlugin(
   targetFunctionName?: string,
-  onDetectFunction?: (name: string) => void
+  onDetectFunction?: (name: string) => void,
 ) {
   return function ({ types: t }: { types: any }) {
     const targetNames = new Set<string>();
@@ -42,16 +42,25 @@ function createAlgoTracePlugin(
     }
 
     function getFunctionName(fnPath: any): string {
-      if (!fnPath || !fnPath.node) return '<anonymous>';
+      if (!fnPath || !fnPath.node) return "<anonymous>";
       if (fnPath.node.id && t.isIdentifier(fnPath.node.id)) {
         return fnPath.node.id.name;
       }
-      if (fnPath.parent && t.isVariableDeclarator(fnPath.parent) && t.isIdentifier(fnPath.parent.id)) {
+      if (
+        fnPath.parent &&
+        t.isVariableDeclarator(fnPath.parent) &&
+        t.isIdentifier(fnPath.parent.id)
+      ) {
         return fnPath.parent.id.name;
       }
-      if (fnPath.parent && t.isObjectProperty(fnPath.parent) && !fnPath.parent.computed) {
+      if (
+        fnPath.parent &&
+        t.isObjectProperty(fnPath.parent) &&
+        !fnPath.parent.computed
+      ) {
         if (t.isIdentifier(fnPath.parent.key)) return fnPath.parent.key.name;
-        if (t.isStringLiteral(fnPath.parent.key)) return fnPath.parent.key.value;
+        if (t.isStringLiteral(fnPath.parent.key))
+          return fnPath.parent.key.value;
       }
       if (
         fnPath.parent &&
@@ -59,7 +68,8 @@ function createAlgoTracePlugin(
         !fnPath.parent.computed
       ) {
         if (t.isIdentifier(fnPath.parent.key)) return fnPath.parent.key.name;
-        if (t.isStringLiteral(fnPath.parent.key)) return fnPath.parent.key.value;
+        if (t.isStringLiteral(fnPath.parent.key))
+          return fnPath.parent.key.value;
       }
       if (fnPath.parent && t.isAssignmentExpression(fnPath.parent)) {
         if (t.isIdentifier(fnPath.parent.left)) {
@@ -72,16 +82,16 @@ function createAlgoTracePlugin(
           return fnPath.parent.left.property.name;
         }
       }
-      return '<anonymous>';
+      return "<anonymous>";
     }
 
-    function isMainTargetScope(path: any, varName?: string): boolean {
+    function _isMainTargetScope(path: any, varName?: string): boolean {
       if (targetNames.size === 0) return true;
 
       // 0. If path is itself a Function, check its own name!
       if (path && path.node && t.isFunction(path.node)) {
         const fnName = getFunctionName(path);
-        if (fnName !== '<anonymous>') {
+        if (fnName !== "<anonymous>") {
           return targetNames.has(fnName);
         }
       }
@@ -98,7 +108,7 @@ function createAlgoTracePlugin(
           }
           if (declFn) {
             const declFnName = getFunctionName(declFn);
-            if (declFnName !== '<anonymous>') {
+            if (declFnName !== "<anonymous>") {
               return targetNames.has(declFnName);
             }
           }
@@ -109,7 +119,7 @@ function createAlgoTracePlugin(
       const fnParent = path.getFunctionParent();
       if (!fnParent) return true; // Top-level statements
       const enclosingName = getFunctionName(fnParent);
-      if (enclosingName !== '<anonymous>') {
+      if (enclosingName !== "<anonymous>") {
         return targetNames.has(enclosingName);
       }
 
@@ -120,22 +130,22 @@ function createAlgoTracePlugin(
       if (t.isIdentifier(node)) {
         if (
           [
-            'undefined',
-            'NaN',
-            'Infinity',
-            'true',
-            'false',
-            'null',
-            'this',
-            'window',
-            'globalThis',
-            'console',
-            'Math',
-            'Object',
-            'Array',
-            'String',
-            'Number',
-            'Boolean',
+            "undefined",
+            "NaN",
+            "Infinity",
+            "true",
+            "false",
+            "null",
+            "this",
+            "window",
+            "globalThis",
+            "console",
+            "Math",
+            "Object",
+            "Array",
+            "String",
+            "Number",
+            "Boolean",
           ].includes(node.name)
         ) {
           return null;
@@ -148,7 +158,7 @@ function createAlgoTracePlugin(
         t.isIdentifier(node.property)
       ) {
         const propName = node.property.name;
-        if (['__proto__', 'prototype', 'constructor'].includes(propName)) {
+        if (["__proto__", "prototype", "constructor"].includes(propName)) {
           return null;
         }
         const objChain = resolveMemberChain(node.object);
@@ -188,7 +198,7 @@ function createAlgoTracePlugin(
     }
 
     function chainToAst(chain: string) {
-      const parts = chain.split('.');
+      const parts = chain.split(".");
       let expr: any = t.identifier(parts[0]);
       for (let i = 1; i < parts.length; i++) {
         expr = t.memberExpression(expr, t.identifier(parts[i]));
@@ -204,16 +214,13 @@ function createAlgoTracePlugin(
       (retStmt as any).__algoTraceVisited = true;
       (retStmt as any).__algoTraceLine = true;
 
-      const catchRet = t.returnStatement(t.identifier('undefined'));
+      const catchRet = t.returnStatement(t.identifier("undefined"));
       (catchRet as any).__algoTraceVisited = true;
       (catchRet as any).__algoTraceLine = true;
 
       const tryStmt = t.tryStatement(
         t.blockStatement([retStmt]),
-        t.catchClause(
-          t.identifier('_'),
-          t.blockStatement([catchRet])
-        )
+        t.catchClause(t.identifier("_"), t.blockStatement([catchRet])),
       );
       (tryStmt as any).__algoTraceVisited = true;
       (tryStmt as any).__algoTraceBlock = true;
@@ -230,31 +237,35 @@ function createAlgoTracePlugin(
 
     function buildGettersArrayAst(targets: string[]) {
       const elements = targets.map((target) =>
-        t.arrayExpression([t.stringLiteral(target), buildGetterThunk(target)])
+        t.arrayExpression([t.stringLiteral(target), buildGetterThunk(target)]),
       );
       return t.arrayExpression(elements);
     }
 
     function createOpGuard() {
-      const updateExpr = t.updateExpression('++', t.identifier('__opCount'), true);
+      const updateExpr = t.updateExpression(
+        "++",
+        t.identifier("__opCount"),
+        true,
+      );
       (updateExpr as any).__algoTraceVisited = true;
 
       const binExpr = t.binaryExpression(
-        '>',
+        ">",
         updateExpr,
-        t.numericLiteral(10000000)
+        t.numericLiteral(10000000),
       );
       (binExpr as any).__algoTraceVisited = true;
 
       const guard = t.ifStatement(
         binExpr,
         t.throwStatement(
-          t.newExpression(t.identifier('Error'), [
+          t.newExpression(t.identifier("Error"), [
             t.stringLiteral(
-              'Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating'
+              "Time Limit Exceeded: Execution exceeded 10,000,000 operations without terminating",
             ),
-          ])
-        )
+          ]),
+        ),
       );
       (guard as any).__algoTraceVisited = true;
       (guard as any).__algoTraceOpGuard = true;
@@ -276,7 +287,8 @@ function createAlgoTracePlugin(
                 if (
                   t.isIdentifier(decl.id) &&
                   decl.init &&
-                  (t.isFunction(decl.init) || t.isArrowFunctionExpression(decl.init))
+                  (t.isFunction(decl.init) ||
+                    t.isArrowFunctionExpression(decl.init))
                 ) {
                   name = decl.id.name;
                   break;
@@ -285,7 +297,10 @@ function createAlgoTracePlugin(
             }
             if (name) {
               if (!firstDetected) firstDetected = name;
-              if (targetFunctionName && (name === targetFunctionName || name === 'solve')) {
+              if (
+                targetFunctionName &&
+                (name === targetFunctionName || name === "solve")
+              ) {
                 matchedTarget = name;
               }
             }
@@ -295,7 +310,10 @@ function createAlgoTracePlugin(
             if (t.isExportNamedDeclaration(stmt) && stmt.declaration) {
               inspectNode(stmt.declaration);
             } else if (t.isExportDefaultDeclaration(stmt) && stmt.declaration) {
-              if (t.isFunctionDeclaration(stmt.declaration) && stmt.declaration.id) {
+              if (
+                t.isFunctionDeclaration(stmt.declaration) &&
+                stmt.declaration.id
+              ) {
                 inspectNode(stmt.declaration);
               }
             } else {
@@ -303,14 +321,15 @@ function createAlgoTracePlugin(
             }
           }
 
-          const primaryFn = matchedTarget || targetFunctionName || firstDetected || 'solve';
+          const primaryFn =
+            matchedTarget || targetFunctionName || firstDetected || "solve";
           onDetectFunction?.(primaryFn);
           targetNames.add(primaryFn);
-          if (primaryFn === 'solve' && targetFunctionName) {
+          if (primaryFn === "solve" && targetFunctionName) {
             targetNames.add(targetFunctionName);
           }
-          if (targetFunctionName === primaryFn && primaryFn !== 'solve') {
-            targetNames.add('solve');
+          if (targetFunctionName === primaryFn && primaryFn !== "solve") {
+            targetNames.add("solve");
           }
         },
 
@@ -327,16 +346,19 @@ function createAlgoTracePlugin(
           if (path.node.declaration) {
             if (t.isFunctionDeclaration(path.node.declaration)) {
               if (!path.node.declaration.id) {
-                path.node.declaration.id = t.identifier('solve');
+                path.node.declaration.id = t.identifier("solve");
               }
               onDetectFunction?.(path.node.declaration.id.name);
               path.replaceWith(path.node.declaration);
             } else {
-              onDetectFunction?.('solve');
+              onDetectFunction?.("solve");
               path.replaceWith(
-                t.variableDeclaration('const', [
-                  t.variableDeclarator(t.identifier('solve'), path.node.declaration),
-                ])
+                t.variableDeclaration("const", [
+                  t.variableDeclarator(
+                    t.identifier("solve"),
+                    path.node.declaration,
+                  ),
+                ]),
               );
             }
           }
@@ -354,22 +376,28 @@ function createAlgoTracePlugin(
 
           const line = getLine(path.node);
           const lineCall = t.callExpression(
-            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-            [t.numericLiteral(line)]
+            t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+            [t.numericLiteral(line)],
           );
           const targets = extractWatchTargets(path.node.test);
           const gettersAst = buildGettersArrayAst(targets);
           const evalCondCall = t.conditionalExpression(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond'))
+              "&&",
+              t.identifier("__trace"),
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
             ),
             t.callExpression(
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond')),
-              [path.node.test, t.numericLiteral(line), gettersAst]
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
+              [path.node.test, t.numericLiteral(line), gettersAst],
             ),
-            path.node.test
+            path.node.test,
           );
           const wrappedCond = t.parenthesizedExpression(evalCondCall);
           path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
@@ -387,22 +415,28 @@ function createAlgoTracePlugin(
 
           const line = getLine(path.node);
           const lineCall = t.callExpression(
-            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-            [t.numericLiteral(line)]
+            t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+            [t.numericLiteral(line)],
           );
           const targets = extractWatchTargets(path.node.test);
           const gettersAst = buildGettersArrayAst(targets);
           const evalCondCall = t.conditionalExpression(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond'))
+              "&&",
+              t.identifier("__trace"),
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
             ),
             t.callExpression(
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond')),
-              [path.node.test, t.numericLiteral(line), gettersAst]
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
+              [path.node.test, t.numericLiteral(line), gettersAst],
             ),
-            path.node.test
+            path.node.test,
           );
           const wrappedCond = t.parenthesizedExpression(evalCondCall);
           path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
@@ -421,22 +455,28 @@ function createAlgoTracePlugin(
           if (path.node.test) {
             const line = getLine(path.node);
             const lineCall = t.callExpression(
-              t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-              [t.numericLiteral(line)]
+              t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+              [t.numericLiteral(line)],
             );
             const targets = extractWatchTargets(path.node.test);
             const gettersAst = buildGettersArrayAst(targets);
             const evalCondCall = t.conditionalExpression(
               t.logicalExpression(
-                '&&',
-                t.identifier('__trace'),
-                t.memberExpression(t.identifier('__trace'), t.identifier('evalCond'))
+                "&&",
+                t.identifier("__trace"),
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("evalCond"),
+                ),
               ),
               t.callExpression(
-                t.memberExpression(t.identifier('__trace'), t.identifier('evalCond')),
-                [path.node.test, t.numericLiteral(line), gettersAst]
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("evalCond"),
+                ),
+                [path.node.test, t.numericLiteral(line), gettersAst],
               ),
-              path.node.test
+              path.node.test,
             );
             const wrappedCond = t.parenthesizedExpression(evalCondCall);
             path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
@@ -467,14 +507,15 @@ function createAlgoTracePlugin(
         // Async Guard: reject await expressions (Patch 2)
         AwaitExpression(path: any) {
           throw new TransformError(
-            'await expressions are not supported in algorithmic visualizer sandbox',
-            getLine(path.node)
+            "await expressions are not supported in algorithmic visualizer sandbox",
+            getLine(path.node),
           );
         },
 
         // Recursively instrument ALL function bodies (FunctionDeclaration, FunctionExpression, ArrowFunctionExpression)
         Function(path: any) {
-          if (path.node.__algoTraceFnVisited || path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceFnVisited || path.node.__algoTraceVisited)
+            return;
           path.node.__algoTraceFnVisited = true;
 
           const fnLine = getLine(path.node);
@@ -482,8 +523,8 @@ function createAlgoTracePlugin(
           // Async Guard: reject async functions and generator functions (Patch 2)
           if (path.node.async || path.node.generator) {
             throw new TransformError(
-              'Async functions and generators are not supported in algorithmic visualizer sandbox',
-              fnLine
+              "Async functions and generators are not supported in algorithmic visualizer sandbox",
+              fnLine,
             );
           }
 
@@ -495,21 +536,31 @@ function createAlgoTracePlugin(
           }
 
           // Safe function name resolution with explicit !computed checks (Patch 1 & Requirement 3)
-          let fnName = '<anonymous>';
+          let fnName = "<anonymous>";
           if (path.node.id && t.isIdentifier(path.node.id)) {
             fnName = path.node.id.name;
-          } else if (path.parent && t.isVariableDeclarator(path.parent) && t.isIdentifier(path.parent.id)) {
+          } else if (
+            path.parent &&
+            t.isVariableDeclarator(path.parent) &&
+            t.isIdentifier(path.parent.id)
+          ) {
             fnName = path.parent.id.name;
-          } else if (path.parent && t.isObjectProperty(path.parent) && !path.parent.computed) {
+          } else if (
+            path.parent &&
+            t.isObjectProperty(path.parent) &&
+            !path.parent.computed
+          ) {
             if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
-            else if (t.isStringLiteral(path.parent.key)) fnName = path.parent.key.value;
+            else if (t.isStringLiteral(path.parent.key))
+              fnName = path.parent.key.value;
           } else if (
             path.parent &&
             (t.isObjectMethod(path.parent) || t.isClassMethod(path.parent)) &&
             !path.parent.computed
           ) {
             if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
-            else if (t.isStringLiteral(path.parent.key)) fnName = path.parent.key.value;
+            else if (t.isStringLiteral(path.parent.key))
+              fnName = path.parent.key.value;
           } else if (path.parent && t.isAssignmentExpression(path.parent)) {
             if (t.isIdentifier(path.parent.left)) {
               fnName = path.parent.left.name;
@@ -528,15 +579,26 @@ function createAlgoTracePlugin(
             let pName: string | null = null;
             if (t.isIdentifier(param)) {
               pName = param.name;
-            } else if (t.isAssignmentPattern(param) && t.isIdentifier(param.left)) {
+            } else if (
+              t.isAssignmentPattern(param) &&
+              t.isIdentifier(param.left)
+            ) {
               pName = param.left.name;
             }
             if (pName) {
               const stmt = t.expressionStatement(
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
-                  [t.stringLiteral(pName), t.identifier(pName), t.numericLiteral(fnLine), t.booleanLiteral(true)]
-                )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("setVar"),
+                  ),
+                  [
+                    t.stringLiteral(pName),
+                    t.identifier(pName),
+                    t.numericLiteral(fnLine),
+                    t.booleanLiteral(true),
+                  ],
+                ),
               );
               stmt.__algoTraceLine = true;
               paramStmts.push(stmt);
@@ -546,106 +608,145 @@ function createAlgoTracePlugin(
           // Function entry line trace
           const entryLineStmt = t.expressionStatement(
             t.callExpression(
-              t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-              [t.numericLiteral(fnLine)]
-            )
+              t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+              [t.numericLiteral(fnLine)],
+            ),
           );
           entryLineStmt.__algoTraceLine = true;
 
           const pushScopeStmt = t.expressionStatement(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
+              "&&",
+              t.identifier("__trace"),
               t.logicalExpression(
-                '&&',
-                t.memberExpression(t.identifier('__trace'), t.identifier('pushScope')),
+                "&&",
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("pushScope"),
+                ),
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('pushScope')),
-                  [t.stringLiteral(fnName)]
-                )
-              )
-            )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("pushScope"),
+                  ),
+                  [t.stringLiteral(fnName)],
+                ),
+              ),
+            ),
           );
           pushScopeStmt.__algoTraceLine = true;
 
           const pushFrameStmt = t.expressionStatement(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
+              "&&",
+              t.identifier("__trace"),
               t.logicalExpression(
-                '&&',
-                t.memberExpression(t.identifier('__trace'), t.identifier('pushFrame')),
+                "&&",
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("pushFrame"),
+                ),
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('pushFrame')),
-                  [t.stringLiteral(fnName)]
-                )
-              )
-            )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("pushFrame"),
+                  ),
+                  [t.stringLiteral(fnName)],
+                ),
+              ),
+            ),
           );
           pushFrameStmt.__algoTraceLine = true;
 
           const popScopeStmt = t.expressionStatement(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
+              "&&",
+              t.identifier("__trace"),
               t.logicalExpression(
-                '&&',
-                t.memberExpression(t.identifier('__trace'), t.identifier('popScope')),
+                "&&",
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("popScope"),
+                ),
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('popScope')),
-                  []
-                )
-              )
-            )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("popScope"),
+                  ),
+                  [],
+                ),
+              ),
+            ),
           );
           popScopeStmt.__algoTraceLine = true;
 
           const popFrameStmt = t.expressionStatement(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
+              "&&",
+              t.identifier("__trace"),
               t.logicalExpression(
-                '&&',
-                t.memberExpression(t.identifier('__trace'), t.identifier('popFrame')),
+                "&&",
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("popFrame"),
+                ),
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('popFrame')),
-                  []
-                )
-              )
-            )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("popFrame"),
+                  ),
+                  [],
+                ),
+              ),
+            ),
           );
           popFrameStmt.__algoTraceLine = true;
 
           // Error Unwinding Catch Clause (Requirement 1): snapshot stack at point of failure
           const catchClause = t.catchClause(
-            t.identifier('__err'),
+            t.identifier("__err"),
             t.blockStatement([
               t.expressionStatement(
                 t.logicalExpression(
-                  '&&',
-                  t.identifier('__trace'),
+                  "&&",
+                  t.identifier("__trace"),
                   t.logicalExpression(
-                    '&&',
-                    t.memberExpression(t.identifier('__trace'), t.identifier('recordErrorStack')),
+                    "&&",
+                    t.memberExpression(
+                      t.identifier("__trace"),
+                      t.identifier("recordErrorStack"),
+                    ),
                     t.callExpression(
-                      t.memberExpression(t.identifier('__trace'), t.identifier('recordErrorStack')),
-                      [t.identifier('__err')]
-                    )
-                  )
-                )
+                      t.memberExpression(
+                        t.identifier("__trace"),
+                        t.identifier("recordErrorStack"),
+                      ),
+                      [t.identifier("__err")],
+                    ),
+                  ),
+                ),
               ),
-              t.throwStatement(t.identifier('__err')),
-            ])
+              t.throwStatement(t.identifier("__err")),
+            ]),
           );
 
           const tryFinally = t.tryStatement(
-            t.blockStatement([entryLineStmt, ...paramStmts, ...path.node.body.body]),
+            t.blockStatement([
+              entryLineStmt,
+              ...paramStmts,
+              ...path.node.body.body,
+            ]),
             catchClause,
-            t.blockStatement([popScopeStmt, popFrameStmt])
+            t.blockStatement([popScopeStmt, popFrameStmt]),
           );
           (tryFinally as any).__algoTraceOpGuard = true;
 
-          path.node.body.body = [createOpGuard(), pushScopeStmt, pushFrameStmt, tryFinally];
+          path.node.body.body = [
+            createOpGuard(),
+            pushScopeStmt,
+            pushFrameStmt,
+            tryFinally,
+          ];
         },
 
         // Instrument if statements
@@ -662,22 +763,28 @@ function createAlgoTracePlugin(
 
           const line = getLine(path.node);
           const lineCall = t.callExpression(
-            t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-            [t.numericLiteral(line)]
+            t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+            [t.numericLiteral(line)],
           );
           const targets = extractWatchTargets(path.node.test);
           const gettersAst = buildGettersArrayAst(targets);
           const evalCondCall = t.conditionalExpression(
             t.logicalExpression(
-              '&&',
-              t.identifier('__trace'),
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond'))
+              "&&",
+              t.identifier("__trace"),
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
             ),
             t.callExpression(
-              t.memberExpression(t.identifier('__trace'), t.identifier('evalCond')),
-              [path.node.test, t.numericLiteral(line), gettersAst]
+              t.memberExpression(
+                t.identifier("__trace"),
+                t.identifier("evalCond"),
+              ),
+              [path.node.test, t.numericLiteral(line), gettersAst],
             ),
-            path.node.test
+            path.node.test,
           );
           const wrappedCond = t.parenthesizedExpression(evalCondCall);
           path.node.test = t.sequenceExpression([lineCall, wrappedCond]);
@@ -703,17 +810,23 @@ function createAlgoTracePlugin(
             if (!isTraceCall(path.node.init)) {
               const line = getLine(path.node);
               const rhsTargets = extractWatchTargets(path.node.init);
-              const allTargets = [varName, ...rhsTargets.filter((tg) => tg !== varName)];
+              const allTargets = [
+                varName,
+                ...rhsTargets.filter((tg) => tg !== varName),
+              ];
               const gettersAst = buildGettersArrayAst(allTargets);
               path.node.init = t.callExpression(
-                t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("setVar"),
+                ),
                 [
                   t.stringLiteral(varName),
                   path.node.init,
                   t.numericLiteral(line),
                   t.booleanLiteral(true),
                   gettersAst,
-                ]
+                ],
               );
             }
           }
@@ -740,31 +853,40 @@ function createAlgoTracePlugin(
             if (!isTraceCall(path.node.right)) {
               const line = getLine(path.node);
               const rhsTargets = extractWatchTargets(path.node.right);
-              const allTargets = [varName, ...rhsTargets.filter((tg) => tg !== varName)];
+              const allTargets = [
+                varName,
+                ...rhsTargets.filter((tg) => tg !== varName),
+              ];
               const gettersAst = buildGettersArrayAst(allTargets);
-              if (path.node.operator === '=') {
+              if (path.node.operator === "=") {
                 path.node.right = t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("setVar"),
+                  ),
                   [
                     t.stringLiteral(varName),
                     path.node.right,
                     t.numericLiteral(line),
                     t.booleanLiteral(false),
                     gettersAst,
-                  ]
+                  ],
                 );
               } else {
                 path.replaceWith(
                   t.callExpression(
-                    t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
+                    t.memberExpression(
+                      t.identifier("__trace"),
+                      t.identifier("setVar"),
+                    ),
                     [
                       t.stringLiteral(varName),
                       path.node,
                       t.numericLiteral(line),
                       t.booleanLiteral(false),
                       gettersAst,
-                    ]
-                  )
+                    ],
+                  ),
                 );
               }
             }
@@ -785,24 +907,42 @@ function createAlgoTracePlugin(
               // ++x or --x: evaluates to updated value
               path.replaceWith(
                 t.callExpression(
-                  t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
-                  [t.stringLiteral(varName), path.node, t.numericLiteral(line), t.booleanLiteral(false), gettersAst]
-                )
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("setVar"),
+                  ),
+                  [
+                    t.stringLiteral(varName),
+                    path.node,
+                    t.numericLiteral(line),
+                    t.booleanLiteral(false),
+                    gettersAst,
+                  ],
+                ),
               );
             } else {
               // x++ or x--: evaluates to original value before update
-              const tempId = path.scope.generateUidIdentifier('temp');
+              const tempId = path.scope.generateUidIdentifier("temp");
               path.scope.push({ id: tempId });
               path.replaceWith(
                 t.sequenceExpression([
-                  t.assignmentExpression('=', tempId, t.identifier(varName)),
+                  t.assignmentExpression("=", tempId, t.identifier(varName)),
                   path.node,
                   t.callExpression(
-                    t.memberExpression(t.identifier('__trace'), t.identifier('setVar')),
-                    [t.stringLiteral(varName), t.identifier(varName), t.numericLiteral(line), t.booleanLiteral(false), gettersAst]
+                    t.memberExpression(
+                      t.identifier("__trace"),
+                      t.identifier("setVar"),
+                    ),
+                    [
+                      t.stringLiteral(varName),
+                      t.identifier(varName),
+                      t.numericLiteral(line),
+                      t.booleanLiteral(false),
+                      gettersAst,
+                    ],
                   ),
                   tempId,
-                ])
+                ]),
               );
             }
           }
@@ -814,10 +954,13 @@ function createAlgoTracePlugin(
           path.node.__algoTraceVisited = true;
 
           const line = getLine(path.node);
-          const arg = path.node.argument ?? t.identifier('undefined');
+          const arg = path.node.argument ?? t.identifier("undefined");
           path.node.argument = t.callExpression(
-            t.memberExpression(t.identifier('__trace'), t.identifier('returnVal')),
-            [arg, t.numericLiteral(line)]
+            t.memberExpression(
+              t.identifier("__trace"),
+              t.identifier("returnVal"),
+            ),
+            [arg, t.numericLiteral(line)],
           );
         },
 
@@ -846,7 +989,7 @@ function createAlgoTracePlugin(
                 (decl: any) =>
                   decl.init &&
                   (t.isFunction(decl.init) ||
-                    t.isArrowFunctionExpression(decl.init))
+                    t.isArrowFunctionExpression(decl.init)),
               )
             ) {
               newBody.push(stmt);
@@ -867,9 +1010,12 @@ function createAlgoTracePlugin(
             const line = getLine(stmt);
             const lineStmt = t.expressionStatement(
               t.callExpression(
-                t.memberExpression(t.identifier('__trace'), t.identifier('line')),
-                [t.numericLiteral(line)]
-              )
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("line"),
+                ),
+                [t.numericLiteral(line)],
+              ),
             );
             lineStmt.__algoTraceLine = true;
             newBody.push(lineStmt);
@@ -894,7 +1040,7 @@ function createAlgoTracePlugin(
 export function transformUserCode(
   sourceCode: string,
   functionName?: string,
-  language?: 'typescript' | 'javascript' | 'cpp'
+  language?: "typescript" | "javascript" | "cpp",
 ): string {
   let detectedName = functionName;
 
@@ -904,36 +1050,36 @@ export function transformUserCode(
     }
   });
 
-  let transformedCode = '';
+  let transformedCode = "";
 
   // Requirement 3: If language is 'javascript', DO NOT apply @babel/preset-typescript.
   // This ensures TS type annotations in JS mode throw a SyntaxError.
-  const isJavaScript = language === 'javascript';
-  const presets = isJavaScript ? [] : ['typescript'];
-  const filename = isJavaScript ? 'user-code.js' : 'user-code.ts';
+  const isJavaScript = language === "javascript";
+  const presets = isJavaScript ? [] : ["typescript"];
+  const filename = isJavaScript ? "user-code.js" : "user-code.ts";
 
   try {
     const result = Babel.transform(sourceCode, {
       presets,
       plugins: [plugin],
       parserOpts: {
-        plugins: isJavaScript ? [] : ['typescript'],
+        plugins: isJavaScript ? [] : ["typescript"],
       },
       filename,
       retainLines: true,
     });
-    transformedCode = result?.code || '';
+    transformedCode = result?.code || "";
   } catch (err: any) {
     const line = err.loc?.line;
     const column = err.loc?.column;
     throw new TransformError(
-      err.message || 'Syntax error in user code',
+      err.message || "Syntax error in user code",
       line,
-      column
+      column,
     );
   }
 
-  const targetFunction = detectedName || 'solve';
+  const targetFunction = detectedName || "solve";
 
   return `(function (__inputs, __trace) {
   var ListNode = (__trace && __trace.__ListNode) || (typeof globalThis !== 'undefined' ? globalThis.ListNode : undefined);
@@ -959,7 +1105,7 @@ ${transformedCode}
  * trace hooks or AST stepping instrumentation. Used for fast 'Run' mode.
  */
 function createUnwrapExportPlugin() {
-  return function ({ types: t }: { types: any }) {
+  return function ({ types: _t }: { types: any }) {
     return {
       visitor: {
         ExportNamedDeclaration(path: any) {
@@ -983,30 +1129,30 @@ function createUnwrapExportPlugin() {
 
 export function stripTypes(
   sourceCode: string,
-  language?: 'typescript' | 'javascript' | 'cpp'
+  language?: "typescript" | "javascript" | "cpp",
 ): string {
-  const isJavaScript = language === 'javascript';
-  const presets = isJavaScript ? [] : ['typescript'];
-  const filename = isJavaScript ? 'user-code.js' : 'user-code.ts';
+  const isJavaScript = language === "javascript";
+  const presets = isJavaScript ? [] : ["typescript"];
+  const filename = isJavaScript ? "user-code.js" : "user-code.ts";
 
   try {
     const result = Babel.transform(sourceCode, {
       presets,
       plugins: [createUnwrapExportPlugin()],
       parserOpts: {
-        plugins: isJavaScript ? [] : ['typescript'],
+        plugins: isJavaScript ? [] : ["typescript"],
       },
       filename,
       retainLines: true,
     });
-    return result?.code || '';
+    return result?.code || "";
   } catch (err: any) {
     const line = err.loc?.line;
     const column = err.loc?.column;
     throw new TransformError(
-      err.message || 'Syntax error in user code',
+      err.message || "Syntax error in user code",
       line,
-      column
+      column,
     );
   }
 }

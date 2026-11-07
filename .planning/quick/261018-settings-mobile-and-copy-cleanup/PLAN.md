@@ -1,6 +1,7 @@
 # Quick Task 36: Settings Page & Footer Mobile Refactor and Copy Clean-Up
 
 ## Goal
+
 Refactor the Settings page and Footer for mobile responsiveness and strip out all lengthy descriptive paragraphs (AI slop) in favor of crisp, 2-4 word labels, clean `flex-col` stacking on mobile, and balanced width distribution in the Footer.
 
 ## Key Implementations

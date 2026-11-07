@@ -1,6 +1,7 @@
 # Quick Task 35: Monaco Ctrl+S Save Interception & Custom Cursor Override
 
 ## Goal
+
 Implement custom Ctrl+S save interception in Monaco Editor with state-aware inline toolbar feedback ("Saving..." / "Auto-saved") and a themed toast notification ("Code saved locally"), and enforce seamless custom cursor inheritance across all Monaco Editor surfaces (overriding the default browser I-beam cursor).
 
 ## Key Implementations

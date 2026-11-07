@@ -1,14 +1,19 @@
-import { ProblemDef, DataStructureCategory, Category, Difficulty } from '@/types';
-import { UniversalEngineDriver } from '@/lib/engine/driver-factory';
-import catalogFallback from './catalog-fallback.json';
-import { reverseLinkedList } from './reverse-linked-list';
-import { middleOfLinkedList } from './middle-of-linked-list';
-import { palindromeLinkedList } from './palindrome-linked-list';
-import { linkedListCycle } from './linked-list-cycle';
-import { linkedListCycleII } from './linked-list-cycle-ii';
-import { reorderList } from './reorder-list';
-import { happyNumber } from './happy-number';
-import { findTheDuplicateNumber } from './find-the-duplicate-number';
+import {
+  ProblemDef,
+  DataStructureCategory,
+  Category,
+  Difficulty,
+} from "@/types";
+import { UniversalEngineDriver } from "@/lib/engine/driver-factory";
+import catalogFallback from "./catalog-fallback.json";
+import { reverseLinkedList } from "./reverse-linked-list";
+import { middleOfLinkedList } from "./middle-of-linked-list";
+import { palindromeLinkedList } from "./palindrome-linked-list";
+import { linkedListCycle } from "./linked-list-cycle";
+import { linkedListCycleII } from "./linked-list-cycle-ii";
+import { reorderList } from "./reorder-list";
+import { happyNumber } from "./happy-number";
+import { findTheDuplicateNumber } from "./find-the-duplicate-number";
 
 /**
  * Curated 8 core problems with handcrafted testcases and step-by-step visualizations (PROB-04, CFG-02, D-18).
@@ -26,21 +31,21 @@ export const problemsList: ProblemDef[] = [
 ];
 
 const curatedFnNames: Record<string, string> = {
-  'reverse-linked-list': 'reverseList',
-  'middle-of-linked-list': 'middleNode',
-  'middle-of-the-linked-list': 'middleNode',
-  'palindrome-linked-list': 'isPalindrome',
-  'linked-list-cycle': 'hasCycle',
-  'linked-list-cycle-ii': 'detectCycle',
-  'reorder-list': 'reorderList',
-  'happy-number': 'isHappy',
-  'find-the-duplicate-number': 'findDuplicate',
+  "reverse-linked-list": "reverseList",
+  "middle-of-linked-list": "middleNode",
+  "middle-of-the-linked-list": "middleNode",
+  "palindrome-linked-list": "isPalindrome",
+  "linked-list-cycle": "hasCycle",
+  "linked-list-cycle-ii": "detectCycle",
+  "reorder-list": "reorderList",
+  "happy-number": "isHappy",
+  "find-the-duplicate-number": "findDuplicate",
 };
 
 const curatedMap = new Map<string, ProblemDef>();
 for (const p of problemsList) {
   p.slug = p.slug || p.id;
-  const fn = curatedFnNames[p.id] || p.fnName || 'solution';
+  const fn = curatedFnNames[p.id] || p.fnName || "solution";
   p.fnName = fn;
   if (!p.executionConfig) {
     p.executionConfig = {
@@ -51,16 +56,22 @@ for (const p of problemsList) {
   if (p.slug) curatedMap.set(p.slug, p);
 }
 // Alias for middle of linked list
-curatedMap.set('middle-of-linked-list', middleOfLinkedList);
-curatedMap.set('middle-of-the-linked-list', middleOfLinkedList);
+curatedMap.set("middle-of-linked-list", middleOfLinkedList);
+curatedMap.set("middle-of-the-linked-list", middleOfLinkedList);
 
 // Enrich curated ready problems with synced official LeetCode HTML descriptions and metadata
 for (const item of catalogFallback as any[]) {
   const curated =
     curatedMap.get(item.slug) ||
-    (item.slug === 'middle-of-the-linked-list' ? curatedMap.get('middle-of-linked-list') : undefined);
+    (item.slug === "middle-of-the-linked-list"
+      ? curatedMap.get("middle-of-linked-list")
+      : undefined);
   if (curated) {
-    if (item.description && item.description.length > 50 && item.description.includes('<')) {
+    if (
+      item.description &&
+      item.description.length > 50 &&
+      item.description.includes("<")
+    ) {
       curated.description = item.description;
     }
     if (item.questionNumber && !curated.questionNumber) {
@@ -73,16 +84,21 @@ for (const item of catalogFallback as any[]) {
 }
 
 function mapCategoryToDataStructure(category: string): DataStructureCategory {
-  const cat = (category || '').toLowerCase();
-  if (cat.includes('linked list') || cat.includes('pointer tracking') || cat.includes('mutation')) return 'LinkedList';
-  if (cat.includes('tree')) return 'Tree';
-  if (cat.includes('graph') || cat.includes('union-find')) return 'Graph';
-  if (cat.includes('string')) return 'String';
-  if (cat.includes('dynamic programming')) return 'DynamicProgramming';
-  if (cat.includes('stack')) return 'Stack';
-  if (cat.includes('heap')) return 'Heap';
-  if (cat.includes('trie')) return 'Trie';
-  return 'Array';
+  const cat = (category || "").toLowerCase();
+  if (
+    cat.includes("linked list") ||
+    cat.includes("pointer tracking") ||
+    cat.includes("mutation")
+  )
+    return "LinkedList";
+  if (cat.includes("tree")) return "Tree";
+  if (cat.includes("graph") || cat.includes("union-find")) return "Graph";
+  if (cat.includes("string")) return "String";
+  if (cat.includes("dynamic programming")) return "DynamicProgramming";
+  if (cat.includes("stack")) return "Stack";
+  if (cat.includes("heap")) return "Heap";
+  if (cat.includes("trie")) return "Trie";
+  return "Array";
 }
 
 export function convertFallbackToProblemDef(item: any): ProblemDef {
@@ -91,21 +107,26 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
   if (curated) {
     return {
       ...curated,
-      isImplemented: item.isImplemented !== undefined ? item.isImplemented : curated.isImplemented,
-      visualizerConfig: item.visualizerConfig || (curated as any).visualizerConfig,
+      isImplemented:
+        item.isImplemented !== undefined
+          ? item.isImplemented
+          : curated.isImplemented,
+      visualizerConfig:
+        item.visualizerConfig || (curated as any).visualizerConfig,
       executionConfig: item.executionConfig || curated.executionConfig,
       engineConfig: item.engineConfig || (curated as any).engineConfig,
       trackerConfig: item.trackerConfig || (curated as any).trackerConfig,
       description: item.description || curated.description,
-      testCases: (item.testCases && item.testCases.length > 0)
-        ? item.testCases.map((tc: any, idx: number) => ({
-            id: tc.id || `case-${idx + 1}`,
-            name: tc.name || tc.label || `Case ${idx + 1}`,
-            input: tc.input,
-            expected: tc.expected,
-            explanation: tc.explanation,
-          }))
-        : curated.testCases,
+      testCases:
+        item.testCases && item.testCases.length > 0
+          ? item.testCases.map((tc: any, idx: number) => ({
+              id: tc.id || `case-${idx + 1}`,
+              name: tc.name || tc.label || `Case ${idx + 1}`,
+              input: tc.input,
+              expected: tc.expected,
+              explanation: tc.explanation,
+            }))
+          : curated.testCases,
       starterCodes: item.starterCode || (curated as any).starterCodes,
     };
   }
@@ -122,7 +143,7 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
     dataStructureCategory: mapCategoryToDataStructure(item.category),
     category: item.category as Category,
     difficulty: item.difficulty as Difficulty,
-    visualizerType: item.visualizerConfig?.type || 'array-1d',
+    visualizerType: item.visualizerConfig?.type || "array-1d",
     description: item.description,
     examples: (item.examples || []).map((ex: any) => ({
       input: ex.inputText,
@@ -131,7 +152,8 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
     })),
     constraints: item.constraints?.rawText || [],
     rules: item.constraints?.rules,
-    starterCode: item.starterCode?.typescript || item.starterCode?.javascript || '',
+    starterCode:
+      item.starterCode?.typescript || item.starterCode?.javascript || "",
     starterCodes: item.starterCode,
     testCases: (item.testCases || []).map((tc: any, idx: number) => ({
       id: tc.id || `case-${idx + 1}`,
@@ -145,7 +167,11 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
       return res.problemInput;
     },
     validate: (result: unknown, context: any) => {
-      return driver.validate(result, context.testCase.expected, context.originalInput);
+      return driver.validate(
+        result,
+        context.testCase.expected,
+        context.originalInput,
+      );
     },
     validateInput: (input: any) => {
       return driver.validateConstraints(input);
@@ -156,7 +182,7 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
         item.engineConfig?.entryFunction ||
         item.engineConfig?.fnName ||
         item.fnName ||
-        '',
+        "",
       ...(item.executionConfig || {}),
     },
     engineConfig: item.engineConfig,
@@ -175,12 +201,14 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
 /**
  * Complete collection of all 303 problems.
  */
-export const all303Problems: ProblemDef[] = (catalogFallback as any[]).map((item) => {
-  if (curatedMap.has(item.slug)) {
-    return curatedMap.get(item.slug)!;
-  }
-  return convertFallbackToProblemDef(item);
-});
+export const all303Problems: ProblemDef[] = (catalogFallback as any[]).map(
+  (item) => {
+    if (curatedMap.has(item.slug)) {
+      return curatedMap.get(item.slug)!;
+    }
+    return convertFallbackToProblemDef(item);
+  },
+);
 
 const allProblemMap = new Map<string, ProblemDef>();
 for (const p of all303Problems) {
@@ -210,9 +238,11 @@ export function getProblemById(id: string): ProblemDef | undefined {
  * Returns all problems filtered by data structure category.
  */
 export function getProblemsByDataStructure(
-  category: DataStructureCategory
+  category: DataStructureCategory,
 ): ProblemDef[] {
-  return all303Problems.filter((problem) => problem.dataStructureCategory === category);
+  return all303Problems.filter(
+    (problem) => problem.dataStructureCategory === category,
+  );
 }
 
 /**
@@ -236,12 +266,12 @@ export function isProblemReadyToRun(problem: ProblemDef | any): boolean {
 
   const hasValidExecutionConfig = Boolean(
     (problem.executionConfig || problem.engineConfig) &&
-    typeof entryFunction === 'string' &&
-    entryFunction.trim().length > 0
+    typeof entryFunction === "string" &&
+    entryFunction.trim().length > 0,
   );
 
   const hasTestCases = Boolean(
-    Array.isArray(problem.testCases) && problem.testCases.length > 0
+    Array.isArray(problem.testCases) && problem.testCases.length > 0,
   );
 
   return hasValidExecutionConfig && hasTestCases;
@@ -263,7 +293,12 @@ export function isProblemReadyToVisualize(problem: ProblemDef | any): boolean {
 
   if (!visType) return false;
   const normalized = String(visType).toLowerCase().trim();
-  if (normalized === 'none' || normalized === 'null' || normalized === 'code-only' || normalized === '') {
+  if (
+    normalized === "none" ||
+    normalized === "null" ||
+    normalized === "code-only" ||
+    normalized === ""
+  ) {
     return false;
   }
 
@@ -273,19 +308,26 @@ export function isProblemReadyToVisualize(problem: ProblemDef | any): boolean {
 /**
  * Checks whether a problem is either curated/implemented or has an updated official LeetCode description.
  */
-export function isProblemImplementedOrSynced(problem: ProblemDef | any): boolean {
+export function isProblemImplementedOrSynced(
+  problem: ProblemDef | any,
+): boolean {
   if (problem.isImplemented) return true;
   if (!problem.description) return false;
   const desc = problem.description.trim();
   // Has official LeetCode HTML description
-  if (desc.includes('<p>') || desc.includes('<code>') || desc.includes('<div') || desc.includes('<pre>')) {
+  if (
+    desc.includes("<p>") ||
+    desc.includes("<code>") ||
+    desc.includes("<div") ||
+    desc.includes("<pre>")
+  ) {
     return true;
   }
   // Rich description that is not placeholder text
   if (
     desc.length > 50 &&
-    !desc.includes('problem statement on GFG') &&
-    !desc.startsWith('Write a function to solve')
+    !desc.includes("problem statement on GFG") &&
+    !desc.startsWith("Write a function to solve")
   ) {
     return true;
   }

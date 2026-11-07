@@ -8,10 +8,12 @@
 ## 1. Key Accomplishments
 
 ### A. Next.js 16 Prerender Fix (`src/components/footer/Footer.tsx`)
+
 - Replaced direct render evaluation of `new Date().getFullYear()` with client-safe hydration (`useState(2026)` + `useEffect`).
 - Production build `next build` now executes without errors across all 12 static/dynamic routes.
 
 ### B. Custom Cursor Preferences & Global Engine
+
 - **Settings Store (`src/lib/store/settings-store.ts`)**:
   - `cursorStyle`: `'default' | 'crosshair' | 'code' | 'custom'`
   - `cursorColor`: hex color string (default `#00B8A3`)
@@ -30,6 +32,7 @@
   - Instantly updates cursor across the entire page (cards, buttons, editor, visualizer) with zero layout thrashing.
 
 ### C. Modal Copywriting Refinements
+
 - Rewrote the 'Clear All Local Data' modal:
   - Header: `This will permanently delete:`
   - Bullet items:
@@ -42,6 +45,7 @@
 ---
 
 ## 2. Verification Results
+
 - **Unit Tests**: `bun test` passed all 66 tests across 13 files.
 - **TypeScript**: `bun x tsc --noEmit` exited with code 0.
 - **Production Build**: `bun run build` / `next build` completed with code 0 (all 12 routes generated).

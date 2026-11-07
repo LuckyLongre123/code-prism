@@ -1,11 +1,11 @@
-import { CallStackFrame, Frame, InlineEvaluation, NodeData } from '@/types';
+import { CallStackFrame, Frame, InlineEvaluation, NodeData } from "@/types";
 import {
   isProxyNode,
   isListNodeLike,
   isTreeNodeLike,
   createNodeProxy,
   NODE_ID_KEY,
-} from './proxy-node';
+} from "./proxy-node";
 
 export const MAX_FRAMES = 1000;
 export const MAX_STACK_DEPTH = 1000;
@@ -18,7 +18,7 @@ export interface NodeTracker {
     lineNum?: number,
     prop?: string,
     oldTargetId?: string | null,
-    invalidValueMessage?: string | null
+    invalidValueMessage?: string | null,
   ): void;
 }
 
@@ -49,7 +49,7 @@ export class ExecutionTracker implements NodeTracker {
   private heapArrays: Record<string, HeapArrayState> = {};
 
   private readOnlyArrays: Set<string> = new Set();
-  private lastMutatedEdge?: Frame['mutatedEdge'];
+  private lastMutatedEdge?: Frame["mutatedEdge"];
 
   private stepCount: number = 0;
   private totalExecutionSteps: number = 0;
@@ -85,7 +85,6 @@ export class ExecutionTracker implements NodeTracker {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
   }
 
-
   public setBreakpoints(breakpoints: number[]): void {
     this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
   }
@@ -109,7 +108,10 @@ export class ExecutionTracker implements NodeTracker {
       if (this.pendingInlineEvaluation && this.frames.length > 0) {
         const last = this.frames[this.frames.length - 1];
         if (!last.inlineEvaluation) {
-          const resolved = this.resolveInlineEvaluation(last.line, this.breakpoints.includes(last.line));
+          const resolved = this.resolveInlineEvaluation(
+            last.line,
+            this.breakpoints.includes(last.line),
+          );
           if (resolved) {
             last.inlineEvaluation = resolved;
           }
@@ -122,7 +124,7 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public pushScope(fnName: string): void {
-    if (!this.mainFunctionName && fnName !== 'global') {
+    if (!this.mainFunctionName && fnName !== "global") {
       this.mainFunctionName = fnName;
     }
     this.scopeStack.push({
@@ -163,7 +165,7 @@ export class ExecutionTracker implements NodeTracker {
     }
   }
 
-  public recordErrorStack(err?: unknown): void {
+  public recordErrorStack(_err?: unknown): void {
     if (!this.lastErrorCallStack) {
       this.lastErrorCallStack = this.snapshotCallStack();
     }
@@ -178,13 +180,18 @@ export class ExecutionTracker implements NodeTracker {
     // Cap snapshot to avoid O(N) GC thrashing while preserving base and top frames (Patch 4)
     return [
       this.callStack[0],
-      { name: `... ${len - 49} frames ...`, callerLine: this.callStack[1]?.callerLine ?? 1 },
+      {
+        name: `... ${len - 49} frames ...`,
+        callerLine: this.callStack[1]?.callerLine ?? 1,
+      },
       ...this.callStack.slice(-48),
     ];
   }
 
   private syncCurrentScope(): void {
-    const mergedPointers: Record<string, string | null> = { ...this.initialPointers };
+    const mergedPointers: Record<string, string | null> = {
+      ...this.initialPointers,
+    };
     const mergedVariables: Record<string, unknown> = {};
 
     for (const scope of this.scopeStack) {
@@ -205,18 +212,18 @@ export class ExecutionTracker implements NodeTracker {
   private extractNodeIdsFromValue(
     value: unknown,
     addRoot: (id: string | null | undefined) => void,
-    depth: number = 0
+    depth: number = 0,
   ): void {
     if (depth > 5 || value === null || value === undefined) return;
-    if (typeof value === 'string' && this.currentNodes[value]) {
+    if (typeof value === "string" && this.currentNodes[value]) {
       addRoot(value);
       return;
     }
-    if (typeof value === 'object') {
+    if (typeof value === "object") {
       const v = value as any;
-      if (NODE_ID_KEY in v && typeof v[NODE_ID_KEY] === 'string') {
+      if (NODE_ID_KEY in v && typeof v[NODE_ID_KEY] === "string") {
         addRoot(v[NODE_ID_KEY]);
-      } else if ('__id' in v && typeof v.__id === 'string') {
+      } else if ("__id" in v && typeof v.__id === "string") {
         addRoot(v.__id);
       }
       if (Array.isArray(value)) {
@@ -231,7 +238,11 @@ export class ExecutionTracker implements NodeTracker {
    * Registers a tracked array in heap memory.
 
    */
-  public registerHeapArray(name: string, arr: unknown[], readOnly: boolean = false): void {
+  public registerHeapArray(
+    name: string,
+    arr: unknown[],
+    readOnly: boolean = false,
+  ): void {
     this.heapArrays[name] = {
       values: Array.isArray(arr) ? [...arr] : [],
       isOutOfBounds: false,
@@ -248,12 +259,16 @@ export class ExecutionTracker implements NodeTracker {
   /**
    * Intercepts an array index read or write from wrapArrayProxy.
    */
-  public recordArrayAccess(name: string, index: number, type: 'read' | 'write'): void {
+  public recordArrayAccess(
+    name: string,
+    index: number,
+    type: "read" | "write",
+  ): void {
     if (!this.heapArrays[name]) {
       this.heapArrays[name] = { values: [], isOutOfBounds: false };
     }
     const state = this.heapArrays[name];
-    if (type === 'read') {
+    if (type === "read") {
       state.lastReadIndex = index;
     } else {
       state.lastMutatedIndex = index;
@@ -282,7 +297,7 @@ export class ExecutionTracker implements NodeTracker {
     prevNodes: Record<string, NodeData>,
     currNodes: Record<string, NodeData>,
     prevPointers: Record<string, string | null>,
-    currPointers: Record<string, string | null>
+    currPointers: Record<string, string | null>,
   ): boolean {
     const prevPKeys = Object.keys(prevPointers);
     const currPKeys = Object.keys(currPointers);
@@ -321,14 +336,19 @@ export class ExecutionTracker implements NodeTracker {
   private isSignificantVariableUpdate(
     name: string,
     value: unknown,
-    prevVars: Record<string, unknown>
+    prevVars: Record<string, unknown>,
   ): boolean {
     if (this.INSIGNIFICANT_VAR_REGEX.test(name)) {
       return false;
     }
     const prev = prevVars[name];
     if (prev === value) return false;
-    if (typeof prev === 'object' && typeof value === 'object' && prev !== null && value !== null) {
+    if (
+      typeof prev === "object" &&
+      typeof value === "object" &&
+      prev !== null &&
+      value !== null
+    ) {
       try {
         return JSON.stringify(prev) !== JSON.stringify(value);
       } catch {
@@ -342,37 +362,42 @@ export class ExecutionTracker implements NodeTracker {
    * Formats a variable value for inline evaluation display, adhering to Value-Centric Node(v) formatting.
    */
   public formatInlineValue(value: unknown): string {
-    if (value === null) return 'null';
-    if (value === undefined) return 'undefined';
-    if (typeof value === 'boolean') return String(value);
-    if (typeof value === 'number') return String(value);
-    if (typeof value === 'string') {
+    if (value === null) return "null";
+    if (value === undefined) return "undefined";
+    if (typeof value === "boolean") return String(value);
+    if (typeof value === "number") return String(value);
+    if (typeof value === "string") {
       if (this.currentNodes[value]) {
         return `Node(${this.currentNodes[value].value})`;
       }
-      return JSON.stringify(value.length > 25 ? value.slice(0, 25) + '...' : value);
+      return JSON.stringify(
+        value.length > 25 ? value.slice(0, 25) + "..." : value,
+      );
     }
     if (
       isProxyNode(value) ||
       isListNodeLike(value) ||
       isTreeNodeLike(value) ||
-      (typeof value === 'object' && value !== null && 'val' in value)
+      (typeof value === "object" && value !== null && "val" in value)
     ) {
       const val = (value as any).val;
-      return val !== undefined ? `Node(${val})` : 'Node';
+      return val !== undefined ? `Node(${val})` : "Node";
     }
     if (Array.isArray(value)) {
       try {
         const items = value.slice(0, 4).map((x) => this.formatInlineValue(x));
-        return `[${items.join(', ')}${value.length > 4 ? ', ...' : ''}]`;
+        return `[${items.join(", ")}${value.length > 4 ? ", ..." : ""}]`;
       } catch {
-        return '[Array]';
+        return "[Array]";
       }
     }
     return String(value);
   }
 
-  private resolveInlineEvaluation(lineNum: number, isAtBreakpoint: boolean): InlineEvaluation | undefined {
+  private resolveInlineEvaluation(
+    lineNum: number,
+    isAtBreakpoint: boolean,
+  ): InlineEvaluation | undefined {
     try {
       if (
         this.pendingInlineEvaluation &&
@@ -389,7 +414,9 @@ export class ExecutionTracker implements NodeTracker {
             const formatted = this.formatInlineValue(pending.assignedVar.value);
             const rawVal = pending.assignedVar.value;
             varsMap[pending.assignedVar.name] =
-              typeof rawVal === 'number' || typeof rawVal === 'boolean' || rawVal === null
+              typeof rawVal === "number" ||
+              typeof rawVal === "boolean" ||
+              rawVal === null
                 ? rawVal
                 : formatted;
             formattedPairs.push(`${pending.assignedVar.name} = ${formatted}`);
@@ -408,7 +435,9 @@ export class ExecutionTracker implements NodeTracker {
             if (val !== undefined) {
               const formatted = this.formatInlineValue(val);
               varsMap[targetName] =
-                typeof val === 'number' || typeof val === 'boolean' || val === null
+                typeof val === "number" ||
+                typeof val === "boolean" ||
+                val === null
                   ? val
                   : formatted;
               formattedPairs.push(`${targetName} = ${formatted}`);
@@ -418,23 +447,25 @@ export class ExecutionTracker implements NodeTracker {
           }
         }
 
-        let formattedText = '';
+        let formattedText = "";
         if (pending.isCondition) {
-          const boolText = pending.conditionResult ? 'True' : 'False';
+          const boolText = pending.conditionResult ? "True" : "False";
           if (formattedPairs.length > 0) {
-            formattedText = `[${boolText} : ${formattedPairs.join(', ')}]`;
+            formattedText = `[${boolText} : ${formattedPairs.join(", ")}]`;
           } else {
             formattedText = `[${boolText}]`;
           }
         } else {
           if (formattedPairs.length > 0) {
-            formattedText = `[${formattedPairs.join(', ')}]`;
+            formattedText = `[${formattedPairs.join(", ")}]`;
           }
         }
 
         if (formattedText) {
           return {
-            conditionResult: pending.isCondition ? pending.conditionResult : undefined,
+            conditionResult: pending.isCondition
+              ? pending.conditionResult
+              : undefined,
             variables: varsMap,
             formattedText,
           };
@@ -462,10 +493,12 @@ export class ExecutionTracker implements NodeTracker {
         }
         for (const [vName, vVal] of Object.entries(this.currentVariables)) {
           try {
-            if (vVal !== undefined && typeof vVal !== 'function') {
+            if (vVal !== undefined && typeof vVal !== "function") {
               const formatted = this.formatInlineValue(vVal);
               varMap[vName] =
-                typeof vVal === 'number' || typeof vVal === 'boolean' || vVal === null
+                typeof vVal === "number" ||
+                typeof vVal === "boolean" ||
+                vVal === null
                   ? vVal
                   : formatted;
               pairs.push(`${vName} = ${formatted}`);
@@ -477,7 +510,7 @@ export class ExecutionTracker implements NodeTracker {
         if (pairs.length > 0) {
           return {
             variables: varMap,
-            formattedText: `[${pairs.slice(0, 5).join(', ')}]`,
+            formattedText: `[${pairs.slice(0, 5).join(", ")}]`,
           };
         }
       }
@@ -495,27 +528,31 @@ export class ExecutionTracker implements NodeTracker {
    * while granting absolute immunity to user breakpoints.
    */
   private maybePushFrame(
-    event: Frame['event'],
+    event: Frame["event"],
     lineNum: number,
     message?: string,
-    error?: Frame['error'],
+    error?: Frame["error"],
     changedVarName?: string,
-    changedVarValue?: unknown
+    changedVarValue?: unknown,
   ): boolean {
-    const isAtBreakpoint = this.breakpoints.length > 0 && this.breakpoints.includes(lineNum);
+    const isAtBreakpoint =
+      this.breakpoints.length > 0 && this.breakpoints.includes(lineNum);
 
     // Initial, return, error frames, and any line matching user breakpoints are ALWAYS preserved
     if (
       this.frames.length === 0 ||
-      event === 'init' ||
-      event === 'return' ||
-      event === 'error' ||
+      event === "init" ||
+      event === "return" ||
+      event === "error" ||
       isAtBreakpoint
     ) {
       this.stepCount++;
       let inlineEvaluation: InlineEvaluation | undefined = undefined;
       try {
-        inlineEvaluation = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+        inlineEvaluation = this.resolveInlineEvaluation(
+          lineNum,
+          isAtBreakpoint,
+        );
       } catch {
         // Fail silently
       }
@@ -529,10 +566,12 @@ export class ExecutionTracker implements NodeTracker {
         variables: this.snapshotVariables(),
         message,
         error,
-        mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
+        mutatedEdge: this.lastMutatedEdge
+          ? { ...this.lastMutatedEdge }
+          : undefined,
         heapArrays: this.snapshotHeapArrays(),
         callStack:
-          event === 'error' && this.lastErrorCallStack
+          event === "error" && this.lastErrorCallStack
             ? this.lastErrorCallStack
             : this.snapshotCallStack(),
         inlineEvaluation,
@@ -546,7 +585,7 @@ export class ExecutionTracker implements NodeTracker {
       lastFrame.nodes,
       currentNodesSnapshot,
       lastFrame.pointers,
-      this.currentPointers
+      this.currentPointers,
     );
 
     let shouldEmit = !graphEqual;
@@ -555,7 +594,7 @@ export class ExecutionTracker implements NodeTracker {
       shouldEmit = this.isSignificantVariableUpdate(
         changedVarName,
         changedVarValue,
-        lastFrame.variables
+        lastFrame.variables,
       );
     }
 
@@ -563,7 +602,8 @@ export class ExecutionTracker implements NodeTracker {
       return false;
     }
 
-    const stdoutSnapshot = this.pendingStdout.length > 0 ? [...this.pendingStdout] : undefined;
+    const stdoutSnapshot =
+      this.pendingStdout.length > 0 ? [...this.pendingStdout] : undefined;
     this.pendingStdout = [];
 
     this.stepCount++;
@@ -583,7 +623,9 @@ export class ExecutionTracker implements NodeTracker {
       variables: this.snapshotVariables(),
       message,
       error,
-      mutatedEdge: this.lastMutatedEdge ? { ...this.lastMutatedEdge } : undefined,
+      mutatedEdge: this.lastMutatedEdge
+        ? { ...this.lastMutatedEdge }
+        : undefined,
       heapArrays: this.snapshotHeapArrays(),
       stdout: stdoutSnapshot,
       callStack: this.snapshotCallStack(),
@@ -690,18 +732,20 @@ export class ExecutionTracker implements NodeTracker {
     return merged;
   }
 
-
   private snapshotVariables(): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(this.currentVariables)) {
-      if (typeof v === 'function' || typeof v === 'symbol') {
+      if (typeof v === "function" || typeof v === "symbol") {
         continue;
       }
       if (isProxyNode(v) || isListNodeLike(v) || isTreeNodeLike(v)) {
         continue;
       }
       try {
-        copy[k] = typeof v === 'object' && v !== null ? JSON.parse(JSON.stringify(v)) : v;
+        copy[k] =
+          typeof v === "object" && v !== null
+            ? JSON.parse(JSON.stringify(v))
+            : v;
       } catch {
         // Skip circular or non-serializable objects
       }
@@ -714,16 +758,25 @@ export class ExecutionTracker implements NodeTracker {
    */
   public checkStepLimit(): void {
     if (this.isStopped) {
-      throw new Error(`StepLimitExceeded: Step limit of ${MAX_FRAMES} exceeded`);
+      throw new Error(
+        `StepLimitExceeded: Step limit of ${MAX_FRAMES} exceeded`,
+      );
     }
 
-    if (this.totalExecutionSteps >= MAX_FRAMES - 1 || this.frames.length >= MAX_FRAMES - 1) {
+    if (
+      this.totalExecutionSteps >= MAX_FRAMES - 1 ||
+      this.frames.length >= MAX_FRAMES - 1
+    ) {
       this.isStopped = true;
       this.recordError(
-        new Error(`Step limit of ${MAX_FRAMES} exceeded (possible infinite loop)`),
-        this.currentLine
+        new Error(
+          `Step limit of ${MAX_FRAMES} exceeded (possible infinite loop)`,
+        ),
+        this.currentLine,
       );
-      throw new Error(`StepLimitExceeded: Step limit of ${MAX_FRAMES} exceeded`);
+      throw new Error(
+        `StepLimitExceeded: Step limit of ${MAX_FRAMES} exceeded`,
+      );
     }
   }
 
@@ -732,7 +785,7 @@ export class ExecutionTracker implements NodeTracker {
    */
   public init(
     initialNodes: Record<string, NodeData> = {},
-    initialPointers: Record<string, string | null> = {}
+    initialPointers: Record<string, string | null> = {},
   ): void {
     this.isImplicitMode = false;
     this.isImplicitArrayMode = false;
@@ -753,7 +806,7 @@ export class ExecutionTracker implements NodeTracker {
     this.allActivePointers = { ...initialPointers };
     this.scopeStack = [
       {
-        fnName: 'global',
+        fnName: "global",
         pointers: { ...initialPointers },
         variables: {},
       },
@@ -775,20 +828,13 @@ export class ExecutionTracker implements NodeTracker {
     this.mainFunctionName = null;
 
     // Record initial frame
-    this.maybePushFrame(
-      'init',
-      this.currentLine,
-      'Initialized problem input'
-    );
+    this.maybePushFrame("init", this.currentLine, "Initialized problem input");
   }
 
   /**
    * Initializes tracker in implicit linked list mode (e.g. Happy Number).
    */
-  public initImplicit(
-    initialValue: number,
-    getNext?: (val: any) => any
-  ): void {
+  public initImplicit(initialValue: number, getNext?: (val: any) => any): void {
     this.isImplicitMode = true;
     this.isImplicitArrayMode = false;
     this.implicitGetNext = getNext;
@@ -818,7 +864,7 @@ export class ExecutionTracker implements NodeTracker {
     this.allActivePointers = {};
     this.scopeStack = [
       {
-        fnName: 'global',
+        fnName: "global",
         pointers: {},
         variables: { n: initialValue, slow: initialValue },
       },
@@ -826,9 +872,9 @@ export class ExecutionTracker implements NodeTracker {
     this.currentPointers = {};
 
     this.maybePushFrame(
-      'init',
+      "init",
       this.currentLine,
-      `Initialized implicit list with ${initialValue}`
+      `Initialized implicit list with ${initialValue}`,
     );
   }
 
@@ -862,7 +908,10 @@ export class ExecutionTracker implements NodeTracker {
     for (let i = 0; i < nums.length; i++) {
       const nodeId = `node_${i}`;
       const targetIndex = nums[i];
-      const nextId = targetIndex >= 0 && targetIndex < nums.length ? `node_${targetIndex}` : null;
+      const nextId =
+        targetIndex >= 0 && targetIndex < nums.length
+          ? `node_${targetIndex}`
+          : null;
       this.currentNodes[nodeId] = {
         id: nodeId,
         value: nums[i],
@@ -875,26 +924,24 @@ export class ExecutionTracker implements NodeTracker {
     }
 
     this.initialPointers = {
-      head: 'node_0',
+      head: "node_0",
     };
     this.allActivePointers = { ...this.initialPointers };
     this.scopeStack = [
       {
-        fnName: 'global',
+        fnName: "global",
         pointers: { ...this.initialPointers },
         variables: {},
       },
     ];
     this.currentPointers = { ...this.initialPointers };
 
-
-
-    this.registerHeapArray('nums', nums, readOnly);
+    this.registerHeapArray("nums", nums, readOnly);
 
     this.maybePushFrame(
-      'init',
+      "init",
       this.currentLine,
-      `Initialized array graph with ${nums.length} index nodes`
+      `Initialized array graph with ${nums.length} index nodes`,
     );
   }
 
@@ -912,7 +959,8 @@ export class ExecutionTracker implements NodeTracker {
 
   public registerOrGetImplicitNode(value: number): string {
     if (this.implicitGetNext && this.implicitNodeOrder.length > 0) {
-      let currentTailId = this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
+      let currentTailId =
+        this.implicitNodeOrder[this.implicitNodeOrder.length - 1];
       let currentTailVal = this.currentNodes[currentTailId]?.value;
       let safetyHopCount = 0;
 
@@ -926,7 +974,10 @@ export class ExecutionTracker implements NodeTracker {
 
         if (this.implicitValueToNodeId.has(nextVal)) {
           const existingTargetId = this.implicitValueToNodeId.get(nextVal)!;
-          if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
+          if (
+            this.currentNodes[currentTailId] &&
+            !this.currentNodes[currentTailId].nextId
+          ) {
             this.currentNodes[currentTailId] = {
               ...this.currentNodes[currentTailId],
               nextId: existingTargetId,
@@ -945,7 +996,10 @@ export class ExecutionTracker implements NodeTracker {
           nextId: null,
           isOrphaned: false,
         };
-        if (this.currentNodes[currentTailId] && !this.currentNodes[currentTailId].nextId) {
+        if (
+          this.currentNodes[currentTailId] &&
+          !this.currentNodes[currentTailId].nextId
+        ) {
           this.currentNodes[currentTailId] = {
             ...this.currentNodes[currentTailId],
             nextId: newId,
@@ -992,7 +1046,7 @@ export class ExecutionTracker implements NodeTracker {
     value: number,
     nextId: string | null = null,
     leftId: string | null = null,
-    rightId: string | null = null
+    rightId: string | null = null,
   ): string {
     const id = `runtime_node_${this.newNodeIdCounter++}`;
     this.currentNodes[id] = {
@@ -1022,7 +1076,7 @@ export class ExecutionTracker implements NodeTracker {
   public evalCond(
     testVal: any,
     lineNum: number,
-    getters?: [string, () => any][]
+    getters?: [string, () => any][],
   ): any {
     this.currentLine = lineNum;
 
@@ -1035,14 +1089,27 @@ export class ExecutionTracker implements NodeTracker {
       };
 
       // If line(lineNum) already emitted a frame for this breakpoint/step, upgrade it with condition eval:
-      if (this.frames.length > 0 && this.frames[this.frames.length - 1].line === lineNum) {
+      if (
+        this.frames.length > 0 &&
+        this.frames[this.frames.length - 1].line === lineNum
+      ) {
         const lastFrame = this.frames[this.frames.length - 1];
-        const resolved = this.resolveInlineEvaluation(lineNum, this.breakpoints.includes(lineNum));
+        const resolved = this.resolveInlineEvaluation(
+          lineNum,
+          this.breakpoints.includes(lineNum),
+        );
         if (resolved) {
           lastFrame.inlineEvaluation = resolved;
         }
-      } else if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
-        this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
+      } else if (
+        this.breakpoints.length > 0 &&
+        this.breakpoints.includes(lineNum)
+      ) {
+        this.maybePushFrame(
+          "line",
+          lineNum,
+          `Breakpoint hit at line ${lineNum}`,
+        );
       }
     } catch {
       // Fail silently but preserve execution
@@ -1061,7 +1128,7 @@ export class ExecutionTracker implements NodeTracker {
     this.checkStepLimit();
 
     if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
-      this.maybePushFrame('line', lineNum, `Breakpoint hit at line ${lineNum}`);
+      this.maybePushFrame("line", lineNum, `Breakpoint hit at line ${lineNum}`);
     }
     return true;
   }
@@ -1075,10 +1142,10 @@ export class ExecutionTracker implements NodeTracker {
     value: unknown,
     lineNum: number,
     isDeclaration: boolean = false,
-    getters?: [string, () => any][]
+    getters?: [string, () => any][],
   ): unknown {
     // Never track functions as algorithm variables
-    if (typeof value === 'function') {
+    if (typeof value === "function") {
       return value;
     }
 
@@ -1098,7 +1165,10 @@ export class ExecutionTracker implements NodeTracker {
     let isOOB = false;
 
     // 1. Check array index pointers
-    if (this.ARRAY_INDEX_POINTER_REGEX.test(name) && typeof value === 'number') {
+    if (
+      this.ARRAY_INDEX_POINTER_REGEX.test(name) &&
+      typeof value === "number"
+    ) {
       const primaryArray = Object.values(this.heapArrays)[0];
       if (primaryArray) {
         const arrLen = primaryArray.values.length;
@@ -1110,7 +1180,7 @@ export class ExecutionTracker implements NodeTracker {
     }
 
     // 2. Explicit or implicit pointer tracking
-    if (this.isImplicitMode && typeof value === 'number') {
+    if (this.isImplicitMode && typeof value === "number") {
       const isPointerVar = !this.INSIGNIFICANT_VAR_REGEX.test(name);
       if (isPointerVar) {
         if (this.isImplicitArrayMode) {
@@ -1135,7 +1205,7 @@ export class ExecutionTracker implements NodeTracker {
       }
       targetNodeId = nodeId;
       value = createNodeProxy(value as any, this, targetNodeId ?? undefined);
-    } else if (typeof value === 'string' && this.currentNodes[value]) {
+    } else if (typeof value === "string" && this.currentNodes[value]) {
       isPointer = true;
       targetNodeId = value;
     } else if (value === null) {
@@ -1149,7 +1219,7 @@ export class ExecutionTracker implements NodeTracker {
       const isInsideHelper =
         Boolean(this.mainFunctionName) &&
         Boolean(currentScope) &&
-        currentScope.fnName !== 'global' &&
+        currentScope.fnName !== "global" &&
         currentScope.fnName !== this.mainFunctionName;
 
       if (isInsideHelper) {
@@ -1159,7 +1229,7 @@ export class ExecutionTracker implements NodeTracker {
 
     // Determine target scope frame
     if (this.scopeStack.length === 0) {
-      this.scopeStack.push({ fnName: 'global', pointers: {}, variables: {} });
+      this.scopeStack.push({ fnName: "global", pointers: {}, variables: {} });
     }
 
     let targetScope: ScopeFrame | undefined;
@@ -1194,21 +1264,19 @@ export class ExecutionTracker implements NodeTracker {
 
     this.syncCurrentScope();
 
-
-
     const message = isPointer
-      ? `Pointer ${name} points to ${targetNodeId ?? 'null'}`
+      ? `Pointer ${name} points to ${targetNodeId ?? "null"}`
       : isOOB
-      ? `Index pointer ${name} went Out of Bounds (${value})`
-      : `Variable ${name} set to ${this.formatValueForMessage(value)}`;
+        ? `Index pointer ${name} went Out of Bounds (${value})`
+        : `Variable ${name} set to ${this.formatValueForMessage(value)}`;
 
     this.maybePushFrame(
-      isPointer ? 'pointer' : 'line',
+      isPointer ? "pointer" : "line",
       lineNum,
       message,
       undefined,
       isPointer ? undefined : name,
-      isPointer ? undefined : value
+      isPointer ? undefined : value,
     );
 
     return value;
@@ -1219,35 +1287,38 @@ export class ExecutionTracker implements NodeTracker {
    * avoiding huge strings or dumped function bodies.
    */
   private formatValueForMessage(value: unknown): string {
-    if (value === null) return 'null';
-    if (value === undefined) return 'undefined';
-    if (typeof value === 'function') {
-      return value.name ? `[Function: ${value.name}]` : '[Function]';
+    if (value === null) return "null";
+    if (value === undefined) return "undefined";
+    if (typeof value === "function") {
+      return value.name ? `[Function: ${value.name}]` : "[Function]";
     }
-    if (typeof value === 'string') {
-      const truncated = value.length > 50 ? value.slice(0, 50) + '...' : value;
+    if (typeof value === "string") {
+      const truncated = value.length > 50 ? value.slice(0, 50) + "..." : value;
       return JSON.stringify(truncated);
     }
-    if (typeof value === 'number' || typeof value === 'boolean') {
+    if (typeof value === "number" || typeof value === "boolean") {
       return String(value);
     }
-    if (isListNodeLike(value) || (typeof value === 'object' && value !== null && 'val' in value)) {
+    if (
+      isListNodeLike(value) ||
+      (typeof value === "object" && value !== null && "val" in value)
+    ) {
       return `ListNode(val=${(value as any).val})`;
     }
     if (Array.isArray(value)) {
       try {
         const str = JSON.stringify(value);
-        return str.length > 60 ? str.slice(0, 60) + '...]' : str;
+        return str.length > 60 ? str.slice(0, 60) + "...]" : str;
       } catch {
-        return '[Array]';
+        return "[Array]";
       }
     }
-    if (typeof value === 'object') {
+    if (typeof value === "object") {
       try {
         const str = JSON.stringify(value);
-        return str.length > 60 ? str.slice(0, 60) + '...}' : str;
+        return str.length > 60 ? str.slice(0, 60) + "...}" : str;
       } catch {
-        return '[Object]';
+        return "[Object]";
       }
     }
     return String(value).slice(0, 60);
@@ -1260,9 +1331,9 @@ export class ExecutionTracker implements NodeTracker {
     targetId: string,
     newTargetId: string | null,
     lineNum?: number,
-    prop: string = 'next',
+    prop: string = "next",
     oldTargetId: string | null = null,
-    invalidValueMessage?: string | null
+    invalidValueMessage?: string | null,
   ): void {
     if (lineNum !== undefined) {
       this.currentLine = lineNum;
@@ -1281,18 +1352,18 @@ export class ExecutionTracker implements NodeTracker {
     }
 
     const node = this.currentNodes[targetId];
-    if (prop === 'next') {
+    if (prop === "next") {
       node.nextId = newTargetId;
-    } else if (prop === 'prev') {
+    } else if (prop === "prev") {
       node.prevId = newTargetId;
-    } else if (prop === 'random') {
+    } else if (prop === "random") {
       node.randomId = newTargetId;
-    } else if (prop === 'left') {
+    } else if (prop === "left") {
       node.leftId = newTargetId;
-    } else if (prop === 'right') {
+    } else if (prop === "right") {
       node.rightId = newTargetId;
     } else {
-      (node as any)[prop + 'Id'] = newTargetId;
+      (node as any)[prop + "Id"] = newTargetId;
     }
 
     node.lastMutated = { step: this.stepCount + 1, line: this.currentLine };
@@ -1312,16 +1383,20 @@ export class ExecutionTracker implements NodeTracker {
     };
 
     this.maybePushFrame(
-      'mutation',
+      "mutation",
       this.currentLine,
-      `Node ${targetId}.${prop} changed to ${newTargetId ?? (invalidValueMessage ? 'invalid value' : 'null')}`
+      `Node ${targetId}.${prop} changed to ${newTargetId ?? (invalidValueMessage ? "invalid value" : "null")}`,
     );
   }
 
   /**
    * Records a node value mutation intercepted by the Proxy setter.
    */
-  public recordValueMutation(targetId: string, newValue: number, lineNum?: number): void {
+  public recordValueMutation(
+    targetId: string,
+    newValue: number,
+    lineNum?: number,
+  ): void {
     if (lineNum !== undefined) {
       this.currentLine = lineNum;
     }
@@ -1343,9 +1418,9 @@ export class ExecutionTracker implements NodeTracker {
     node.lastMutated = { step: this.stepCount + 1, line: this.currentLine };
 
     this.maybePushFrame(
-      'mutation',
+      "mutation",
       this.currentLine,
-      `Node ${targetId}.val changed to ${newValue}`
+      `Node ${targetId}.val changed to ${newValue}`,
     );
   }
 
@@ -1359,11 +1434,7 @@ export class ExecutionTracker implements NodeTracker {
 
     const valStr = this.formatValueForMessage(value);
 
-    this.maybePushFrame(
-      'return',
-      lineNum,
-      `Returned ${valStr}`
-    );
+    this.maybePushFrame("return", lineNum, `Returned ${valStr}`);
 
     return value;
   }
@@ -1372,21 +1443,16 @@ export class ExecutionTracker implements NodeTracker {
    * Records an error event frame.
    */
   public recordError(error: Error | string, lineNum?: number): void {
-    const message = typeof error === 'string' ? error : error.message;
-    const stack = typeof error === 'string' ? undefined : error.stack;
+    const message = typeof error === "string" ? error : error.message;
+    const stack = typeof error === "string" ? undefined : error.stack;
     const line = lineNum ?? this.currentLine;
 
     this.totalExecutionSteps++;
 
-    this.maybePushFrame(
-      'error',
+    this.maybePushFrame("error", line, `Error: ${message}`, {
+      message,
       line,
-      `Error: ${message}`,
-      {
-        message,
-        line,
-        stack,
-      }
-    );
+      stack,
+    });
   }
 }

@@ -8,6 +8,7 @@ date: "2026-10-18"
 Executed fixes for the overall Test Result execution status logic, isolated Web Worker batch execution inputs, and refined the `middleOfLinkedList` testcase expectations and validator.
 
 ## Key Changes
+
 1. **Overall Result Status Logic (`ExecutionResultCard.tsx`)**:
    - Updated `getExecutionStatus` to evaluate all test cases in `result.batchValidation?.results`. The overall status is "Accepted" if and only if all test cases pass (`results.every(r => r.passed === true)`). If even a single test case fails, it strictly displays "Wrong Answer".
    - Synchronized `selectedCaseIdx` with `activeTestCaseIndex` via `useEffect` so that navigating between test cases always syncs properly with incoming execution results.
@@ -24,5 +25,6 @@ Executed fixes for the overall Test Result execution status logic, isolated Web 
    - Added 3 unit tests verifying correct execution across all testcases, verification that in-place mutations in user code do not corrupt subsequent testcases, and verification that any single testcase failure marks overall batch validation as failed.
 
 ## Verification
+
 - `bun test`: All 48 tests pass across 10 test suites (195 expect assertions).
 - `bun x tsc --noEmit`: 0 compiler errors.

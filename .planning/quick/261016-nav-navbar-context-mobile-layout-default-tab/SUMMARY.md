@@ -2,13 +2,14 @@
 
 **Execution Date:** 2026-10-16  
 **Directory:** `.planning/quick/261016-nav-navbar-context-mobile-layout-default-tab/`  
-**Status:** Complete  
+**Status:** Complete
 
 ---
 
 ## 1. Objectives & Delivered Fixes
 
 ### A. Context-Aware Navbars (`usePathname`)
+
 - **Problem**: Previously, a single generic `Navbar` was rendered across all routes, exposing workspace-specific controls (`Run`, `Debug`, `Problem List`) on the problem selection homepage.
 - **Solution**:
   - Created `src/components/navbar/MainNavbar.tsx`: Dedicated navbar for `/` and general routes featuring the AlgoTrace brand logo, text navigation links (`Home`, `About`, `Contact`), and the Theme Toggle. Strictly excludes `Run`, `Debug`, or `Problem List`.
@@ -16,12 +17,14 @@
   - Updated `src/components/navbar/Navbar.tsx`: Uses Next.js `usePathname()` to automatically route between `WorkspaceNavbar` (when `pathname.startsWith('/workspace')`) and `MainNavbar` (for `/` and all other routes).
 
 ### B. Mobile Workspace Navbar Layout
+
 - **Problem**: On mobile screens (`< sm`), the Debug button was hidden in the desktop flex container while only the Run button was shown, and the Theme Toggle was rendered directly in the bar or drawer.
 - **Solution**:
   - In `src/components/navbar/WorkspaceNavbar.tsx`, placed the `Debug` button directly adjacent to the `Run` button in the navbar on mobile viewports.
   - Preserved the mobile three-dots drawer menu (`MoreVertical`), placing the `Theme Toggle` (Light/Dark mode) inside it for future-proof tools and settings.
 
 ### C. Mobile Layout Ordering in Workspace
+
 - **Problem**: On small screens (`< lg`), panels fell back to Editor (top), Visualizer (middle), and Description (bottom).
 - **Solution**:
   - In `src/components/workspace/WorkspaceLayout.tsx` and `src/app/workspace/[id]/WorkspaceContent.tsx`:
@@ -32,6 +35,7 @@
     - Retained interactive height controls (Maximize & Collapse) for the visualizer panel on mobile.
 
 ### D. Mobile Workspace Skeleton Loader
+
 - **Problem**: The loading skeleton previously assumed the desktop 3-panel split layout, creating a layout jump during mobile loading.
 - **Solution**:
   - Created `src/app/workspace/[id]/loading.tsx`:
@@ -43,6 +47,7 @@
   - Integrated into `src/app/workspace/[id]/page.tsx` for Next.js App Router streaming and Suspense fallback.
 
 ### E. Default Tab State to 'Testcases'
+
 - **Problem**: On initial page load, the visualizer panel defaulted to `'visualizer'`, leaving test case inputs hidden until clicked.
 - **Solution**:
   - In `src/components/visualizer/LinkedListVisualizer.tsx`: Updated initial state `useState<TabKey>('testcases')` so test case pills, inputs, and custom case controls are immediately visible upon opening any workspace.

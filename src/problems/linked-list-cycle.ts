@@ -5,16 +5,16 @@ import {
   ValidationContext,
   ValidationResult,
   InputValidationResult,
-} from '@/types';
-import { createLinkedList } from '@/lib/data-structures/linked-list';
+} from "@/types";
+import { createLinkedList } from "@/lib/data-structures/linked-list";
 
 export const linkedListCycle: ProblemDef<LinkedListTestCaseInput, boolean> = {
-  id: 'linked-list-cycle',
-  title: 'Linked List Cycle',
-  dataStructureCategory: 'LinkedList',
-  category: 'Pointer Tracking',
-  difficulty: 'Easy',
-  visualizerType: 'linked-list',
+  id: "linked-list-cycle",
+  title: "Linked List Cycle",
+  dataStructureCategory: "LinkedList",
+  category: "Pointer Tracking",
+  difficulty: "Easy",
+  visualizerType: "linked-list",
   isImplemented: true,
   description:
     "Given `head`, the head of a linked list, determine if the linked list has a cycle in it.\n\n" +
@@ -22,27 +22,27 @@ export const linkedListCycle: ProblemDef<LinkedListTestCaseInput, boolean> = {
     "Return `true` if there is a cycle in the linked list. Otherwise, return `false`.",
   examples: [
     {
-      input: 'head = [3,2,0,-4], pos = 1',
-      output: 'true',
+      input: "head = [3,2,0,-4], pos = 1",
+      output: "true",
       explanation:
-        'There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed).',
+        "There is a cycle in the linked list, where the tail connects to the 1st node (0-indexed).",
     },
     {
-      input: 'head = [1,2], pos = 0',
-      output: 'true',
+      input: "head = [1,2], pos = 0",
+      output: "true",
       explanation:
-        'There is a cycle in the linked list, where the tail connects to the 0th node.',
+        "There is a cycle in the linked list, where the tail connects to the 0th node.",
     },
     {
-      input: 'head = [1], pos = -1',
-      output: 'false',
-      explanation: 'There is no cycle in the linked list.',
+      input: "head = [1], pos = -1",
+      output: "false",
+      explanation: "There is no cycle in the linked list.",
     },
   ],
   constraints: [
-    'The number of the nodes in the list is in the range [0, 10^4].',
-    '-10^5 <= Node.val <= 10^5',
-    'pos is -1 or a valid index in the linked-list.',
+    "The number of the nodes in the list is in the range [0, 10^4].",
+    "-10^5 <= Node.val <= 10^5",
+    "pos is -1 or a valid index in the linked-list.",
   ],
   starterCode: `/**
  * Definition for singly-linked list.
@@ -107,64 +107,79 @@ public:
   },
   testCases: [
     {
-      id: 'cycle-1',
-      name: 'Example 1: Multi-node cycle',
+      id: "cycle-1",
+      name: "Example 1: Multi-node cycle",
       input: { list: [3, 2, 0, -4], pos: 1 },
       expected: true,
-      explanation: 'Cycle connects tail back to node at index 1 (value 2).',
+      explanation: "Cycle connects tail back to node at index 1 (value 2).",
     },
     {
-      id: 'cycle-2',
-      name: 'Example 2: Two-node cycle',
+      id: "cycle-2",
+      name: "Example 2: Two-node cycle",
       input: { list: [1, 2], pos: 0 },
       expected: true,
-      explanation: 'Cycle connects tail back to head node at index 0.',
+      explanation: "Cycle connects tail back to head node at index 0.",
     },
     {
-      id: 'cycle-3',
-      name: 'Example 3: Single node without cycle',
+      id: "cycle-3",
+      name: "Example 3: Single node without cycle",
       input: { list: [1], pos: -1 },
       expected: false,
-      explanation: 'Single node pointing to null has no cycle.',
+      explanation: "Single node pointing to null has no cycle.",
     },
     {
-      id: 'cycle-4',
-      name: 'Edge Case: Empty list',
+      id: "cycle-4",
+      name: "Edge Case: Empty list",
       input: { list: [], pos: -1 },
       expected: false,
-      explanation: 'An empty list has no nodes and no cycle.',
+      explanation: "An empty list has no nodes and no cycle.",
     },
     {
-      id: 'cycle-5',
-      name: 'No Cycle: Multi-node linear list',
+      id: "cycle-5",
+      name: "No Cycle: Multi-node linear list",
       input: { list: [1, 2, 3], pos: -1 },
       expected: false,
-      explanation: 'Linear list with multiple nodes pointing to null has no cycle.',
+      explanation:
+        "Linear list with multiple nodes pointing to null has no cycle.",
     },
   ],
-  paramTypes: ['CyclicListNode'],
-  returnType: 'boolean',
+  paramTypes: ["CyclicListNode"],
+  returnType: "boolean",
   oracle: (input: LinkedListTestCaseInput): boolean => {
     if (!Array.isArray(input.list) || input.list.length === 0) return false;
-    return typeof input.pos === 'number' && input.pos >= 0 && input.pos < input.list.length;
+    return (
+      typeof input.pos === "number" &&
+      input.pos >= 0 &&
+      input.pos < input.list.length
+    );
   },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
-    type: 'explicit',
+    type: "explicit",
     head: createLinkedList(input.list, input.pos),
   }),
-  validate: (result: unknown, context: ValidationContext<LinkedListTestCaseInput, boolean>): ValidationResult => {
+  validate: (
+    result: unknown,
+    context: ValidationContext<LinkedListTestCaseInput, boolean>,
+  ): ValidationResult => {
     const expected = context.testCase.expected;
     // Strict equality: ensure result is an actual boolean matching expected; null/undefined/falsy/strings never pass for false
-    const passed = typeof result === 'boolean' && result === expected;
+    const passed = typeof result === "boolean" && result === expected;
     const formattedActual =
-      result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result);
+      result === null
+        ? "null"
+        : result === undefined
+          ? "undefined"
+          : typeof result === "string"
+            ? `"${result}"`
+            : String(result);
 
     return {
       passed: passed === true,
       actual: result,
-      message: passed === true
-        ? 'Test passed successfully'
-        : `Expected ${expected}, but got ${formattedActual}`,
+      message:
+        passed === true
+          ? "Test passed successfully"
+          : `Expected ${expected}, but got ${formattedActual}`,
     };
   },
   validateInput: (input: LinkedListTestCaseInput): InputValidationResult => {
@@ -174,7 +189,7 @@ public:
     if (input.list.length > 20) {
       return {
         isValid: false,
-        error: 'List size exceeds maximum visualization limit of 20 nodes',
+        error: "List size exceeds maximum visualization limit of 20 nodes",
       };
     }
     const pos = input.pos !== undefined ? Number(input.pos) : -1;

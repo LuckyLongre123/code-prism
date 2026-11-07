@@ -6,6 +6,7 @@
 ## Tasks
 
 ### Task 1: Context-Aware Navbars (MainNavbar vs WorkspaceNavbar)
+
 - **Files**:
   - `src/components/navbar/MainNavbar.tsx` (new)
   - `src/components/navbar/WorkspaceNavbar.tsx` (new / extracted)
@@ -30,6 +31,7 @@
     - Re-exports `MainNavbar` and `WorkspaceNavbar`.
 
 ### Task 2: Mobile Layout Ordering in Workspace
+
 - **Files**:
   - `src/components/workspace/WorkspaceLayout.tsx`
   - `src/app/workspace/[id]/WorkspaceContent.tsx`
@@ -43,6 +45,7 @@
     - Maintain existing mobile panel maximize/collapse state handling so collapsing/maximizing visualizer works properly.
 
 ### Task 3: Mobile Workspace Skeleton Loader
+
 - **Files**:
   - `src/app/workspace/[id]/loading.tsx` (new)
   - `src/app/workspace/[id]/page.tsx`
@@ -56,12 +59,14 @@
   - Export `loading.tsx` for Next.js App Router streaming and use in `page.tsx` Suspense boundary.
 
 ### Task 4: Default Tab State to 'Testcases'
+
 - **Files**:
   - `src/components/visualizer/LinkedListVisualizer.tsx`
 - **Actions**:
   - Change initial `activeTab` state from `'visualizer'` to `'testcases'` so test case inputs and pills are visible by default on page load.
 
 ## Verification
+
 - Run `bun test` to verify all unit tests pass.
 - Run `bun run build` to verify Next.js production build and TypeScript compilation pass with 0 errors.
 - Test routes `/` and `/workspace/[id]` in browser to verify context-aware navbar, mobile navbar layout, panel ordering, and default tab state.

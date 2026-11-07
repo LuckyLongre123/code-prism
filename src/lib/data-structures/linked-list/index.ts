@@ -1,4 +1,4 @@
-import { ListNode } from '@/types';
+import { ListNode } from "@/types";
 
 /**
  * Creates a linked list from an array of numbers.
@@ -7,7 +7,7 @@ import { ListNode } from '@/types';
  */
 export function createLinkedList(
   values: number[],
-  pos?: number
+  pos?: number,
 ): ListNode | null {
   if (!values || values.length === 0) {
     return null;
@@ -36,7 +36,7 @@ export function createLinkedList(
  */
 export function linkedListToArray(
   head: ListNode | null,
-  maxNodes: number = 1000
+  maxNodes: number = 1000,
 ): {
   values: number[];
   hasCycle: boolean;
@@ -116,7 +116,7 @@ export function detectCycle(head: ListNode | null): {
  */
 export function getNodeAt(
   head: ListNode | null,
-  index: number
+  index: number,
 ): ListNode | null {
   let curr = head;
   let i = 0;
@@ -140,7 +140,7 @@ export class RandomListNode {
   constructor(
     val?: number,
     next?: RandomListNode | null,
-    random?: RandomListNode | null
+    random?: RandomListNode | null,
   ) {
     this.val = val === undefined ? 0 : val;
     this.next = next === undefined ? null : next;
@@ -152,7 +152,7 @@ export class RandomListNode {
  * Builds a linked list with random pointers from an array of [val, randomIndex] tuples.
  */
 export function createRandomLinkedList(
-  data: [number, number | null][]
+  data: [number, number | null][],
 ): RandomListNode | null {
   if (!data || data.length === 0) return null;
   const nodes = data.map(([val]) => new RandomListNode(val));
@@ -177,7 +177,7 @@ export function createRandomLinkedList(
  * Serializes a random linked list into [[val, randomIndex], ...].
  */
 export function randomLinkedListToArray(
-  head: RandomListNode | null
+  head: RandomListNode | null,
 ): [number, number | null][] {
   if (!head) return [];
   const nodes: RandomListNode[] = [];

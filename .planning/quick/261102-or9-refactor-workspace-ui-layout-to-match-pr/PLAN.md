@@ -8,9 +8,11 @@ date: "2026-11-02"
 # Quick Task 261102-or9: Refactor Workspace UI Layout to LeetCode Spaced-Panel Design
 
 ## Objective
+
 Refactor the Workspace UI layout into a premium "LeetCode" style spaced-panel design with floating card panels, clean margins/gaps matching the primary skeleton loader, and a dynamic resizer ribbon that shows a subtle neutral indicator when idle and expands into a difficulty-colored highlighted ribbon line on hover/active resizing.
 
 ## Tasks
+
 1. Update `src/components/workspace/WorkspaceLayout.tsx` & `src/app/workspace/[id]/WorkspaceContent.tsx`:
    - Introduce `p-2` outer margins on workspace layout.
    - Wrap the Left Description, Top-Right Editor, and Bottom-Right Visualizer panels into floating cards (`rounded-lg border border-border bg-panel overflow-hidden shadow-xs`).

@@ -1,30 +1,30 @@
-'use client';
+"use client";
 
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { safeLocalStorage } from '@/lib/storage/safe-storage';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { safeLocalStorage } from "@/lib/storage/safe-storage";
 
-export type CursorStyle = 'default' | 'crosshair' | 'code' | 'custom';
-export type EditorBehavior = 'auto' | 'phone' | 'desktop';
+export type CursorStyle = "default" | "crosshair" | "code" | "custom";
+export type EditorBehavior = "auto" | "phone" | "desktop";
 
 export interface ColorPreset {
   name: string;
   hex: string;
 }
 
-export const DEFAULT_CLICK_EFFECT_COLOR = '#00B8A3';
+export const DEFAULT_CLICK_EFFECT_COLOR = "#00B8A3";
 export const DEFAULT_CLICK_EFFECT_SIZE = 28;
 
-export const DEFAULT_CURSOR_STYLE: CursorStyle = 'default';
-export const DEFAULT_CURSOR_COLOR = '#00B8A3';
+export const DEFAULT_CURSOR_STYLE: CursorStyle = "default";
+export const DEFAULT_CURSOR_COLOR = "#00B8A3";
 
 export const PRESET_CLICK_EFFECT_COLORS: ColorPreset[] = [
-  { name: 'AlgoTrace Teal', hex: '#00B8A3' },
-  { name: 'Electric Blue', hex: '#3B82F6' },
-  { name: 'Neon Purple', hex: '#A855F7' },
-  { name: 'Amber Gold', hex: '#F59E0B' },
-  { name: 'Crimson Rose', hex: '#F43F5E' },
-  { name: 'Emerald Green', hex: '#10B981' },
+  { name: "AlgoTrace Teal", hex: "#00B8A3" },
+  { name: "Electric Blue", hex: "#3B82F6" },
+  { name: "Neon Purple", hex: "#A855F7" },
+  { name: "Amber Gold", hex: "#F59E0B" },
+  { name: "Crimson Rose", hex: "#F43F5E" },
+  { name: "Emerald Green", hex: "#10B981" },
 ];
 
 export function generateDefaultCursorSvg(color: string): string {
@@ -45,15 +45,15 @@ export function generateCodeCursorSvg(color: string): string {
 export function getCursorCssValue(
   style: CursorStyle,
   color: string,
-  customImage: string | null
+  customImage: string | null,
 ): string {
-  if (style === 'custom' && customImage) {
+  if (style === "custom" && customImage) {
     return `url(${customImage}), auto`;
   }
-  if (style === 'crosshair') {
+  if (style === "crosshair") {
     return `url("${generateCrosshairCursorSvg(color)}") 12 12, crosshair`;
   }
-  if (style === 'code') {
+  if (style === "code") {
     return `url("${generateCodeCursorSvg(color)}") 12 12, auto`;
   }
   return `url("${generateDefaultCursorSvg(color)}") 4 3, auto`;
@@ -89,7 +89,8 @@ export const useSettingsStore = create<SettingsState>()(
       clickEffectEnabled: true,
       clickEffectColor: DEFAULT_CLICK_EFFECT_COLOR,
       clickEffectSize: DEFAULT_CLICK_EFFECT_SIZE,
-      setClickEffectEnabled: (clickEffectEnabled) => set({ clickEffectEnabled }),
+      setClickEffectEnabled: (clickEffectEnabled) =>
+        set({ clickEffectEnabled }),
       setClickEffectColor: (clickEffectColor) => set({ clickEffectColor }),
       setClickEffectSize: (clickEffectSize) => set({ clickEffectSize }),
 
@@ -100,7 +101,7 @@ export const useSettingsStore = create<SettingsState>()(
       setCursorColor: (cursorColor) => set({ cursorColor }),
       setCustomCursorImage: (customCursorImage) => set({ customCursorImage }),
 
-      editorBehavior: 'auto',
+      editorBehavior: "auto",
       setEditorBehavior: (editorBehavior) => set({ editorBehavior }),
 
       resetVisualPreferences: () =>
@@ -111,12 +112,12 @@ export const useSettingsStore = create<SettingsState>()(
           cursorStyle: DEFAULT_CURSOR_STYLE,
           cursorColor: DEFAULT_CURSOR_COLOR,
           customCursorImage: null,
-          editorBehavior: 'auto',
+          editorBehavior: "auto",
         }),
     }),
     {
-      name: 'algotrace-settings-store',
+      name: "algotrace-settings-store",
       storage: createJSONStorage(() => safeLocalStorage),
-    }
-  )
+    },
+  ),
 );

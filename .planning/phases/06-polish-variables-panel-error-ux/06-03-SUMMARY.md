@@ -3,7 +3,7 @@
 **Plan:** 06-03  
 **Wave:** 2  
 **Status:** Complete  
-**Requirements Addressed:** `VIZ-06`, `VIZ-07`, `VIZ-08`, `ERR-02`, `ERR-03`, `ERR-04`, `FRAME-03`  
+**Requirements Addressed:** `VIZ-06`, `VIZ-07`, `VIZ-08`, `ERR-02`, `ERR-03`, `ERR-04`, `FRAME-03`
 
 ---
 

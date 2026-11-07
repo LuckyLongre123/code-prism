@@ -9,6 +9,7 @@ description: Replicate exact LeetCode dark mode aesthetic with flat styling, #1A
 # Quick Task Summary: Exact LeetCode Dark Mode Aesthetic Refactor
 
 ## What Was Done
+
 1. **Global App Background**:
    - Set to neutral `#1A1A1A` charcoal in `globals.css`, `layout.tsx`, `page.tsx`, `Navbar.tsx`, and `WorkspaceContent.tsx`.
    - Eliminated any navy-blue / slate tint completely.
@@ -39,6 +40,7 @@ description: Replicate exact LeetCode dark mode aesthetic with flat styling, #1A
    - Matches the reference LeetCode screenshot: "Problem List" breadcrumb, Solved status indicator, metadata pills, dark `#262626` description card, `#1A1A1A` code block.
 
 ## Verification
+
 - `bun run build`: 0 errors.
 - Visual check via browser subagent: verified flat layout, `#1A1A1A` background, `#262626` table, `#323232` hover, and `#303030` subtle divider borders.
 - Git commit omitted per user request.

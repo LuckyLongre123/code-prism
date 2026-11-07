@@ -1,6 +1,7 @@
 # Quick Task 31: About, Contact, and Settings Pages with Dynamic UI Personalization
 
 ## Goal
+
 Build full dedicated Next.js App Router pages for About (`/about`), Contact (`/contact`), and Settings (`/settings`), featuring psychological copywriting, dynamic UI customization for the Global Click Effect, safe data clearing, and updated navbar/mobile navigation.
 
 ## Key Implementations
@@ -33,5 +34,6 @@ Build full dedicated Next.js App Router pages for About (`/about`), Contact (`/c
    - Mobile drawer with icon-paired links (`Home`, `About`, `Contact`, `Settings`) and theme toggle.
 
 ## Verification
+
 - `bun test` passes.
 - `bun x tsc --noEmit` passes with 0 errors.

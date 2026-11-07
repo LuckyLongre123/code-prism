@@ -62,12 +62,7 @@ export interface NodeData {
  * Event triggers that produce visual trace frames.
  */
 export type FrameEventType =
-  | 'init'
-  | 'line'
-  | 'mutation'
-  | 'pointer'
-  | 'return'
-  | 'error';
+  "init" | "line" | "mutation" | "pointer" | "return" | "error";
 
 /**
  * Standardized Execution Trace Frame.
@@ -139,14 +134,12 @@ export interface Frame {
  */
 export type ProblemInput =
   | {
-      type: 'explicit';
+      type: "explicit";
       head: ListNode | null;
     }
   | {
-      type: 'implicit';
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      type: "implicit";
       getNext: (value: any) => any;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       initialValue: any;
     };
 
@@ -155,76 +148,75 @@ export type ProblemInput =
  * Scalable for v2 expansion into Trees, Graphs, Arrays, DP, etc.
  */
 export type DataStructureCategory =
-  | 'LinkedList'
-  | 'Tree'
-  | 'Graph'
-  | 'Array'
-  | 'DynamicProgramming'
-  | 'String'
-  | 'Stack'
-  | 'Heap'
-  | 'Trie'
-  | 'Other';
+  | "LinkedList"
+  | "Tree"
+  | "Graph"
+  | "Array"
+  | "DynamicProgramming"
+  | "String"
+  | "Stack"
+  | "Heap"
+  | "Trie"
+  | "Other";
 
 /**
  * Algorithmic pattern categories.
  */
 export type Category =
-  | 'Pointer Tracking'
-  | 'Mutation/Reordering'
-  | 'Implicit Linked Lists'
-  | 'Two Pointers'
-  | 'Fast & Slow Pointers'
-  | 'Sliding Window'
+  | "Pointer Tracking"
+  | "Mutation/Reordering"
+  | "Implicit Linked Lists"
+  | "Two Pointers"
+  | "Fast & Slow Pointers"
+  | "Sliding Window"
   | "Kadane's Algo & Prefix Sum"
-  | 'Intervals'
-  | 'Linked List'
-  | 'Stack'
-  | 'Hash Maps'
-  | 'Binary Search'
-  | 'Heap / Priority Queue'
-  | 'Recursion & Backtracking'
-  | 'Tree Pattern'
-  | 'Tree Traversal'
-  | 'Graphs'
-  | 'Graph Search'
-  | 'Dynamic Programming'
-  | 'Greedy'
-  | 'Trie'
-  | 'Bit Manipulation'
-  | 'Backtracking (Extended)'
-  | 'Segment Tree / Fenwick Tree'
-  | 'String Algorithms'
-  | 'Union-Find (DSU)'
-  | 'Array / String'
+  | "Intervals"
+  | "Linked List"
+  | "Stack"
+  | "Hash Maps"
+  | "Binary Search"
+  | "Heap / Priority Queue"
+  | "Recursion & Backtracking"
+  | "Tree Pattern"
+  | "Tree Traversal"
+  | "Graphs"
+  | "Graph Search"
+  | "Dynamic Programming"
+  | "Greedy"
+  | "Trie"
+  | "Bit Manipulation"
+  | "Backtracking (Extended)"
+  | "Segment Tree / Fenwick Tree"
+  | "String Algorithms"
+  | "Union-Find (DSU)"
+  | "Array / String"
   | string;
 
-export type Difficulty = 'Easy' | 'Medium' | 'Hard';
+export type Difficulty = "Easy" | "Medium" | "Hard";
 
 /**
  * Visualizer canvas engine target.
  */
 export type VisualizerType =
-  | 'linked-list'
-  | 'mutation'
-  | 'implicit-array'
-  | 'implicit-graph'
-  | 'tree'
-  | 'tree-hierarchy'
-  | 'graph'
-  | 'graph-network'
-  | 'array'
-  | 'array-1d'
-  | 'matrix-2d'
-  | 'stack-recursion'
-  | 'code-only'
-  | 'dp-table';
+  | "linked-list"
+  | "mutation"
+  | "implicit-array"
+  | "implicit-graph"
+  | "tree"
+  | "tree-hierarchy"
+  | "graph"
+  | "graph-network"
+  | "array"
+  | "array-1d"
+  | "matrix-2d"
+  | "stack-recursion"
+  | "code-only"
+  | "dp-table";
 
 /**
  * Generic Test Case structure.
  * Generic over input and expected types with open defaults for heterogeneous collections.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface TestCase<TInput = any, TExpected = any> {
   id: string;
   name: string;
@@ -236,7 +228,6 @@ export interface TestCase<TInput = any, TExpected = any> {
 /**
  * Context passed to problem verification runner.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface ValidationContext<TInput = any, TExpected = any> {
   testCase: TestCase<TInput, TExpected>;
   originalInput: unknown;
@@ -272,7 +263,6 @@ export interface ProblemExecutionConfig {
  * Fully decoupled from data-structure specifics.
  * Allows concrete problems to strongly type their test cases, input builders, and validators.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export interface ProblemDef<TInput = any, TExpected = any> {
   id: string;
   title: string;
@@ -293,13 +283,17 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   testCases: TestCase<TInput, TExpected>[];
   /** Constructs the standardized ProblemInput (explicit or implicit) from test case input */
   buildInput: (testCaseInput: TInput) => ProblemInput;
-  validate: (result: unknown, context: ValidationContext<TInput, TExpected>) => ValidationResult;
+  validate: (
+    result: unknown,
+    context: ValidationContext<TInput, TExpected>,
+  ) => ValidationResult;
   /** Validates user custom test case input against problem constraints */
   validateInput?: (input: TInput) => InputValidationResult;
   /** Declarative parameter types metadata (e.g. ['ListNode'], ['CyclicListNode'], ['number'], ['number[]']) */
-  paramTypes?: ('ListNode' | 'CyclicListNode' | 'number' | 'number[]')[];
+  paramTypes?: ("ListNode" | "CyclicListNode" | "number" | "number[]")[];
   /** Declarative return type metadata */
-  returnType?: 'ListNode' | 'ListNodeRef' | 'boolean' | 'number' | 'void-mutated-head';
+  returnType?:
+    "ListNode" | "ListNodeRef" | "boolean" | "number" | "void-mutated-head";
   /** Declarative reference solver oracle to compute true expected output for any testcase */
   oracle?: (input: TInput) => TExpected;
   /** Function name invoked inside execution wrapper */
@@ -335,4 +329,4 @@ export interface LinkedListTestCaseInput {
   pos?: number;
 }
 
-export type { EdgeMapping, EdgeMappingConfig } from '@/lib/db/models/Problem';
+export type { EdgeMapping, EdgeMappingConfig } from "@/lib/db/models/Problem";

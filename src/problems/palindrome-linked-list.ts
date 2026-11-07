@@ -5,40 +5,43 @@ import {
   ValidationContext,
   ValidationResult,
   InputValidationResult,
-} from '@/types';
-import { createLinkedList } from '@/lib/data-structures/linked-list';
+} from "@/types";
+import { createLinkedList } from "@/lib/data-structures/linked-list";
 
-export const palindromeLinkedList: ProblemDef<LinkedListTestCaseInput, boolean> = {
-  id: 'palindrome-linked-list',
-  title: 'Palindrome LinkedList',
-  dataStructureCategory: 'LinkedList',
-  category: 'Pointer Tracking',
-  difficulty: 'Easy',
-  visualizerType: 'linked-list',
+export const palindromeLinkedList: ProblemDef<
+  LinkedListTestCaseInput,
+  boolean
+> = {
+  id: "palindrome-linked-list",
+  title: "Palindrome LinkedList",
+  dataStructureCategory: "LinkedList",
+  category: "Pointer Tracking",
+  difficulty: "Easy",
+  visualizerType: "linked-list",
   isImplemented: true,
   description:
-    'Given the `head` of a singly linked list, return `true` if it is a **palindrome** or `false` otherwise.\n\n' +
-    'An optimal `O(1)` space solution finds the middle of the linked list using slow and fast pointers, reverses the second half in-place, and compares the two halves node by node.',
+    "Given the `head` of a singly linked list, return `true` if it is a **palindrome** or `false` otherwise.\n\n" +
+    "An optimal `O(1)` space solution finds the middle of the linked list using slow and fast pointers, reverses the second half in-place, and compares the two halves node by node.",
   examples: [
     {
-      input: 'head = [1,2,2,1]',
-      output: 'true',
-      explanation: 'The list reads the same forward and backward.',
+      input: "head = [1,2,2,1]",
+      output: "true",
+      explanation: "The list reads the same forward and backward.",
     },
     {
-      input: 'head = [1,2]',
-      output: 'false',
-      explanation: 'The list does not read the same forward and backward.',
+      input: "head = [1,2]",
+      output: "false",
+      explanation: "The list does not read the same forward and backward.",
     },
     {
-      input: 'head = [1,2,3,2,1]',
-      output: 'true',
-      explanation: 'Odd-length list reads the same forward and backward.',
+      input: "head = [1,2,3,2,1]",
+      output: "true",
+      explanation: "Odd-length list reads the same forward and backward.",
     },
   ],
   constraints: [
-    'The number of nodes in the list is in the range [1, 10^5].',
-    '0 <= Node.val <= 9',
+    "The number of nodes in the list is in the range [1, 10^5].",
+    "0 <= Node.val <= 9",
   ],
   starterCode: `/**
  * Definition for singly-linked list.
@@ -104,36 +107,36 @@ public:
   },
   testCases: [
     {
-      id: 'palin-1',
-      name: 'Example 1: Even length palindrome [1,2,2,1]',
+      id: "palin-1",
+      name: "Example 1: Even length palindrome [1,2,2,1]",
       input: { list: [1, 2, 2, 1] },
       expected: true,
-      explanation: '[1,2,2,1] is symmetric.',
+      explanation: "[1,2,2,1] is symmetric.",
     },
     {
-      id: 'palin-2',
-      name: 'Example 2: Non-palindrome [1,2]',
+      id: "palin-2",
+      name: "Example 2: Non-palindrome [1,2]",
       input: { list: [1, 2] },
       expected: false,
-      explanation: '[1,2] is not symmetric.',
+      explanation: "[1,2] is not symmetric.",
     },
     {
-      id: 'palin-3',
-      name: 'Edge Case: Single element [1]',
+      id: "palin-3",
+      name: "Edge Case: Single element [1]",
       input: { list: [1] },
       expected: true,
-      explanation: 'A single element list is trivially a palindrome.',
+      explanation: "A single element list is trivially a palindrome.",
     },
     {
-      id: 'palin-4',
-      name: 'Odd Length: Palindrome [1,2,3,2,1]',
+      id: "palin-4",
+      name: "Odd Length: Palindrome [1,2,3,2,1]",
       input: { list: [1, 2, 3, 2, 1] },
       expected: true,
-      explanation: '[1,2,3,2,1] is symmetric around center node 3.',
+      explanation: "[1,2,3,2,1] is symmetric around center node 3.",
     },
   ],
-  paramTypes: ['ListNode'],
-  returnType: 'boolean',
+  paramTypes: ["ListNode"],
+  returnType: "boolean",
   oracle: (input: LinkedListTestCaseInput): boolean => {
     if (!Array.isArray(input.list)) return false;
     const a = input.list;
@@ -143,25 +146,32 @@ public:
     return true;
   },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
-    type: 'explicit',
+    type: "explicit",
     head: createLinkedList(input.list),
   }),
   validate: (
     result: unknown,
-    context: ValidationContext<LinkedListTestCaseInput, boolean>
+    context: ValidationContext<LinkedListTestCaseInput, boolean>,
   ): ValidationResult => {
     const expected = context.testCase.expected;
     // Strict boolean equality (D-16)
-    const passed = typeof result === 'boolean' && result === expected;
+    const passed = typeof result === "boolean" && result === expected;
     const formattedActual =
-      result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result);
+      result === null
+        ? "null"
+        : result === undefined
+          ? "undefined"
+          : typeof result === "string"
+            ? `"${result}"`
+            : String(result);
 
     return {
       passed: passed === true,
       actual: result,
-      message: passed === true
-        ? 'Test passed successfully'
-        : `Expected ${expected}, but got ${formattedActual}`,
+      message:
+        passed === true
+          ? "Test passed successfully"
+          : `Expected ${expected}, but got ${formattedActual}`,
     };
   },
   validateInput: (input: LinkedListTestCaseInput): InputValidationResult => {
@@ -169,7 +179,10 @@ public:
       return { isValid: false, error: 'Input must include a "list" array' };
     }
     if (input.list.length < 1 || input.list.length > 20) {
-      return { isValid: false, error: 'List length must be between 1 and 20 for visualization' };
+      return {
+        isValid: false,
+        error: "List length must be between 1 and 20 for visualization",
+      };
     }
     return { isValid: true };
   },

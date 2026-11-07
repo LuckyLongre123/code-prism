@@ -1,6 +1,7 @@
 # Quick Task 37: Run Button Rate Limiter with Visual Cooldown and Warning Toast
 
 ## Goal
+
 Implement a strict rate limiter for the 'Run' execution engine (max 2 runs per 5 seconds) across both Zustand state store and the Web Worker dispatch boundary. Provide visual countdown feedback on the Run button (`Wait {X}s`), auto-disable/re-enable upon expiration, and display a human-friendly themed warning toast ("Whoa, too fast! Please wait a few seconds.").
 
 ## Key Implementations

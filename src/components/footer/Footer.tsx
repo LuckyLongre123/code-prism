@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { Code2, GitFork, Heart } from 'lucide-react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import React from 'react';
+import { Code2, GitFork, Heart } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import React from "react";
 
 /**
  * Global responsive application footer.
@@ -13,7 +13,6 @@ import React from 'react';
 export function Footer() {
   const pathname = usePathname();
 
-
   const [currentYear, setCurrentYear] = React.useState(2026);
 
   React.useEffect(() => {
@@ -21,7 +20,9 @@ export function Footer() {
   }, []);
 
   // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id])
-  const isWorkspaceEditor = Boolean(pathname && /^\/workspace\/[^/]+/.test(pathname));
+  const isWorkspaceEditor = Boolean(
+    pathname && /^\/workspace\/[^/]+/.test(pathname),
+  );
   if (isWorkspaceEditor) {
     return null;
   }
@@ -44,23 +45,39 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-xs text-muted leading-relaxed">
-              Interactive Linked List visualizer and time-travel debugger. Trace pointers, detect cycles, and understand algorithms step by step.
+              Interactive Linked List visualizer and time-travel debugger. Trace
+              pointers, detect cycles, and understand algorithms step by step.
             </p>
           </div>
 
           {/* Right: Quick Links & Socials */}
           <div className="flex flex-col sm:flex-row items-center justify-center md:justify-end gap-4 sm:gap-6 md:gap-8 text-xs font-medium">
-            <nav className="flex items-center gap-5 sm:gap-6" aria-label="Footer Navigation">
-              <Link href="/" className="text-muted hover:text-foreground transition-colors">
+            <nav
+              className="flex items-center gap-5 sm:gap-6"
+              aria-label="Footer Navigation"
+            >
+              <Link
+                href="/"
+                className="text-muted hover:text-foreground transition-colors"
+              >
                 Problems
               </Link>
-              <Link href="/about" className="text-muted hover:text-foreground transition-colors">
+              <Link
+                href="/about"
+                className="text-muted hover:text-foreground transition-colors"
+              >
                 About
               </Link>
-              <Link href="/contact" className="text-muted hover:text-foreground transition-colors">
+              <Link
+                href="/contact"
+                className="text-muted hover:text-foreground transition-colors"
+              >
                 Contact
               </Link>
-              <Link href="/settings" className="text-muted hover:text-foreground transition-colors">
+              <Link
+                href="/settings"
+                className="text-muted hover:text-foreground transition-colors"
+              >
                 Settings
               </Link>
             </nav>
@@ -75,7 +92,11 @@ export function Footer() {
                 className="text-muted hover:text-foreground transition-colors p-1"
                 title="GitHub"
               >
-                <svg className="h-4 w-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                <svg
+                  className="h-4 w-4 fill-current"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
                   <path
                     fillRule="evenodd"
                     clipRule="evenodd"
@@ -97,7 +118,10 @@ export function Footer() {
 
         {/* Bottom Bar: Copyright & Attribution */}
         <div className="mt-8 border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-muted w-full">
-          <p>© {currentYear} AlgoTrace. Built for developers mastering algorithms.</p>
+          <p>
+            © {currentYear} AlgoTrace. Built for developers mastering
+            algorithms.
+          </p>
           <p className="flex items-center gap-1">
             <span>Made with</span>
             <Heart className="h-3 w-3 text-red-500 fill-red-500 inline" />

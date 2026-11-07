@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useMemo, useState } from 'react';
-import { motion, useDragControls } from 'framer-motion';
+import React, { useCallback, useMemo, useState } from "react";
+import { motion, useDragControls } from "framer-motion";
 import {
   Layers,
   GripHorizontal,
@@ -9,10 +9,10 @@ import {
   Square,
   X,
   AlertCircle,
-} from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { usePanelResize, PanelResizeGrip } from '@/lib/hooks/usePanelResize';
-import { CallStackFrame, ProblemDef } from '@/types';
+} from "lucide-react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { usePanelResize, PanelResizeGrip } from "@/lib/hooks/usePanelResize";
+import { CallStackFrame, ProblemDef } from "@/types";
 
 export interface CallStackPanelProps {
   problem?: ProblemDef;
@@ -26,9 +26,15 @@ export interface CollapsedParentFrame {
   count: number;
 }
 
-export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebugMode }: CallStackPanelProps) {
+export function CallStackPanel({
+  problem,
+  containerRef,
+  isDebugMode: propIsDebugMode,
+}: CallStackPanelProps) {
   const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
-  const setIsCallStackOpen = useExecutionStore((state) => state.setIsCallStackOpen);
+  const setIsCallStackOpen = useExecutionStore(
+    (state) => state.setIsCallStackOpen,
+  );
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
   const frames = useExecutionStore((state) => state.frames);
@@ -39,27 +45,30 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
 
   // Extract function signature from problem starterCode or ID
   const functionSignature = useMemo(() => {
-    if (!problem) return 'solve()';
-    const code = problem.starterCodes?.typescript || problem.starterCode || '';
+    if (!problem) return "solve()";
+    const code = problem.starterCodes?.typescript || problem.starterCode || "";
     const match = code.match(/function\s+([a-zA-Z0-9_$]+)\s*\(([^)]*)\)/);
     if (match) {
       const fnName = match[1];
       const params = match[2]
         .trim()
-        .split(',')
-        .map((p) => p.split(':')[0].trim())
+        .split(",")
+        .map((p) => p.split(":")[0].trim())
         .filter(Boolean)
-        .join(', ');
+        .join(", ");
       return `${fnName}(${params})`;
     }
-    return `${problem.id.replace(/-/g, '_')}()`;
+    return `${problem.id.replace(/-/g, "_")}()`;
   }, [problem]);
 
-  const activeFrame = frames && frames.length > 0 ? (frames[currentStep] || frames[0]) : undefined;
+  const activeFrame =
+    frames && frames.length > 0 ? frames[currentStep] || frames[0] : undefined;
   const currentLine = activeFrame?.line ?? 1;
-  const hasError = Boolean(activeFrame?.error || activeFrame?.event === 'error');
+  const hasError = Boolean(
+    activeFrame?.error || activeFrame?.event === "error",
+  );
   const errorMsg = activeFrame?.error
-    ? typeof activeFrame.error === 'string'
+    ? typeof activeFrame.error === "string"
       ? activeFrame.error
       : activeFrame.error.message
     : null;
@@ -70,16 +79,19 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
   }, [activeFrame?.callStack]);
 
   // Format display name for functions (e.g. hasCycle(head), dfs(), <anonymous>())
-  const formatFnName = (name: string): string => {
-    if (name === '<anonymous>') return '<anonymous>()';
-    if (problem && functionSignature.startsWith(`${name}(`)) {
-      return functionSignature;
-    }
-    if (!name.endsWith('()') && !name.endsWith(')')) {
-      return `${name}()`;
-    }
-    return name;
-  };
+  const formatFnName = useCallback(
+    (name: string): string => {
+      if (name === "<anonymous>") return "<anonymous>()";
+      if (problem && functionSignature.startsWith(`${name}(`)) {
+        return functionSignature;
+      }
+      if (!name.endsWith("()") && !name.endsWith(")")) {
+        return `${name}()`;
+      }
+      return name;
+    },
+    [problem, functionSignature],
+  );
 
   // Stack analysis: separate active top frame and collapse consecutive identical parent frames (Patch 5)
   const { topFrameName, collapsedParents, totalStackCount } = useMemo(() => {
@@ -121,7 +133,7 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
       collapsedParents: parents,
       totalStackCount: exactStackDepth + 1, // Active frame + all suspended frames + <global>
     };
-  }, [rawStack, functionSignature]);
+  }, [rawStack, formatFnName]);
 
   // Responsive dimensions & initial spawn position (bottom-left, above timeline player dock)
   const defaultWidth = 280;
@@ -129,7 +141,7 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
 
   const containerH =
     containerRef?.current?.clientHeight ??
-    (typeof window !== 'undefined' ? window.innerHeight * 0.6 : 600);
+    (typeof window !== "undefined" ? window.innerHeight * 0.6 : 600);
 
   // Position above player controls (~70-80px tall) with breathing room
   const defaultX = 20;
@@ -168,9 +180,9 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
         top: defaultY,
         left: defaultX,
         width: size.width,
-        height: isMinimized ? 'auto' : size.height,
-        maxWidth: 'calc(100% - 24px)',
-        maxHeight: 'calc(100% - 32px)',
+        height: isMinimized ? "auto" : size.height,
+        maxWidth: "calc(100% - 24px)",
+        maxHeight: "calc(100% - 32px)",
       }}
     >
       <div className="flex h-full w-full flex-col rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md text-foreground font-sans overflow-hidden shadow-2xl pointer-events-auto transition-colors">
@@ -178,10 +190,11 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
         <div
           onPointerDown={(e) => {
             const target = e.target as HTMLElement;
-            if (target.closest('button, input, select, [role="button"]')) return;
+            if (target.closest('button, input, select, [role="button"]'))
+              return;
             dragControls.start(e);
           }}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: "none" }}
           className="call-stack-drag-handle flex items-center justify-between border-b border-border/70 bg-background/50 px-3 py-1.5 text-xs cursor-grab active:cursor-grabbing pointer-events-auto select-none gap-2 shrink-0"
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -206,8 +219,8 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
                 setIsMinimized((prev) => !prev);
               }}
               className="rounded p-1 text-muted hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
-              title={isMinimized ? 'Expand panel' : 'Minimize panel'}
-              aria-label={isMinimized ? 'Expand panel' : 'Minimize panel'}
+              title={isMinimized ? "Expand panel" : "Minimize panel"}
+              aria-label={isMinimized ? "Expand panel" : "Minimize panel"}
             >
               {isMinimized ? (
                 <Square className="h-3 w-3" />
@@ -238,35 +251,42 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
               <div
                 className={`flex flex-col gap-1 rounded-lg border p-2 transition-all ${
                   hasError
-                    ? 'border-hard/50 bg-hard/10 text-hard'
-                    : 'border-easy/40 bg-easy/5 text-foreground'
+                    ? "border-hard/50 bg-hard/10 text-hard"
+                    : "border-easy/40 bg-easy/5 text-foreground"
                 }`}
               >
                 <div className="flex items-center justify-between gap-1.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
                       className={`h-2 w-2 rounded-full shrink-0 ${
-                        hasError ? 'bg-hard animate-pulse' : 'bg-easy animate-pulse'
+                        hasError
+                          ? "bg-hard animate-pulse"
+                          : "bg-easy animate-pulse"
                       }`}
                     />
-                    <span className="font-semibold text-xs truncate text-foreground" title={topFrameName}>
+                    <span
+                      className="font-semibold text-xs truncate text-foreground"
+                      title={topFrameName}
+                    >
                       {topFrameName}
                     </span>
                   </div>
                   <span
                     className={`px-1.5 py-0.5 rounded text-[10px] font-medium border shrink-0 ${
                       hasError
-                        ? 'bg-hard/20 border-hard/40 text-hard'
-                        : 'bg-easy/20 border-easy/40 text-easy'
+                        ? "bg-hard/20 border-hard/40 text-hard"
+                        : "bg-easy/20 border-easy/40 text-easy"
                     }`}
                   >
-                    {hasError ? 'Error' : 'Active'}
+                    {hasError ? "Error" : "Active"}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-muted pl-3.5">
                   <span>Line {currentLine}</span>
-                  <span className="text-[10px] text-muted/70">step {currentStep}</span>
+                  <span className="text-[10px] text-muted/70">
+                    step {currentStep}
+                  </span>
                 </div>
 
                 {hasError && errorMsg && (
@@ -284,7 +304,7 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
               .reverse()
               .map((parent, idx) => {
                 // If it's the truncated marker (Patch 4)
-                if (parent.name.startsWith('...')) {
+                if (parent.name.startsWith("...")) {
                   return (
                     <div
                       key={`truncated-${idx}`}
@@ -304,13 +324,18 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
                     <div className="flex items-center justify-between gap-1.5">
                       <div className="flex items-center gap-1.5 min-w-0">
                         <span className="h-2 w-2 rounded-full bg-muted/40 shrink-0" />
-                        <span className="font-medium text-xs truncate text-foreground/80" title={pName}>
+                        <span
+                          className="font-medium text-xs truncate text-foreground/80"
+                          title={pName}
+                        >
                           {pName}
                         </span>
                       </div>
                       <div className="flex items-center gap-1 shrink-0">
                         <span className="rounded bg-accent/20 border border-accent/40 text-accent px-1.5 py-0.2 text-[10px] font-mono font-semibold">
-                          {parent.count > 1 ? `× ${parent.count} frames` : '1 frame'}
+                          {parent.count > 1
+                            ? `× ${parent.count} frames`
+                            : "1 frame"}
                         </span>
                         <span className="px-1.5 py-0.5 rounded text-[10px] font-mono border border-border bg-panel text-muted">
                           Suspended
@@ -330,20 +355,22 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
             <div
               className={`flex flex-col gap-1 rounded-lg border p-2 transition-colors ${
                 hasError && !topFrameName
-                  ? 'border-hard/50 bg-hard/10 text-hard'
-                  : 'border-border/60 bg-background/20 text-muted hover:border-border'
+                  ? "border-hard/50 bg-hard/10 text-hard"
+                  : "border-border/60 bg-background/20 text-muted hover:border-border"
               }`}
             >
               <div className="flex items-center justify-between gap-1.5">
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span
                     className={`h-2 w-2 rounded-full shrink-0 ${
-                      hasError && !topFrameName ? 'bg-hard animate-pulse' : 'bg-muted/50'
+                      hasError && !topFrameName
+                        ? "bg-hard animate-pulse"
+                        : "bg-muted/50"
                     }`}
                   />
                   <span
                     className={`font-medium text-xs truncate ${
-                      hasError && !topFrameName ? 'text-hard' : 'text-muted'
+                      hasError && !topFrameName ? "text-hard" : "text-muted"
                     }`}
                   >
                     &lt;global&gt;
@@ -352,18 +379,20 @@ export function CallStackPanel({ problem, containerRef, isDebugMode: propIsDebug
                 <span
                   className={`px-1.5 py-0.5 rounded text-[10px] font-mono border shrink-0 ${
                     hasError && !topFrameName
-                      ? 'bg-hard/20 border-hard/40 text-hard'
-                      : 'border-border bg-panel text-muted'
+                      ? "bg-hard/20 border-hard/40 text-hard"
+                      : "border-border bg-panel text-muted"
                   }`}
                 >
-                  {hasError && !topFrameName ? 'Error' : 'Global'}
+                  {hasError && !topFrameName ? "Error" : "Global"}
                 </span>
               </div>
 
               <div className="flex items-center justify-between text-[11px] text-muted/70 pl-3.5">
                 <span>Line {hasError && !topFrameName ? currentLine : 1}</span>
                 <span className="text-[10px] text-muted/50">
-                  {hasError && !topFrameName ? `step ${currentStep}` : 'script entry'}
+                  {hasError && !topFrameName
+                    ? `step ${currentStep}`
+                    : "script entry"}
                 </span>
               </div>
 

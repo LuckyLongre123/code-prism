@@ -5,8 +5,11 @@ import {
   LinkedListTestCaseInput,
   ValidationContext,
   ValidationResult,
-} from '@/types';
-import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
+} from "@/types";
+import {
+  createLinkedList,
+  linkedListToArray,
+} from "@/lib/data-structures/linked-list";
 
 /**
  * ============================================================================
@@ -24,56 +27,59 @@ import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linke
  * 5. Implement `validate` (checking in-place mutations, returned nodes, or primitives).
  */
 
-export const templateProblem: ProblemDef<LinkedListTestCaseInput, number[] | boolean | number | null> = {
+export const templateProblem: ProblemDef<
+  LinkedListTestCaseInput,
+  number[] | boolean | number | null
+> = {
   // Unique URL slug and store identifier (e.g. 'reverse-linked-list')
-  id: 'template-problem',
+  id: "template-problem",
 
   // Human-readable LeetCode problem title
-  title: 'Template Problem Title',
+  title: "Template Problem Title",
 
   // Optional ordering integer for dashboard display sequence
   order: 10,
 
   // Top-level category: 'LinkedList' | 'Tree' | 'Graph' | 'Array' | 'DynamicProgramming' | 'String'
-  dataStructureCategory: 'LinkedList',
+  dataStructureCategory: "LinkedList",
 
   // Algorithmic pattern: 'Pointer Tracking' | 'Mutation/Reordering' | 'Two Pointers' | 'Implicit Linked Lists'
-  category: 'Pointer Tracking',
+  category: "Pointer Tracking",
 
   // Difficulty badge: 'Easy' | 'Medium' | 'Hard'
-  difficulty: 'Easy',
+  difficulty: "Easy",
 
   // Canvas visualizer engine: 'linked-list' | 'mutation' | 'implicit-array'
-  visualizerType: 'linked-list',
+  visualizerType: "linked-list",
 
   // Rich markdown problem description (rendered in Description panel)
   description:
-    'Given the `head` of a singly linked list, perform the requested algorithm and return the result.\n\n' +
-    'Provide clear, concise algorithmic requirements with backtick-formatted variables.',
+    "Given the `head` of a singly linked list, perform the requested algorithm and return the result.\n\n" +
+    "Provide clear, concise algorithmic requirements with backtick-formatted variables.",
 
   // Problem examples matching LeetCode specifications
   examples: [
     {
-      input: 'head = [1,2,3,4,5]',
-      output: '[5,4,3,2,1]',
-      explanation: 'The list is reversed from tail to head.',
+      input: "head = [1,2,3,4,5]",
+      output: "[5,4,3,2,1]",
+      explanation: "The list is reversed from tail to head.",
     },
     {
-      input: 'head = [1,2]',
-      output: '[2,1]',
-      explanation: 'Two-node list reversal demonstration.',
+      input: "head = [1,2]",
+      output: "[2,1]",
+      explanation: "Two-node list reversal demonstration.",
     },
     {
-      input: 'head = []',
-      output: '[]',
-      explanation: 'Empty list edge case.',
+      input: "head = []",
+      output: "[]",
+      explanation: "Empty list edge case.",
     },
   ],
 
   // Constraints listed in LeetCode format
   constraints: [
-    'The number of nodes in the list is the range [0, 5000].',
-    '-5000 <= Node.val <= 5000',
+    "The number of nodes in the list is the range [0, 5000].",
+    "-5000 <= Node.val <= 5000",
   ],
 
   // Default Monaco starter code (TypeScript)
@@ -143,25 +149,25 @@ public:
   // Test cases rendered in Testcase panel and evaluated during Run
   testCases: [
     {
-      id: 'test-1',
-      name: 'Example 1: Standard list',
+      id: "test-1",
+      name: "Example 1: Standard list",
       input: { list: [1, 2, 3, 4, 5] },
       expected: [5, 4, 3, 2, 1],
-      explanation: 'Standard multi-node linked list.',
+      explanation: "Standard multi-node linked list.",
     },
     {
-      id: 'test-2',
-      name: 'Example 2: Two nodes',
+      id: "test-2",
+      name: "Example 2: Two nodes",
       input: { list: [1, 2] },
       expected: [2, 1],
-      explanation: 'Boundary case with minimal non-trivial length.',
+      explanation: "Boundary case with minimal non-trivial length.",
     },
     {
-      id: 'test-3',
-      name: 'Example 3: Empty list',
+      id: "test-3",
+      name: "Example 3: Empty list",
       input: { list: [] },
       expected: [],
-      explanation: 'Empty input edge case returning null or empty list.',
+      explanation: "Empty input edge case returning null or empty list.",
     },
   ],
 
@@ -170,7 +176,7 @@ public:
    * For explicit linked lists, use `createLinkedList(input.list, input.pos)`.
    */
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
-    type: 'explicit',
+    type: "explicit",
     head: createLinkedList(input.list, input.pos),
   }),
 
@@ -183,22 +189,30 @@ public:
    */
   validate: (
     result: unknown,
-    context: ValidationContext<LinkedListTestCaseInput, number[] | boolean | number | null>
+    context: ValidationContext<
+      LinkedListTestCaseInput,
+      number[] | boolean | number | null
+    >,
   ): ValidationResult => {
     // Example validation for functions returning a ListNode:
     const expected = context.testCase.expected;
 
     if (Array.isArray(expected)) {
       // Result is expected to be a linked list represented as an array of values
-      if (result !== null && (typeof result !== 'object' || !('val' in (result as any)))) {
+      if (
+        result !== null &&
+        (typeof result !== "object" || !("val" in (result as any)))
+      ) {
         return {
           passed: false,
           actual: result,
-          message: `Expected ListNode, but got ${result === null ? 'null' : result === undefined ? 'undefined' : String(result)}`,
+          message: `Expected ListNode, but got ${result === null ? "null" : result === undefined ? "undefined" : String(result)}`,
         };
       }
       const resultNode = result as ListNode | null;
-      const actualValues = resultNode ? linkedListToArray(resultNode).values : [];
+      const actualValues = resultNode
+        ? linkedListToArray(resultNode).values
+        : [];
 
       const passed =
         actualValues.length === expected.length &&
@@ -207,21 +221,23 @@ public:
       return {
         passed: passed === true,
         actual: actualValues,
-        message: passed === true
-          ? 'Test passed successfully'
-          : `Expected [${expected.join(', ')}], but got [${actualValues.join(', ')}]`,
+        message:
+          passed === true
+            ? "Test passed successfully"
+            : `Expected [${expected.join(", ")}], but got [${actualValues.join(", ")}]`,
       };
     }
 
     // Strictly enforce boolean matching so null/undefined never passes for false
-    if (typeof expected === 'boolean') {
-      const passed = typeof result === 'boolean' && result === expected;
+    if (typeof expected === "boolean") {
+      const passed = typeof result === "boolean" && result === expected;
       return {
         passed: passed === true,
         actual: result,
-        message: passed === true
-          ? 'Test passed successfully'
-          : `Expected ${expected}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result)}`,
+        message:
+          passed === true
+            ? "Test passed successfully"
+            : `Expected ${expected}, but got ${result === null ? "null" : result === undefined ? "undefined" : typeof result === "string" ? `"${result}"` : String(result)}`,
       };
     }
 
@@ -230,9 +246,10 @@ public:
     return {
       passed: passed === true,
       actual: result,
-      message: passed === true
-        ? 'Test passed successfully'
-        : `Expected ${String(expected)}, but got ${result === null ? 'null' : result === undefined ? 'undefined' : typeof result === 'string' ? `"${result}"` : String(result)}`,
+      message:
+        passed === true
+          ? "Test passed successfully"
+          : `Expected ${String(expected)}, but got ${result === null ? "null" : result === undefined ? "undefined" : typeof result === "string" ? `"${result}"` : String(result)}`,
     };
   },
 };

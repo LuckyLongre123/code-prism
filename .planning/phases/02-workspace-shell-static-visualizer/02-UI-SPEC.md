@@ -16,15 +16,15 @@ created: 2026-10-13
 
 ## Design System
 
-| Property | Value |
-|----------|-------|
-| Tool | none (Custom LeetCode Dark/Light Design Tokens in `globals.css`) |
-| Preset | not applicable |
-| Component library | none (Vanilla Tailwind CSS v4 + `react-resizable-panels`) |
-| Visualizer library | `@xyflow/react` / `reactflow` |
-| Editor library | `@monaco-editor/react` (dynamic import with SSR disabled) |
-| Icon library | `lucide-react` |
-| Font | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` (monospace for code & nodes) |
+| Property           | Value                                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| Tool               | none (Custom LeetCode Dark/Light Design Tokens in `globals.css`)                                 |
+| Preset             | not applicable                                                                                   |
+| Component library  | none (Vanilla Tailwind CSS v4 + `react-resizable-panels`)                                        |
+| Visualizer library | `@xyflow/react` / `reactflow`                                                                    |
+| Editor library     | `@monaco-editor/react` (dynamic import with SSR disabled)                                        |
+| Icon library       | `lucide-react`                                                                                   |
+| Font               | `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif` (monospace for code & nodes) |
 
 ---
 
@@ -32,15 +32,15 @@ created: 2026-10-13
 
 Declared values (multiples of 4):
 
-| Token | Value | Usage |
-|-------|-------|-------|
-| xs | 4px | Icon gaps, badge padding, divider hover handles |
-| sm | 8px | Tab item padding, pill buttons, toolbar button gaps, compact row gaps |
-| md | 16px | Default panel padding, card content padding, editor gutter offset |
-| lg | 24px | Section dividers, header bar margins, modal spacing |
-| xl | 32px | Outer canvas margins, empty state containers |
-| 2xl | 48px | Empty state vertical spacing, panel maximum padding |
-| 3xl | 64px | Page boundary margins |
+| Token | Value | Usage                                                                 |
+| ----- | ----- | --------------------------------------------------------------------- |
+| xs    | 4px   | Icon gaps, badge padding, divider hover handles                       |
+| sm    | 8px   | Tab item padding, pill buttons, toolbar button gaps, compact row gaps |
+| md    | 16px  | Default panel padding, card content padding, editor gutter offset     |
+| lg    | 24px  | Section dividers, header bar margins, modal spacing                   |
+| xl    | 32px  | Outer canvas margins, empty state containers                          |
+| 2xl   | 48px  | Empty state vertical spacing, panel maximum padding                   |
+| 3xl   | 64px  | Page boundary margins                                                 |
 
 Exceptions: `none`
 
@@ -50,12 +50,12 @@ Exceptions: `none`
 
 Constrained to 4 font sizes and 2 font weights:
 
-| Role | Size | Weight | Line Height | Usage |
-|------|------|--------|-------------|-------|
-| Label | 12px | 400 (regular) | 1.4 | Code subtext, pointer badge tags, keyboard shortcut hints, timestamps |
-| Body | 14px | 400 (regular) | 1.5 | Description text, tab titles, toolbar button labels, dropdown options |
-| Heading | 16px | 600 (semibold) | 1.2 | Problem title in panel header, section subheadings (Examples, Constraints) |
-| Display | 20px | 600 (semibold) | 1.2 | Primary workspace problem title, dialog titles |
+| Role    | Size | Weight         | Line Height | Usage                                                                      |
+| ------- | ---- | -------------- | ----------- | -------------------------------------------------------------------------- |
+| Label   | 12px | 400 (regular)  | 1.4         | Code subtext, pointer badge tags, keyboard shortcut hints, timestamps      |
+| Body    | 14px | 400 (regular)  | 1.5         | Description text, tab titles, toolbar button labels, dropdown options      |
+| Heading | 16px | 600 (semibold) | 1.2         | Problem title in panel header, section subheadings (Examples, Constraints) |
+| Display | 20px | 600 (semibold) | 1.2         | Primary workspace problem title, dialog titles                             |
 
 - **Font Family (UI):** `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`
 - **Font Family (Code & Visualizer):** `ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace`
@@ -66,26 +66,29 @@ Constrained to 4 font sizes and 2 font weights:
 
 Strict 60/30/10 visual balance matching LeetCode Dark Mode (with semantic light mode fallback):
 
-| Role | Dark Value | Light Value | Usage |
-|------|------------|-------------|-------|
-| Dominant (60%) | `#1A1A1A` | `#FFFFFF` | Global app background, Monaco editor background, React Flow canvas background |
-| Secondary (30%) | `#262626` | `#F7F7F8` | Resizable panel backgrounds, card backgrounds, tab bars, headers, toolbars |
-| Accent (10%) | `#00B8A3` / `#FFA116` | `#00B8A3` / `#FFA116` | Primary action button, active tab indicator, pointer badges |
-| Destructive | `#F8615C` | `#F8615C` | Reset confirmation modal, Hard difficulty badge, critical syntax/type errors |
+| Role            | Dark Value            | Light Value           | Usage                                                                         |
+| --------------- | --------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| Dominant (60%)  | `#1A1A1A`             | `#FFFFFF`             | Global app background, Monaco editor background, React Flow canvas background |
+| Secondary (30%) | `#262626`             | `#F7F7F8`             | Resizable panel backgrounds, card backgrounds, tab bars, headers, toolbars    |
+| Accent (10%)    | `#00B8A3` / `#FFA116` | `#00B8A3` / `#FFA116` | Primary action button, active tab indicator, pointer badges                   |
+| Destructive     | `#F8615C`             | `#F8615C`             | Reset confirmation modal, Hard difficulty badge, critical syntax/type errors  |
 
 ### Borders & Dividers
+
 - `border-border` (`#303030` in dark mode, `#E5E5E5` in light mode)
 - Panel dividers: subtle 1px border with `#303030` default; hover state `#4A4A4A` with 4px hit target for dragging.
 
 ### Accent Reserved-For List
+
 The accent colors (`#00B8A3` teal and `#FFA116` orange) are strictly reserved for:
+
 1. **Primary Action CTA:** "Run Code" button in the bottom action bar (`bg-easy hover:bg-easy-alt` or `#00B8A3`).
 2. **Active Tab Indicator:** Underline or badge on the currently selected panel tab (e.g., `Description`, `Visualizer`).
 3. **Pointer Badge Chips:** Floating badge above nodes (`head` & `curr` in teal `#00B8A3`, `fast` in orange `#FFA116`).
 4. **Difficulty Badges:** Easy (`#00B8A3`), Medium (`#FFA116`), Hard (`#F8615C`).
 5. **Keyboard Shortcut Pill:** `Ctrl+Enter` badge next to the Run button.
 
-*(Accent is NEVER applied to regular borders, passive text, inactive tabs, or panel backgrounds).*
+_(Accent is NEVER applied to regular borders, passive text, inactive tabs, or panel backgrounds)._
 
 ---
 
@@ -131,6 +134,7 @@ Implemented via `react-resizable-panels`:
 ## Component Inventory & Interactions
 
 ### 1. Left Panel (Problem Details)
+
 - **Tabs:** `Description` (active), `Editorial` (disabled placeholder), `Submissions` (disabled placeholder).
 - **Difficulty Badge:** Small rounded pill matching difficulty token (`easy`: `#00B8A3`, `medium`: `#FFA116`, `hard`: `#F8615C`).
 - **Category Badge:** Monospace tag matching category (e.g., `Pointer Tracking`, `Mutation/Reordering`).
@@ -138,6 +142,7 @@ Implemented via `react-resizable-panels`:
 - **Constraints Section:** Unordered bulleted list with monospace token formatting.
 
 ### 2. Top Right Panel (Monaco Editor)
+
 - **Top Toolbar:**
   - **Language Selector:** Custom dropdown menu with `TypeScript` (default) and `JavaScript`.
   - **Format Code:** Secondary button with `Code2` icon and tooltip "Format Code (Alt+Shift+F)".
@@ -152,6 +157,7 @@ Implemented via `react-resizable-panels`:
   - Keyboard hint badge: `Ctrl + Enter` (or `⌘ + Enter` on macOS).
 
 ### 3. Bottom Right Panel (Visualizer Canvas)
+
 - **Header Tabs:** `Visualizer` (active), `Testcases`, `Test Result` (inactive/Phase 3).
 - **Test Case Selector Bar:** Pill buttons (`Case 1`, `Case 2`, etc.) matching test cases in `ProblemDef`.
   - Clicking a test case immediately re-initializes the static linked list graph on the canvas and triggers `fitView({ padding: 0.2, duration: 200 })`.
@@ -161,6 +167,7 @@ Implemented via `react-resizable-panels`:
   - Interactive: Pan and zoom enabled. Node dragging disabled to maintain deterministic horizontal linear layout.
 
 ### 4. Custom Node & Pointer Badges
+
 - **Custom ListNode Node (`LinkedListNode`):**
   - Dimensions: 64px width $\times$ 48px height.
   - Appearance: Rounded rectangle (`rounded-lg border border-border bg-panel text-foreground shadow-sm`).
@@ -196,27 +203,27 @@ Implemented via `react-resizable-panels`:
 
 ## Copywriting Contract
 
-| Element | Copy |
-|---------|------|
-| Primary CTA | "Run Code" |
-| Format Action | "Format Code" |
-| Reset Action | "Reset Code" |
-| Empty state heading | "No Test Cases Available" |
-| Empty state body | "The selected problem does not have test cases defined. Select another problem from the library." |
-| Error state heading | "Visualizer Render Failure" |
-| Error state body | "Unable to render the initial linked list graph. Check problem input configuration or click Reset Code." |
+| Element                  | Copy                                                                                                            |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Primary CTA              | "Run Code"                                                                                                      |
+| Format Action            | "Format Code"                                                                                                   |
+| Reset Action             | "Reset Code"                                                                                                    |
+| Empty state heading      | "No Test Cases Available"                                                                                       |
+| Empty state body         | "The selected problem does not have test cases defined. Select another problem from the library."               |
+| Error state heading      | "Visualizer Render Failure"                                                                                     |
+| Error state body         | "Unable to render the initial linked list graph. Check problem input configuration or click Reset Code."        |
 | Destructive confirmation | "Reset Code Template: Discard all your code changes and restore the default starter template for this problem?" |
 
 ---
 
 ## Registry Safety
 
-| Registry | Blocks Used | Safety Gate |
-|----------|-------------|-------------|
-| shadcn official | none | not applicable |
-| third-party | none | not applicable |
+| Registry        | Blocks Used | Safety Gate    |
+| --------------- | ----------- | -------------- |
+| shadcn official | none        | not applicable |
+| third-party     | none        | not applicable |
 
-*No third-party registries or unvetted external components are imported.*
+_No third-party registries or unvetted external components are imported._
 
 ---
 

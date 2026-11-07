@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ProblemDescriptionRenderer } from './ProblemDescriptionRenderer';
+import React from "react";
+import { ProblemDescriptionRenderer } from "./ProblemDescriptionRenderer";
 
 export interface MarkdownRendererProps {
   content: string;
@@ -13,7 +13,10 @@ export interface MarkdownRendererProps {
  * Uses ProblemDescriptionRenderer to transform raw HTML and Markdown into
  * AlgoTrace dark-mode pill code, example cards, and responsive images.
  */
-export function MarkdownRenderer({ content, className = '' }: MarkdownRendererProps) {
+export function MarkdownRenderer({
+  content,
+  className = "",
+}: MarkdownRendererProps) {
   return <ProblemDescriptionRenderer content={content} className={className} />;
 }
 

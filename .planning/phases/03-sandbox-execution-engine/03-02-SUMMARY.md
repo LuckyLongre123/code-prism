@@ -19,7 +19,13 @@ affects: [03-03-PLAN, 04-time-travel-player]
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [Web Worker postMessage protocol, authoritative setTimeout watchdog, cross-browser error regex translation, batch execution]
+  patterns:
+    [
+      Web Worker postMessage protocol,
+      authoritative setTimeout watchdog,
+      cross-browser error regex translation,
+      batch execution,
+    ]
 
 key-files:
   created:
@@ -93,6 +99,7 @@ Each task was committed atomically:
 ### Auto-fixed Issues
 
 **1. [Rule 1 - Bug] Cross-browser error message format mismatch**
+
 - **Found during:** Task 2 verification
 - **Issue:** WebKit/Bun throws `"null is not an object"` rather than V8's `"Cannot read properties of null"`, causing null-dereference errors to be categorized as generic RuntimeError.
 - **Fix:** Added regex matching `/(null|undefined) is not an object/i` and Gecko patterns in `error-translator.ts`.
@@ -101,6 +108,7 @@ Each task was committed atomically:
 - **Committed in:** `bb5f0e3`
 
 **2. [Rule 1 - Bug] Native error.line precedence in JSC**
+
 - **Found during:** Task 1 verification
 - **Issue:** In Bun/JSC, `Error` objects have a native `.line` property indicating the test file line where `new TypeError` was called, overriding the passed `lastExecutedLine`.
 - **Fix:** Prioritized `lastExecutedLine ?? (error as any)?.line`.
@@ -126,5 +134,6 @@ None - no external service configuration required.
 - Ready for Plan 03-03 (`03-03-PLAN.md`): Wire Execution Engine to Zustand store (`useDebuggerStore`) and UI Action Bar (Run button, loading indicator, execution status feedback, console logging).
 
 ---
-*Phase: 03-sandbox-execution-engine*
-*Completed: 2026-10-18*
+
+_Phase: 03-sandbox-execution-engine_
+_Completed: 2026-10-18_

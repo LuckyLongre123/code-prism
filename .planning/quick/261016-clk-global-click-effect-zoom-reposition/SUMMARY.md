@@ -2,13 +2,14 @@
 
 **Execution Date:** 2026-10-16  
 **Directory:** `.planning/quick/261016-clk-global-click-effect-zoom-reposition/`  
-**Status:** Complete  
+**Status:** Complete
 
 ---
 
 ## 1. Objectives & Delivered Changes
 
 ### A. Permanent Global Click & Tactile Effect
+
 - **Mobile Touch Activator (`ClickEffect.tsx`)**:
   - Attached a passive `touchstart` listener to `window` on mount. This permanently activates the CSS `:active` pseudo-class across iOS Safari and mobile WebKit devices where `:active` is otherwise ignored.
 - **Universal CSS Tactile Scale (`globals.css`)**:
@@ -19,6 +20,7 @@
   - Configured pointer-events to trigger seamlessly on touch, pen, and mouse down events on all viewports without disabling on mobile screens.
 
 ### B. Repositioned Monaco Zoom Controls to Top-Left
+
 - **Toolbar Restructure (`EditorToolbar.tsx`)**:
   - Moved the `+` (Zoom In) and `-` (Zoom Out) buttons from the right side of the toolbar to the top-left, immediately adjacent to the Language Selection dropdown.
   - Placed inside a clean, rounded pill container (`flex items-center rounded-md border border-border bg-background/80 p-0.5 shadow-2xs`).

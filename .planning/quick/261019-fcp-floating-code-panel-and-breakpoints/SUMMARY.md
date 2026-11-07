@@ -7,6 +7,7 @@ task: Floating Code Panel (react-rnd), Interactive Monaco Breakpoints, and Check
 # Quick Task Summary: Floating Code Panel & Interactive Breakpoints
 
 ## Deliverables Completed
+
 1. **Floating Code Panel (`react-rnd`)**:
    - Installed `react-rnd@10.5.3`.
    - Created `src/components/visualizer/FloatingCodePanel.tsx` mounted inside `VisualizerFlowCanvas`.

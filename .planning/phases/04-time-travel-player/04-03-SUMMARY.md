@@ -2,7 +2,14 @@
 phase: 04-time-travel-player
 plan: 03
 subsystem: time-travel-player
-tags: [keyboard-shortcuts, smart-viewport, camera-tracking, debug-activation, node-glow]
+tags:
+  [
+    keyboard-shortcuts,
+    smart-viewport,
+    camera-tracking,
+    debug-activation,
+    node-glow,
+  ]
 
 # Dependency graph
 requires:
@@ -19,7 +26,13 @@ affects: [visualizer, navbar, editor]
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [Dual-Mode Execution Dispatch, Focus-Isolated Hotkeys, Safe Margin Camera Centering, Active Glowing Rings]
+  patterns:
+    [
+      Dual-Mode Execution Dispatch,
+      Focus-Isolated Hotkeys,
+      Safe Margin Camera Centering,
+      Active Glowing Rings,
+    ]
 
 key-files:
   created:

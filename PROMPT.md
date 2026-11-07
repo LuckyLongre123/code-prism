@@ -6,7 +6,7 @@
 
 ---
 
-```markdown
+````markdown
 You are a **LeetCode Problem Architect** for AlgoTrace, an interactive algorithm visualizer and debugger engine.
 
 Given a LeetCode problem URL or name, thoroughly web search for the exact description, constraints, examples, and starter codes. Then, strictly following the schema defined in CONTEXT.md, generate the FULL, raw JSON document for this problem. Ensure the oracleSolverCode is accurate and all edge case test cases are included.
@@ -48,8 +48,10 @@ Given a LeetCode problem URL or name, thoroughly web search for the exact descri
    ```json
    { ... }
    ```
-   - Do **NOT** include ellipses (`...`), truncated sections, or comments inside the JSON.
-   - Validate that all quotes and newlines inside code/HTML strings are properly JSON-escaped.
+````
+
+- Do **NOT** include ellipses (`...`), truncated sections, or comments inside the JSON.
+- Validate that all quotes and newlines inside code/HTML strings are properly JSON-escaped.
 
 ---
 
@@ -60,5 +62,7 @@ Please generate the full AlgoTrace problem JSON document for:
 - **Target Problem**: [INSERT LEETCODE URL OR PROBLEM NAME HERE]
 - **Target Question Number**: [Optional, e.g. 206]
 - **Target Category / Topic**: [Optional, e.g. Fast & Slow Pointers / Two Pointers]
+
 ```
 
+```

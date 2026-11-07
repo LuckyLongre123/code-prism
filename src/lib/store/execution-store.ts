@@ -1,36 +1,36 @@
-'use client';
+"use client";
 
-import { adaptProblemJsonForWorker } from '@/lib/engine/json-adapter';
-import { getMonaco } from '@/lib/monaco/setup';
-import { TranslatedError, translateRuntimeError } from '@/lib/worker/error-translator';
-import { executeCode } from '@/lib/worker/executor-client';
+import { adaptProblemJsonForWorker } from "@/lib/engine/json-adapter";
+import { getMonaco } from "@/lib/monaco/setup";
 import {
-  ExecuteRequest,
-  ExecuteResponse,
-} from '@/lib/worker/executor.worker';
-import { Frame, ProblemDef, TestCase } from '@/types';
-import { create } from 'zustand';
+  TranslatedError,
+  translateRuntimeError,
+} from "@/lib/worker/error-translator";
+import { executeCode } from "@/lib/worker/executor-client";
+import { ExecuteRequest, ExecuteResponse } from "@/lib/worker/executor.worker";
+import { Frame, ProblemDef, TestCase } from "@/types";
+import { create } from "zustand";
 
-export type ExecutionActiveTab = 'visualizer' | 'testcase' | 'result';
+export type ExecutionActiveTab = "visualizer" | "testcase" | "result";
 export type ExecutionPayload = ExecuteResponse;
 
 export class RateLimitError extends Error {
   secondsRemaining: number;
   constructor(secondsRemaining: number) {
-    super('Whoa, too fast! Please wait a few seconds.');
-    this.name = 'RateLimitError';
+    super("Whoa, too fast! Please wait a few seconds.");
+    this.name = "RateLimitError";
     this.secondsRemaining = secondsRemaining;
   }
 }
 
 export type ExecutionStatus =
-  | 'idle'
-  | 'running'
-  | 'accepted'
-  | 'wrong_answer'
-  | 'compile_error'
-  | 'syntax_error'
-  | 'runtime_error';
+  | "idle"
+  | "running"
+  | "accepted"
+  | "wrong_answer"
+  | "compile_error"
+  | "syntax_error"
+  | "runtime_error";
 
 export interface ExecutionStore {
   // Navigation & UI trigger state
@@ -51,8 +51,8 @@ export interface ExecutionStore {
   isFullScreen: boolean;
   setIsFullScreen: (fullscreen: boolean) => void;
   toggleFullScreen: () => void;
-  layoutMode: 'dynamic-hierarchical' | 'contiguous-tape';
-  setLayoutMode: (mode: 'dynamic-hierarchical' | 'contiguous-tape') => void;
+  layoutMode: "dynamic-hierarchical" | "contiguous-tape";
+  setLayoutMode: (mode: "dynamic-hierarchical" | "contiguous-tape") => void;
   toggleLayoutMode: () => void;
 
   // Code & Problem contextual state
@@ -62,8 +62,8 @@ export interface ExecutionStore {
   setCurrentProblem: (problem: ProblemDef | null) => void;
   activeEditor: any | null;
   setActiveEditor: (editor: any | null) => void;
-  activeLanguage: 'typescript' | 'javascript' | 'cpp';
-  setActiveLanguage: (lang: 'typescript' | 'javascript' | 'cpp') => void;
+  activeLanguage: "typescript" | "javascript" | "cpp";
+  setActiveLanguage: (lang: "typescript" | "javascript" | "cpp") => void;
 
   // Sandbox Execution Engine state
   frames: Frame[];
@@ -79,7 +79,9 @@ export interface ExecutionStore {
   // Custom Test Cases & Input Overrides (synchronized across Editor, Navbar, and Visualizer)
   customTestCases: TestCase[];
   testCaseInputOverrides: Record<string, unknown>;
-  setCustomTestCases: (cases: TestCase[] | ((prev: TestCase[]) => TestCase[])) => void;
+  setCustomTestCases: (
+    cases: TestCase[] | ((prev: TestCase[]) => TestCase[]),
+  ) => void;
   setTestCaseInputOverride: (caseId: string, input: unknown) => void;
   removeCustomTestCase: (caseId: string) => void;
   getEffectiveTestCases: (problemDef?: ProblemDef | null) => TestCase[];
@@ -130,7 +132,7 @@ export interface ExecutionStore {
 
   // Actions
   triggerDebug: () => void;
-  setActiveTab: (tab: ExecutionActiveTab | 'testcases' | 'testresult') => void;
+  setActiveTab: (tab: ExecutionActiveTab | "testcases" | "testresult") => void;
   setActiveTestCaseIndex: (index: number) => void;
   setExecutionResult: (result: ExecuteResponse | null) => void;
   jumpToCrashFrame: () => void;
@@ -138,54 +140,59 @@ export interface ExecutionStore {
     problemDef?: ProblemDef,
     code?: string,
     testCases?: TestCase[],
-    activeTestCaseIndex?: number
+    activeTestCaseIndex?: number,
   ) => Promise<void>;
   runDebug: (
     problemDef?: ProblemDef,
     code?: string,
-    caseIndex?: number
+    caseIndex?: number,
   ) => Promise<void>;
   reset: () => void;
   resetExecution: () => void;
 }
 
-export function deriveExecutionStatus(response: ExecuteResponse): ExecutionStatus {
+export function deriveExecutionStatus(
+  response: ExecuteResponse,
+): ExecutionStatus {
   if (response.error) {
-    const errorType = response.error.type || '';
-    const errorMsg = response.error.message || '';
+    const errorType = response.error.type || "";
+    const errorMsg = response.error.message || "";
     if (
-      errorType === 'CompilationError' ||
-      errorType === 'SyntaxError' ||
-      errorMsg.includes('Compilation') ||
-      errorMsg.includes('Syntax error')
+      errorType === "CompilationError" ||
+      errorType === "SyntaxError" ||
+      errorMsg.includes("Compilation") ||
+      errorMsg.includes("Syntax error")
     ) {
-      return 'compile_error';
+      return "compile_error";
     }
-    return 'runtime_error';
+    return "runtime_error";
   }
 
   if (response.batchValidation) {
     const bv = response.batchValidation;
-    if (typeof bv.passedCount === 'number' && typeof bv.totalCount === 'number') {
-      if (bv.passedCount !== bv.totalCount) return 'wrong_answer';
+    if (
+      typeof bv.passedCount === "number" &&
+      typeof bv.totalCount === "number"
+    ) {
+      if (bv.passedCount !== bv.totalCount) return "wrong_answer";
     }
     if (Array.isArray(bv.results) && bv.results.length > 0) {
       const anyFailed = bv.results.some((r) => r.passed !== true);
-      if (anyFailed) return 'wrong_answer';
+      if (anyFailed) return "wrong_answer";
       const allPassed = bv.results.every((r) => r.passed === true);
-      return allPassed ? 'accepted' : 'wrong_answer';
+      return allPassed ? "accepted" : "wrong_answer";
     }
   }
 
   if (response.validation && response.validation.passed === true) {
-    return 'accepted';
+    return "accepted";
   }
 
-  return 'wrong_answer';
+  return "wrong_answer";
 }
 
 export const useExecutionStore = create<ExecutionStore>((set, get) => ({
-  status: 'idle',
+  status: "idle",
   setStatus: (status) => set({ status }),
   runTrigger: 0,
   runTimestamps: [],
@@ -203,31 +210,33 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   triggerRun: () => {
     const state = get();
     // Intercept C++ execution gracefully before Web Worker dispatch
-    if (state.activeLanguage === 'cpp') {
+    if (state.activeLanguage === "cpp") {
       set({
         frames: [],
         isRunning: false,
         isExecuting: false,
-        activeTab: 'result',
+        activeTab: "result",
         executionResult: {
-          type: 'EXECUTION_RESULT',
+          type: "EXECUTION_RESULT",
           frames: [],
           output: null,
           executionTimeMs: 0,
           error: {
-            type: 'CompilationError',
-            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
-            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+            type: "CompilationError",
+            message:
+              "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
+            hint: "Switch to TypeScript or JavaScript to run and visualize pointer frames.",
           },
         },
       });
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent('algotrace:cpp-notice', {
+          new CustomEvent("algotrace:cpp-notice", {
             detail: {
-              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+              message:
+                "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
             },
-          })
+          }),
         );
       }
       return;
@@ -251,31 +260,33 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   triggerDebug: () => {
     const state = get();
     // Intercept C++ execution gracefully before Web Worker dispatch
-    if (state.activeLanguage === 'cpp') {
+    if (state.activeLanguage === "cpp") {
       set({
         frames: [],
         isRunning: false,
         isExecuting: false,
-        activeTab: 'result',
+        activeTab: "result",
         executionResult: {
-          type: 'EXECUTION_RESULT',
+          type: "EXECUTION_RESULT",
           frames: [],
           output: null,
           executionTimeMs: 0,
           error: {
-            type: 'CompilationError',
-            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
-            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+            type: "CompilationError",
+            message:
+              "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
+            hint: "Switch to TypeScript or JavaScript to run and visualize pointer frames.",
           },
         },
       });
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent('algotrace:cpp-notice', {
+          new CustomEvent("algotrace:cpp-notice", {
             detail: {
-              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+              message:
+                "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
             },
-          })
+          }),
         );
       }
       return;
@@ -290,17 +301,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({ runTimestamps: valid });
       throw new RateLimitError(secondsRemaining);
     }
-    set((s) => ({
+    set({
       runTimestamps: [...valid, now],
       isExecuting: true,
-    }));
+    });
 
     // Strictly fetch the freshest code directly from Monaco activeEditor instance if available
     let latestCode = state.currentCode;
     if (state.activeEditor) {
       try {
         const editorVal = state.activeEditor.getValue();
-        if (typeof editorVal === 'string' && editorVal.length > 0) {
+        if (typeof editorVal === "string" && editorVal.length > 0) {
           latestCode = editorVal;
         }
       } catch {
@@ -311,8 +322,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       set({ currentCode: latestCode });
     }
 
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('algotrace:maximize-bottom-panel'));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("algotrace:maximize-bottom-panel"));
     }
 
     get().runDebug(state.currentProblem ?? undefined, latestCode);
@@ -339,17 +350,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       visualizerFullscreen: !state.visualizerFullscreen,
       isFullScreen: !state.visualizerFullscreen,
     })),
-  layoutMode: 'dynamic-hierarchical',
+  layoutMode: "dynamic-hierarchical",
   setLayoutMode: (mode) => set({ layoutMode: mode }),
   toggleLayoutMode: () =>
     set((state) => ({
       layoutMode:
-        state.layoutMode === 'dynamic-hierarchical'
-          ? 'contiguous-tape'
-          : 'dynamic-hierarchical',
+        state.layoutMode === "dynamic-hierarchical"
+          ? "contiguous-tape"
+          : "dynamic-hierarchical",
     })),
 
-  currentCode: '',
+  currentCode: "",
   setCurrentCode: (code) => set({ currentCode: code }),
   currentProblem: null,
   setCurrentProblem: (problem) =>
@@ -367,7 +378,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }),
   activeEditor: null,
   setActiveEditor: (editor) => set({ activeEditor: editor }),
-  activeLanguage: 'typescript',
+  activeLanguage: "typescript",
   setActiveLanguage: (lang) => set({ activeLanguage: lang }),
 
   frames: [],
@@ -386,14 +397,15 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       };
     }),
   executionResult: null,
-  activeTab: 'testcase',
+  activeTab: "testcase",
   activeTestCaseIndex: 0,
 
   customTestCases: [],
   testCaseInputOverrides: {},
   setCustomTestCases: (cases) =>
     set((state) => ({
-      customTestCases: typeof cases === 'function' ? cases(state.customTestCases) : cases,
+      customTestCases:
+        typeof cases === "function" ? cases(state.customTestCases) : cases,
     })),
   setTestCaseInputOverride: (caseId: string, input: unknown) =>
     set((state) => ({
@@ -404,7 +416,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     })),
   removeCustomTestCase: (caseId: string) =>
     set((state) => {
-      const remainingCustom = state.customTestCases.filter((c) => c.id !== caseId);
+      const remainingCustom = state.customTestCases.filter(
+        (c) => c.id !== caseId,
+      );
       const remainingOverrides = { ...state.testCaseInputOverrides };
       delete remainingOverrides[caseId];
       return {
@@ -430,13 +444,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   },
 
   setActiveTab: (tab) => {
-    let normalized: ExecutionActiveTab = 'testcase';
-    if (tab === 'visualizer') {
-      normalized = 'visualizer';
-    } else if (tab === 'testcases' || tab === 'testcase') {
-      normalized = 'testcase';
-    } else if (tab === 'testresult' || tab === 'result') {
-      normalized = 'result';
+    let normalized: ExecutionActiveTab = "testcase";
+    if (tab === "visualizer") {
+      normalized = "visualizer";
+    } else if (tab === "testcases" || tab === "testcase") {
+      normalized = "testcase";
+    } else if (tab === "testresult" || tab === "result") {
+      normalized = "result";
     }
     set({ activeTab: normalized });
   },
@@ -448,14 +462,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const wasFullscreen = state.visualizerFullscreen;
 
     const effectiveCases = state.getEffectiveTestCases(state.currentProblem);
-    const targetCase = effectiveCases[index] ?? state.currentProblem?.testCases?.[index];
+    const targetCase =
+      effectiveCases[index] ?? state.currentProblem?.testCases?.[index];
     const targetCaseId = targetCase?.id;
 
     // Immediately swap active frames from framesMap if available (zero re-runs, zero rate limit)
     let newFrames: Frame[] = [];
-    if (targetCaseId && state.framesMap && state.framesMap[targetCaseId] && state.framesMap[targetCaseId].length > 0) {
+    if (
+      targetCaseId &&
+      state.framesMap &&
+      state.framesMap[targetCaseId] &&
+      state.framesMap[targetCaseId].length > 0
+    ) {
       newFrames = state.framesMap[targetCaseId];
-    } else if (state.framesMap && Object.values(state.framesMap)[index]?.length > 0) {
+    } else if (
+      state.framesMap &&
+      Object.values(state.framesMap)[index]?.length > 0
+    ) {
       newFrames = Object.values(state.framesMap)[index];
     } else if (!wasDebugMode && state.frames.length === 0) {
       newFrames = [];
@@ -477,7 +500,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // If in debug mode and target case has no cached frames (e.g. freshly added custom testcase),
     // trigger internal runDebug directly without invoking user rate limiter
-    if (wasDebugMode && newFrames.length === 0 && targetCase && state.currentProblem) {
+    if (
+      wasDebugMode &&
+      newFrames.length === 0 &&
+      targetCase &&
+      state.currentProblem
+    ) {
       state.runDebug(state.currentProblem, state.currentCode, index);
     }
   },
@@ -485,7 +513,10 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   setExecutionResult: (result) =>
     set((state) => ({
       executionResult: result,
-      frames: result?.frames && result.frames.length > 0 ? result.frames : state.frames,
+      frames:
+        result?.frames && result.frames.length > 0
+          ? result.frames
+          : state.frames,
     })),
 
   jumpToCrashFrame: () => {
@@ -494,12 +525,16 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Fallback: if state.frames is empty, retrieve from executionResult or framesMap
     if (!frames || frames.length === 0) {
-      if (state.executionResult?.frames && state.executionResult.frames.length > 0) {
+      if (
+        state.executionResult?.frames &&
+        state.executionResult.frames.length > 0
+      ) {
         frames = state.executionResult.frames;
       }
     }
     if (!frames || frames.length === 0) {
-      const activeCaseId = state.currentProblem?.testCases?.[state.activeTestCaseIndex]?.id;
+      const activeCaseId =
+        state.currentProblem?.testCases?.[state.activeTestCaseIndex]?.id;
       if (activeCaseId && state.framesMap?.[activeCaseId]) {
         frames = state.framesMap[activeCaseId];
       } else if (state.framesMap && Object.values(state.framesMap).length > 0) {
@@ -509,7 +544,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     if (!frames || frames.length === 0) return;
 
-    let crashIndex = frames.findIndex((f) => f.event === 'error' || Boolean(f.error));
+    let crashIndex = frames.findIndex(
+      (f) => f.event === "error" || Boolean(f.error),
+    );
     if (crashIndex === -1) {
       crashIndex = frames.length - 1;
     }
@@ -529,13 +566,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
 
     // Auto-expand bottom visualizer panel if collapsed on mobile/desktop
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
       if (window.innerWidth < 1024) {
         setTimeout(() => {
-          const bottomPanel = document.getElementById('mobile-bottom-panel');
+          const bottomPanel = document.getElementById("mobile-bottom-panel");
           if (bottomPanel) {
-            bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
           }
         }, 50);
       }
@@ -546,7 +583,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       currentStep: crashIndex,
       isPlaying: false,
       focusedNodeId: crashNodeId,
-      activeTab: 'visualizer',
+      activeTab: "visualizer",
       isPlayerOpen: true,
       isDebugMode: true,
     });
@@ -556,37 +593,39 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     problemDef?: ProblemDef,
     code?: string,
     testCases?: TestCase[],
-    caseIndex?: number
+    caseIndex?: number,
   ) => {
     const state = get();
     if (state.isRunning) return;
 
     // Intercept C++ execution gracefully before Web Worker dispatch
-    if (state.activeLanguage === 'cpp') {
+    if (state.activeLanguage === "cpp") {
       set({
         frames: [],
         isRunning: false,
         isExecuting: false,
-        activeTab: 'result',
+        activeTab: "result",
         executionResult: {
-          type: 'EXECUTION_RESULT',
+          type: "EXECUTION_RESULT",
           frames: [],
           output: null,
           executionTimeMs: 0,
           error: {
-            type: 'CompilationError',
-            message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
-            hint: 'Switch to TypeScript or JavaScript to run and visualize pointer frames.',
+            type: "CompilationError",
+            message:
+              "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
+            hint: "Switch to TypeScript or JavaScript to run and visualize pointer frames.",
           },
         },
       });
-      if (typeof window !== 'undefined') {
+      if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent('algotrace:cpp-notice', {
+          new CustomEvent("algotrace:cpp-notice", {
             detail: {
-              message: 'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.',
+              message:
+                "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
             },
-          })
+          }),
         );
       }
       return;
@@ -596,7 +635,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const now = Date.now();
     const valid = state.runTimestamps.filter((t) => now - t < 5000);
     // If a run timestamp was added within the last 500ms, it was recorded by triggerRun for this execution
-    const isAlreadyRegistered = valid.length > 0 && now - valid[valid.length - 1] < 500;
+    const isAlreadyRegistered =
+      valid.length > 0 && now - valid[valid.length - 1] < 500;
 
     if (!isAlreadyRegistered) {
       if (valid.length >= 2) {
@@ -618,7 +658,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) {
-      console.warn('[AlgoTrace Execution]: No problem definition found for execution.');
+      console.warn(
+        "[AlgoTrace Execution]: No problem definition found for execution.",
+      );
       set({ isRunning: false, isExecuting: false });
       return;
     }
@@ -628,7 +670,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     if (!activeCode && state.activeEditor) {
       try {
         const editorVal = state.activeEditor.getValue();
-        if (typeof editorVal === 'string' && editorVal.length > 0) {
+        if (typeof editorVal === "string" && editorVal.length > 0) {
           activeCode = editorVal;
         }
       } catch {
@@ -636,21 +678,26 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
     if (!activeCode) {
-      activeCode = state.currentCode || activeProblem.starterCode || '';
+      activeCode = state.currentCode || activeProblem.starterCode || "";
     }
     if (activeCode !== state.currentCode) {
       set({ currentCode: activeCode });
     }
 
     const activeIdx = caseIndex ?? state.activeTestCaseIndex;
-    const effectiveCases = testCases ?? state.getEffectiveTestCases(activeProblem);
-    const allCases = effectiveCases.length > 0 ? effectiveCases : (activeProblem.testCases ?? []);
-    const activeTestCase = allCases[activeIdx] ?? allCases[0] ?? {
-      id: 'default',
-      name: 'Case 1',
-      input: null,
-      expected: null,
-    };
+    const effectiveCases =
+      testCases ?? state.getEffectiveTestCases(activeProblem);
+    const allCases =
+      effectiveCases.length > 0
+        ? effectiveCases
+        : (activeProblem.testCases ?? []);
+    const activeTestCase = allCases[activeIdx] ??
+      allCases[0] ?? {
+        id: "default",
+        name: "Case 1",
+        input: null,
+        expected: null,
+      };
 
     // Check input schema constraints if problem defines validateInput
     if (activeProblem.validateInput && activeTestCase) {
@@ -660,17 +707,19 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           isRunning: false,
           isExecuting: false,
-          activeTab: 'testcase',
+          activeTab: "testcase",
           isDebugMode: false,
           executionResult: {
-            type: 'EXECUTION_RESULT',
+            type: "EXECUTION_RESULT",
             frames: [],
             output: null,
             executionTimeMs: 0,
             error: {
-              type: 'ValidationError',
-              message: inputValidation.error ?? 'Invalid testcase input for this problem.',
-              hint: 'Update testcase input values to satisfy the problem constraints before running.',
+              type: "ValidationError",
+              message:
+                inputValidation.error ??
+                "Invalid testcase input for this problem.",
+              hint: "Update testcase input values to satisfy the problem constraints before running.",
             },
           },
         });
@@ -680,20 +729,25 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Pre-run TypeScript Validation: Check for active TypeScript errors using monaco.editor.getModelMarkers() ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
-    if (state.activeLanguage === 'typescript' && typeof monaco?.editor?.getModelMarkers === 'function') {
+    if (
+      state.activeLanguage === "typescript" &&
+      typeof monaco?.editor?.getModelMarkers === "function"
+    ) {
       const activeEditor = state.activeEditor;
       const model = activeEditor?.getModel();
       const markers = model
         ? monaco.editor.getModelMarkers({ resource: model.uri })
-        : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
+        : monaco.editor
+            .getModelMarkers({})
+            .filter((m: any) => !m.resource?.path?.includes(".d.ts"));
 
       // Filter for critical TS errors (MarkerSeverity.Error is 8), ignoring duplicate function implementation (TS2393) from global script scope
       const tsErrors = markers.filter(
         (m: any) =>
-          (m.severity === 8 || (m.severity as any) === 'Error') &&
+          (m.severity === 8 || (m.severity as any) === "Error") &&
           m.code !== 2393 &&
-          m.code !== '2393' &&
-          !m.message?.includes('Duplicate function implementation')
+          m.code !== "2393" &&
+          !m.message?.includes("Duplicate function implementation"),
       );
 
       if (tsErrors.length > 0) {
@@ -701,26 +755,27 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         const errorFormattedList = tsErrors
           .map(
             (e: any) =>
-              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${e.code ? ` (TS${e.code})` : ''
-              }`
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
+                e.code ? ` (TS${e.code})` : ""
+              }`,
           )
-          .join('\n');
+          .join("\n");
 
         const compileError: TranslatedError = {
-          type: 'CompilationError',
+          type: "CompilationError",
           message: errorFormattedList,
           line: firstError.startLineNumber,
-          hint: 'Fix TypeScript compilation errors before running your solution.',
+          hint: "Fix TypeScript compilation errors before running your solution.",
         };
 
         set({
           frames: [],
           isRunning: false,
           isExecuting: false,
-          status: 'compile_error',
-          activeTab: 'result',
+          status: "compile_error",
+          activeTab: "result",
           executionResult: {
-            type: 'EXECUTION_RESULT',
+            type: "EXECUTION_RESULT",
             frames: [],
             output: null,
             executionTimeMs: 0,
@@ -734,11 +789,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
-      status: 'running',
+      status: "running",
       editorFullscreen: false,
       visualizerFullscreen: false,
       isFullScreen: false,
-      activeTab: 'result',
+      activeTab: "result",
       runMessage: null,
     });
 
@@ -746,7 +801,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     try {
       const request: ExecuteRequest = {
-        type: 'RUN',
+        type: "RUN",
         code: activeCode,
         problemId: activeProblem.id,
         problemDef: activeProblem,
@@ -756,7 +811,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         allTestCases: allCases,
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
-        mode: 'run',
+        mode: "run",
       };
 
       const response = await executeCode(request);
@@ -771,7 +826,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         editorFullscreen: false,
         visualizerFullscreen: false,
         isFullScreen: false,
-        activeTab: 'result',
+        activeTab: "result",
         isDebugMode: false,
         isPlayerOpen: false,
         isTrackerOpen: false,
@@ -779,11 +834,16 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isCallStackOpen: false,
       });
 
-      console.log('[AlgoTrace Execution Run]:', response.batchValidation?.passedCount, '/', response.batchValidation?.totalCount);
+      console.log(
+        "[AlgoTrace Execution Run]:",
+        response.batchValidation?.passedCount,
+        "/",
+        response.batchValidation?.totalCount,
+      );
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         framesMap: {},
         output: null,
@@ -795,18 +855,22 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         framesMap: {},
         executionResult: errorResponse,
-        status: 'runtime_error',
+        status: "runtime_error",
         isRunning: false,
         isExecuting: false,
         editorFullscreen: false,
         visualizerFullscreen: false,
         isFullScreen: false,
-        activeTab: 'result',
+        activeTab: "result",
       });
     }
   },
 
-  runDebug: async (problemDef?: ProblemDef, code?: string, caseIndex?: number) => {
+  runDebug: async (
+    problemDef?: ProblemDef,
+    code?: string,
+    caseIndex?: number,
+  ) => {
     const state = get();
     if (state.isRunning && caseIndex === undefined) return;
 
@@ -818,7 +882,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     if (!activeCode && state.activeEditor) {
       try {
         const editorVal = state.activeEditor.getValue();
-        if (typeof editorVal === 'string' && editorVal.length > 0) {
+        if (typeof editorVal === "string" && editorVal.length > 0) {
           activeCode = editorVal;
         }
       } catch {
@@ -826,7 +890,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
     if (!activeCode) {
-      activeCode = state.currentCode || activeProblem.starterCode || '';
+      activeCode = state.currentCode || activeProblem.starterCode || "";
     }
     if (activeCode !== state.currentCode) {
       set({ currentCode: activeCode });
@@ -834,20 +898,22 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Pre-run TypeScript Validation: Check for active TypeScript errors before debug execution ONLY when activeLanguage === 'typescript'
     const monaco = getMonaco();
-    if (state.activeLanguage === 'typescript' && monaco?.editor) {
+    if (state.activeLanguage === "typescript" && monaco?.editor) {
       const activeEditor = state.activeEditor;
       const model = activeEditor?.getModel();
       const markers = model
         ? monaco.editor.getModelMarkers({ resource: model.uri })
-        : monaco.editor.getModelMarkers({}).filter((m: any) => !m.resource?.path?.includes('.d.ts'));
+        : monaco.editor
+            .getModelMarkers({})
+            .filter((m: any) => !m.resource?.path?.includes(".d.ts"));
 
       // Filter for critical TS errors (MarkerSeverity.Error is 8), ignoring duplicate function implementation (TS2393) from global script scope
       const tsErrors = markers.filter(
         (m: any) =>
-          (m.severity === 8 || (m.severity as any) === 'Error') &&
+          (m.severity === 8 || (m.severity as any) === "Error") &&
           m.code !== 2393 &&
-          m.code !== '2393' &&
-          !m.message?.includes('Duplicate function implementation')
+          m.code !== "2393" &&
+          !m.message?.includes("Duplicate function implementation"),
       );
 
       if (tsErrors.length > 0) {
@@ -855,16 +921,17 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         const errorFormattedList = tsErrors
           .map(
             (e: any) =>
-              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${e.code ? ` (TS${e.code})` : ''
-              }`
+              `Line ${e.startLineNumber}: Char ${e.startColumn}: ${e.message}${
+                e.code ? ` (TS${e.code})` : ""
+              }`,
           )
-          .join('\n');
+          .join("\n");
 
         const compileError: TranslatedError = {
-          type: 'CompilationError',
+          type: "CompilationError",
           message: errorFormattedList,
           line: firstError.startLineNumber,
-          hint: 'Fix TypeScript compilation errors before debugging your solution.',
+          hint: "Fix TypeScript compilation errors before debugging your solution.",
         };
 
         set({
@@ -872,14 +939,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           framesMap: {},
           isRunning: false,
           isExecuting: false,
-          status: 'compile_error',
-          activeTab: 'result',
+          status: "compile_error",
+          activeTab: "result",
           visualizerFullscreen: false,
           isFullScreen: false,
           isPlayerOpen: false,
           isDebugMode: false,
           executionResult: {
-            type: 'EXECUTION_RESULT',
+            type: "EXECUTION_RESULT",
             frames: [],
             framesMap: {},
             output: null,
@@ -894,8 +961,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     set({
       isRunning: true,
       isExecuting: true,
-      status: 'running',
-      runMessage: 'Tracing pointers...',
+      status: "running",
+      runMessage: "Tracing pointers...",
       isDebugMode: false,
     });
 
@@ -911,22 +978,24 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           frames: [],
           isRunning: false,
           isExecuting: false,
-          status: 'runtime_error',
-          activeTab: 'testcase',
+          status: "runtime_error",
+          activeTab: "testcase",
           visualizerFullscreen: false,
           isDebugMode: false,
           isPlayerOpen: false,
           isTrackerOpen: false,
           runMessage: null,
           executionResult: {
-            type: 'EXECUTION_RESULT',
+            type: "EXECUTION_RESULT",
             frames: [],
             output: null,
             executionTimeMs: 0,
             error: {
-              type: 'ValidationError',
-              message: inputValidation.error ?? 'Invalid testcase input for this problem.',
-              hint: 'Update testcase input values to satisfy the problem constraints before debugging.',
+              type: "ValidationError",
+              message:
+                inputValidation.error ??
+                "Invalid testcase input for this problem.",
+              hint: "Update testcase input values to satisfy the problem constraints before debugging.",
             },
           },
         });
@@ -938,7 +1007,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     try {
       const request: ExecuteRequest = {
-        type: 'EXECUTE',
+        type: "EXECUTE",
         code: activeCode,
         problemId: activeProblem.id,
         problemDef: activeProblem,
@@ -948,7 +1017,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         allTestCases: allCases,
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
-        mode: 'debug',
+        mode: "debug",
       };
 
       const response = await executeCode(request);
@@ -971,7 +1040,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           status: deriveExecutionStatus(response),
           isRunning: false,
           isExecuting: false,
-          activeTab: 'result',
+          activeTab: "result",
           visualizerFullscreen: false,
           isFullScreen: false,
           isPlayerOpen: false,
@@ -992,7 +1061,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         status: deriveExecutionStatus(response),
         isRunning: false,
         isExecuting: false,
-        activeTab: 'visualizer',
+        activeTab: "visualizer",
         editorFullscreen: false,
         visualizerFullscreen: true,
         isFullScreen: true,
@@ -1005,11 +1074,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         runMessage: null,
       });
 
-      console.log('[AlgoTrace Debug Execution Frames]:', caseFrames);
+      console.log("[AlgoTrace Debug Execution Frames]:", caseFrames);
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         framesMap: {},
         output: null,
@@ -1021,10 +1090,10 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         frames: [],
         framesMap: {},
         executionResult: errorResponse,
-        status: 'runtime_error',
+        status: "runtime_error",
         isRunning: false,
         isExecuting: false,
-        activeTab: 'result',
+        activeTab: "result",
         visualizerFullscreen: false,
         isPlayerOpen: false,
         isTrackerOpen: false,
@@ -1128,10 +1197,10 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       framesMap: {},
       isPlaying: false,
       currentStep: 0,
-      activeTab: 'visualizer',
+      activeTab: "visualizer",
       isRunning: false,
       isExecuting: false,
-      status: 'idle',
+      status: "idle",
       runMessage: null,
       executionResult: null,
     });
@@ -1209,7 +1278,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   reset: () =>
     set({
-      status: 'idle',
+      status: "idle",
       frames: [],
       framesMap: {},
       isRunning: false,
@@ -1217,7 +1286,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isDebugMode: false,
       executionResult: null,
       activeTestCaseIndex: 0,
-      activeTab: 'testcase',
+      activeTab: "testcase",
       runMessage: null,
       runTimestamps: [],
       currentStep: 0,

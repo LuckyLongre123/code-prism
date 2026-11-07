@@ -30,6 +30,7 @@ task: Strict Debug Mode Toggle, Editor Read-Only Cleanup on Exit, and Bulletproo
    - Updated the "Resume Debugging" buttons in `LinkedListVisualizer` to restore `isDebugMode: true` alongside reopening the player dock.
 
 ## Verification
+
 - Unit tests added in `src/lib/store/__tests__/execution-store.test.ts` for `isDebugMode` state transitions and `stopDebugging()`.
 - Full test suite passed (128 tests across 23 files, 0 failures).
 - TypeScript check (`bun x tsc --noEmit`) clean with 0 errors.

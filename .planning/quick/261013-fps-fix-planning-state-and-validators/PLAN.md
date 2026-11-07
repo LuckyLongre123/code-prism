@@ -9,7 +9,9 @@ description: Fix planning inconsistencies, state files, requirement metrics, fra
 # Quick Task: Fix Planning Inconsistencies, State Files, and Validators
 
 ## Objective
+
 Address review findings across planning artifacts, validator correctness, and state consistency:
+
 1. Update requirement metrics in `REQUIREMENTS.md` and `ROADMAP.md` (47 -> 49).
 2. Mandate full snapshots for v1 in `FRAME-03` (`REQUIREMENTS.md`), `ROADMAP.md` (Phase 6), and `PROJECT.md`.
 3. Strengthen validators in `reorder-list.ts` (assert `hasCycle === false` & length check) and `middle-of-linked-list.ts` (exact reference/suffix check).

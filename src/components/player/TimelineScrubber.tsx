@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import React, { useMemo } from 'react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { Frame } from '@/types';
+import React, { useMemo } from "react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { Frame } from "@/types";
 
 interface MilestoneTick {
   step: number;
   percent: number;
-  event: Frame['event'];
+  event: Frame["event"];
   color: string;
   label: string;
 }
@@ -27,13 +27,13 @@ export function TimelineScrubber() {
 
     const ticks: MilestoneTick[] = [];
     frames.forEach((frame, idx) => {
-      let color = '';
-      if (frame.event === 'mutation') {
-        color = '#f59e0b'; // Amber
-      } else if (frame.event === 'return') {
-        color = '#3b82f6'; // Blue
-      } else if (frame.event === 'error') {
-        color = '#ef4444'; // Red
+      let color = "";
+      if (frame.event === "mutation") {
+        color = "#f59e0b"; // Amber
+      } else if (frame.event === "return") {
+        color = "#3b82f6"; // Blue
+      } else if (frame.event === "error") {
+        color = "#ef4444"; // Red
       }
 
       if (color) {
@@ -54,7 +54,12 @@ export function TimelineScrubber() {
   const breakpointTicks = useMemo(() => {
     if (totalSteps <= 1 || breakpoints.length === 0) return [];
 
-    const ticks: { step: number; percent: number; line: number; message?: string }[] = [];
+    const ticks: {
+      step: number;
+      percent: number;
+      line: number;
+      message?: string;
+    }[] = [];
     frames.forEach((frame, idx) => {
       if (frame.line && breakpoints.includes(frame.line)) {
         ticks.push({
@@ -75,7 +80,9 @@ export function TimelineScrubber() {
   };
 
   const currentFrame = frames[currentStep];
-  const isErrorStep = Boolean(currentFrame?.event === 'error' || currentFrame?.error);
+  const isErrorStep = Boolean(
+    currentFrame?.event === "error" || currentFrame?.error,
+  );
 
   return (
     <div className="relative flex w-full flex-col select-none py-1.5">
@@ -113,7 +120,7 @@ export function TimelineScrubber() {
           >
             <span
               className="h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-panel transition-transform group-hover:scale-150 shadow-md"
-              style={{ backgroundColor: '#EF4444' }}
+              style={{ backgroundColor: "#EF4444" }}
             />
             {/* Tooltip on hover */}
             <span className="pointer-events-none absolute bottom-4 hidden rounded bg-popover px-2 py-0.5 font-mono text-[10px] text-popover-foreground whitespace-nowrap shadow-md group-hover:block border border-border z-30">
@@ -134,7 +141,7 @@ export function TimelineScrubber() {
           aria-valuemax={maxStep}
           aria-valuenow={currentStep}
           className={`h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 transition-all focus:outline-none ${
-            isErrorStep ? 'accent-red-500' : 'accent-easy'
+            isErrorStep ? "accent-red-500" : "accent-easy"
           }`}
         />
       </div>

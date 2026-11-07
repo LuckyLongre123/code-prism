@@ -1,13 +1,15 @@
-'use client';
+"use client";
 
-import { useMediaQuery } from '@/lib/hooks/useMediaQuery';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { Allotment, LayoutPriority } from 'allotment';
-import 'allotment/dist/style.css';
-import { Code2, Loader2, Maximize2, Minimize2 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
-import { WorkspacePanelProvider, useWorkspacePanels, getContainerWidth } from './WorkspacePanelContext';
-import { WorkspaceRightSkeleton } from './WorkspaceSkeletons';
+import { useMediaQuery } from "@/lib/hooks/useMediaQuery";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { Allotment, LayoutPriority } from "allotment";
+import "allotment/dist/style.css";
+import { Code2, Loader2, Maximize2, Minimize2 } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  WorkspacePanelProvider,
+  useWorkspacePanels,
+} from "./WorkspacePanelContext";
 
 interface WorkspaceLayoutProps {
   leftPanel: React.ReactNode;
@@ -22,7 +24,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   bottomRightPanel,
   difficulty,
 }: WorkspaceLayoutProps) {
-  const isDesktop = useMediaQuery('(min-width: 1024px)');
+  const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [isEditorModalOpen, setIsEditorModalOpen] = useState(false);
   const [isOpeningEditor, setIsOpeningEditor] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
@@ -31,9 +33,13 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     setIsMounted(true);
   }, []);
 
-  const isExecuting = useExecutionStore((state) => state.isExecuting || state.isRunning);
+  const isExecuting = useExecutionStore(
+    (state) => state.isExecuting || state.isRunning,
+  );
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
-  const isFullScreen = useExecutionStore((state) => state.isFullScreen ?? state.visualizerFullscreen);
+  const isFullScreen = useExecutionStore(
+    (state) => state.isFullScreen ?? state.visualizerFullscreen,
+  );
   const prevDebugModeRef = useRef(isDebugMode);
   const prevFullScreenRef = useRef(isFullScreen);
 
@@ -47,12 +53,12 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   // Toggle mobile-editor-open class on body to cleanly hide underlying resize sashes/ribbons
   useEffect(() => {
     if (isEditorModalOpen) {
-      document.body.classList.add('mobile-editor-open');
+      document.body.classList.add("mobile-editor-open");
     } else {
-      document.body.classList.remove('mobile-editor-open');
+      document.body.classList.remove("mobile-editor-open");
     }
     return () => {
-      document.body.classList.remove('mobile-editor-open');
+      document.body.classList.remove("mobile-editor-open");
     };
   }, [isEditorModalOpen]);
 
@@ -61,8 +67,8 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     setTimeout(() => {
       setIsEditorModalOpen(true);
       setIsOpeningEditor(false);
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   };
@@ -74,10 +80,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     isVisualizerCollapsed,
     isVisualizerMaximized,
     setIsVisualizerCollapsed,
-    maximizeVisualizer,
     resetWorkspaceLayout,
-    setDebugHorizontalSplit,
-    collapseLeftSidebar,
     setDebugMaxSize,
     setDebugFullSize,
     onSizesChange,
@@ -126,8 +129,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     const handleRunMobile = () => {
       setIsVisualizerCollapsed(false);
     };
-    window.addEventListener('algotrace:run-mobile', handleRunMobile);
-    return () => window.removeEventListener('algotrace:run-mobile', handleRunMobile);
+    window.addEventListener("algotrace:run-mobile", handleRunMobile);
+    return () =>
+      window.removeEventListener("algotrace:run-mobile", handleRunMobile);
   }, [setIsVisualizerCollapsed]);
 
   // Mobile & Tablet (< lg): Vertical Split / Stack
@@ -138,14 +142,14 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         <div
           data-difficulty={difficulty?.toLowerCase()}
           className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
-            isFullScreen || isDebugMode ? 'p-0' : 'p-2'
+            isFullScreen || isDebugMode ? "p-0" : "p-2"
           }`}
         >
           <div
             className={`h-full w-full flex flex-col ${
               isFullScreen || isDebugMode
-                ? 'rounded-none border-0 shadow-none'
-                : 'rounded-lg border border-border shadow-xs'
+                ? "rounded-none border-0 shadow-none"
+                : "rounded-lg border border-border shadow-xs"
             } bg-panel overflow-hidden`}
           >
             {bottomRightPanel}
@@ -159,8 +163,8 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         <div
           data-difficulty={difficulty?.toLowerCase()}
           className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
-        isFullScreen ? 'p-0' : 'p-2'
-      }`}
+            isFullScreen ? "p-0" : "p-2"
+          }`}
         >
           <section
             className="h-full w-full flex flex-col rounded-lg border border-border bg-panel overflow-hidden shadow-xs"
@@ -209,7 +213,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
             <Allotment.Pane
               minSize={isVisualizerMaximized ? 0 : 100}
               priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-              preferredSize={isVisualizerMaximized ? '0%' : '50%'}
+              preferredSize={isVisualizerMaximized ? "0%" : "50%"}
               className="flex flex-col h-full bg-panel overflow-hidden"
             >
               <div className="flex flex-col items-center justify-center h-full w-full p-6 text-center bg-panel select-none">
@@ -220,7 +224,8 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                   Code Editor
                 </h3>
                 <p className="text-xs text-muted max-w-xs mb-4">
-                  Open the fullscreen editor to code, test, and debug your solution without scroll conflicts.
+                  Open the fullscreen editor to code, test, and debug your
+                  solution without scroll conflicts.
                 </p>
                 <button
                   id="mobile-open-editor-btn"
@@ -250,14 +255,17 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
               priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
               preferredSize={
                 isVisualizerMaximized
-                  ? '100%'
+                  ? "100%"
                   : isVisualizerCollapsed
                     ? 40
-                    : '50%'
+                    : "50%"
               }
               className="flex flex-col bg-panel overflow-hidden h-full min-h-[40px]"
             >
-              <div id="mobile-bottom-panel" className="h-full w-full flex flex-col">
+              <div
+                id="mobile-bottom-panel"
+                className="h-full w-full flex flex-col"
+              >
                 {bottomRightPanel}
               </div>
             </Allotment.Pane>
@@ -269,10 +277,11 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
           role="dialog"
           aria-modal={isEditorModalOpen}
           aria-label="Fullscreen Code Editor"
-          className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${isEditorModalOpen
-              ? 'opacity-100 pointer-events-auto visible'
-              : 'opacity-0 pointer-events-none invisible'
-            }`}
+          className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
+            isEditorModalOpen
+              ? "opacity-100 pointer-events-auto visible"
+              : "opacity-0 pointer-events-none invisible"
+          }`}
         >
           {/* Sub-header inside editor modal with quick collapse button */}
           <div className="flex items-center justify-between px-3 py-1.5 border-b border-border bg-panel text-xs shrink-0 select-none">
@@ -307,20 +316,24 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
       <div
         data-difficulty={difficulty?.toLowerCase()}
         className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
-        isFullScreen ? 'p-0' : 'p-2'
-      }`}
+          isFullScreen ? "p-0" : "p-2"
+        }`}
       >
         <div className="flex h-full w-full overflow-hidden gap-2">
           {/* Left Panel: Problem Details */}
           {!isFullScreen && (
-            <div className={`${isDescriptionMaximized ? 'w-full' : 'w-[40%]'} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}>
+            <div
+              className={`${isDescriptionMaximized ? "w-full" : "w-[40%]"} h-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col`}
+            >
               {leftPanel}
             </div>
           )}
 
           {/* Right Column: Top Editor (60%) + Bottom Panel (40%) */}
           {!isDescriptionMaximized && (
-            <div className={`${isFullScreen ? 'w-full' : 'flex-1'} h-full overflow-hidden flex flex-col gap-2`}>
+            <div
+              className={`${isFullScreen ? "w-full" : "flex-1"} h-full overflow-hidden flex flex-col gap-2`}
+            >
               <div className="h-[60%] w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
                 {topRightPanel}
               </div>
@@ -339,7 +352,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     <div
       data-difficulty={difficulty?.toLowerCase()}
       className={`h-[calc(100dvh-3rem)] w-full max-w-full overflow-hidden bg-background ${
-        isFullScreen ? 'p-0' : 'p-2'
+        isFullScreen ? "p-0" : "p-2"
       }`}
     >
       {/* Outer Horizontal Split: Left Description vs. Right Panes */}
@@ -359,11 +372,15 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         {/* Left Panel: Problem Details, Description, Editorial, Submissions */}
         <Allotment.Pane
           minSize={isDescriptionMaximized || isFullScreen ? 0 : 200}
-          preferredSize={isDescriptionMaximized ? '100%' : isFullScreen ? '0%' : '40%'}
+          preferredSize={
+            isDescriptionMaximized ? "100%" : isFullScreen ? "0%" : "40%"
+          }
           visible={!isFullScreen}
-          className={`h-full w-full overflow-hidden ${isFullScreen ? 'hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none' : ''}`}
+          className={`h-full w-full overflow-hidden ${isFullScreen ? "hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none" : ""}`}
         >
-          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? 'pr-1' : ''}`}>
+          <div
+            className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? "pr-1" : ""}`}
+          >
             <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
               {leftPanel}
             </div>
@@ -373,10 +390,14 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         {/* Right Panel: Split Vertically into Editor and Visualizer */}
         <Allotment.Pane
           minSize={isDescriptionMaximized ? 0 : isFullScreen ? 0 : 350}
-          preferredSize={isDescriptionMaximized ? '0%' : isFullScreen ? '100%' : '60%'}
+          preferredSize={
+            isDescriptionMaximized ? "0%" : isFullScreen ? "100%" : "60%"
+          }
           className="h-full w-full overflow-hidden"
         >
-          <div className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? 'pl-1' : ''}`}>
+          <div
+            className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? "pl-1" : ""}`}
+          >
             <Allotment
               ref={verticalAllotmentRef}
               id="algo-trace-vertical-group"
@@ -394,17 +415,23 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
               {/* Top Right Panel: Monaco Editor & Toolbar */}
               <Allotment.Pane
                 minSize={isFullScreen || isVisualizerMaximized ? 0 : 100}
-                priority={isVisualizerCollapsed ? LayoutPriority.High : undefined}
-                preferredSize={isFullScreen ? '0%' : isVisualizerMaximized ? '0%' : '60%'}
+                priority={
+                  isVisualizerCollapsed ? LayoutPriority.High : undefined
+                }
+                preferredSize={
+                  isFullScreen ? "0%" : isVisualizerMaximized ? "0%" : "60%"
+                }
                 visible={!isFullScreen}
-                className={`h-full w-full overflow-hidden ${isFullScreen ? 'hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none' : ''}`}
+                className={`h-full w-full overflow-hidden ${isFullScreen ? "hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none" : ""}`}
               >
-                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pb-1' : ''}`}>
+                <div
+                  className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? "pb-1" : ""}`}
+                >
                   <div
                     className={`h-full w-full ${
                       isFullScreen
-                        ? 'rounded-none border-0 shadow-none'
-                        : 'rounded-lg border border-border shadow-xs'
+                        ? "rounded-none border-0 shadow-none"
+                        : "rounded-lg border border-border shadow-xs"
                     } bg-panel overflow-hidden flex flex-col`}
                   >
                     {topRightPanel}
@@ -415,22 +442,26 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
               {/* Bottom Right Panel: Visualizer Canvas & Test Cases */}
               <Allotment.Pane
                 minSize={isFullScreen ? 0 : 40}
-                priority={isVisualizerCollapsed ? LayoutPriority.Low : undefined}
+                priority={
+                  isVisualizerCollapsed ? LayoutPriority.Low : undefined
+                }
                 preferredSize={
                   isFullScreen || isVisualizerMaximized
-                    ? '100%'
+                    ? "100%"
                     : isVisualizerCollapsed
                       ? 40
-                      : '40%'
+                      : "40%"
                 }
                 className="h-full w-full overflow-hidden"
               >
-                <div className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? 'pt-1' : ''}`}>
+                <div
+                  className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? "pt-1" : ""}`}
+                >
                   <div
                     className={`h-full w-full ${
                       isFullScreen
-                        ? 'rounded-none border-0 shadow-none'
-                        : 'rounded-lg border border-border shadow-xs'
+                        ? "rounded-none border-0 shadow-none"
+                        : "rounded-lg border border-border shadow-xs"
                     } bg-panel overflow-hidden flex flex-col`}
                   >
                     {bottomRightPanel}
@@ -450,7 +481,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
  * - Outer Horizontal Split: Left (Problem Details) vs. Right (Editor & Visualizer)
  * - Inner Vertical Split: Top-Right (Monaco Editor) vs. Bottom-Right (Visualizer Canvas)
  */
-export const WorkspaceLayout = React.memo(function WorkspaceLayout(props: WorkspaceLayoutProps) {
+export const WorkspaceLayout = React.memo(function WorkspaceLayout(
+  props: WorkspaceLayoutProps,
+) {
   return (
     <WorkspacePanelProvider>
       <WorkspaceLayoutInner {...props} />

@@ -16,19 +16,20 @@ created: 2026-10-16
 
 ## Design System
 
-| Property | Value |
-|----------|-------|
-| Component library | Native HTML + Tailwind CSS (LeetCode-dark theme) |
-| Icon library | Lucide React |
-| Typography | Inter / UI System Font |
-| Backgrounds | Dark: `#1a1a1a` (canvas/card), `#262626` (tab header), `#121212` (code pane) |
-| Accents | Green: `#22c55e` (Accepted), Red: `#ef4444` (Error/Wrong Answer), Amber: `#f59e0b` (Limit Exceeded) |
+| Property          | Value                                                                                               |
+| ----------------- | --------------------------------------------------------------------------------------------------- |
+| Component library | Native HTML + Tailwind CSS (LeetCode-dark theme)                                                    |
+| Icon library      | Lucide React                                                                                        |
+| Typography        | Inter / UI System Font                                                                              |
+| Backgrounds       | Dark: `#1a1a1a` (canvas/card), `#262626` (tab header), `#121212` (code pane)                        |
+| Accents           | Green: `#22c55e` (Accepted), Red: `#ef4444` (Error/Wrong Answer), Amber: `#f59e0b` (Limit Exceeded) |
 
 ---
 
 ## Layout & Interaction Specifications
 
 ### 1. Navbar "Run" Button Feedback
+
 - **Default State**:
   - Background: Emerald green / dark neutral with play icon: `<Play className="w-4 h-4 fill-current mr-1.5" /> Run`
   - Keyboard hint tooltip: `Ctrl + Enter`
@@ -39,10 +40,12 @@ created: 2026-10-16
   - Permanent click ripple and `active:scale-95` on click.
 
 ### 2. Auto-Switching Tab Behavior
+
 - When execution begins or finishes, if the bottom-right panel active tab is `testcase`, it automatically switches to the `result` tab.
 - User can still manually toggle back to `testcase` tab at any time without resetting state.
 
 ### 3. Test Result Tab Architecture (`LinkedListVisualizer.tsx`)
+
 - **Header**:
   - Status Badge:
     - **Accepted** (`bg-emerald-500/10 text-emerald-400 border border-emerald-500/20`): when active testcase returns expected output and batch testcases pass.
@@ -63,11 +66,12 @@ created: 2026-10-16
   - Human-friendly banner (e.g. `NullPointerError: You tried to read .next of null at line X`)
   - Collapsible "Raw Stack Trace" drawer (collapsed by default, click to expand)
 - **DevTools Log Notice**:
-  - A subtle subtitle: *"Detailed Frame[] trajectory logged to browser DevTools console (F12)."*
+  - A subtle subtitle: _"Detailed Frame[] trajectory logged to browser DevTools console (F12)."_
 
 ---
 
 ## Zero-Lag & Accessibility
+
 - No layout shift when switching between Testcase and Result tabs.
 - Full contrast compliance on all badge states (green, red, amber against `#1a1a1a` card background).
 - All buttons have descriptive `aria-label` tags.

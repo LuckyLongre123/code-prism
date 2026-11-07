@@ -1,6 +1,7 @@
 # Quick Task 84 Summary: Fix Inline Evaluation Text Rendering
 
 ## Completed Actions
+
 1. **Worker Payload Construction (`src/lib/tracker/execution-tracker.ts`)**:
    - Added fail-safe `try ... catch` wrappers around `resolveInlineEvaluation` and `evalCond` to guarantee execution frames are emitted even if an unexpected getter or formatting error occurs.
    - Enhanced `resolveInlineEvaluation` to attach `pendingInlineEvaluation` whenever `pending.line === lineNum || isAtBreakpoint`.
@@ -15,8 +16,8 @@
    - Added `displayMessage` memo hook to display full formatted inline evaluation text beside breakpoint indicators.
 
 ## Verification
+
 - `bun test src/lib/instrumentation/__tests__/inline-evaluation.test.ts`: 6/6 passing.
 - `bun test src/components/player/__tests__/time-travel-player.test.ts`: 4/4 passing.
 - `node node_modules/typescript/bin/tsc --noEmit`: 0 errors.
 - `bun test`: All 316 tests across 56 files passing.
-

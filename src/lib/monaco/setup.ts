@@ -1,52 +1,53 @@
-import type { Monaco } from '@monaco-editor/react';
-import { loader } from '@monaco-editor/react';
-import { setupCppSupport } from './cpp-support';
+import type { Monaco } from "@monaco-editor/react";
+import { loader } from "@monaco-editor/react";
+import { setupCppSupport } from "./cpp-support";
 
 /**
  * Custom Tokyo Night / LeetCode Dark Theme for Monaco Editor
  * Features vibrant yellow keywords (#FFA116), blue types (#0A84FF), green strings (#2CBB5D),
  * and teal numbers (#00B8A3) on a deep dark (#1A1A1A) background.
  */
-export const TOKYO_NIGHT_THEME: Parameters<Monaco['editor']['defineTheme']>[1] = {
-  base: 'vs-dark',
-  inherit: true,
-  rules: [
-    { token: '', foreground: 'EFF1F6' },
-    { token: 'comment', foreground: '8A8A8A', fontStyle: 'italic' },
-    { token: 'keyword', foreground: 'FFA116' },
-    { token: 'keyword.control', foreground: 'FFA116' },
-    { token: 'keyword.control.if', foreground: 'FFA116' },
-    { token: 'keyword.control.return', foreground: 'FFA116' },
-    { token: 'keyword.operator', foreground: 'FFA116' },
-    { token: 'keyword.other', foreground: 'FFA116' },
-    { token: 'storage', foreground: 'FFA116' },
-    { token: 'storage.type', foreground: 'FFA116' },
-    { token: 'storage.modifier', foreground: 'FFA116' },
-    { token: 'variable.language', foreground: 'FFA116' },
-    { token: 'variable.language.this', foreground: 'FFA116' },
-    { token: 'number', foreground: '00B8A3' },
-    { token: 'string', foreground: '2CBB5D' },
-    { token: 'identifier', foreground: 'EFF1F6' },
-    { token: 'function', foreground: 'EFF1F6' },
-    { token: 'type', foreground: '0A84FF' },
-    { token: 'type.identifier', foreground: '0A84FF' },
-    { token: 'class', foreground: '0A84FF' },
-    { token: 'interface', foreground: '0A84FF' },
-    { token: 'delimiter', foreground: 'B0B0B0' },
-    { token: 'operator', foreground: 'FFA116' },
-  ],
-  colors: {
-    'editor.background': '#1A1A1A',
-    'editor.foreground': '#EFF1F6',
-    'editorGutter.background': '#1A1A1A',
-    'editorLineNumber.foreground': '#595959',
-    'editorLineNumber.activeForeground': '#EFF1F6',
-    'editor.lineHighlightBackground': '#262626',
-    'editorCursor.foreground': '#EFF1F6',
-    'editorIndentGuide.background1': '#303030',
-    'editorIndentGuide.activeBackground1': '#4A4A4A',
-  },
-};
+export const TOKYO_NIGHT_THEME: Parameters<Monaco["editor"]["defineTheme"]>[1] =
+  {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "", foreground: "EFF1F6" },
+      { token: "comment", foreground: "8A8A8A", fontStyle: "italic" },
+      { token: "keyword", foreground: "FFA116" },
+      { token: "keyword.control", foreground: "FFA116" },
+      { token: "keyword.control.if", foreground: "FFA116" },
+      { token: "keyword.control.return", foreground: "FFA116" },
+      { token: "keyword.operator", foreground: "FFA116" },
+      { token: "keyword.other", foreground: "FFA116" },
+      { token: "storage", foreground: "FFA116" },
+      { token: "storage.type", foreground: "FFA116" },
+      { token: "storage.modifier", foreground: "FFA116" },
+      { token: "variable.language", foreground: "FFA116" },
+      { token: "variable.language.this", foreground: "FFA116" },
+      { token: "number", foreground: "00B8A3" },
+      { token: "string", foreground: "2CBB5D" },
+      { token: "identifier", foreground: "EFF1F6" },
+      { token: "function", foreground: "EFF1F6" },
+      { token: "type", foreground: "0A84FF" },
+      { token: "type.identifier", foreground: "0A84FF" },
+      { token: "class", foreground: "0A84FF" },
+      { token: "interface", foreground: "0A84FF" },
+      { token: "delimiter", foreground: "B0B0B0" },
+      { token: "operator", foreground: "FFA116" },
+    ],
+    colors: {
+      "editor.background": "#1A1A1A",
+      "editor.foreground": "#EFF1F6",
+      "editorGutter.background": "#1A1A1A",
+      "editorLineNumber.foreground": "#595959",
+      "editorLineNumber.activeForeground": "#EFF1F6",
+      "editor.lineHighlightBackground": "#262626",
+      "editorCursor.foreground": "#EFF1F6",
+      "editorIndentGuide.background1": "#303030",
+      "editorIndentGuide.activeBackground1": "#4A4A4A",
+    },
+  };
 
 export const LEETCODE_DARK_THEME = TOKYO_NIGHT_THEME;
 
@@ -65,15 +66,15 @@ let activeMonaco: Monaco | null = null;
 export function registerMonacoThemes(monaco: Monaco): void {
   if (!themesRegistered) {
     try {
-      monaco.editor.defineTheme('tokyo-night', TOKYO_NIGHT_THEME);
-      monaco.editor.defineTheme('leetcode-dark', LEETCODE_DARK_THEME);
+      monaco.editor.defineTheme("tokyo-night", TOKYO_NIGHT_THEME);
+      monaco.editor.defineTheme("leetcode-dark", LEETCODE_DARK_THEME);
       themesRegistered = true;
     } catch {
       // Ignore duplicate or disposed theme definition errors
     }
   }
   try {
-    monaco.editor.setTheme('tokyo-night');
+    monaco.editor.setTheme("tokyo-night");
   } catch {
     // Safe no-op
   }
@@ -85,7 +86,7 @@ export function setMonaco(monaco: Monaco): void {
 
 export function getMonaco(): Monaco | null {
   if (activeMonaco) return activeMonaco;
-  if (typeof window !== 'undefined' && (window as any).monaco) {
+  if (typeof window !== "undefined" && (window as any).monaco) {
     return (window as any).monaco;
   }
   return null;
@@ -108,7 +109,8 @@ export function setupMonaco(monaco: Monaco): void {
   const jsDefaults = monaco.languages?.typescript?.javascriptDefaults;
 
   const target = monaco.languages?.typescript?.ScriptTarget?.ES2020 ?? 7;
-  const moduleResolution = monaco.languages?.typescript?.ModuleResolutionKind?.NodeJs ?? 2;
+  const moduleResolution =
+    monaco.languages?.typescript?.ModuleResolutionKind?.NodeJs ?? 2;
 
   tsDefaults?.setCompilerOptions?.({
     target,
@@ -128,8 +130,14 @@ export function setupMonaco(monaco: Monaco): void {
   });
 
   // 3. Inject ListNode class declaration into global scope
-  tsDefaults?.addExtraLib?.(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
-  jsDefaults?.addExtraLib?.(LIST_NODE_DECLARATION, 'ts:filename/list-node.d.ts');
+  tsDefaults?.addExtraLib?.(
+    LIST_NODE_DECLARATION,
+    "ts:filename/list-node.d.ts",
+  );
+  jsDefaults?.addExtraLib?.(
+    LIST_NODE_DECLARATION,
+    "ts:filename/list-node.d.ts",
+  );
 
   // 4. Register C++ language configuration, IntelliSense completions, and hover documentation
   setupCppSupport(monaco);
@@ -143,26 +151,29 @@ export function setupMonaco(monaco: Monaco): void {
  * which trigger when autocomplete, parameter hints, or hover popovers are dismissed by clicking outside.
  */
 function installMonacoErrorSuppression(): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === "undefined") return;
 
   const isCanceledOrInternal = (val: any): boolean => {
     if (!val) return false;
-    if (typeof val === 'string') {
+    if (typeof val === "string") {
       return (
-        val.includes('Canceled') ||
-        val.includes('canceled') ||
-        val.includes('ERR Canceled') ||
-        val.includes('InstantiationService')
+        val.includes("Canceled") ||
+        val.includes("canceled") ||
+        val.includes("ERR Canceled") ||
+        val.includes("InstantiationService")
       );
     }
     if (
-      val.name === 'Canceled' ||
-      val.message?.includes?.('Canceled') ||
-      val.message?.includes?.('canceled')
+      val.name === "Canceled" ||
+      val.message?.includes?.("Canceled") ||
+      val.message?.includes?.("canceled")
     ) {
       return true;
     }
-    if (typeof val.stack === 'string' && (val.stack.includes('of.cancel') || val.stack.includes('Canceled'))) {
+    if (
+      typeof val.stack === "string" &&
+      (val.stack.includes("of.cancel") || val.stack.includes("Canceled"))
+    ) {
       return true;
     }
     return false;
@@ -174,9 +185,13 @@ function installMonacoErrorSuppression(): void {
       const shouldSuppress =
         args.some(isCanceledOrInternal) ||
         args
-          .map((a) => (typeof a === 'string' ? a : a?.message || a?.name || String(a || '')))
-          .join(' ')
-          .includes('Canceled');
+          .map((a) =>
+            typeof a === "string"
+              ? a
+              : a?.message || a?.name || String(a || ""),
+          )
+          .join(" ")
+          .includes("Canceled");
 
       if (shouldSuppress) {
         return;
@@ -198,15 +213,18 @@ function installMonacoErrorSuppression(): void {
     console.warn = filteredWarn;
   }
 
-  window.addEventListener('unhandledrejection', (event) => {
+  window.addEventListener("unhandledrejection", (event) => {
     if (isCanceledOrInternal(event?.reason)) {
       event.preventDefault();
       event.stopImmediatePropagation?.();
     }
   });
 
-  window.addEventListener('error', (event) => {
-    if (isCanceledOrInternal(event?.message) || isCanceledOrInternal(event?.error)) {
+  window.addEventListener("error", (event) => {
+    if (
+      isCanceledOrInternal(event?.message) ||
+      isCanceledOrInternal(event?.error)
+    ) {
       event.preventDefault();
       event.stopImmediatePropagation?.();
     }
@@ -214,11 +232,14 @@ function installMonacoErrorSuppression(): void {
 }
 
 // Auto-install immediately on client load
-if (typeof window !== 'undefined') {
+if (typeof window !== "undefined") {
   installMonacoErrorSuppression();
-  loader.init().then((monaco) => {
-    setupMonaco(monaco);
-  }).catch(() => {
-    // Suppress SSR/headless environment errors
-  });
+  loader
+    .init()
+    .then((monaco) => {
+      setupMonaco(monaco);
+    })
+    .catch(() => {
+      // Suppress SSR/headless environment errors
+    });
 }

@@ -4,4 +4,4 @@ export {
   BottomPanelSkeleton,
   WorkspaceRightSkeleton,
   default,
-} from '@/components/workspace/WorkspaceSkeletons';
+} from "@/components/workspace/WorkspaceSkeletons";

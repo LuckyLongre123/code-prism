@@ -33,5 +33,6 @@ task: Recoverable Minimizable Code Panel, Draggable/Resizable Player Dock, Cross
    - In `LinkedListVisualizer`, mounted `<TimeTravelPlayer />` whenever `isPlayerOpen || isDebugMode` is true.
 
 ## Verification
+
 - Unit test suite: 128 tests passing across 23 files (0 failures).
 - TypeScript check (`bun x tsc --noEmit`): clean with 0 errors.

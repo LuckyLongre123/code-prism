@@ -1,24 +1,24 @@
-'use client';
+"use client";
 
-import React, { useRef } from 'react';
+import React, { useRef } from "react";
 import {
   ReactFlow,
   Background,
   Controls,
   ReactFlowProvider,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 
-import { ProblemDef, TestCase } from '@/types';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { EmptyState } from '../workspace/EmptyState';
-import { AlertCircle } from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { StandardExecutionPanel } from './StandardExecutionPanel';
+import { ProblemDef, TestCase } from "@/types";
+import { useThemeStore } from "@/lib/store/theme-store";
+import { EmptyState } from "../workspace/EmptyState";
+import { AlertCircle } from "lucide-react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { StandardExecutionPanel } from "./StandardExecutionPanel";
 
 export interface UniversalDebuggerProps {
   problem: ProblemDef;
-  activeTab?: 'visualizer' | 'testcase' | 'result';
+  activeTab?: "visualizer" | "testcase" | "result";
   isDebugMode?: boolean;
   executionResult?: any;
   frames?: any[];
@@ -35,20 +35,27 @@ function GlobalDebuggerFlowCanvas({
   isDebugMode?: boolean;
   executionResult?: any;
 }) {
-  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const activeCaseIndex = useExecutionStore(
+    (state) => state.activeTestCaseIndex,
+  );
   const theme = useThemeStore((state) => state.theme);
-  const isDark = theme === 'dark';
+  const isDark = theme === "dark";
 
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
   const currentStep = useExecutionStore((state) => state.currentStep);
   const jumpToCrashFrame = useExecutionStore((state) => state.jumpToCrashFrame);
-  const storeExecutionResult = useExecutionStore((state) => state.executionResult);
+  const storeExecutionResult = useExecutionStore(
+    (state) => state.executionResult,
+  );
   const executionResult = propExecutionResult ?? storeExecutionResult;
   const flowContainerRef = useRef<HTMLDivElement>(null);
 
   return (
-    <div ref={flowContainerRef} className="relative flex-1 min-h-0 h-full w-full overflow-hidden bg-background">
+    <div
+      ref={flowContainerRef}
+      className="relative flex-1 min-h-0 h-full w-full overflow-hidden bg-background"
+    >
       {/* Subtle Error Step Indicator Banner if execution halted on an error */}
       {executionResult?.error && isDebugMode && (
         <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-[#281414] dark:border-[#482020] px-3 py-1.5 text-xs text-red-500 dark:text-[#f87171] shadow-xs">
@@ -69,7 +76,7 @@ function GlobalDebuggerFlowCanvas({
         nodes={[]}
         edges={[]}
         className="flex-1 min-h-0 h-full w-full"
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: "100%", height: "100%" }}
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={false}
@@ -79,11 +86,7 @@ function GlobalDebuggerFlowCanvas({
         preventScrolling={false}
         proOptions={{ hideAttribution: true }}
       >
-        <Background
-          color={isDark ? '#303030' : '#E5E5E5'}
-          gap={16}
-          size={1}
-        />
+        <Background color={isDark ? "#303030" : "#E5E5E5"} gap={16} size={1} />
         <Controls
           showInteractive={false}
           position="bottom-right"
@@ -110,7 +113,9 @@ export function UniversalDebugger({
 }: UniversalDebuggerProps) {
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
-  const storeExecutionResult = useExecutionStore((state) => state.executionResult);
+  const storeExecutionResult = useExecutionStore(
+    (state) => state.executionResult,
+  );
   const executionResult = propExecutionResult ?? storeExecutionResult;
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = propFrames ?? storeFrames;
@@ -129,8 +134,8 @@ export function UniversalDebugger({
             aria-hidden={!isDebugMode}
             className={
               !isDebugMode
-                ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
+                ? "invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0"
+                : "relative flex-1 min-h-0 h-full w-full flex flex-col"
             }
           >
             <ReactFlowProvider>

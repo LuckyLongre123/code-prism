@@ -1,6 +1,7 @@
 # Quick Task Summary: Migrate Drag & Resize Libraries to Framer Motion and Allotment
 
 ## Overview
+
 Replaced `react-rnd` and `react-resizable-panels` with `framer-motion` and `allotment` across the visualizer canvas and workspace split panes.
 
 ## Key Changes
@@ -46,10 +47,10 @@ Replaced `react-rnd` and `react-resizable-panels` with `framer-motion` and `allo
      - Added mobile touch rules: `--sash-size: 16px` (`h-4`), `touch-action: none !important`, and an iOS/Android bottom-sheet style center grab pill (`width: 44px; height: 4px; border-radius: 9999px`) directly above the Bottom Panel's tab bar.
 
 ## Verification Results
+
 - **TypeScript Check**: `bun x tsc --noEmit` completed with 0 errors.
 - **Browser Automation Verification**:
   - Verified Hard difficulty (`/workspace/circular-array-loop`): Bright red high-contrast text on subtle 10% background with `font-semibold` — 100% legible.
   - Verified floating panels resizing: `FloatingCodePanel` and `TimeTravelPlayer` drag to resize cleanly via the bottom-right grip icon.
   - Verified mobile viewport (375x700): Description message wraps cleanly without ellipsis truncation, controls stack cleanly into dedicated rows.
   - Verified mobile workspace resizing: Touch-friendly 16px horizontal splitter directly above the bottom panel allows smooth dragging and resizing of the editor vs visualizer space.
-

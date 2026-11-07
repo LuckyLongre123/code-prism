@@ -1,8 +1,14 @@
-import { createLinkedList } from '@/lib/data-structures/linked-list';
-import { createBinaryTree } from '@/lib/data-structures/tree';
-import { ProblemEngineConfig } from '@/lib/db/models/Problem';
-import { createUniversalProblemDef, UniversalEngineDriver } from '@/lib/engine/driver-factory';
-import { stripTypes, transformUserCode } from '@/lib/instrumentation/babel-transformer';
+import { createLinkedList } from "@/lib/data-structures/linked-list";
+import { createBinaryTree } from "@/lib/data-structures/tree";
+import { ProblemEngineConfig } from "@/lib/db/models/Problem";
+import {
+  createUniversalProblemDef,
+  UniversalEngineDriver,
+} from "@/lib/engine/driver-factory";
+import {
+  stripTypes,
+  transformUserCode,
+} from "@/lib/instrumentation/babel-transformer";
 import {
   createInstrumentedGenericNodeClass,
   createInstrumentedListNodeClass,
@@ -11,8 +17,8 @@ import {
   NODE_ID_KEY,
   wrapArrayProxy,
   wrapLinkedList,
-} from '@/lib/tracker';
-import { getProblemById } from '@/problems/registry';
+} from "@/lib/tracker";
+import { getProblemById } from "@/problems/registry";
 import {
   Frame,
   ListNode,
@@ -22,30 +28,38 @@ import {
   TestCase,
   TreeNode,
   ValidationResult,
-} from '@/types';
-import {
-  TranslatedError,
-  translateRuntimeError,
-} from './error-translator';
+} from "@/types";
+import { TranslatedError, translateRuntimeError } from "./error-translator";
 
 // PART 1: THE SECURE WEB WORKER SANDBOX (Security & Anti-Crash)
 // Explicitly delete harmful browser APIs to prevent network attacks, data leaks, and persistent access
-const isWebWorker = typeof window === 'undefined' && typeof self !== 'undefined';
+const isWebWorker =
+  typeof window === "undefined" && typeof self !== "undefined";
 
 if (isWebWorker) {
   // 1. Secure Sandbox: Disable harmful APIs properly using Object.defineProperty
-  const blockedAPIs = ['fetch', 'XMLHttpRequest', 'indexedDB', 'localStorage', 'sessionStorage'];
+  const blockedAPIs = [
+    "fetch",
+    "XMLHttpRequest",
+    "indexedDB",
+    "localStorage",
+    "sessionStorage",
+  ];
 
   blockedAPIs.forEach((api) => {
     try {
       const override = {
-        get: () => { throw new Error(`Security Exception: ${api} is disabled in this sandbox.`); },
+        get: () => {
+          throw new Error(
+            `Security Exception: ${api} is disabled in this sandbox.`,
+          );
+        },
         configurable: false,
-        enumerable: false
+        enumerable: false,
       };
       Object.defineProperty(self, api, override);
       Object.defineProperty(globalThis, api, override);
-    } catch (e) {
+    } catch {
       // Ignore if property is already strictly locked by the browser
     }
   });
@@ -61,7 +75,7 @@ if (isWebWorker) {
 }
 
 export interface ExecuteRequest {
-  type: 'EXECUTE' | 'RUN';
+  type: "EXECUTE" | "RUN";
   code: string;
   problemId?: string;
   problemDef?: ProblemDef;
@@ -70,8 +84,8 @@ export interface ExecuteRequest {
   activeTestCase: TestCase;
   allTestCases?: TestCase[];
   breakpoints?: number[];
-  language?: 'typescript' | 'javascript' | 'cpp';
-  mode?: 'run' | 'debug';
+  language?: "typescript" | "javascript" | "cpp";
+  mode?: "run" | "debug";
 }
 
 export interface BatchTestCaseResult {
@@ -83,7 +97,7 @@ export interface BatchTestCaseResult {
 }
 
 export interface ExecuteResponse {
-  type: 'EXECUTION_RESULT';
+  type: "EXECUTION_RESULT";
   frames: Frame[];
   framesMap?: Record<string, Frame[]>;
   output: unknown;
@@ -102,29 +116,33 @@ export interface ExecuteResponse {
  * Safely serializes arguments logged via console.log in the worker sandbox.
  * Prevents circular reference crashes on ListNode, formats arrays, and handles objects.
  */
-export function serializeArg(arg: unknown, visited = new WeakSet<object>()): string {
-  if (arg === null) return 'null';
-  if (arg === undefined) return 'undefined';
-  if (typeof arg === 'string') return arg;
-  if (typeof arg === 'number' || typeof arg === 'boolean') return String(arg);
-  if (typeof arg === 'bigint') return `${arg.toString()}n`;
-  if (typeof arg === 'symbol') return arg.toString();
-  if (typeof arg === 'function') return `[Function${arg.name ? `: ${arg.name}` : ''}]`;
+export function serializeArg(
+  arg: unknown,
+  visited = new WeakSet<object>(),
+): string {
+  if (arg === null) return "null";
+  if (arg === undefined) return "undefined";
+  if (typeof arg === "string") return arg;
+  if (typeof arg === "number" || typeof arg === "boolean") return String(arg);
+  if (typeof arg === "bigint") return `${arg.toString()}n`;
+  if (typeof arg === "symbol") return arg.toString();
+  if (typeof arg === "function")
+    return `[Function${arg.name ? `: ${arg.name}` : ""}]`;
 
-  if (typeof arg === 'object') {
+  if (typeof arg === "object") {
     if (visited.has(arg)) {
-      return '[Circular]';
+      return "[Circular]";
     }
 
     // Check if it is a ListNode or Proxy with val / next
-    if ('val' in (arg as any) && 'next' in (arg as any)) {
+    if ("val" in (arg as any) && "next" in (arg as any)) {
       visited.add(arg);
       const next = (arg as any).next;
-      let nextStr = 'null';
+      let nextStr = "null";
       if (next !== null && next !== undefined) {
-        if (typeof next === 'object' && visited.has(next)) {
-          nextStr = '-> [Circular]';
-        } else if (typeof next === 'object' && 'val' in next) {
+        if (typeof next === "object" && visited.has(next)) {
+          nextStr = "-> [Circular]";
+        } else if (typeof next === "object" && "val" in next) {
           nextStr = `-> ${next.val}`;
         } else {
           nextStr = `-> ${String(next)}`;
@@ -135,49 +153,21 @@ export function serializeArg(arg: unknown, visited = new WeakSet<object>()): str
 
     if (Array.isArray(arg)) {
       visited.add(arg);
-      return `[${arg.map((item) => serializeArg(item, visited)).join(', ')}]`;
+      return `[${arg.map((item) => serializeArg(item, visited)).join(", ")}]`;
     }
 
     visited.add(arg);
     try {
       const entries = Object.entries(arg).map(
-        ([k, v]) => `${k}: ${serializeArg(v, visited)}`
+        ([k, v]) => `${k}: ${serializeArg(v, visited)}`,
       );
-      return `{ ${entries.join(', ')} }`;
+      return `{ ${entries.join(", ")} }`;
     } catch {
-      return '[Object]';
+      return "[Object]";
     }
   }
 
   return String(arg);
-}
-
-/**
- * Creates a lightweight no-op tracker for fast batch execution of secondary test cases.
- */
-function createFastTracker(): ExecutionTracker {
-  return {
-    init: () => { },
-    initImplicit: () => { },
-    initImplicitArray: () => { },
-    recordIllegalArrayMutation: () => { },
-    hasIllegalArrayMutation: () => false,
-    recordImplicitAccess: () => { },
-    line: () => true,
-    setVar: (_name: string, val: unknown) => val,
-    recordMutation: () => { },
-    returnVal: (val: unknown) => val,
-    recordError: () => { },
-    checkStepLimit: () => { },
-    getCurrentLine: () => 1,
-    getFrames: () => [],
-    snapshotNodes: () => ({}),
-    registerNewNode: (_val: number) => 'runtime_node',
-    registerHeapArray: () => { },
-    recordArrayAccess: () => { },
-    snapshotHeapArrays: () => ({}),
-    isReadOnlyArray: () => false,
-  } as unknown as ExecutionTracker;
 }
 
 /**
@@ -221,16 +211,16 @@ function buildInitialNodesMap(head: ListNode | null): Record<string, NodeData> {
 
 function sanitizeOutputForClone(val: unknown): unknown {
   if (val === null || val === undefined) return val;
-  if (typeof val !== 'object' && typeof val !== 'function') return val;
-  if (typeof val === 'function') return '[Function]';
+  if (typeof val !== "object" && typeof val !== "function") return val;
+  if (typeof val === "function") return "[Function]";
 
   // Check if it is a ListNode or Proxy with val / next
-  if ('val' in (val as any)) {
+  if ("val" in (val as any)) {
     const values: number[] = [];
     const seen = new Set<unknown>();
     let curr: any = val;
     let hasCycle = false;
-    while (curr && typeof curr === 'object' && 'val' in curr) {
+    while (curr && typeof curr === "object" && "val" in curr) {
       if (seen.has(curr)) {
         hasCycle = true;
         break;
@@ -240,7 +230,7 @@ function sanitizeOutputForClone(val: unknown): unknown {
       curr = curr.next;
     }
     return {
-      __type: 'ListNode',
+      __type: "ListNode",
       values,
       hasCycle,
     };
@@ -252,7 +242,7 @@ function sanitizeOutputForClone(val: unknown): unknown {
 
   const sanitized: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(val)) {
-    if (typeof v !== 'function') {
+    if (typeof v !== "function") {
       sanitized[k] = sanitizeOutputForClone(v);
     }
   }
@@ -267,26 +257,26 @@ export function extractStrictBooleanPassed(val: unknown): boolean {
   if (val === true) return true;
   if (
     val === false ||
-    val === 'false' ||
+    val === "false" ||
     val === 0 ||
-    val === '0' ||
+    val === "0" ||
     val === null ||
     val === undefined ||
-    val === ''
+    val === ""
   ) {
     return false;
   }
-  if (typeof val === 'object' && val !== null && 'passed' in val) {
+  if (typeof val === "object" && val !== null && "passed" in val) {
     const p = (val as any).passed;
     if (p === true) return true;
     if (
       p === false ||
-      p === 'false' ||
+      p === "false" ||
       p === 0 ||
-      p === '0' ||
+      p === "0" ||
       p === null ||
       p === undefined ||
-      p === ''
+      p === ""
     ) {
       return false;
     }
@@ -296,15 +286,15 @@ export function extractStrictBooleanPassed(val: unknown): boolean {
 }
 
 export function extractEntryFunctionName(
-  starterCode?: string | Record<string, string>
+  starterCode?: string | Record<string, string>,
 ): string | undefined {
   if (!starterCode) return undefined;
   const starterCodeStr =
-    typeof starterCode === 'string'
+    typeof starterCode === "string"
       ? starterCode
-      : starterCode.typescript || starterCode.javascript || '';
+      : starterCode.typescript || starterCode.javascript || "";
   const match = starterCodeStr.match(
-    /(?:function\s+([a-zA-Z0-9_$]+)|(?:var|let|const)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:function|\([^)]*\)\s*=>))/
+    /(?:function\s+([a-zA-Z0-9_$]+)|(?:var|let|const)\s+([a-zA-Z0-9_$]+)\s*=\s*(?:function|\([^)]*\)\s*=>))/,
   );
   return match ? match[1] || match[2] : undefined;
 }
@@ -315,13 +305,13 @@ export function extractEntryFunctionName(
  */
 export function deserializeRunArgs(
   problemDef: ProblemDef,
-  freshTcInput: any
+  freshTcInput: any,
 ): { args: unknown[]; originalInput: unknown; mutatedTarget?: unknown } {
   // 1. If engineConfig is present, UniversalEngineDriver handles parameter deserialization
   if (problemDef.engineConfig) {
     const driver = new UniversalEngineDriver(
       problemDef.engineConfig,
-      problemDef.constraints as any
+      problemDef.constraints as any,
     );
     const { args, mutatedTargetRef } = driver.deserializeInput(freshTcInput);
     return {
@@ -332,9 +322,9 @@ export function deserializeRunArgs(
   }
 
   // 2. If problem has buildInput (e.g. curated 8 problems)
-  if (typeof problemDef.buildInput === 'function') {
+  if (typeof problemDef.buildInput === "function") {
     const built = problemDef.buildInput(freshTcInput);
-    if (built && built.type === 'explicit') {
+    if (built && built.type === "explicit") {
       return {
         args: [built.head],
         originalInput: built.head,
@@ -344,13 +334,14 @@ export function deserializeRunArgs(
   }
 
   // 3. Category-specific deserialization for linked list or tree
-  if (problemDef.dataStructureCategory === 'LinkedList') {
-    if (freshTcInput !== null && typeof freshTcInput === 'object') {
-      const listArr = freshTcInput.list ?? freshTcInput.head ?? freshTcInput.values;
+  if (problemDef.dataStructureCategory === "LinkedList") {
+    if (freshTcInput !== null && typeof freshTcInput === "object") {
+      const listArr =
+        freshTcInput.list ?? freshTcInput.head ?? freshTcInput.values;
       if (Array.isArray(listArr)) {
         const head = createLinkedList(
           listArr,
-          typeof freshTcInput.pos === 'number' ? freshTcInput.pos : -1
+          typeof freshTcInput.pos === "number" ? freshTcInput.pos : -1,
         );
         return { args: [head], originalInput: head, mutatedTarget: head };
       }
@@ -360,8 +351,8 @@ export function deserializeRunArgs(
     }
   }
 
-  if (problemDef.dataStructureCategory === 'Tree') {
-    if (freshTcInput !== null && typeof freshTcInput === 'object') {
+  if (problemDef.dataStructureCategory === "Tree") {
+    if (freshTcInput !== null && typeof freshTcInput === "object") {
       const rootArr = freshTcInput.root ?? freshTcInput.tree;
       if (Array.isArray(rootArr)) {
         const root = createBinaryTree(rootArr);
@@ -374,7 +365,11 @@ export function deserializeRunArgs(
   }
 
   // 4. Object with named parameters (e.g. { nums: [1, 2, 3] }, { n: 19 }, { nums: [...], target: 9 })
-  if (freshTcInput !== null && typeof freshTcInput === 'object' && !Array.isArray(freshTcInput)) {
+  if (
+    freshTcInput !== null &&
+    typeof freshTcInput === "object" &&
+    !Array.isArray(freshTcInput)
+  ) {
     return {
       args: Object.values(freshTcInput),
       originalInput: freshTcInput,
@@ -396,20 +391,20 @@ export function deserializeRunArgs(
 export async function executeRunMode(
   request: ExecuteRequest,
   problemDef: ProblemDef,
-  startTime: number
+  startTime: number,
 ): Promise<ExecuteResponse> {
-  const rawCode = request.code || '';
-  const code = rawCode.includes('export ')
-    ? rawCode
-    : `${rawCode}\nexport {};`;
+  const rawCode = request.code || "";
+  const code = rawCode.includes("export ") ? rawCode : `${rawCode}\nexport {};`;
   const { activeTestCase, allTestCases = [activeTestCase] } = request;
-  const targetLanguage = request.language || 'typescript';
+  const targetLanguage = request.language || "typescript";
 
   const activeProblemJson =
     request.problemJson ||
     (request.problemDef as any)?.rawJson ||
     (request.engineConfig ? { engineConfig: request.engineConfig } : null) ||
-    (problemDef?.engineConfig ? { engineConfig: problemDef.engineConfig } : null);
+    (problemDef?.engineConfig
+      ? { engineConfig: problemDef.engineConfig }
+      : null);
 
   const activeEntryFunction =
     activeProblemJson?.engineConfig?.entryFunction ||
@@ -422,21 +417,25 @@ export async function executeRunMode(
     problemDef?.fnName;
 
   const targetFnName =
-    (typeof activeEntryFunction === 'string' && activeEntryFunction.trim().length > 0)
+    typeof activeEntryFunction === "string" &&
+    activeEntryFunction.trim().length > 0
       ? activeEntryFunction.trim()
-      : extractEntryFunctionName(problemDef?.starterCode) || 'solve';
+      : extractEntryFunctionName(problemDef?.starterCode) || "solve";
 
   // REQUIREMENT 4: Log active config right before execution
-  console.log('Worker Active Config:', activeProblemJson?.engineConfig?.entryFunction || targetFnName);
+  console.log(
+    "Worker Active Config:",
+    activeProblemJson?.engineConfig?.entryFunction || targetFnName,
+  );
 
   // Step 1: Strip TypeScript annotations (without AST trace plugin)
-  let runnableCode = '';
+  let runnableCode = "";
   try {
     runnableCode = stripTypes(code, targetLanguage);
   } catch (err: any) {
     const translated = translateRuntimeError(err, err.line);
     return {
-      type: 'EXECUTION_RESULT',
+      type: "EXECUTION_RESULT",
       frames: [],
       framesMap: {},
       output: null,
@@ -449,7 +448,7 @@ export async function executeRunMode(
   let runner: Function;
   try {
     runner = new Function(
-      '__inputs',
+      "__inputs",
       `var ListNode = typeof globalThis !== 'undefined' ? globalThis.ListNode : undefined;
 var TreeNode = typeof globalThis !== 'undefined' ? globalThis.TreeNode : undefined;
 var Node = typeof globalThis !== 'undefined' ? globalThis.Node : ListNode;
@@ -460,12 +459,12 @@ ${runnableCode}
 if (typeof ${targetFnName} === 'function') {
   return ${targetFnName}(...__inputs);
 }
-throw new Error("Function '${targetFnName}' was not defined. Make sure your solution defines '${targetFnName}'.");`
+throw new Error("Function '${targetFnName}' was not defined. Make sure your solution defines '${targetFnName}'.");`,
     );
   } catch (err: any) {
     const translated = translateRuntimeError(err);
     return {
-      type: 'EXECUTION_RESULT',
+      type: "EXECUTION_RESULT",
       frames: [],
       framesMap: {},
       output: null,
@@ -474,9 +473,12 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     };
   }
 
-  if (typeof self !== 'undefined' && typeof (self as any).postMessage === 'function') {
+  if (
+    typeof self !== "undefined" &&
+    typeof (self as any).postMessage === "function"
+  ) {
     try {
-      (self as any).postMessage({ type: 'EXECUTION_START' });
+      (self as any).postMessage({ type: "EXECUTION_START" });
     } catch {
       // Safe ignore in non-worker environments
     }
@@ -502,15 +504,15 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     const interceptor = (...args: unknown[]) => {
       if (tcStdout.length >= 100) {
         if (!isStdoutTruncated) {
-          const warning = '[... stdout truncated: 100 lines limit reached]';
+          const warning = "[... stdout truncated: 100 lines limit reached]";
           tcStdout.push(warning);
           isStdoutTruncated = true;
         }
         return;
       }
-      let formatted = args.map((arg) => serializeArg(arg)).join(' ');
+      let formatted = args.map((arg) => serializeArg(arg)).join(" ");
       if (formatted.length > 500) {
-        formatted = formatted.slice(0, 500) + '...';
+        formatted = formatted.slice(0, 500) + "...";
       }
       tcStdout.push(formatted);
     };
@@ -526,7 +528,7 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
 
     try {
       const freshTcInput =
-        typeof tc.input === 'object' && tc.input !== null
+        typeof tc.input === "object" && tc.input !== null
           ? JSON.parse(JSON.stringify(tc.input))
           : tc.input;
 
@@ -540,9 +542,9 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
       if (
         tcOutput === undefined &&
         (mutatedTarget !== undefined ||
-          (problemDef as any).returnType === 'void-mutated-head' ||
-          problemDef.visualizerType === 'mutation' ||
-          problemDef.category === 'Mutation/Reordering')
+          (problemDef as any).returnType === "void-mutated-head" ||
+          problemDef.visualizerType === "mutation" ||
+          problemDef.category === "Mutation/Reordering")
       ) {
         tcOutput = mutatedTarget;
       }
@@ -558,7 +560,7 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     let tcValidation: ValidationResult | undefined;
     if (!tcRuntimeError) {
       try {
-        if (typeof problemDef.validate === 'function') {
+        if (typeof problemDef.validate === "function") {
           tcValidation = problemDef.validate(tcOutput, {
             testCase: tc,
             originalInput: tcOriginalInput,
@@ -566,22 +568,26 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
         } else if (problemDef.engineConfig) {
           const driver = new UniversalEngineDriver(
             problemDef.engineConfig,
-            problemDef.constraints as any
+            problemDef.constraints as any,
           );
-          tcValidation = driver.validate(tcOutput, tc.expected, tcOriginalInput);
+          tcValidation = driver.validate(
+            tcOutput,
+            tc.expected,
+            tcOriginalInput,
+          );
         }
 
         let isPassed = extractStrictBooleanPassed(tcValidation);
 
         // Strict Type & Equality Guard:
         const expected = tc.expected;
-        if (typeof expected === 'boolean') {
-          if (typeof tcOutput !== 'boolean' || tcOutput !== expected) {
+        if (typeof expected === "boolean") {
+          if (typeof tcOutput !== "boolean" || tcOutput !== expected) {
             isPassed = false;
             tcValidation = {
               passed: false,
               actual: tcOutput,
-              message: `Expected boolean ${expected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput + ' (' + String(tcOutput) + ')'}`,
+              message: `Expected boolean ${expected}, but got ${tcOutput === null ? "null" : tcOutput === undefined ? "undefined" : typeof tcOutput + " (" + String(tcOutput) + ")"}`,
             };
           }
         } else if (expected === null && tcOutput !== null) {
@@ -589,15 +595,21 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
           tcValidation = {
             passed: false,
             actual: tcOutput,
-            message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
+            message: `Expected null, but got ${tcOutput === undefined ? "undefined" : String(tcOutput)}`,
           };
-        } else if (typeof expected === 'number' || typeof expected === 'string') {
+        } else if (
+          typeof expected === "number" ||
+          typeof expected === "string"
+        ) {
           const isNodeRefReturn =
-            (problemDef as any).returnType === 'ListNodeRef' ||
-            (problemDef as any).returnType === 'ListNode' ||
-            problemDef.engineConfig?.returnContract?.type === 'ListNodeRef' ||
-            problemDef.engineConfig?.returnContract?.comparator === 'node-reference-id' ||
-            (tcOutput !== null && typeof tcOutput === 'object' && 'val' in tcOutput);
+            (problemDef as any).returnType === "ListNodeRef" ||
+            (problemDef as any).returnType === "ListNode" ||
+            problemDef.engineConfig?.returnContract?.type === "ListNodeRef" ||
+            problemDef.engineConfig?.returnContract?.comparator ===
+              "node-reference-id" ||
+            (tcOutput !== null &&
+              typeof tcOutput === "object" &&
+              "val" in tcOutput);
 
           if (!isNodeRefReturn && tcOutput !== expected) {
             isPassed = false;
@@ -664,7 +676,7 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
   const executionTimeMs = Math.round(performance.now() - execStartTime);
 
   return safeSanitizePayload({
-    type: 'EXECUTION_RESULT',
+    type: "EXECUTION_RESULT",
     frames: [],
     framesMap: {},
     output: sanitizeOutputForClone(activeOutput),
@@ -684,39 +696,58 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
  * Executes user code against a problem and test cases in the sandbox environment.
  */
 export async function executeSandbox(
-  request: ExecuteRequest
+  request: ExecuteRequest,
 ): Promise<ExecuteResponse> {
   const startTime = performance.now();
-  const rawCode = request.code || '';
-  const code = rawCode.includes('export ')
-    ? rawCode
-    : `${rawCode}\nexport {};`;
+  const rawCode = request.code || "";
+  const code = rawCode.includes("export ") ? rawCode : `${rawCode}\nexport {};`;
   const { activeTestCase, allTestCases = [activeTestCase] } = request;
   const activeProblemJson =
     request.problemJson ||
     (request.problemDef as any)?.rawJson ||
     (request.engineConfig ? { engineConfig: request.engineConfig } : null) ||
-    (request.problemDef?.engineConfig ? { engineConfig: request.problemDef.engineConfig } : null);
+    (request.problemDef?.engineConfig
+      ? { engineConfig: request.problemDef.engineConfig }
+      : null);
 
   let problemDef = request.problemDef;
   if (
-    (!problemDef || typeof problemDef.buildInput !== 'function') &&
-    (request.problemJson || request.engineConfig || request.problemDef?.engineConfig)
+    (!problemDef || typeof problemDef.buildInput !== "function") &&
+    (request.problemJson ||
+      request.engineConfig ||
+      request.problemDef?.engineConfig)
   ) {
     const config =
       request.problemJson?.engineConfig ||
       request.engineConfig ||
       request.problemDef?.engineConfig;
     problemDef = createUniversalProblemDef(
-      request.problemId || request.problemJson?.slug || request.problemDef?.id || 'custom',
-      request.problemJson?.title || request.problemDef?.title || request.problemId || 'Problem',
-      request.problemJson?.difficulty || request.problemDef?.difficulty || 'Medium',
-      request.problemJson?.category || request.problemDef?.category || 'Universal',
-      request.problemJson?.description || request.problemDef?.description || '',
-      request.problemJson?.starterCode || request.problemDef?.starterCodes || { typescript: code, javascript: code, cpp: '' },
-      (request.problemJson?.testCases as any) || (request.problemDef?.testCases as any) || (request.allTestCases as any) || [request.activeTestCase as any],
+      request.problemId ||
+        request.problemJson?.slug ||
+        request.problemDef?.id ||
+        "custom",
+      request.problemJson?.title ||
+        request.problemDef?.title ||
+        request.problemId ||
+        "Problem",
+      request.problemJson?.difficulty ||
+        request.problemDef?.difficulty ||
+        "Medium",
+      request.problemJson?.category ||
+        request.problemDef?.category ||
+        "Universal",
+      request.problemJson?.description || request.problemDef?.description || "",
+      request.problemJson?.starterCode ||
+        request.problemDef?.starterCodes || {
+          typescript: code,
+          javascript: code,
+          cpp: "",
+        },
+      (request.problemJson?.testCases as any) ||
+        (request.problemDef?.testCases as any) ||
+        (request.allTestCases as any) || [request.activeTestCase as any],
       config,
-      request.problemDef?.constraints as any
+      request.problemDef?.constraints as any,
     );
   }
   if (!problemDef && request.problemId) {
@@ -725,10 +756,12 @@ export async function executeSandbox(
 
   if (!problemDef) {
     const translated = translateRuntimeError(
-      new Error(`Problem definition not found for ID: ${request.problemId ?? 'unknown'}`)
+      new Error(
+        `Problem definition not found for ID: ${request.problemId ?? "unknown"}`,
+      ),
     );
     return {
-      type: 'EXECUTION_RESULT',
+      type: "EXECUTION_RESULT",
       frames: [],
       framesMap: {},
       output: null,
@@ -739,7 +772,7 @@ export async function executeSandbox(
 
   // Pure Run Mode (Requirement 1): Execute against JSON testcases directly for the Result tab,
   // completely bypassing visualizer canvas logic, AST trace instrumentation, and frame recording.
-  if (request.mode === 'run' || request.type === 'RUN') {
+  if (request.mode === "run" || request.type === "RUN") {
     return executeRunMode(request, problemDef, startTime);
   }
 
@@ -755,22 +788,26 @@ export async function executeSandbox(
     problemDef?.fnName;
 
   const targetFnName =
-    (typeof activeEntryFunction === 'string' && activeEntryFunction.trim().length > 0)
+    typeof activeEntryFunction === "string" &&
+    activeEntryFunction.trim().length > 0
       ? activeEntryFunction.trim()
-      : extractEntryFunctionName(problemDef?.starterCode) || 'solve';
+      : extractEntryFunctionName(problemDef?.starterCode) || "solve";
 
   // REQUIREMENT 4: Log active config right before execution
-  console.log('Worker Active Config:', activeProblemJson?.engineConfig?.entryFunction || targetFnName);
+  console.log(
+    "Worker Active Config:",
+    activeProblemJson?.engineConfig?.entryFunction || targetFnName,
+  );
 
-  const targetLanguage = request.language || 'typescript';
+  const targetLanguage = request.language || "typescript";
 
-  let instrumentedCode = '';
+  let instrumentedCode = "";
   try {
     instrumentedCode = transformUserCode(code, targetFnName, targetLanguage);
   } catch (err) {
     const translated = translateRuntimeError(err);
     return {
-      type: 'EXECUTION_RESULT',
+      type: "EXECUTION_RESULT",
       frames: [],
       framesMap: {},
       output: null,
@@ -782,11 +819,15 @@ export async function executeSandbox(
   // Step 2: Create sandbox runner
   let runner: Function;
   try {
-    runner = new Function('__inputs', '__trace', `return ${instrumentedCode}(__inputs, __trace);`);
+    runner = new Function(
+      "__inputs",
+      "__trace",
+      `return ${instrumentedCode}(__inputs, __trace);`,
+    );
   } catch (err) {
     const translated = translateRuntimeError(err);
     return {
-      type: 'EXECUTION_RESULT',
+      type: "EXECUTION_RESULT",
       frames: [],
       framesMap: {},
       output: null,
@@ -797,9 +838,12 @@ export async function executeSandbox(
 
   // Step 3: Batch execute all test cases with full frame recording into framesMap
   // Notify client that Babel compilation & AST transformation is complete and user code execution is starting
-  if (typeof self !== 'undefined' && typeof (self as any).postMessage === 'function') {
+  if (
+    typeof self !== "undefined" &&
+    typeof (self as any).postMessage === "function"
+  ) {
     try {
-      (self as any).postMessage({ type: 'EXECUTION_START' });
+      (self as any).postMessage({ type: "EXECUTION_START" });
     } catch {
       // Safe ignore in non-worker environments
     }
@@ -827,21 +871,24 @@ export async function executeSandbox(
     (tracker as any).__Node = GenericNodeClass;
 
     // Inject directly into Web Worker execution context before evaluating user code
-    if (typeof self !== 'undefined') {
+    if (typeof self !== "undefined") {
       (self as any).ListNode = ListNodeClass;
       (self as any).TreeNode = TreeNodeClass;
       (self as any).Node = GenericNodeClass;
       (self as any).__pushFrame = (name: string) => tracker.pushFrame(name);
       (self as any).__popFrame = () => tracker.popFrame();
-      (self as any).__recordErrorStack = (err: unknown) => tracker.recordErrorStack(err);
+      (self as any).__recordErrorStack = (err: unknown) =>
+        tracker.recordErrorStack(err);
     }
-    if (typeof globalThis !== 'undefined') {
+    if (typeof globalThis !== "undefined") {
       (globalThis as any).ListNode = ListNodeClass;
       (globalThis as any).TreeNode = TreeNodeClass;
       (globalThis as any).Node = GenericNodeClass;
-      (globalThis as any).__pushFrame = (name: string) => tracker.pushFrame(name);
+      (globalThis as any).__pushFrame = (name: string) =>
+        tracker.pushFrame(name);
       (globalThis as any).__popFrame = () => tracker.popFrame();
-      (globalThis as any).__recordErrorStack = (err: unknown) => tracker.recordErrorStack(err);
+      (globalThis as any).__recordErrorStack = (err: unknown) =>
+        tracker.recordErrorStack(err);
     }
 
     const tcStdout: string[] = [];
@@ -854,16 +901,16 @@ export async function executeSandbox(
     const interceptor = (...args: unknown[]) => {
       if (tcStdout.length >= 100) {
         if (!isStdoutTruncated) {
-          const warning = '[... stdout truncated: 100 lines limit reached]';
+          const warning = "[... stdout truncated: 100 lines limit reached]";
           tcStdout.push(warning);
           tracker.appendStdout(warning);
           isStdoutTruncated = true;
         }
         return;
       }
-      let formatted = args.map((arg) => serializeArg(arg)).join(' ');
+      let formatted = args.map((arg) => serializeArg(arg)).join(" ");
       if (formatted.length > 500) {
-        formatted = formatted.slice(0, 500) + '...';
+        formatted = formatted.slice(0, 500) + "...";
       }
       tcStdout.push(formatted);
       tracker.appendStdout(formatted);
@@ -880,23 +927,23 @@ export async function executeSandbox(
     try {
       // Generate completely fresh, independent input clone so objects are never mutated across runs
       const freshTcInput =
-        typeof tc.input === 'object' && tc.input !== null
+        typeof tc.input === "object" && tc.input !== null
           ? JSON.parse(JSON.stringify(tc.input))
           : tc.input;
       const tcInput = problemDef.buildInput(freshTcInput);
 
       const isLinkedListProblem =
-        problemDef.dataStructureCategory === 'LinkedList' ||
-        problemDef.visualizerType === 'linked-list' ||
-        problemDef.visualizerType === 'mutation' ||
-        (tcInput && tcInput.type === 'explicit' && tcInput.head !== undefined);
+        problemDef.dataStructureCategory === "LinkedList" ||
+        problemDef.visualizerType === "linked-list" ||
+        problemDef.visualizerType === "mutation" ||
+        (tcInput && tcInput.type === "explicit" && tcInput.head !== undefined);
 
-      if (tcInput && tcInput.type === 'explicit' && isLinkedListProblem) {
+      if (tcInput && tcInput.type === "explicit" && isLinkedListProblem) {
         const rawHead = tcInput.head;
         const initialNodes = buildInitialNodesMap(rawHead);
         const proxiedHead = wrapLinkedList(rawHead, tracker);
         const initialPointers: Record<string, string | null> = proxiedHead
-          ? { head: (proxiedHead as any)[NODE_ID_KEY] ?? 'node_0' }
+          ? { head: (proxiedHead as any)[NODE_ID_KEY] ?? "node_0" }
           : { head: null };
 
         tracker.init(initialNodes, initialPointers);
@@ -905,19 +952,22 @@ export async function executeSandbox(
 
         // Fix #2: In-place void mutation validation (e.g. Reorder List #143)
         if (
-          (problemDef as any).returnType === 'void-mutated-head' ||
-          (problemDef.visualizerType === 'mutation' && tcOutput === undefined) ||
-          (problemDef.category === 'Mutation/Reordering' && tcOutput === undefined)
+          (problemDef as any).returnType === "void-mutated-head" ||
+          (problemDef.visualizerType === "mutation" &&
+            tcOutput === undefined) ||
+          (problemDef.category === "Mutation/Reordering" &&
+            tcOutput === undefined)
         ) {
           tcOutput = proxiedHead;
         }
-      } else if (tcInput && tcInput.type === 'implicit') {
+      } else if (tcInput && tcInput.type === "implicit") {
         if (Array.isArray(tcInput.initialValue)) {
           tracker.initImplicitArray(tcInput.initialValue);
           const isReadOnly =
             (problemDef as any)?.rules?.noArrayMutation ??
             (problemDef as any)?.constraints?.rules?.noArrayMutation ??
-            (problemDef?.id === 'find-the-duplicate-number' || (problemDef as any)?.slug === 'find-the-duplicate-number');
+            (problemDef?.id === "find-the-duplicate-number" ||
+              (problemDef as any)?.slug === "find-the-duplicate-number");
           tracker.initImplicitArray(tcInput.initialValue, isReadOnly);
           const proxiedArray = wrapArrayProxy(tcInput.initialValue, tracker);
           tcOriginalInput = freshTcInput.nums ?? freshTcInput;
@@ -938,7 +988,7 @@ export async function executeSandbox(
       const errorLine = tracker.getCurrentLine();
       tcRuntimeError = translateRuntimeError(err, errorLine);
       const currentFrames = tracker.getFrames();
-      if (!currentFrames.some((f) => f.event === 'error')) {
+      if (!currentFrames.some((f) => f.event === "error")) {
         tracker.recordError(tcRuntimeError.message, errorLine);
       }
     } finally {
@@ -955,11 +1005,11 @@ export async function executeSandbox(
     }
 
     // Check if tracker caught an error frame (e.g. StepLimitExceeded)
-    const errorFrame = caseFrames.find((f) => f.event === 'error');
+    const errorFrame = caseFrames.find((f) => f.event === "error");
     if (errorFrame && !tcRuntimeError) {
       tcRuntimeError = translateRuntimeError(
-        errorFrame.error?.message ?? 'Runtime error',
-        errorFrame.line
+        errorFrame.error?.message ?? "Runtime error",
+        errorFrame.line,
       );
     }
 
@@ -971,7 +1021,7 @@ export async function executeSandbox(
     let tcValidation: ValidationResult | undefined;
     if (!tcRuntimeError) {
       try {
-        if (typeof problemDef.validate === 'function') {
+        if (typeof problemDef.validate === "function") {
           tcValidation = problemDef.validate(tcOutput, {
             testCase: tc,
             originalInput: tcOriginalInput,
@@ -979,9 +1029,13 @@ export async function executeSandbox(
         } else if (problemDef.engineConfig) {
           const driver = new UniversalEngineDriver(
             problemDef.engineConfig,
-            problemDef.constraints as any
+            problemDef.constraints as any,
           );
-          tcValidation = driver.validate(tcOutput, tc.expected, tcOriginalInput);
+          tcValidation = driver.validate(
+            tcOutput,
+            tc.expected,
+            tcOriginalInput,
+          );
         }
 
         let isPassed = extractStrictBooleanPassed(tcValidation);
@@ -992,19 +1046,20 @@ export async function executeSandbox(
           tcValidation = {
             passed: false,
             actual: tcOutput,
-            message: 'Illegal array mutation: The input array must be treated as read-only.',
+            message:
+              "Illegal array mutation: The input array must be treated as read-only.",
           };
         }
 
         // Engine-Level Strict Type & Equality Guard:
         const expected = tc.expected;
-        if (typeof expected === 'boolean') {
-          if (typeof tcOutput !== 'boolean' || tcOutput !== expected) {
+        if (typeof expected === "boolean") {
+          if (typeof tcOutput !== "boolean" || tcOutput !== expected) {
             isPassed = false;
             tcValidation = {
               passed: false,
               actual: tcOutput,
-              message: `Expected boolean ${expected}, but got ${tcOutput === null ? 'null' : tcOutput === undefined ? 'undefined' : typeof tcOutput + ' (' + String(tcOutput) + ')'}`,
+              message: `Expected boolean ${expected}, but got ${tcOutput === null ? "null" : tcOutput === undefined ? "undefined" : typeof tcOutput + " (" + String(tcOutput) + ")"}`,
             };
           }
         } else if (expected === null && tcOutput !== null) {
@@ -1012,15 +1067,21 @@ export async function executeSandbox(
           tcValidation = {
             passed: false,
             actual: tcOutput,
-            message: `Expected null, but got ${tcOutput === undefined ? 'undefined' : String(tcOutput)}`,
+            message: `Expected null, but got ${tcOutput === undefined ? "undefined" : String(tcOutput)}`,
           };
-        } else if (typeof expected === 'number' || typeof expected === 'string') {
+        } else if (
+          typeof expected === "number" ||
+          typeof expected === "string"
+        ) {
           const isNodeRefReturn =
-            (problemDef as any).returnType === 'ListNodeRef' ||
-            (problemDef as any).returnType === 'ListNode' ||
-            problemDef.engineConfig?.returnContract?.type === 'ListNodeRef' ||
-            problemDef.engineConfig?.returnContract?.comparator === 'node-reference-id' ||
-            (tcOutput !== null && typeof tcOutput === 'object' && 'val' in tcOutput);
+            (problemDef as any).returnType === "ListNodeRef" ||
+            (problemDef as any).returnType === "ListNode" ||
+            problemDef.engineConfig?.returnContract?.type === "ListNodeRef" ||
+            problemDef.engineConfig?.returnContract?.comparator ===
+              "node-reference-id" ||
+            (tcOutput !== null &&
+              typeof tcOutput === "object" &&
+              "val" in tcOutput);
 
           if (!isNodeRefReturn && tcOutput !== expected) {
             isPassed = false;
@@ -1090,7 +1151,7 @@ export async function executeSandbox(
   const executionTimeMs = Math.round(performance.now() - execStartTime);
 
   return safeSanitizePayload({
-    type: 'EXECUTION_RESULT',
+    type: "EXECUTION_RESULT",
     frames: activeFrames,
     framesMap,
     output: sanitizeOutputForClone(activeOutput),
@@ -1111,30 +1172,30 @@ export function safeSanitizePayload<T>(payload: T): T {
 
   function sanitize(val: unknown): unknown {
     if (val === null || val === undefined) return val;
-    if (typeof val === 'function') {
-      return `[Function${val.name ? `: ${val.name}` : ''}]`;
+    if (typeof val === "function") {
+      return `[Function${val.name ? `: ${val.name}` : ""}]`;
     }
-    if (typeof val === 'symbol') {
+    if (typeof val === "symbol") {
       return val.toString();
     }
-    if (typeof val === 'bigint') {
+    if (typeof val === "bigint") {
       return `${val.toString()}n`;
     }
-    if (typeof val !== 'object') {
+    if (typeof val !== "object") {
       return val;
     }
 
     if (seenAncestors.has(val)) {
-      return '[Circular]';
+      return "[Circular]";
     }
 
     // Check if it is a ListNode or Proxy with val / next
-    if ('val' in (val as any) && 'next' in (val as any)) {
+    if ("val" in (val as any) && "next" in (val as any)) {
       const values: number[] = [];
       const nodeSeen = new Set<unknown>();
       let curr: any = val;
       let hasCycle = false;
-      while (curr && typeof curr === 'object' && 'val' in curr) {
+      while (curr && typeof curr === "object" && "val" in curr) {
         if (nodeSeen.has(curr)) {
           hasCycle = true;
           break;
@@ -1144,7 +1205,7 @@ export function safeSanitizePayload<T>(payload: T): T {
         curr = curr.next;
       }
       return {
-        __type: 'ListNode',
+        __type: "ListNode",
         values,
         hasCycle,
       };
@@ -1170,37 +1231,43 @@ export function safeSanitizePayload<T>(payload: T): T {
   try {
     return sanitize(payload) as T;
   } catch (err) {
-    console.warn('[AlgoTrace Worker] Failed deep payload sanitization, fallback to basic clone:', err);
+    console.warn(
+      "[AlgoTrace Worker] Failed deep payload sanitization, fallback to basic clone:",
+      err,
+    );
     return payload;
   }
 }
 
 // In Web Worker context, listen for message events
-if (typeof self !== 'undefined' && 'addEventListener' in self) {
+if (typeof self !== "undefined" && "addEventListener" in self) {
   try {
-    self.postMessage({ type: 'WORKER_READY' });
+    self.postMessage({ type: "WORKER_READY" });
   } catch {
     // Safe ignore
   }
 
-  self.addEventListener('message', async (event: MessageEvent<ExecuteRequest>) => {
-    if (event.data?.type === 'EXECUTE' || event.data?.type === 'RUN') {
-      try {
-        const response = await executeSandbox(event.data);
-        const safePayload = safeSanitizePayload(response);
-        self.postMessage(safePayload);
-      } catch (err: any) {
-        const translated = translateRuntimeError(err);
-        const errorResponse = safeSanitizePayload({
-          type: 'EXECUTION_RESULT',
-          frames: [],
-          framesMap: {},
-          output: null,
-          executionTimeMs: 0,
-          error: translated,
-        });
-        self.postMessage(errorResponse);
+  self.addEventListener(
+    "message",
+    async (event: MessageEvent<ExecuteRequest>) => {
+      if (event.data?.type === "EXECUTE" || event.data?.type === "RUN") {
+        try {
+          const response = await executeSandbox(event.data);
+          const safePayload = safeSanitizePayload(response);
+          self.postMessage(safePayload);
+        } catch (err: any) {
+          const translated = translateRuntimeError(err);
+          const errorResponse = safeSanitizePayload({
+            type: "EXECUTION_RESULT",
+            frames: [],
+            framesMap: {},
+            output: null,
+            executionTimeMs: 0,
+            error: translated,
+          });
+          self.postMessage(errorResponse);
+        }
       }
-    }
-  });
+    },
+  );
 }

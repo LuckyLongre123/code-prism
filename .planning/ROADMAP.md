@@ -14,6 +14,7 @@
 **Requirements:** PROB-01, PROB-02, PROB-03, CFG-01
 
 **Success Criteria:**
+
 1. [x] Problem selection page renders a grid of cards (title, difficulty badge, category tag)
 2. [x] User can filter by category and see only matching problems
 3. [x] Clicking a problem navigates to the workspace route with the problem ID in the URL
@@ -30,6 +31,7 @@
 **Requirements:** WORK-01, WORK-02, WORK-03, WORK-04, EDIT-01, EDIT-02, EDIT-04, EDIT-05, VIZ-01, VIZ-02, VIZ-05, VIZ-09
 
 **Success Criteria:**
+
 1. [x] Workspace renders a resizable split pane — left = tabs (Description, Editorial, Submissions) + Monaco editor; right = React Flow canvas
 2. [x] Monaco loads the problem-specific code template on page load
 3. [x] ListNode type definitions are available as Monaco extras (autocomplete for .val, .next)
@@ -49,6 +51,7 @@
 **Requirements:** EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05, EXEC-06, FRAME-01, FRAME-02, ERR-01
 
 **Success Criteria:**
+
 1. [x] Clicking Run sends user code + problem boilerplate to a Web Worker via postMessage
 2. [x] Worker wraps ListNode instances in a JS Proxy; any .next assignment generates a mutation frame
 3. [x] Worker instruments user code via Babel AST: variable assignments emit pointer frames; each statement emits a line frame
@@ -65,12 +68,14 @@
 **Goal:** User can play, pause, step, and scrub through the execution frame history using a slider and control buttons. React Flow updates live as the user scrubs.
 **Mode:** mvp
 **Plans:** 3 plans
+
 - Plan 04-01: Zustand player store slice & Frame-to-ReactFlow graph derivation engine (Wave 1)
 - Plan 04-02: Floating TimeTravelPlayer dock, TimelineScrubber, & 60fps RAF playback engine (Wave 2)
 - Plan 04-03: Debug button dual-mode trigger, context-aware hotkeys, & smart canvas camera tracking (Wave 3)
-**Requirements:** PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06
+  **Requirements:** PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06
 
 **Success Criteria:**
+
 1. [x] After running code, a slider appears at the bottom of the visualizer spanning all frames
 2. [x] Dragging the slider updates the React Flow canvas in real time (no lag on 500 frames)
 3. [x] Play button auto-advances frames at 1x speed with a visible animation
@@ -90,6 +95,7 @@
 **Requirements:** PROB-04, EXEC-07, VIZ-03, VIZ-04, CFG-02, CFG-03
 
 **Success Criteria:**
+
 1. All 7 problems are registered and selectable: LinkedList Cycle, Cycle II, Middle, Palindrome, Reorder List, Happy Number, Find the Duplicate Number
 2. Happy Number and Find Duplicate receive a getNext function (not a head node); each getNext call records a virtual node transition frame
 3. Implicit list problems render nodes and virtual edges on the React Flow canvas just like explicit lists
@@ -106,6 +112,7 @@
 **Requirements:** VIZ-06, VIZ-07, VIZ-08, VARS-01, VARS-02, ERR-02, ERR-03, ERR-04, FRAME-03
 
 **Success Criteria:**
+
 1. The Variables tab in the left panel shows all tracked variable names and values for the current frame, updating live as user scrubs
 2. Hovering a pointer badge on a node shows a tooltip with the variable name and current value
 3. The active node (most recently referenced by a pointer) renders with a glow or highlighted border
@@ -119,22 +126,22 @@
 
 ## Requirement Coverage
 
-| Phase | Requirements | Count |
-|---|---|---|
-| Phase 1 | PROB-01, PROB-02, PROB-03, CFG-01 | 4 |
-| Phase 2 | WORK-01, WORK-02, WORK-03, WORK-04, EDIT-01, EDIT-02, EDIT-04, EDIT-05, VIZ-01, VIZ-02, VIZ-05, VIZ-09 | 12 |
-| Phase 3 | EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05, EXEC-06, FRAME-01, FRAME-02, ERR-01 | 9 |
-| Phase 4 | PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06 | 9 |
-| Phase 5 | PROB-04, EXEC-07, VIZ-03, VIZ-04, CFG-02, CFG-03 | 6 |
-| Phase 6 | VIZ-06, VIZ-07, VIZ-08, VARS-01, VARS-02, ERR-02, ERR-03, ERR-04, FRAME-03 | 9 |
-| **Total** | | **49** |
+| Phase     | Requirements                                                                                           | Count  |
+| --------- | ------------------------------------------------------------------------------------------------------ | ------ |
+| Phase 1   | PROB-01, PROB-02, PROB-03, CFG-01                                                                      | 4      |
+| Phase 2   | WORK-01, WORK-02, WORK-03, WORK-04, EDIT-01, EDIT-02, EDIT-04, EDIT-05, VIZ-01, VIZ-02, VIZ-05, VIZ-09 | 12     |
+| Phase 3   | EXEC-01, EXEC-02, EXEC-03, EXEC-04, EXEC-05, EXEC-06, FRAME-01, FRAME-02, ERR-01                       | 9      |
+| Phase 4   | PLAY-01, PLAY-02, PLAY-03, PLAY-04, PLAY-05, PLAY-06, PLAY-07, EDIT-03, EDIT-06                        | 9      |
+| Phase 5   | PROB-04, EXEC-07, VIZ-03, VIZ-04, CFG-02, CFG-03                                                       | 6      |
+| Phase 6   | VIZ-06, VIZ-07, VIZ-08, VARS-01, VARS-02, ERR-02, ERR-03, ERR-04, FRAME-03                             | 9      |
+| **Total** |                                                                                                        | **49** |
 
 > Note: EDIT-03 and EDIT-06 are included in Phase 4 (Run is wired when player exists). Two requirements (EDIT-03, EDIT-06) moved from Phase 2 to Phase 4 to respect the MVP vertical slice dependency on the player existing first.
 
 ---
 
-*Roadmap created: 2026-10-09*
-*Next step: /gsd-discuss-phase 1*
+_Roadmap created: 2026-10-09_
+_Next step: /gsd-discuss-phase 1_
 
 ---
 
@@ -147,4 +154,5 @@
 **Plans:** 0 plans
 
 Plans:
+
 - [ ] TBD (promote with /gsd-review-backlog when ready)

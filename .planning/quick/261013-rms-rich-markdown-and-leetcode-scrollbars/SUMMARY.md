@@ -9,6 +9,7 @@ description: Upgrade Problem Description panel to rich Markdown with code chips 
 # Quick Task Summary: Rich Markdown Description & Global LeetCode Scrollbars
 
 ## Objective
+
 1. **Rich Markdown in Problem Description**:
    - Parse problem descriptions with `react-markdown`.
    - Render inline code backticks (e.g., `head`, `next`, `pos`, `true`, `false`) as gray styled chips matching the LeetCode aesthetic.
@@ -20,6 +21,7 @@ description: Upgrade Problem Description panel to rich Markdown with code chips 
    - Support both WebKit/Chromium (`::-webkit-scrollbar`) and Firefox (`scrollbar-width: thin`, `scrollbar-color`).
 
 ## Key Changes
+
 1. **`src/components/workspace/MarkdownRenderer.tsx`**:
    - Created rich Markdown renderer wrapping `react-markdown`.
    - Custom components:
@@ -36,6 +38,7 @@ description: Upgrade Problem Description panel to rich Markdown with code chips 
    - Applied `scrollbar-width: thin` and `scrollbar-color` across all selectors.
 
 ## Verification & Quality Gates
+
 - **TypeScript**: `bun x tsc --noEmit` &rarr; 0 errors
 - **Build**: `bun run build` &rarr; 0 errors, all 9 routes prerendered
 - **Browser UAT**:

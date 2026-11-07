@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { safeLocalStorage } from '@/lib/storage/safe-storage';
-import { create } from 'zustand';
-import { createJSONStorage, persist } from 'zustand/middleware';
+import { safeLocalStorage } from "@/lib/storage/safe-storage";
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 
-import { getAllProblems } from '@/problems/registry';
-import { Difficulty, ProblemDef } from '@/types';
+import { getAllProblems } from "@/problems/registry";
+import { Difficulty, ProblemDef } from "@/types";
 
 export interface CachedProblemItem {
   id: string;
@@ -125,28 +125,34 @@ export const useProblemStore = create<ProblemStore>()(
         // Fetch all problems from DB once
         set({ isCacheLoading: true });
         try {
-          const res = await fetch('/api/problems?limit=all', {
-            cache: 'no-store',
+          const res = await fetch("/api/problems?limit=all", {
+            cache: "no-store",
             headers: {
-              'Cache-Control': 'no-cache, no-store',
-              Pragma: 'no-cache',
+              "Cache-Control": "no-cache, no-store",
+              Pragma: "no-cache",
             },
           });
           if (res.ok) {
             const json = await res.json();
-            if (json.success && Array.isArray(json.data) && json.data.length > 0) {
-              const dbProblems: CachedProblemItem[] = json.data.map((item: any) => ({
-                id: item.slug,
-                slug: item.slug,
-                title: item.title,
-                questionNumber: item.questionNumber || 1,
-                difficulty: item.difficulty,
-                category: item.category || item.topic || 'General',
-                topic: item.topic || item.category || 'General',
-                subTopic: item.subTopic,
-                visualizerType: item.visualizerType,
-                isImplemented: item.isImplemented,
-              }));
+            if (
+              json.success &&
+              Array.isArray(json.data) &&
+              json.data.length > 0
+            ) {
+              const dbProblems: CachedProblemItem[] = json.data.map(
+                (item: any) => ({
+                  id: item.slug,
+                  slug: item.slug,
+                  title: item.title,
+                  questionNumber: item.questionNumber || 1,
+                  difficulty: item.difficulty,
+                  category: item.category || item.topic || "General",
+                  topic: item.topic || item.category || "General",
+                  subTopic: item.subTopic,
+                  visualizerType: item.visualizerType,
+                  isImplemented: item.isImplemented,
+                }),
+              );
               set({
                 cachedProblems: dbProblems,
                 hasCachedFromDb: true,
@@ -162,13 +168,13 @@ export const useProblemStore = create<ProblemStore>()(
       },
     }),
     {
-      name: 'algotrace-problem-store',
+      name: "algotrace-problem-store",
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: (state) => ({
         solvedProblemIds: state.solvedProblemIds,
         cachedProblems: state.cachedProblems,
         hasCachedFromDb: state.hasCachedFromDb,
       }),
-    }
-  )
+    },
+  ),
 );

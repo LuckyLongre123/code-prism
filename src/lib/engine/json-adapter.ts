@@ -1,5 +1,5 @@
-import { ProblemDef } from '@/types';
-import { ProblemEngineConfig } from '@/lib/db/models/Problem';
+import { ProblemDef } from "@/types";
+import { ProblemEngineConfig } from "@/lib/db/models/Problem";
 
 export interface AdaptedProblemJson {
   slug: string;
@@ -21,21 +21,21 @@ export interface AdaptedProblemJson {
  * Ensures engineConfig.entryFunction is guaranteed to match the authoritative DB configuration.
  */
 export function adaptProblemJsonForWorker(
-  problem: ProblemDef | any
+  problem: ProblemDef | any,
 ): AdaptedProblemJson {
   if (!problem) {
     return {
-      slug: 'unknown',
-      title: 'Unknown',
+      slug: "unknown",
+      title: "Unknown",
       engineConfig: {
-        entryFunction: 'solve',
-        fnName: 'solve',
-        executionMode: 'function',
+        entryFunction: "solve",
+        fnName: "solve",
+        executionMode: "function",
         params: [],
         returnContract: {
-          type: 'standard',
-          comparator: 'strict-deep-equal',
-          resultFormatter: 'standard',
+          type: "standard",
+          comparator: "strict-deep-equal",
+          resultFormatter: "standard",
         },
       },
     };
@@ -51,30 +51,37 @@ export function adaptProblemJsonForWorker(
     problem.engineConfig?.entryFunction ||
     problem.engineConfig?.fnName ||
     problem.fnName ||
-    'solve';
+    "solve";
 
-  const engineConfig: ProblemEngineConfig & { entryFunction: string; fnName: string } = {
+  const engineConfig: ProblemEngineConfig & {
+    entryFunction: string;
+    fnName: string;
+  } = {
     ...(rawJson?.engineConfig || problem.engineConfig || {}),
     entryFunction,
     fnName: entryFunction,
-    executionMode: rawJson?.engineConfig?.executionMode || problem.engineConfig?.executionMode || 'function',
+    executionMode:
+      rawJson?.engineConfig?.executionMode ||
+      problem.engineConfig?.executionMode ||
+      "function",
     params: rawJson?.engineConfig?.params || problem.engineConfig?.params || [],
-    returnContract: rawJson?.engineConfig?.returnContract || problem.engineConfig?.returnContract || {
-      type: 'standard',
-      comparator: 'strict-deep-equal',
-      resultFormatter: 'standard',
-    },
+    returnContract: rawJson?.engineConfig?.returnContract ||
+      problem.engineConfig?.returnContract || {
+        type: "standard",
+        comparator: "strict-deep-equal",
+        resultFormatter: "standard",
+      },
   };
 
   return {
-    slug: rawJson?.slug || problem.slug || problem.id || 'unknown',
-    title: rawJson?.title || problem.title || 'Problem',
+    slug: rawJson?.slug || problem.slug || problem.id || "unknown",
+    title: rawJson?.title || problem.title || "Problem",
     difficulty: rawJson?.difficulty || problem.difficulty,
     category: rawJson?.category || problem.category,
     description: rawJson?.description || problem.description,
-    starterCode: rawJson?.starterCode || problem.starterCodes || problem.starterCode,
+    starterCode:
+      rawJson?.starterCode || problem.starterCodes || problem.starterCode,
     testCases: rawJson?.testCases || problem.testCases || [],
     engineConfig,
   };
 }
-

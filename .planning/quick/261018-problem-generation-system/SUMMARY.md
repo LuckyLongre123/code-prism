@@ -33,6 +33,7 @@ Architected and implemented a robust, scalable Problem Generation System for eff
    - Verified file generation, identifier substitution, and template integrity.
 
 ## Verification
+
 - `bun test`: 39 pass, 0 fail across 8 test suites.
 - `bun x tsc --noEmit`: 0 TypeScript compiler errors.
 - `node scripts/add-problem.js`: Verified help output and scaffolding logic.

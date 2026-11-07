@@ -1,21 +1,20 @@
-'use client';
+"use client";
 
-import { Toast } from '@/components/ui/Toast';
-import { setupMonaco } from '@/lib/monaco/setup';
+import { Toast } from "@/components/ui/Toast";
+import { setupMonaco } from "@/lib/monaco/setup";
 import {
   loadProblemCode,
   resetProblemCode,
   saveProblemCode,
-} from '@/lib/storage/safe-storage';
-import { RateLimitError, useExecutionStore } from '@/lib/store/execution-store';
-import { useSettingsStore } from '@/lib/store/settings-store';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { ProblemDef } from '@/types';
-import Editor, { BeforeMount, Monaco, OnMount } from '@monaco-editor/react';
-import type * as monacoType from 'monaco-editor';
-import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
-import { EditorLanguage, EditorToolbar, SaveStatus } from './EditorToolbar';
-import { MobileNativeEditor } from './MobileNativeEditor';
+} from "@/lib/storage/safe-storage";
+import { RateLimitError, useExecutionStore } from "@/lib/store/execution-store";
+import { useSettingsStore } from "@/lib/store/settings-store";
+import { ProblemDef } from "@/types";
+import Editor, { BeforeMount, Monaco, OnMount } from "@monaco-editor/react";
+import type * as monacoType from "monaco-editor";
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from "react";
+import { EditorLanguage, EditorToolbar, SaveStatus } from "./EditorToolbar";
+import { MobileNativeEditor } from "./MobileNativeEditor";
 
 export interface CodeEditorProps {
   problem: ProblemDef;
@@ -25,15 +24,15 @@ export interface CodeEditorProps {
 function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   const getStarterForLang = useCallback(
     (lang: EditorLanguage): string => {
-      if (lang === 'javascript') {
+      if (lang === "javascript") {
         return problem.starterCodes?.javascript ?? problem.starterCode;
       }
-      if (lang === 'cpp') {
+      if (lang === "cpp") {
         return problem.starterCodes?.cpp ?? problem.starterCode;
       }
       return problem.starterCodes?.typescript ?? problem.starterCode;
     },
-    [problem]
+    [problem],
   );
 
   const getSavedOrStarterCode = useCallback(
@@ -44,18 +43,20 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       }
       return getStarterForLang(lang);
     },
-    [problem.id, getStarterForLang]
+    [problem.id, getStarterForLang],
   );
 
-  const [language, setLanguage] = useState<EditorLanguage>('typescript');
-  const [code, setCode] = useState<string>(() => getSavedOrStarterCode('typescript'));
-  const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
+  const [language, setLanguage] = useState<EditorLanguage>("typescript");
+  const [code, setCode] = useState<string>(() =>
+    getSavedOrStarterCode("typescript"),
+  );
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>("saved");
   const [toastVisible, setToastVisible] = useState<boolean>(false);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const editorBehavior = useSettingsStore((state) => state.editorBehavior);
   const [isMobileScreen, setIsMobileScreen] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
+    if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
   });
 
@@ -63,11 +64,12 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     const handleResize = () => {
       setIsMobileScreen(window.innerWidth < 768);
     };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const isPhoneMode = editorBehavior === 'phone' || (editorBehavior === 'auto' && isMobileScreen);
+  const isPhoneMode =
+    editorBehavior === "phone" || (editorBehavior === "auto" && isMobileScreen);
 
   // Clear isHydratingRef and notify onReady when phone mode is active, since Monaco's handleOnMount does not run in that mode
   useEffect(() => {
@@ -105,7 +107,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
     }
-    setSaveStatus('saving');
+    setSaveStatus("saving");
     const currentVal = isPhoneMode
       ? codeRef.current
       : (editorRef.current?.getValue() ?? codeRef.current);
@@ -113,7 +115,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     setCode(currentVal);
 
     saveProblemCode(problem.id, languageRef.current, currentVal);
-    setSaveStatus('saved');
+    setSaveStatus("saved");
     triggerSaveToast();
   }, [problem.id, isPhoneMode, triggerSaveToast]);
 
@@ -122,18 +124,18 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       if (isSwitchingRef.current || isHydratingRef.current) {
         return;
       }
-      setSaveStatus('saving');
+      setSaveStatus("saving");
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
       }
       saveTimeoutRef.current = setTimeout(() => {
         if (!isSwitchingRef.current && !isHydratingRef.current) {
           saveProblemCode(problem.id, lang, val);
-          setSaveStatus('saved');
+          setSaveStatus("saved");
         }
       }, 500);
     },
-    [problem.id]
+    [problem.id],
   );
 
   // Clean up debounce and toast timers on unmount
@@ -151,13 +153,13 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   // Intercept Ctrl+S / Cmd+S across the window when CodeEditor is active to prevent browser HTML save dialog
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S')) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
         e.preventDefault();
         handleExplicitSave();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleExplicitSave]);
 
   // Restore code whenever the active problem changes
@@ -187,16 +189,17 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     return () => clearTimeout(timer);
   }, [problem.id, getSavedOrStarterCode]);
 
-  const theme = useThemeStore((state) => state.theme);
   const isFullscreen = useExecutionStore((state) => state.editorFullscreen);
-  const toggleFullscreen = useExecutionStore((state) => state.toggleEditorFullscreen);
+  const toggleFullscreen = useExecutionStore(
+    (state) => state.toggleEditorFullscreen,
+  );
 
   // Relayout editor and notify listeners when fullscreen toggles
   useEffect(() => {
     const timer = setTimeout(() => {
       editorRef.current?.layout();
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 50);
     return () => clearTimeout(timer);
@@ -206,95 +209,98 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   useEffect(() => {
     if (!isFullscreen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         useExecutionStore.getState().setEditorFullscreen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isFullscreen]);
-  const triggerRun = useExecutionStore((state) => state.triggerRun);
   const runTrigger = useExecutionStore((state) => state.runTrigger);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const executionResult = useExecutionStore((state) => state.executionResult);
   const runExecution = useExecutionStore((state) => state.runExecution);
   const setCurrentCode = useExecutionStore((state) => state.setCurrentCode);
-  const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
+  const setCurrentProblem = useExecutionStore(
+    (state) => state.setCurrentProblem,
+  );
   const setActiveEditor = useExecutionStore((state) => state.setActiveEditor);
-  const setActiveLanguage = useExecutionStore((state) => state.setActiveLanguage);
+  const setActiveLanguage = useExecutionStore(
+    (state) => state.setActiveLanguage,
+  );
 
   // Time-Travel Player Scrubber Sync & Interactive Breakpoints
-  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const breakpoints = useExecutionStore((state) => state.breakpoints);
 
-  const currentFrame = frames && frames.length > 0 ? frames[currentStep] : undefined;
+  const currentFrame =
+    frames && frames.length > 0 ? frames[currentStep] : undefined;
   const activeLine = currentFrame?.line;
-  const inlineEvaluation = currentFrame?.inlineEvaluation;
 
-  const isPhoneBehavior = editorBehavior === 'phone';
+  const isPhoneBehavior = editorBehavior === "phone";
 
-  const monacoOptions: monacoType.editor.IStandaloneEditorConstructionOptions = useMemo(
-    () => ({
-      readOnly: isDebugMode,
-      domReadOnly: isDebugMode,
-      fontSize: 15,
-      lineHeight: 22,
-      glyphMargin: true,
-      fontFamily: "'JetBrains Mono', monospace",
-      tabSize: 2,
-      minimap: { enabled: false },
-      lineNumbers: 'on',
-      lineNumbersMinChars: 3,
-      scrollBeyondLastLine: false,
-      wordWrap: 'on',
-      automaticLayout: true,
-      padding: { top: 12, bottom: 12 },
-      scrollbar: {
-        alwaysConsumeMouseWheel: false,
-        vertical: 'auto',
-        horizontal: 'auto',
-        verticalScrollbarSize: 8,
-        horizontalScrollbarSize: 8,
-      },
-      cursorBlinking: 'smooth',
-      cursorSmoothCaretAnimation: 'on',
-      'semanticHighlighting.enabled': false,
-      // In desktop mode, remove artificial restrictions and ensure native mouse/selection behaviors
-      contextmenu: !isPhoneBehavior,
-      dragAndDrop: !isPhoneBehavior,
-      selectionClipboard: !isPhoneBehavior,
-      links: !isPhoneBehavior,
-      hover: { enabled: isPhoneBehavior ? 'off' : 'on' },
-      selectOnLineNumbers: true,
-      suggestOnTriggerCharacters: true,
-      quickSuggestions: {
-        other: true,
-        comments: false,
-        strings: false,
-      },
-      wordBasedSuggestions: 'currentDocument',
-      acceptSuggestionOnCommitCharacter: true,
-      acceptSuggestionOnEnter: 'on',
-      tabCompletion: 'on',
-      suggest: {
-        snippetsPreventQuickSuggestions: false,
-        showWords: true,
-        showClasses: true,
-        showFunctions: true,
-        showVariables: true,
-        showProperties: true,
-        showKeywords: true,
-        showSnippets: true,
-      },
-      // Re-enable mouseWheelZoom in desktop mode for Ctrl + Mouse Wheel font zoom
-      mouseWheelZoom: !isPhoneBehavior,
-    }),
-    [isDebugMode, isPhoneBehavior]
-  );
+  const monacoOptions: monacoType.editor.IStandaloneEditorConstructionOptions =
+    useMemo(
+      () => ({
+        readOnly: isDebugMode,
+        domReadOnly: isDebugMode,
+        fontSize: 15,
+        lineHeight: 22,
+        glyphMargin: true,
+        fontFamily: "'JetBrains Mono', monospace",
+        tabSize: 2,
+        minimap: { enabled: false },
+        lineNumbers: "on",
+        lineNumbersMinChars: 3,
+        scrollBeyondLastLine: false,
+        wordWrap: "on",
+        automaticLayout: true,
+        padding: { top: 12, bottom: 12 },
+        scrollbar: {
+          alwaysConsumeMouseWheel: false,
+          vertical: "auto",
+          horizontal: "auto",
+          verticalScrollbarSize: 8,
+          horizontalScrollbarSize: 8,
+        },
+        cursorBlinking: "smooth",
+        cursorSmoothCaretAnimation: "on",
+        "semanticHighlighting.enabled": false,
+        // In desktop mode, remove artificial restrictions and ensure native mouse/selection behaviors
+        contextmenu: !isPhoneBehavior,
+        dragAndDrop: !isPhoneBehavior,
+        selectionClipboard: !isPhoneBehavior,
+        links: !isPhoneBehavior,
+        hover: { enabled: isPhoneBehavior ? "off" : "on" },
+        selectOnLineNumbers: true,
+        suggestOnTriggerCharacters: true,
+        quickSuggestions: {
+          other: true,
+          comments: false,
+          strings: false,
+        },
+        wordBasedSuggestions: "currentDocument",
+        acceptSuggestionOnCommitCharacter: true,
+        acceptSuggestionOnEnter: "on",
+        tabCompletion: "on",
+        suggest: {
+          snippetsPreventQuickSuggestions: false,
+          showWords: true,
+          showClasses: true,
+          showFunctions: true,
+          showVariables: true,
+          showProperties: true,
+          showKeywords: true,
+          showSnippets: true,
+        },
+        // Re-enable mouseWheelZoom in desktop mode for Ctrl + Mouse Wheel font zoom
+        mouseWheelZoom: !isPhoneBehavior,
+      }),
+      [isDebugMode, isPhoneBehavior],
+    );
 
   useEffect(() => {
     if (editorRef.current) {
@@ -302,16 +308,24 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     }
   }, [monacoOptions]);
 
-  const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(null);
+  const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(
+    null,
+  );
   const monacoRef = useRef<Monaco | null>(null);
-  const decorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const decorationsCollectionRef =
+    useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
-  const inlineEvalCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const inlineEvalCollectionRef =
+    useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const inlineEvalDecorationsRef = useRef<string[]>([]);
-  const inlineEvalDebounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const breakpointCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const inlineEvalDebounceTimerRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
+  const breakpointCollectionRef =
+    useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const breakpointDecorationsRef = useRef<string[]>([]);
-  const errorDecorationsCollectionRef = useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
+  const errorDecorationsCollectionRef =
+    useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const errorDecorationsRef = useRef<string[]>([]);
   const userHasEditedSinceErrorRef = useRef<boolean>(false);
   const inFlightRef = useRef<boolean>(false);
@@ -336,10 +350,16 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         inlineEvalCollectionRef.current.clear();
       }
       if (editorRef.current && lineDecorationsRef.current.length > 0) {
-        lineDecorationsRef.current = editorRef.current.deltaDecorations(lineDecorationsRef.current, []);
+        lineDecorationsRef.current = editorRef.current.deltaDecorations(
+          lineDecorationsRef.current,
+          [],
+        );
       }
       if (editorRef.current && inlineEvalDecorationsRef.current.length > 0) {
-        inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(inlineEvalDecorationsRef.current, []);
+        inlineEvalDecorationsRef.current = editorRef.current.deltaDecorations(
+          inlineEvalDecorationsRef.current,
+          [],
+        );
       }
     }
   }, [isDebugMode]);
@@ -367,7 +387,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         decorationsCollectionRef.current.clear();
       }
       if (lineDecorationsRef.current.length > 0) {
-        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+        lineDecorationsRef.current = editor.deltaDecorations(
+          lineDecorationsRef.current,
+          [],
+        );
       }
       return;
     }
@@ -378,22 +401,28 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         range: new monaco.Range(activeLine, 1, activeLine, 1),
         options: {
           isWholeLine: true,
-          className: 'algo-executing-line algo-inline-eval-active-line',
-          glyphMarginClassName: isBreakpoint ? undefined : 'algo-executing-glyph',
+          className: "algo-executing-line algo-inline-eval-active-line",
+          glyphMarginClassName: isBreakpoint
+            ? undefined
+            : "algo-executing-glyph",
           overviewRuler: {
-            color: '#00B8A3',
+            color: "#00B8A3",
             position: monaco.editor.OverviewRulerLane.Full,
           },
         },
       };
 
-      if (typeof editor.createDecorationsCollection === 'function') {
+      if (typeof editor.createDecorationsCollection === "function") {
         if (!decorationsCollectionRef.current) {
-          decorationsCollectionRef.current = editor.createDecorationsCollection();
+          decorationsCollectionRef.current =
+            editor.createDecorationsCollection();
         }
         decorationsCollectionRef.current.set([decorationOptions]);
       } else {
-        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, [decorationOptions]);
+        lineDecorationsRef.current = editor.deltaDecorations(
+          lineDecorationsRef.current,
+          [decorationOptions],
+        );
       }
 
       editor.revealLineInCenterIfOutsideViewport(activeLine);
@@ -402,7 +431,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         decorationsCollectionRef.current.clear();
       }
       if (lineDecorationsRef.current.length > 0) {
-        lineDecorationsRef.current = editor.deltaDecorations(lineDecorationsRef.current, []);
+        lineDecorationsRef.current = editor.deltaDecorations(
+          lineDecorationsRef.current,
+          [],
+        );
       }
     }
   }, [frames, activeLine, breakpoints, isDebugMode]);
@@ -421,7 +453,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         inlineEvalCollectionRef.current.clear();
       }
       if (inlineEvalDecorationsRef.current.length > 0) {
-        inlineEvalDecorationsRef.current = editor.deltaDecorations(inlineEvalDecorationsRef.current, []);
+        inlineEvalDecorationsRef.current = editor.deltaDecorations(
+          inlineEvalDecorationsRef.current,
+          [],
+        );
       }
     };
 
@@ -442,11 +477,11 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       return;
     }
 
-    let inlineClass = 'algo-inline-eval-badge algo-inline-eval-muted';
+    let inlineClass = "algo-inline-eval-badge algo-inline-eval-muted";
     if (inlineEval.conditionResult === true) {
-      inlineClass = 'algo-inline-eval-badge algo-inline-eval-true';
+      inlineClass = "algo-inline-eval-badge algo-inline-eval-true";
     } else if (inlineEval.conditionResult === false) {
-      inlineClass = 'algo-inline-eval-badge algo-inline-eval-false';
+      inlineClass = "algo-inline-eval-badge algo-inline-eval-false";
     }
 
     const maxCol = model.getLineMaxColumn(frameLine);
@@ -455,7 +490,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     const evalDecoration = {
       range: range,
       options: {
-        description: 'inline-eval-badge',
+        description: "inline-eval-badge",
         showIfCollapsed: true,
         stickiness: 1, // TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         after: {
@@ -465,15 +500,17 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       },
     };
 
-    if (typeof editor.createDecorationsCollection === 'function') {
+    if (typeof editor.createDecorationsCollection === "function") {
       if (!inlineEvalCollectionRef.current) {
-        inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection(
+          [],
+        );
       }
       inlineEvalCollectionRef.current.set([evalDecoration]);
     } else {
       inlineEvalDecorationsRef.current = editor.deltaDecorations(
         inlineEvalDecorationsRef.current,
-        [evalDecoration]
+        [evalDecoration],
       );
     }
   }, [currentFrame]);
@@ -492,22 +529,24 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     if (!model || model.isDisposed()) return;
 
     const totalLines = model.getLineCount();
-    const validBreakpoints = breakpoints.filter((l) => l > 0 && l <= totalLines);
+    const validBreakpoints = breakpoints.filter(
+      (l) => l > 0 && l <= totalLines,
+    );
 
     const decorations = validBreakpoints.map((line) => ({
       range: new monaco.Range(line, 1, line, 1),
       options: {
         isWholeLine: false,
-        glyphMarginClassName: 'algo-breakpoint-glyph',
+        glyphMarginClassName: "algo-breakpoint-glyph",
         glyphMarginHoverMessage: { value: `Breakpoint (Line ${line})` },
         overviewRuler: {
-          color: '#EF4444',
+          color: "#EF4444",
           position: monaco.editor.OverviewRulerLane.Left,
         },
       },
     }));
 
-    if (typeof editor.createDecorationsCollection === 'function') {
+    if (typeof editor.createDecorationsCollection === "function") {
       if (!breakpointCollectionRef.current) {
         breakpointCollectionRef.current = editor.createDecorationsCollection();
       }
@@ -515,7 +554,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     } else {
       breakpointDecorationsRef.current = editor.deltaDecorations(
         breakpointDecorationsRef.current,
-        decorations
+        decorations,
       );
     }
   }, [breakpoints]);
@@ -543,38 +582,52 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         errorDecorationsCollectionRef.current.clear();
       }
       if (errorDecorationsRef.current.length > 0) {
-        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, []);
+        errorDecorationsRef.current = editor.deltaDecorations(
+          errorDecorationsRef.current,
+          [],
+        );
       }
       return;
     }
 
     const errLine =
       executionResult?.error?.line ??
-      ((currentFrame?.error || currentFrame?.event === 'error') ? currentFrame?.line : undefined);
+      (currentFrame?.error || currentFrame?.event === "error"
+        ? currentFrame?.line
+        : undefined);
 
-    if (errLine && errLine > 0 && errLine <= model.getLineCount() && !isRunning) {
+    if (
+      errLine &&
+      errLine > 0 &&
+      errLine <= model.getLineCount() &&
+      !isRunning
+    ) {
       const maxCol = model.getLineMaxColumn(errLine);
       const decorationOptions = {
         range: new monaco.Range(errLine, 1, errLine, maxCol),
         options: {
           isWholeLine: true,
-          className: 'leetcode-error-line-bg',
-          inlineClassName: 'algo-error-text',
-          glyphMarginClassName: 'algo-error-glyph',
+          className: "leetcode-error-line-bg",
+          inlineClassName: "algo-error-text",
+          glyphMarginClassName: "algo-error-glyph",
           overviewRuler: {
-            color: '#EF4444',
+            color: "#EF4444",
             position: monaco.editor.OverviewRulerLane.Right,
           },
         },
       };
 
-      if (typeof editor.createDecorationsCollection === 'function') {
+      if (typeof editor.createDecorationsCollection === "function") {
         if (!errorDecorationsCollectionRef.current) {
-          errorDecorationsCollectionRef.current = editor.createDecorationsCollection();
+          errorDecorationsCollectionRef.current =
+            editor.createDecorationsCollection();
         }
         errorDecorationsCollectionRef.current.set([decorationOptions]);
       } else {
-        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, [decorationOptions]);
+        errorDecorationsRef.current = editor.deltaDecorations(
+          errorDecorationsRef.current,
+          [decorationOptions],
+        );
       }
 
       editor.revealLineInCenter(errLine);
@@ -583,10 +636,19 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         errorDecorationsCollectionRef.current.clear();
       }
       if (errorDecorationsRef.current.length > 0) {
-        errorDecorationsRef.current = editor.deltaDecorations(errorDecorationsRef.current, []);
+        errorDecorationsRef.current = editor.deltaDecorations(
+          errorDecorationsRef.current,
+          [],
+        );
       }
     }
-  }, [executionResult?.error?.line, currentFrame?.error, currentFrame?.event, currentFrame?.line, isRunning]);
+  }, [
+    executionResult?.error?.line,
+    currentFrame?.error,
+    currentFrame?.event,
+    currentFrame?.line,
+    isRunning,
+  ]);
 
   useEffect(() => {
     updateErrorHighlight();
@@ -596,37 +658,43 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       const reason = event?.reason;
-      const msg = typeof reason === 'string' ? reason : reason?.message || String(reason || '');
-      const name = reason?.name || '';
+      const msg =
+        typeof reason === "string"
+          ? reason
+          : reason?.message || String(reason || "");
+      const name = reason?.name || "";
       if (
-        name === 'Canceled' ||
-        msg.includes('InstantiationService') ||
-        msg.includes('Canceled') ||
-        msg.includes('canceled') ||
-        msg.includes('ERR Canceled') ||
-        msg.includes('domNode')
+        name === "Canceled" ||
+        msg.includes("InstantiationService") ||
+        msg.includes("Canceled") ||
+        msg.includes("canceled") ||
+        msg.includes("ERR Canceled") ||
+        msg.includes("domNode")
       ) {
         event.preventDefault();
       }
     };
 
     const handleGlobalError = (event: ErrorEvent) => {
-      const msg = event?.message || '';
+      const msg = event?.message || "";
       if (
-        msg.includes('InstantiationService') ||
-        msg.includes('Canceled') ||
-        msg.includes('canceled') ||
-        msg.includes('ERR Canceled')
+        msg.includes("InstantiationService") ||
+        msg.includes("Canceled") ||
+        msg.includes("canceled") ||
+        msg.includes("ERR Canceled")
       ) {
         event.preventDefault();
       }
     };
 
-    window.addEventListener('unhandledrejection', handleUnhandledRejection);
-    window.addEventListener('error', handleGlobalError);
+    window.addEventListener("unhandledrejection", handleUnhandledRejection);
+    window.addEventListener("error", handleGlobalError);
     return () => {
-      window.removeEventListener('unhandledrejection', handleUnhandledRejection);
-      window.removeEventListener('error', handleGlobalError);
+      window.removeEventListener(
+        "unhandledrejection",
+        handleUnhandledRejection,
+      );
+      window.removeEventListener("error", handleGlobalError);
     };
   }, []);
 
@@ -634,7 +702,8 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     monacoRef.current = monaco;
     setupMonaco(monaco);
 
-    const compilerOptions = monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
+    const compilerOptions =
+      monaco.languages.typescript.typescriptDefaults.getCompilerOptions();
 
     monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
       ...compilerOptions,
@@ -662,7 +731,14 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     setCurrentProblem(problem);
     setCurrentCode(code);
     setActiveLanguage(language);
-  }, [problem, code, language, setCurrentProblem, setCurrentCode, setActiveLanguage]);
+  }, [
+    problem,
+    code,
+    language,
+    setCurrentProblem,
+    setCurrentCode,
+    setActiveLanguage,
+  ]);
 
   const handleRun = useCallback(() => {
     if (inFlightRef.current) return;
@@ -679,13 +755,13 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     useExecutionStore.getState().setVisualizerFullscreen(false);
     runExecution(problem, currentVal)
       .catch((err: any) => {
-        if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+        if (err instanceof RateLimitError || err?.name === "RateLimitError") {
           const remaining = err.secondsRemaining ?? 3;
-          if (typeof window !== 'undefined') {
+          if (typeof window !== "undefined") {
             window.dispatchEvent(
-              new CustomEvent('algotrace:rate-limit', {
+              new CustomEvent("algotrace:rate-limit", {
                 detail: { secondsRemaining: remaining },
-              })
+              }),
             );
           }
         }
@@ -695,12 +771,12 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       });
 
     // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      window.dispatchEvent(new CustomEvent('algotrace:run-mobile'));
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
       setTimeout(() => {
-        const bottomPanel = document.getElementById('mobile-bottom-panel');
+        const bottomPanel = document.getElementById("mobile-bottom-panel");
         if (bottomPanel) {
-          bottomPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       }, 50);
     }
@@ -765,11 +841,11 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   }, [problem.id, setActiveEditor]);
 
   const handleZoomIn = useCallback(() => {
-    editorRef.current?.getAction('editor.action.fontZoomIn')?.run();
+    editorRef.current?.getAction("editor.action.fontZoomIn")?.run();
   }, []);
 
   const handleZoomOut = useCallback(() => {
-    editorRef.current?.getAction('editor.action.fontZoomOut')?.run();
+    editorRef.current?.getAction("editor.action.fontZoomOut")?.run();
   }, []);
 
   const handleOnMount: OnMount = useCallback(
@@ -777,7 +853,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       isHydratingRef.current = true;
       editorRef.current = editor;
       monacoRef.current = monaco;
-      monaco.editor.setTheme('tokyo-night');
+      monaco.editor.setTheme("tokyo-night");
       setActiveEditor(editor);
 
       // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)
@@ -793,7 +869,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
           errorDecorationsCollectionRef.current.clear();
         }
         if (editorRef.current && errorDecorationsRef.current.length > 0) {
-          errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+          errorDecorationsRef.current = editorRef.current.deltaDecorations(
+            errorDecorationsRef.current,
+            [],
+          );
         }
       };
 
@@ -803,13 +882,15 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         const isGlyphGutter =
           targetType === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN ||
           targetType === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS ||
-          targetType === monaco.editor.MouseTargetType.GUTTER_LINE_DECORATIONS ||
+          targetType ===
+            monaco.editor.MouseTargetType.GUTTER_LINE_DECORATIONS ||
           (targetType as any) === 2 ||
           (targetType as any) === 3 ||
           (targetType as any) === 4;
 
         if (isGlyphGutter) {
-          const line = e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
+          const line =
+            e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
           if (line) {
             useExecutionStore.getState().toggleBreakpoint(line);
           }
@@ -822,10 +903,16 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       });
 
       // Apply active execution line highlight and breakpoints immediately on mount
-      if (typeof editor.createDecorationsCollection === 'function') {
-        decorationsCollectionRef.current = editor.createDecorationsCollection([]);
-        breakpointCollectionRef.current = editor.createDecorationsCollection([]);
-        inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
+      if (typeof editor.createDecorationsCollection === "function") {
+        decorationsCollectionRef.current = editor.createDecorationsCollection(
+          [],
+        );
+        breakpointCollectionRef.current = editor.createDecorationsCollection(
+          [],
+        );
+        inlineEvalCollectionRef.current = editor.createDecorationsCollection(
+          [],
+        );
       }
       updateLineHighlight();
       updateBreakpointDecorations();
@@ -858,13 +945,16 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
             saveProblemCode(problem.id, languageRef.current, currentVal);
             useExecutionStore.getState().triggerRun();
           } catch (err: any) {
-            if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+            if (
+              err instanceof RateLimitError ||
+              err?.name === "RateLimitError"
+            ) {
               const remaining = err.secondsRemaining ?? 3;
-              if (typeof window !== 'undefined') {
+              if (typeof window !== "undefined") {
                 window.dispatchEvent(
-                  new CustomEvent('algotrace:rate-limit', {
+                  new CustomEvent("algotrace:rate-limit", {
                     detail: { secondsRemaining: remaining },
-                  })
+                  }),
                 );
               }
             }
@@ -883,19 +973,22 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
               saveProblemCode(problem.id, languageRef.current, currentVal);
               useExecutionStore.getState().triggerDebug();
             } catch (err: any) {
-              if (err instanceof RateLimitError || err?.name === 'RateLimitError') {
+              if (
+                err instanceof RateLimitError ||
+                err?.name === "RateLimitError"
+              ) {
                 const remaining = err.secondsRemaining ?? 3;
-                if (typeof window !== 'undefined') {
+                if (typeof window !== "undefined") {
                   window.dispatchEvent(
-                    new CustomEvent('algotrace:rate-limit', {
+                    new CustomEvent("algotrace:rate-limit", {
                       detail: { secondsRemaining: remaining },
-                    })
+                    }),
                   );
                 }
               }
             }
           }
-        }
+        },
       );
 
       // Register Ctrl+S / Cmd+S shortcut for Save Code
@@ -919,7 +1012,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
           unlockEditor();
         }
         // Never allow Space or typing keystrokes inside Monaco to be intercepted by window shortcuts
-        if (e.keyCode === monaco.KeyCode.Space || e.code === 'Space') {
+        if (e.keyCode === monaco.KeyCode.Space || e.code === "Space") {
           e.stopPropagation();
         }
       });
@@ -934,7 +1027,6 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       }, 150);
     },
     [
-      theme,
       onReady,
       setActiveEditor,
       updateLineHighlight,
@@ -942,7 +1034,8 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       updateInlineEvaluationDecorations,
       getSavedOrStarterCode,
       handleExplicitSave,
-    ]
+      problem.id,
+    ],
   );
 
   const handleLanguageChange = (newLang: EditorLanguage) => {
@@ -974,7 +1067,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     setLanguage(newLang);
     setActiveLanguage(newLang);
     setCode(targetCode);
-    setSaveStatus('saved');
+    setSaveStatus("saved");
 
     // 6. Explicitly update Monaco model and language
     if (editorRef.current) {
@@ -996,7 +1089,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
 
   const handleFormat = () => {
     if (editorRef.current) {
-      editorRef.current.getAction('editor.action.formatDocument')?.run();
+      editorRef.current.getAction("editor.action.formatDocument")?.run();
     }
   };
 
@@ -1015,7 +1108,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     programmaticValueRef.current = resetCode;
     setCode(resetCode);
     codeRef.current = resetCode;
-    setSaveStatus('saved');
+    setSaveStatus("saved");
 
     const currentModel = editorRef.current?.getModel();
     if (currentModel && !currentModel.isDisposed()) {
@@ -1037,8 +1130,11 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       if (useExecutionStore.getState().isDebugMode) {
         return;
       }
-      const nextVal = newVal ?? '';
-      if (programmaticValueRef.current !== null && nextVal === programmaticValueRef.current) {
+      const nextVal = newVal ?? "";
+      if (
+        programmaticValueRef.current !== null &&
+        nextVal === programmaticValueRef.current
+      ) {
         programmaticValueRef.current = null;
         return;
       }
@@ -1048,27 +1144,29 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         errorDecorationsCollectionRef.current.clear();
       }
       if (editorRef.current && errorDecorationsRef.current.length > 0) {
-        errorDecorationsRef.current = editorRef.current.deltaDecorations(errorDecorationsRef.current, []);
+        errorDecorationsRef.current = editorRef.current.deltaDecorations(
+          errorDecorationsRef.current,
+          [],
+        );
       }
       useExecutionStore.getState().clearError();
 
-      setSaveStatus('saving');
+      setSaveStatus("saving");
       setCode(nextVal);
       codeRef.current = nextVal;
       useExecutionStore.getState().setCurrentCode(nextVal);
       debouncedSave(languageRef.current, nextVal);
     },
-    [debouncedSave]
+    [debouncedSave],
   );
-
-  const isDark = theme === 'dark';
 
   return (
     <div
-      className={`flex h-full flex-col transition-all ${isFullscreen
-        ? 'fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col'
-        : 'bg-panel'
-        }`}
+      className={`flex h-full flex-col transition-all ${
+        isFullscreen
+          ? "fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col"
+          : "bg-panel"
+      }`}
     >
       {/* Top Toolbar */}
       <EditorToolbar
@@ -1084,7 +1182,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       />
 
       {/* Editor Buffer: Native Mobile Editor on phone / Monaco on desktop */}
-      <div key={`editor-container-${problem.id}`} className="relative flex-1 overflow-hidden bg-background">
+      <div
+        key={`editor-container-${problem.id}`}
+        className="relative flex-1 overflow-hidden bg-background"
+      >
         <Toast message="Code saved locally" isVisible={toastVisible} />
         {isPhoneMode ? (
           <MobileNativeEditor
@@ -1095,13 +1196,15 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
             errorLine={executionResult?.error?.line}
             onChange={handleEditorChange}
             breakpoints={breakpoints}
-            onToggleBreakpoint={(line) => useExecutionStore.getState().toggleBreakpoint(line)}
+            onToggleBreakpoint={(line) =>
+              useExecutionStore.getState().toggleBreakpoint(line)
+            }
           />
         ) : (
           <Editor
             key={`editor-${problem.id}`}
             height="100%"
-            path={`file:///workspace-editor-${problem.id}-${language}.${language === 'cpp' ? 'cpp' : language === 'javascript' ? 'js' : 'ts'}`}
+            path={`file:///workspace-editor-${problem.id}-${language}.${language === "cpp" ? "cpp" : language === "javascript" ? "js" : "ts"}`}
             language={language}
             value={code}
             theme="tokyo-night"
@@ -1125,7 +1228,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
  * Eliminates all intermediate skeleton bars, flashing, and layout jitter while Monaco initializes.
  */
 function EditorCodeFallback({ code }: { code: string }) {
-  const lines = useMemo(() => code.split('\n').slice(0, 50), [code]);
+  const lines = useMemo(() => code.split("\n").slice(0, 50), [code]);
   return (
     <div className="h-full w-full bg-background font-mono text-[13px] leading-relaxed p-3 overflow-hidden select-none pointer-events-none text-foreground/80">
       {lines.map((line, idx) => (

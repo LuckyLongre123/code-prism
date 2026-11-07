@@ -9,7 +9,7 @@ const memoryStorage = new Map<string, string>();
 export const safeLocalStorage = {
   getItem: (key: string): string | null => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (typeof window !== "undefined" && window.localStorage) {
         return window.localStorage.getItem(key);
       }
     } catch {
@@ -20,7 +20,7 @@ export const safeLocalStorage = {
 
   setItem: (key: string, value: string): void => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.setItem(key, value);
         return;
       }
@@ -32,7 +32,7 @@ export const safeLocalStorage = {
 
   removeItem: (key: string): void => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.removeItem(key);
         return;
       }
@@ -44,7 +44,7 @@ export const safeLocalStorage = {
 
   clear: (): void => {
     try {
-      if (typeof window !== 'undefined' && window.localStorage) {
+      if (typeof window !== "undefined" && window.localStorage) {
         window.localStorage.clear();
         return;
       }
@@ -55,7 +55,7 @@ export const safeLocalStorage = {
   },
 };
 
-export type SupportedLanguage = 'typescript' | 'javascript' | 'cpp';
+export type SupportedLanguage = "typescript" | "javascript" | "cpp";
 export type StoredLanguageCode = Partial<Record<SupportedLanguage, string>>;
 
 export function getProblemStorageKey(problemId: string): string {
@@ -67,7 +67,7 @@ export function loadProblemCode(problemId: string): StoredLanguageCode {
     const raw = safeLocalStorage.getItem(getProblemStorageKey(problemId));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (typeof parsed === 'object' && parsed !== null) {
+      if (typeof parsed === "object" && parsed !== null) {
         return parsed as StoredLanguageCode;
       }
     }
@@ -80,14 +80,14 @@ export function loadProblemCode(problemId: string): StoredLanguageCode {
 export function saveProblemCode(
   problemId: string,
   language: SupportedLanguage,
-  code: string
+  code: string,
 ): void {
   try {
     const existing = loadProblemCode(problemId);
     existing[language] = code;
     safeLocalStorage.setItem(
       getProblemStorageKey(problemId),
-      JSON.stringify(existing)
+      JSON.stringify(existing),
     );
   } catch {
     // Safe fallback
@@ -96,7 +96,7 @@ export function saveProblemCode(
 
 export function resetProblemCode(
   problemId: string,
-  language: SupportedLanguage
+  language: SupportedLanguage,
 ): void {
   try {
     const existing = loadProblemCode(problemId);
@@ -106,7 +106,7 @@ export function resetProblemCode(
     } else {
       safeLocalStorage.setItem(
         getProblemStorageKey(problemId),
-        JSON.stringify(existing)
+        JSON.stringify(existing),
       );
     }
   } catch {

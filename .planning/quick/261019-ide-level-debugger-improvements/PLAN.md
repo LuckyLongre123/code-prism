@@ -5,6 +5,7 @@
 **Status**: in-progress
 
 ## Goals
+
 1. **Frame Noise Reduction (Smart Filtering)**:
    - In `src/lib/tracker/execution-tracker.ts`, filter out redundant micro-steps from internal helper loops (e.g. digit squaring in Happy Number).
    - Only emit/save a frame if a tracked pointer changes, a node mutates, or a significant block-level variable updates.
@@ -28,6 +29,7 @@
    - Wire `VisualizerFlowCanvas` and header fullscreen buttons to use `useExecutionStore`.
 
 ## Verification Steps
+
 1. Run `bun test` to ensure all existing 116 unit tests continue to pass.
 2. Run Happy Number trace test and verify frame count is reduced from 151+ to ~10-15 frames.
 3. Test line highlighting, auto-fullscreen, and testcase switcher.

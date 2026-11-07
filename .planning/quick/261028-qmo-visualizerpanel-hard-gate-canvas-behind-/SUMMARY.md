@@ -4,6 +4,7 @@
 **Status**: Complete
 
 ## Overview
+
 1. **Hard Gate Canvas Behind Debug Mode**:
    - Canvas wrapper is now strictly gated with `aria-hidden={!isDebugMode}` and `invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0`.
    - React Flow stays mounted in DOM to keep ResizeObserver measurements valid.
@@ -18,6 +19,6 @@
    - Container background set to `bg-panel` to prevent bare dark background flash.
 
 ## Verification
+
 - TypeScript check (`tsc --noEmit`): Passed with 0 errors.
 - Unit tests (`bun test`): All 248 tests passed across 50 test files (including new `empty-state.test.tsx`).
-

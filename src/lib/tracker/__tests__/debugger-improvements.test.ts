@@ -1,74 +1,73 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { ExecutionTracker } from '../execution-tracker';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { happyNumber } from '@/problems/happy-number';
-import { linkedListCycle } from '@/problems/linked-list-cycle';
-import { executeSandbox } from '@/lib/worker/executor.worker';
-import { ListNode } from '@/types';
+import { describe, it, expect, beforeEach } from "bun:test";
+import { ExecutionTracker } from "../execution-tracker";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { happyNumber } from "@/problems/happy-number";
+import { linkedListCycle } from "@/problems/linked-list-cycle";
+import { executeSandbox } from "@/lib/worker/executor.worker";
 
-describe('IDE-Level Debugger Enhancements', () => {
+describe("IDE-Level Debugger Enhancements", () => {
   beforeEach(() => {
     useExecutionStore.getState().reset();
   });
 
-  describe('1. Frame Noise Reduction (Smart Filtering)', () => {
-    it('filters out redundant micro-step math variables (d, num, totalSum) while preserving pointer movements', () => {
+  describe("1. Frame Noise Reduction (Smart Filtering)", () => {
+    it("filters out redundant micro-step math variables (d, num, totalSum) while preserving pointer movements", () => {
       const tracker = new ExecutionTracker();
       tracker.initImplicit(19);
 
       // Micro-step math loop:
       // totalSum = 0; d = 9; num = 1; totalSum += 81; d = 1; num = 0; totalSum += 1;
-      tracker.setVar('totalSum', 0, 11);
-      tracker.setVar('d', 9, 13);
-      tracker.setVar('num', 1, 14);
-      tracker.setVar('totalSum', 81, 15);
-      tracker.setVar('d', 1, 13);
-      tracker.setVar('num', 0, 14);
-      tracker.setVar('totalSum', 82, 15);
+      tracker.setVar("totalSum", 0, 11);
+      tracker.setVar("d", 9, 13);
+      tracker.setVar("num", 1, 14);
+      tracker.setVar("totalSum", 81, 15);
+      tracker.setVar("d", 1, 13);
+      tracker.setVar("num", 0, 14);
+      tracker.setVar("totalSum", 82, 15);
 
       // Only the initial frame should exist so far; internal math didn't change the graph
       expect(tracker.getFrames().length).toBe(1);
 
       // Now a pointer/variable changes:
-      tracker.setVar('slow', 82, 23);
+      tracker.setVar("slow", 82, 23);
       expect(tracker.getFrames().length).toBe(2);
       expect(tracker.getFrames()[1].line).toBe(23);
-      expect(tracker.getFrames()[1].variables['slow']).toBe(82);
+      expect(tracker.getFrames()[1].variables["slow"]).toBe(82);
 
       // More micro-steps:
-      tracker.setVar('d', 2, 13);
-      tracker.setVar('totalSum', 4, 15);
+      tracker.setVar("d", 2, 13);
+      tracker.setVar("totalSum", 4, 15);
       expect(tracker.getFrames().length).toBe(2);
 
       // Return statement is preserved:
       tracker.returnVal(true, 26);
       expect(tracker.getFrames().length).toBe(3);
-      expect(tracker.getFrames()[2].event).toBe('return');
+      expect(tracker.getFrames()[2].event).toBe("return");
       expect(tracker.getFrames()[2].line).toBe(26);
     });
 
-    it('emits a frame when a significant block-level variable updates (e.g., count, carry)', () => {
+    it("emits a frame when a significant block-level variable updates (e.g., count, carry)", () => {
       const tracker = new ExecutionTracker();
       tracker.init({}, {});
 
       // Significant variable update
-      tracker.setVar('count', 1, 5);
+      tracker.setVar("count", 1, 5);
       expect(tracker.getFrames().length).toBe(2);
-      expect(tracker.getFrames()[1].variables['count']).toBe(1);
+      expect(tracker.getFrames()[1].variables["count"]).toBe(1);
       expect(tracker.getFrames()[1].line).toBe(5);
 
       // Setting to the same value should NOT emit a duplicate frame
-      tracker.setVar('count', 1, 5);
+      tracker.setVar("count", 1, 5);
       expect(tracker.getFrames().length).toBe(2);
 
       // Updating to a new value emits a frame
-      tracker.setVar('count', 2, 6);
+      tracker.setVar("count", 2, 6);
       expect(tracker.getFrames().length).toBe(3);
-      expect(tracker.getFrames()[2].variables['count']).toBe(2);
+      expect(tracker.getFrames()[2].variables["count"]).toBe(2);
       expect(tracker.getFrames()[2].line).toBe(6);
     });
 
-    it('reduces Happy Number Case 0 frames from 150+ micro-steps to <= 20 clean algorithm steps', async () => {
+    it("reduces Happy Number Case 0 frames from 150+ micro-steps to <= 20 clean algorithm steps", async () => {
       const code = `
         function isHappy(n) {
           function getNext(num) {
@@ -92,7 +91,7 @@ describe('IDE-Level Debugger Enhancements', () => {
       `;
 
       const response = await executeSandbox({
-        type: 'EXECUTE',
+        type: "EXECUTE",
         code,
         problemDef: happyNumber,
         activeTestCase: happyNumber.testCases[0],
@@ -110,7 +109,7 @@ describe('IDE-Level Debugger Enhancements', () => {
     });
   });
 
-  describe('2. Auto-Fullscreen on Debug', () => {
+  describe("2. Auto-Fullscreen on Debug", () => {
     it('sets visualizerFullscreen: true and activeTab: "visualizer" on successful debug execution', async () => {
       const code = `
         function hasCycle(head) {
@@ -132,7 +131,7 @@ describe('IDE-Level Debugger Enhancements', () => {
 
       const updated = useExecutionStore.getState();
       expect(updated.visualizerFullscreen).toBe(true);
-      expect(updated.activeTab).toBe('visualizer');
+      expect(updated.activeTab).toBe("visualizer");
       expect(updated.isPlayerOpen).toBe(true);
       expect(updated.frames.length).toBeGreaterThan(0);
     });
@@ -152,13 +151,13 @@ describe('IDE-Level Debugger Enhancements', () => {
 
       const updated = useExecutionStore.getState();
       expect(updated.visualizerFullscreen).toBe(false);
-      expect(updated.activeTab).toBe('result');
+      expect(updated.activeTab).toBe("result");
       expect(updated.isPlayerOpen).toBe(false);
       expect(updated.isDebugMode).toBe(false);
       expect(updated.executionResult?.error).toBeDefined();
     });
 
-    it('shows result tab and does not enter debug mode when execution throws runtime error', async () => {
+    it("shows result tab and does not enter debug mode when execution throws runtime error", async () => {
       const store = useExecutionStore.getState();
       store.setCurrentProblem(linkedListCycle);
       const runtimeErrorCode = `
@@ -173,11 +172,13 @@ describe('IDE-Level Debugger Enhancements', () => {
 
       const updated = useExecutionStore.getState();
       expect(updated.isDebugMode).toBe(false);
-      expect(updated.activeTab).toBe('result');
-      expect(updated.executionResult?.error?.message).toContain('NullPointerError');
+      expect(updated.activeTab).toBe("result");
+      expect(updated.executionResult?.error?.message).toContain(
+        "NullPointerError",
+      );
     });
 
-    it('toggleVisualizerFullscreen toggles between fullscreen and normal state', () => {
+    it("toggleVisualizerFullscreen toggles between fullscreen and normal state", () => {
       const store = useExecutionStore.getState();
       expect(store.visualizerFullscreen).toBe(false);
 
@@ -189,8 +190,8 @@ describe('IDE-Level Debugger Enhancements', () => {
     });
   });
 
-  describe('3. In-Visualizer Testcase Switcher', () => {
-    it('changing activeTestCaseIndex preserves player and fullscreen state while resetting step', () => {
+  describe("3. In-Visualizer Testcase Switcher", () => {
+    it("changing activeTestCaseIndex preserves player and fullscreen state while resetting step", () => {
       // Simulate state with active frames and fullscreen from Case 1
       useExecutionStore.setState({
         activeTestCaseIndex: 0,
@@ -199,7 +200,16 @@ describe('IDE-Level Debugger Enhancements', () => {
         isPlayerOpen: true,
         isDebugMode: true,
         visualizerFullscreen: true,
-        frames: [{ step: 1, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} }],
+        frames: [
+          {
+            step: 1,
+            line: 1,
+            event: "init",
+            nodes: {},
+            pointers: {},
+            variables: {},
+          },
+        ],
       });
 
       // Switch to Case 2

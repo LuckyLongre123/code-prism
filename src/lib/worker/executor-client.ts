@@ -2,8 +2,8 @@ import {
   ExecuteRequest,
   ExecuteResponse,
   executeSandbox,
-} from './executor.worker';
-import { translateRuntimeError } from './error-translator';
+} from "./executor.worker";
+import { translateRuntimeError } from "./error-translator";
 
 export const INIT_TIMEOUT = 20000;
 export const EXEC_TIMEOUT = 3000;
@@ -17,8 +17,8 @@ let activeWorker: Worker | null = null;
 export function getOrCreateWorker(): Worker {
   if (!activeWorker) {
     activeWorker = new Worker(
-      new URL('./executor.worker.ts', import.meta.url),
-      { type: 'module' }
+      new URL("./executor.worker.ts", import.meta.url),
+      { type: "module" },
     );
   }
   return activeWorker;
@@ -65,11 +65,11 @@ export function resetWorkerDispatchRateLimit(): void {
  * @returns Promise resolving to the ExecutionResponse
  */
 export async function executeCode(
-  request: ExecuteRequest
+  request: ExecuteRequest,
 ): Promise<ExecuteResponse> {
   // Ensure user code is treated as an isolated ES module across runs (avoids TS2393 duplicate function implementation)
-  const userCode = request.code || '';
-  const codeWithModuleScope = userCode.includes('export ')
+  const userCode = request.code || "";
+  const codeWithModuleScope = userCode.includes("export ")
     ? userCode
     : `${userCode}\nexport {};`;
 
@@ -80,7 +80,7 @@ export async function executeCode(
 
   // If running in an environment without Worker support (e.g. Bun test runner or SSR),
   // execute directly in the sandbox context.
-  if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+  if (typeof window === "undefined" || typeof Worker === "undefined") {
     return executeSandbox(scopedRequest);
   }
 
@@ -110,7 +110,7 @@ export async function executeCode(
 
       // Immediately recreate worker instance to ensure fresh state for next execution
       try {
-        if (typeof window !== 'undefined' && typeof Worker !== 'undefined') {
+        if (typeof window !== "undefined" && typeof Worker !== "undefined") {
           getOrCreateWorker();
         }
       } catch {
@@ -121,12 +121,12 @@ export async function executeCode(
         // Init timeout (20s) triggered before user code began executing
         const networkError = translateRuntimeError(
           new Error(
-            'Network Error: Engine initialization timed out. Your internet might be too slow to download the execution dependencies.'
-          )
+            "Network Error: Engine initialization timed out. Your internet might be too slow to download the execution dependencies.",
+          ),
         );
 
         resolve({
-          type: 'EXECUTION_RESULT',
+          type: "EXECUTION_RESULT",
           frames: [],
           framesMap: {},
           output: null,
@@ -136,11 +136,13 @@ export async function executeCode(
       } else {
         // Strict execution timeout (3000ms guillotine) triggered while user code was running
         const timeoutError = translateRuntimeError(
-          new Error('Time Limit Exceeded (TLE) / Infinite Loop detected: Code exceeded 3000ms execution limit.')
+          new Error(
+            "Time Limit Exceeded (TLE) / Infinite Loop detected: Code exceeded 3000ms execution limit.",
+          ),
         );
 
         resolve({
-          type: 'EXECUTION_RESULT',
+          type: "EXECUTION_RESULT",
           frames: [],
           framesMap: {},
           output: null,
@@ -157,11 +159,11 @@ export async function executeCode(
       const data = event.data;
       if (!data) return;
 
-      if (data.type === 'WORKER_READY') {
+      if (data.type === "WORKER_READY") {
         return;
       }
 
-      if (data.type === 'EXECUTION_START') {
+      if (data.type === "EXECUTION_START") {
         // Worker has finished downloading & preparing dependencies and has begun executing user code
         // Arm strict EXEC_TIMEOUT (2000ms) watchdog
         hasExecutionStarted = true;
@@ -182,25 +184,30 @@ export async function executeCode(
       cleanup();
 
       resolve({
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         framesMap: {},
         output: null,
-        error: translateRuntimeError(err.message || 'Worker thread error'),
+        error: translateRuntimeError(err.message || "Worker thread error"),
         executionTimeMs: 0,
       });
     };
 
     const serializableRequest: ExecuteRequest = {
-      type: request.type || 'EXECUTE',
+      type: request.type || "EXECUTE",
       code: codeWithModuleScope,
-      problemId: request.problemId || request.problemDef?.id || '',
+      problemId: request.problemId || request.problemDef?.id || "",
       activeTestCase: request.activeTestCase,
       allTestCases: request.allTestCases,
-      engineConfig: request.engineConfig || request.problemDef?.engineConfig || request.problemJson?.engineConfig,
-      problemJson: request.problemJson || (request.problemDef as any)?.rawJson || {
-        engineConfig: request.engineConfig || request.problemDef?.engineConfig,
-      },
+      engineConfig:
+        request.engineConfig ||
+        request.problemDef?.engineConfig ||
+        request.problemJson?.engineConfig,
+      problemJson: request.problemJson ||
+        (request.problemDef as any)?.rawJson || {
+          engineConfig:
+            request.engineConfig || request.problemDef?.engineConfig,
+        },
       breakpoints: request.breakpoints,
       language: request.language,
       mode: request.mode,
@@ -213,13 +220,13 @@ export async function executeCode(
       isSettled = true;
       cleanup();
       resolve({
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         framesMap: {},
         output: null,
         error: {
-          type: 'RateLimitError',
-          message: 'Whoa, too fast! Please wait a few seconds.',
+          type: "RateLimitError",
+          message: "Whoa, too fast! Please wait a few seconds.",
           line: 1,
           hint: `Please wait ${rateLimitedRemaining}s before running again.`,
         },
@@ -235,7 +242,7 @@ export async function executeCode(
       isSettled = true;
       cleanup();
       resolve({
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         framesMap: {},
         output: null,

@@ -44,6 +44,7 @@ task: Overhaul mobile performance, fix Debugger state desync, and optimize UI la
    - In Result panel, the dropdown displays pass/fail indicators (`✓ Case 1 (Passed)`, `✗ Case 2 (Failed)`) and an adjacent status pill, saving critical horizontal space on mobile screens.
 
 ## Verification
+
 - Unit test suite: 128 tests passing across 23 test suites (0 failures).
 - TypeScript check (`bun x tsc --noEmit`): 0 compilation errors.
 - Verified footer display on static routes vs `/workspace/[id]`.

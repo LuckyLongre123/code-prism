@@ -1,2 +1,1 @@
-export { default } from '@/app/workspace/[id]/loading';
-
+export { default } from "@/app/workspace/[id]/loading";

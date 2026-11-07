@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from "react";
 import {
   ReactFlow,
   Background,
@@ -9,27 +9,27 @@ import {
   useReactFlow,
   NodeTypes,
   EdgeTypes,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 
-import { ProblemDef, TestCase } from '@/types';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { computeInitialGraph } from '@/lib/graph/layout';
-import { computeFrameGraph } from '@/lib/graph/frame-layout';
-import { useSmartViewport } from '../player/useSmartViewport';
-import { LinkedListNode } from './LinkedListNode';
-import { CycleEdge } from './CycleEdge';
-import { EmptyState } from '../workspace/EmptyState';
-import { AlertCircle, GitBranch, Layers } from 'lucide-react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { ResizableNodeInspector } from './ResizableNodeInspector';
-import { PointerInspector } from './PointerInspector';
+import { ProblemDef, TestCase } from "@/types";
+import { useThemeStore } from "@/lib/store/theme-store";
+import { computeInitialGraph } from "@/lib/graph/layout";
+import { computeFrameGraph } from "@/lib/graph/frame-layout";
+import { useSmartViewport } from "../player/useSmartViewport";
+import { LinkedListNode } from "./LinkedListNode";
+import { CycleEdge } from "./CycleEdge";
+import { EmptyState } from "../workspace/EmptyState";
+import { AlertCircle, GitBranch, Layers } from "lucide-react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { ResizableNodeInspector } from "./ResizableNodeInspector";
+import { PointerInspector } from "./PointerInspector";
 import {
   StandardExecutionPanel,
   getTestCaseVariables,
   getRawSourceLines,
   formatVariableValue,
-} from './StandardExecutionPanel';
+} from "./StandardExecutionPanel";
 
 export { getTestCaseVariables, getRawSourceLines, formatVariableValue };
 
@@ -53,9 +53,11 @@ function VisualizerFlowCanvas({
   activeTestCase?: TestCase;
   allTestCases?: TestCase[];
 }) {
-  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const activeCaseIndex = useExecutionStore(
+    (state) => state.activeTestCaseIndex,
+  );
   const theme = useThemeStore((state) => state.theme);
-  const isDark = theme === 'dark';
+  const isDark = theme === "dark";
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
@@ -91,7 +93,14 @@ function VisualizerFlowCanvas({
       fitView({ padding: 0.25, duration: 400 });
     }, 50);
     return () => clearTimeout(timer);
-  }, [activeTestCase?.id, activeCaseIndex, frames, isPlayerOpen, layoutMode, fitView]);
+  }, [
+    activeTestCase?.id,
+    activeCaseIndex,
+    frames,
+    isPlayerOpen,
+    layoutMode,
+    fitView,
+  ]);
 
   // Canvas Auto-Layout: When node count changes in the current frame, refit the view
   const nodeCount = nodes.length;
@@ -103,7 +112,10 @@ function VisualizerFlowCanvas({
   }, [nodeCount, fitView]);
 
   return (
-    <div ref={flowContainerRef} className="relative flex-1 min-h-0 h-full w-full overflow-hidden bg-background">
+    <div
+      ref={flowContainerRef}
+      className="relative flex-1 min-h-0 h-full w-full overflow-hidden bg-background"
+    >
       {/* Subtle Error Step Indicator Banner if execution halted on an error */}
       {executionResult?.error && isDebugMode && (
         <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-[#281414] dark:border-[#482020] px-3 py-1.5 text-xs text-red-500 dark:text-[#f87171] shadow-xs">
@@ -121,15 +133,17 @@ function VisualizerFlowCanvas({
 
       {/* Layout Mode Quick Toggle Button */}
       {isDebugMode && (
-        <div className={`absolute ${executionResult?.error ? 'top-14' : 'top-2.5'} left-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-border/80 bg-panel/90 backdrop-blur-xs px-2.5 py-1 text-xs text-foreground shadow-xs select-none`}>
+        <div
+          className={`absolute ${executionResult?.error ? "top-14" : "top-2.5"} left-2.5 z-20 flex items-center gap-1.5 rounded-lg border border-border/80 bg-panel/90 backdrop-blur-xs px-2.5 py-1 text-xs text-foreground shadow-xs select-none`}
+        >
           <span className="text-[11px] text-muted font-medium">Layout:</span>
           <button
             type="button"
             onClick={toggleLayoutMode}
-            title={`Current: ${layoutMode === 'dynamic-hierarchical' ? 'Dynamic-Hierarchical' : 'Contiguous-Tape'}. Click to toggle.`}
+            title={`Current: ${layoutMode === "dynamic-hierarchical" ? "Dynamic-Hierarchical" : "Contiguous-Tape"}. Click to toggle.`}
             className="inline-flex items-center gap-1 rounded bg-secondary/80 hover:bg-secondary px-2 py-0.5 text-[11px] font-semibold text-foreground transition-all cursor-pointer active:scale-95 border border-border/50"
           >
-            {layoutMode === 'dynamic-hierarchical' ? (
+            {layoutMode === "dynamic-hierarchical" ? (
               <>
                 <GitBranch className="h-3 w-3 text-emerald-500" />
                 <span>Dynamic</span>
@@ -151,9 +165,9 @@ function VisualizerFlowCanvas({
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
         className="flex-1 min-h-0 h-full w-full"
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: "100%", height: "100%" }}
         defaultEdgeOptions={{
-          type: 'smoothstep',
+          type: "smoothstep",
           zIndex: 1,
         }}
         fitView
@@ -170,11 +184,7 @@ function VisualizerFlowCanvas({
         preventScrolling={false}
         proOptions={{ hideAttribution: true }}
       >
-        <Background
-          color={isDark ? '#303030' : '#E5E5E5'}
-          gap={16}
-          size={1}
-        />
+        <Background color={isDark ? "#303030" : "#E5E5E5"} gap={16} size={1} />
         <Controls
           showInteractive={false}
           position="bottom-right"
@@ -197,7 +207,7 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
           {isDebugMode && (
             <ResizableNodeInspector
               containerRef={containerRef}
-              visualizerType={problem.visualizerConfig?.type || 'linked-list'}
+              visualizerType={problem.visualizerConfig?.type || "linked-list"}
               visualizerConfig={problem.visualizerConfig}
             />
           )}
@@ -211,8 +221,8 @@ export function LinkedListVisualizer({ problem }: LinkedListVisualizerProps) {
             aria-hidden={!isDebugMode}
             className={
               !isDebugMode
-                ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
+                ? "invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0"
+                : "relative flex-1 min-h-0 h-full w-full flex flex-col"
             }
           >
             <ReactFlowProvider>

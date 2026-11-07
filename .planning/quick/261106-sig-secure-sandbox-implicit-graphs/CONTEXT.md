@@ -19,4 +19,3 @@
 4. **Database & Registry Synchronization**:
    - Update MongoDB document for `happy-number` to set `visualizerConfig.type = 'implicit-graph'`.
    - Synchronize local fallback definitions in `src/problems/happy-number.ts` and `src/problems/catalog-fallback.json` to match.
-

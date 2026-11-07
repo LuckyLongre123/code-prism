@@ -1,6 +1,7 @@
 # NEXT AGENT: READ THIS ENTIRE FILE BEFORE EXECUTING PHASE 4 OR 5.
 
 ## 🛑 STRICT DIRECTIVE FOR NEXT AGENT
+
 Do NOT start writing code blindly. Read this complete handoff document and check `.planning/debug/universal-engine-architecture.md` before proceeding to **Phase 4 (Seeding Script)** or **Phase 5 (UI Refactor & Zero-DB-Call Playback)**.
 
 ---
@@ -10,6 +11,7 @@ Do NOT start writing code blindly. Read this complete handoff document and check
 The application is undergoing an architectural overhaul to scale from a hardcoded 8-problem Linked List debugger to a database-driven, 303-problem universal visualizer platform for Arrays, Trees, Graphs, Two Pointers, Sliding Window, and Dynamic Programming.
 
 ### ✅ Completed in Phase 1 (Database & Caching Infrastructure)
+
 1. **Installed Dependency**:
    - `mongoose@9.11.3` installed in `package.json`.
 2. **MongoDB Connection Pooling (`src/lib/db/connect.ts`)**:
@@ -34,6 +36,7 @@ The application is undergoing an architectural overhaul to scale from a hardcode
 ---
 
 ### ✅ Completed in Phase 2 (Universal Execution Engine & Drivers)
+
 1. **Tree Data Structure Abstraction (`src/lib/data-structures/tree/index.ts`)**:
    - Provides standard `TreeNode` class, `createBinaryTree(values)` (LeetCode level-order array parser), and `binaryTreeToArray(root)`.
    - Exported from `src/lib/data-structures/index.ts`.
@@ -49,6 +52,7 @@ The application is undergoing an architectural overhaul to scale from a hardcode
 ---
 
 ### ✅ Completed in Phase 3 (Universal Visualizer Factory & Debugger Decoupling)
+
 1. **Universal Visualizer Factory (`src/components/visualizer/VisualizerFactory.tsx`)**:
    - Reads `problem.engineConfig.visualizerInstructions.type` (or `problem.visualizerType`):
      - `case 'linked-list'`: Mounts `LinkedListVisualizer`.
@@ -72,6 +76,7 @@ The application is undergoing an architectural overhaul to scale from a hardcode
 ## 🎯 PENDING TASKS FOR NEXT AGENT
 
 ### 1. Execute Phase 4: Migration Script & Seeding
+
 - **Source Data**: The complete catalog of 303 problems is located in `ALL_PROBLEM_BACKLOG.md` (spanning Array/String, Two Pointers, Fast/Slow Pointers, Sliding Window, DP, Graphs, Trees).
 - **Goal**: Create a robust script `scripts/seed-problems.ts` (or `scripts/seed-problems.js`) runnable via `bun run scripts/seed-problems.ts`.
 - **Implementation Requirements**:
@@ -93,6 +98,7 @@ The application is undergoing an architectural overhaul to scale from a hardcode
   4. Ensure existing 8 curated problems retain their rich step testcases and custom constraints.
 
 ### 2. Execute Phase 5: UI Refactor & Zero-DB-Call Playback
+
 - **Update Problem List Page (`src/app/page.tsx` or `src/app/problems/page.tsx`)**:
   - Connect the problem browser to `/api/problems` (or `getCachedProblems()`).
   - Provide topic filters (All, Array, Two Pointers, Sliding Window, Linked List, Tree, DP, Graph).
@@ -107,6 +113,7 @@ The application is undergoing an architectural overhaul to scale from a hardcode
 ---
 
 ## 🧪 Verification Commands to Run Before Resuming
+
 ```bash
 # 1. Verify TypeScript types
 bunx tsc --noEmit
@@ -119,5 +126,6 @@ bun run build
 ```
 
 **Git Commits Reference**:
+
 - `c1e24be`: `feat(arch): phase 1 & 2 - mongoose schema, unstable_cache repository, API endpoints, and universal engine driver`
 - `099898d`: `feat(visualizer): phase 3 - universal visualizer factory, array visualizer, tree visualizer, and code-only visualizer`

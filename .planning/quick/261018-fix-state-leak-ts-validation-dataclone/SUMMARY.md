@@ -27,6 +27,7 @@ Completed all three required stability and execution safety fixes.
    - Applied sanitization to all `self.postMessage` payloads in the worker.
 
 ## Verification
+
 - `bun test`: 35 pass, 0 fail across 6 test files.
 - `bun x tsc --noEmit`: Exited with code 0.
 - `bun run build`: Production build succeeded in 9.9s.

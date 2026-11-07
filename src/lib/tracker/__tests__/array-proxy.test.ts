@@ -1,9 +1,9 @@
-import { describe, it, expect } from 'bun:test';
-import { wrapArrayProxy } from '../proxy-node';
-import { ExecutionTracker } from '../execution-tracker';
+import { describe, it, expect } from "bun:test";
+import { wrapArrayProxy } from "../proxy-node";
+import { ExecutionTracker } from "../execution-tracker";
 
-describe('Runtime Array Proxy for Implicit Lists (EXEC-07, D-01, D-07)', () => {
-  it('wraps an array and transparently returns numeric index values', () => {
+describe("Runtime Array Proxy for Implicit Lists (EXEC-07, D-01, D-07)", () => {
+  it("wraps an array and transparently returns numeric index values", () => {
     const tracker = new ExecutionTracker();
     const original = [1, 3, 4, 2, 2];
     const proxy = wrapArrayProxy(original, tracker);
@@ -16,7 +16,7 @@ describe('Runtime Array Proxy for Implicit Lists (EXEC-07, D-01, D-07)', () => {
     expect(proxy.length).toBe(5);
   });
 
-  it('supports standard iteration and array methods', () => {
+  it("supports standard iteration and array methods", () => {
     const tracker = new ExecutionTracker();
     const proxy = wrapArrayProxy([2, 5, 9], tracker);
 
@@ -30,7 +30,7 @@ describe('Runtime Array Proxy for Implicit Lists (EXEC-07, D-01, D-07)', () => {
     expect(collected).toEqual([2, 5, 9]);
   });
 
-  it('intercepts index reads and records implicit accesses', () => {
+  it("intercepts index reads and records implicit accesses", () => {
     const tracker = new ExecutionTracker();
     tracker.initImplicitArray([1, 3, 4, 2, 2]);
 
@@ -39,7 +39,7 @@ describe('Runtime Array Proxy for Implicit Lists (EXEC-07, D-01, D-07)', () => {
     expect(readVal).toBe(3);
   });
 
-  it('flags in-place array mutations for validation immutability check (D-07)', () => {
+  it("flags in-place array mutations for validation immutability check (D-07)", () => {
     const tracker = new ExecutionTracker();
     tracker.initImplicitArray([1, 3, 4, 2, 2]);
 

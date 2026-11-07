@@ -1,12 +1,18 @@
-'use client';
+"use client";
 
-import React, { useRef, useMemo, useCallback, useEffect, useState } from 'react';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import React, {
+  useRef,
+  useMemo,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
 export interface MobileNativeEditorProps {
   value: string;
   onChange: (value: string) => void;
-  language: 'typescript' | 'javascript' | 'cpp';
+  language: "typescript" | "javascript" | "cpp";
   readOnly?: boolean;
   activeLine?: number;
   errorLine?: number;
@@ -16,54 +22,156 @@ export interface MobileNativeEditorProps {
 
 // LeetCode Dark Theme Color Palette
 export const COLORS = {
-  bg: '#1A1A1A',
-  text: '#EFF1F6',
-  comment: '#8A8A8A',
-  keyword: '#FFA116',
-  number: '#00B8A3',
-  string: '#2CBB5D',
-  type: '#0A84FF',
-  operator: '#D4D4D4',
-  gutter: '#595959',
-  border: '#303030',
-  errorBg: 'rgba(248, 97, 92, 0.15)',
-  activeBg: 'rgba(0, 184, 163, 0.15)',
+  bg: "#1A1A1A",
+  text: "#EFF1F6",
+  comment: "#8A8A8A",
+  keyword: "#FFA116",
+  number: "#00B8A3",
+  string: "#2CBB5D",
+  type: "#0A84FF",
+  operator: "#D4D4D4",
+  gutter: "#595959",
+  border: "#303030",
+  errorBg: "rgba(248, 97, 92, 0.15)",
+  activeBg: "rgba(0, 184, 163, 0.15)",
 };
 
 export const JS_TS_KEYWORDS = new Set([
-  'const', 'let', 'var', 'function', 'return', 'if', 'else', 'while', 'for', 'do',
-  'switch', 'case', 'break', 'continue', 'default', 'class', 'new', 'this', 'typeof',
-  'instanceof', 'try', 'catch', 'finally', 'throw', 'async', 'await', 'import', 'export',
-  'from', 'as', 'in', 'of', 'interface', 'type', 'enum', 'implements', 'extends',
-  'public', 'private', 'protected', 'readonly', 'static', 'null', 'undefined',
-  'true', 'false', 'void', 'any', 'unknown', 'never'
+  "const",
+  "let",
+  "var",
+  "function",
+  "return",
+  "if",
+  "else",
+  "while",
+  "for",
+  "do",
+  "switch",
+  "case",
+  "break",
+  "continue",
+  "default",
+  "class",
+  "new",
+  "this",
+  "typeof",
+  "instanceof",
+  "try",
+  "catch",
+  "finally",
+  "throw",
+  "async",
+  "await",
+  "import",
+  "export",
+  "from",
+  "as",
+  "in",
+  "of",
+  "interface",
+  "type",
+  "enum",
+  "implements",
+  "extends",
+  "public",
+  "private",
+  "protected",
+  "readonly",
+  "static",
+  "null",
+  "undefined",
+  "true",
+  "false",
+  "void",
+  "any",
+  "unknown",
+  "never",
 ]);
 
 export const CPP_KEYWORDS = new Set([
-  'auto', 'bool', 'int', 'long', 'double', 'float', 'char', 'void', 'vector', 'string',
-  'struct', 'class', 'public', 'private', 'protected', 'return', 'if', 'else', 'while',
-  'for', 'nullptr', 'true', 'false', 'include', 'using', 'namespace', 'std', 'const',
-  'new', 'delete', 'template', 'typename'
+  "auto",
+  "bool",
+  "int",
+  "long",
+  "double",
+  "float",
+  "char",
+  "void",
+  "vector",
+  "string",
+  "struct",
+  "class",
+  "public",
+  "private",
+  "protected",
+  "return",
+  "if",
+  "else",
+  "while",
+  "for",
+  "nullptr",
+  "true",
+  "false",
+  "include",
+  "using",
+  "namespace",
+  "std",
+  "const",
+  "new",
+  "delete",
+  "template",
+  "typename",
 ]);
 
 export const KNOWN_TYPES = new Set([
-  'ListNode', 'TreeNode', 'Node', 'Array', 'Map', 'Set', 'Promise', 'number', 'string',
-  'boolean', 'vector', 'pair', 'unordered_map', 'unordered_set', 'stack', 'queue',
-  'priority_queue'
+  "ListNode",
+  "TreeNode",
+  "Node",
+  "Array",
+  "Map",
+  "Set",
+  "Promise",
+  "number",
+  "string",
+  "boolean",
+  "vector",
+  "pair",
+  "unordered_map",
+  "unordered_set",
+  "stack",
+  "queue",
+  "priority_queue",
 ]);
 
 export const COMMON_DSA_TOKENS = [
-  'ListNode', 'head', 'next', 'val', 'current', 'prev', 'dummy', 'slow', 'fast',
-  'return', 'while', 'null', 'length', 'true', 'false', 'left', 'right', 'TreeNode'
+  "ListNode",
+  "head",
+  "next",
+  "val",
+  "current",
+  "prev",
+  "dummy",
+  "slow",
+  "fast",
+  "return",
+  "while",
+  "null",
+  "length",
+  "true",
+  "false",
+  "left",
+  "right",
+  "TreeNode",
 ];
 
 export function escapeHtml(str: string): string {
   return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
 /**
@@ -71,24 +179,32 @@ export function escapeHtml(str: string): string {
  * Uses a single-character punctuation match [^\s\w] to avoid consuming delimiters,
  * preserving every single character in the input.
  */
-export function highlightCode(code: string, language: 'typescript' | 'javascript' | 'cpp'): string {
-  const keywords = language === 'cpp' ? CPP_KEYWORDS : JS_TS_KEYWORDS;
+export function highlightCode(
+  code: string,
+  language: "typescript" | "javascript" | "cpp",
+): string {
+  const keywords = language === "cpp" ? CPP_KEYWORDS : JS_TS_KEYWORDS;
 
   // Tokenizer pattern: comments, strings, numbers with trailing words, identifiers, single punctuation, whitespace, catch-all
-  const tokenRegex = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\w*\b|[a-zA-Z_$][a-zA-Z0-9_$]*|[^\s\w]|\s+|[\s\S])/g;
+  const tokenRegex =
+    /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|\b\d+(?:\.\d+)?\w*\b|[a-zA-Z_$][a-zA-Z0-9_$]*|[^\s\w]|\s+|[\s\S])/g;
 
-  let html = '';
+  let html = "";
   let match: RegExpExecArray | null;
 
   while ((match = tokenRegex.exec(code)) !== null) {
     const token = match[0];
 
     // Comments
-    if (token.startsWith('//') || token.startsWith('/*')) {
+    if (token.startsWith("//") || token.startsWith("/*")) {
       html += `<span style="color: ${COLORS.comment}; font-style: italic;">${escapeHtml(token)}</span>`;
     }
     // Strings
-    else if (token.startsWith('"') || token.startsWith("'") || token.startsWith('`')) {
+    else if (
+      token.startsWith('"') ||
+      token.startsWith("'") ||
+      token.startsWith("`")
+    ) {
       html += `<span style="color: ${COLORS.string};">${escapeHtml(token)}</span>`;
     }
     // Numbers (including numbers with trailing characters e.g. 100ms, 0x1F)
@@ -116,8 +232,8 @@ export function highlightCode(code: string, language: 'typescript' | 'javascript
   }
 
   // Ensure trailing newline is visible and occupies height matching the textarea
-  if (code.endsWith('\n')) {
-    html += ' ';
+  if (code.endsWith("\n")) {
+    html += " ";
   }
 
   return html;
@@ -128,10 +244,10 @@ export function highlightCode(code: string, language: 'typescript' | 'javascript
  */
 export function getIndentForNextLine(currentLine: string): string {
   const indentMatch = currentLine.match(/^\s*/);
-  let indent = indentMatch ? indentMatch[0] : '';
+  let indent = indentMatch ? indentMatch[0] : "";
   const trimmed = currentLine.trimEnd();
-  if (trimmed.endsWith('{') || trimmed.endsWith('(') || trimmed.endsWith('[')) {
-    indent += '  ';
+  if (trimmed.endsWith("{") || trimmed.endsWith("(") || trimmed.endsWith("[")) {
+    indent += "  ";
   }
   return indent;
 }
@@ -142,7 +258,9 @@ export function getIndentForNextLine(currentLine: string): string {
 export function getDsaSuggestions(cursorWord: string, code: string): string[] {
   if (!cursorWord || cursorWord.length < 2) return [];
   const lower = cursorWord.toLowerCase();
-  const docWords = Array.from(new Set(code.match(/[a-zA-Z_$][a-zA-Z0-9_$]{2,}/g) || []));
+  const docWords = Array.from(
+    new Set(code.match(/[a-zA-Z_$][a-zA-Z0-9_$]{2,}/g) || []),
+  );
   const pool = Array.from(new Set([...COMMON_DSA_TOKENS, ...docWords]));
 
   return pool
@@ -158,17 +276,17 @@ let cachedCtx: CanvasRenderingContext2D | null = null;
  * Expands tabs to 2 spaces and accounts for variable character glyph widths.
  */
 export function measureLineWidth(line: string): number {
-  if (typeof document === 'undefined') {
+  if (typeof document === "undefined") {
     return line.length * 9;
   }
   if (!cachedCanvas) {
-    cachedCanvas = document.createElement('canvas');
-    cachedCtx = cachedCanvas.getContext('2d');
+    cachedCanvas = document.createElement("canvas");
+    cachedCtx = cachedCanvas.getContext("2d");
   }
   if (cachedCtx) {
     cachedCtx.font =
       '14px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
-    const expandedLine = line.replace(/\t/g, '  ');
+    const expandedLine = line.replace(/\t/g, "  ");
     return cachedCtx.measureText(expandedLine).width;
   }
   return line.length * 9;
@@ -181,7 +299,7 @@ export function getGutterLineProps(
   lineNum: number,
   breakpoints: number[],
   activeLine?: number,
-  errorLine?: number
+  errorLine?: number,
 ) {
   const isBreakpoint = breakpoints.includes(lineNum);
   const isErr = errorLine === lineNum;
@@ -193,7 +311,7 @@ export function getGutterLineProps(
     title: isBreakpoint
       ? `Remove breakpoint (Line ${lineNum})`
       : `Set breakpoint (Line ${lineNum})`,
-    ariaLabel: `Line ${lineNum}${isBreakpoint ? ' (Breakpoint)' : ''}`,
+    ariaLabel: `Line ${lineNum}${isBreakpoint ? " (Breakpoint)" : ""}`,
   };
 }
 
@@ -208,7 +326,9 @@ export function MobileNativeEditor({
   onToggleBreakpoint,
 }: MobileNativeEditorProps) {
   const storeBreakpoints = useExecutionStore((state) => state.breakpoints);
-  const storeToggleBreakpoint = useExecutionStore((state) => state.toggleBreakpoint);
+  const storeToggleBreakpoint = useExecutionStore(
+    (state) => state.toggleBreakpoint,
+  );
 
   const breakpoints = propBreakpoints ?? storeBreakpoints ?? [];
   const toggleBreakpoint = onToggleBreakpoint ?? storeToggleBreakpoint;
@@ -216,10 +336,10 @@ export function MobileNativeEditor({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const preRef = useRef<HTMLPreElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [cursorWord, setCursorWord] = useState<string>('');
+  const [cursorWord, setCursorWord] = useState<string>("");
   const [renderedWidth, setRenderedWidth] = useState<number>(320);
 
-  const lines = useMemo(() => value.split('\n'), [value]);
+  const lines = useMemo(() => value.split("\n"), [value]);
   const totalLines = lines.length;
   const contentHeight = Math.max(totalLines * 20 + 24, 300);
 
@@ -245,13 +365,13 @@ export function MobileNativeEditor({
 
   const highlightedHtml = useMemo(
     () => highlightCode(value, language),
-    [value, language]
+    [value, language],
   );
 
   // Extract suggestions based on current word typed at cursor
   const suggestions = useMemo(
     () => getDsaSuggestions(cursorWord, value),
-    [cursorWord, value]
+    [cursorWord, value],
   );
 
   const updateCursorWord = useCallback(() => {
@@ -260,7 +380,7 @@ export function MobileNativeEditor({
     const pos = el.selectionStart;
     const before = el.value.slice(0, pos);
     const match = before.match(/([a-zA-Z_$][a-zA-Z0-9_$]*)$/);
-    setCursorWord(match ? match[1] : '');
+    setCursorWord(match ? match[1] : "");
   }, []);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -293,12 +413,14 @@ export function MobileNativeEditor({
 
       setTimeout(() => {
         el.focus();
-        const newPos = start + (cursorOffset !== undefined ? cursorOffset : textToInsert.length);
+        const newPos =
+          start +
+          (cursorOffset !== undefined ? cursorOffset : textToInsert.length);
         el.setSelectionRange(newPos, newPos);
         updateCursorWord();
       }, 10);
     },
-    [value, onChange, updateCursorWord]
+    [value, onChange, updateCursorWord],
   );
 
   const applySuggestion = useCallback(
@@ -316,10 +438,10 @@ export function MobileNativeEditor({
         el.focus();
         const newPos = start + suggestion.length;
         el.setSelectionRange(newPos, newPos);
-        setCursorWord('');
+        setCursorWord("");
       }, 10);
     },
-    [value, cursorWord, onChange]
+    [value, cursorWord, onChange],
   );
 
   // Tab & Auto-Indent handling
@@ -328,16 +450,16 @@ export function MobileNativeEditor({
     const el = textareaRef.current;
     if (!el) return;
 
-    if (e.key === 'Tab') {
+    if (e.key === "Tab") {
       e.preventDefault();
-      insertText('  ');
-    } else if (e.key === 'Enter') {
+      insertText("  ");
+    } else if (e.key === "Enter") {
       e.preventDefault();
       const pos = el.selectionStart;
-      const lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+      const lineStart = value.lastIndexOf("\n", pos - 1) + 1;
       const currentLine = value.slice(lineStart, pos);
       const indent = getIndentForNextLine(currentLine);
-      insertText('\n' + indent);
+      insertText("\n" + indent);
     }
   };
 
@@ -349,7 +471,7 @@ export function MobileNativeEditor({
       const targetScroll = Math.max(0, (targetLine - 3) * lineHeight);
       containerRef.current.scrollTo({
         top: targetScroll,
-        behavior: 'smooth',
+        behavior: "smooth",
       });
     }
   }, [errorLine, activeLine]);
@@ -378,56 +500,56 @@ export function MobileNativeEditor({
         <div className="flex items-center gap-1">
           <button
             type="button"
-            onClick={() => insertText('  ')}
+            onClick={() => insertText("  ")}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             Tab
           </button>
           <button
             type="button"
-            onClick={() => insertText('{}', 1)}
+            onClick={() => insertText("{}", 1)}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             &#123; &#125;
           </button>
           <button
             type="button"
-            onClick={() => insertText('()', 1)}
+            onClick={() => insertText("()", 1)}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             ( )
           </button>
           <button
             type="button"
-            onClick={() => insertText('[]', 1)}
+            onClick={() => insertText("[]", 1)}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             [ ]
           </button>
           <button
             type="button"
-            onClick={() => insertText(';')}
+            onClick={() => insertText(";")}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             ;
           </button>
           <button
             type="button"
-            onClick={() => insertText(' => ')}
+            onClick={() => insertText(" => ")}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#FFA116] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             =&gt;
           </button>
           <button
             type="button"
-            onClick={() => insertText(' = ')}
+            onClick={() => insertText(" = ")}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             =
           </button>
           <button
             type="button"
-            onClick={() => insertText('.')}
+            onClick={() => insertText(".")}
             className="rounded bg-[#2A2A2A] hover:bg-[#333333] active:bg-[#3D3D3D] text-[#EFF1F6] px-2 py-1 text-xs font-mono font-semibold transition-all shadow-2xs"
           >
             .
@@ -440,24 +562,20 @@ export function MobileNativeEditor({
         ref={containerRef}
         className="relative flex-1 min-h-0 w-full overflow-y-auto overflow-x-auto"
         style={{
-          WebkitOverflowScrolling: 'touch',
-          touchAction: 'auto',
+          WebkitOverflowScrolling: "touch",
+          touchAction: "auto",
         }}
       >
         <div className="relative flex min-h-full min-w-max">
           {/* Sticky Interactive Line Numbers & Breakpoint Gutter */}
           <div
             className="sticky left-0 z-20 flex flex-col items-end py-3 px-1 bg-[#1A1A1A] border-r border-[#303030] select-none shrink-0"
-            style={{ width: '48px', minWidth: '48px' }}
+            style={{ width: "48px", minWidth: "48px" }}
           >
             {Array.from({ length: totalLines }).map((_, idx) => {
               const lineNum = idx + 1;
-              const { isBreakpoint, isErr, isAct, title, ariaLabel } = getGutterLineProps(
-                lineNum,
-                breakpoints,
-                activeLine,
-                errorLine
-              );
+              const { isBreakpoint, isErr, isAct, title, ariaLabel } =
+                getGutterLineProps(lineNum, breakpoints, activeLine, errorLine);
               return (
                 <button
                   key={lineNum}
@@ -469,13 +587,13 @@ export function MobileNativeEditor({
                   }}
                   title={title}
                   aria-label={ariaLabel}
-                  style={{ height: '20px', lineHeight: '20px' }}
+                  style={{ height: "20px", lineHeight: "20px" }}
                   className={`group relative flex w-full items-center justify-between px-1 font-mono text-[12px] cursor-pointer select-none transition-colors hover:bg-[#262626] active:bg-[#303030] ${
                     isErr
-                      ? 'text-red-400 font-bold bg-red-500/20'
+                      ? "text-red-400 font-bold bg-red-500/20"
                       : isAct
-                      ? 'text-[#00B8A3] font-bold bg-[#00B8A3]/20'
-                      : 'text-[#595959]'
+                        ? "text-[#00B8A3] font-bold bg-[#00B8A3]/20"
+                        : "text-[#595959]"
                   }`}
                 >
                   {/* Breakpoint Glyph Indicator */}
@@ -488,9 +606,7 @@ export function MobileNativeEditor({
                   </span>
 
                   {/* Line Number */}
-                  <span className="flex-1 text-right pr-0.5">
-                    {lineNum}
-                  </span>
+                  <span className="flex-1 text-right pr-0.5">{lineNum}</span>
                 </button>
               );
             })}
@@ -511,13 +627,17 @@ export function MobileNativeEditor({
                 const isErr = errorLine === lineNum;
                 const isAct = activeLine === lineNum;
                 if (!isErr && !isAct) {
-                  return <div key={lineNum} style={{ height: '20px' }} />;
+                  return <div key={lineNum} style={{ height: "20px" }} />;
                 }
                 return (
                   <div
                     key={lineNum}
-                    style={{ height: '20px' }}
-                    className={isErr ? 'leetcode-error-line-bg w-full' : 'bg-[#00B8A3]/15 w-full'}
+                    style={{ height: "20px" }}
+                    className={
+                      isErr
+                        ? "leetcode-error-line-bg w-full"
+                        : "bg-[#00B8A3]/15 w-full"
+                    }
                   />
                 );
               })}
@@ -530,17 +650,17 @@ export function MobileNativeEditor({
               className="pointer-events-none m-0 absolute inset-0 py-3 px-3 font-mono text-[14px] leading-[20px] whitespace-pre tab-2 z-1 select-none"
               style={{
                 fontFamily: "'JetBrains Mono', monospace",
-                fontSize: '14px',
-                lineHeight: '20px',
-                padding: '12px',
+                fontSize: "14px",
+                lineHeight: "20px",
+                padding: "12px",
                 margin: 0,
-                border: 'none',
-                background: 'transparent',
-                boxSizing: 'border-box',
+                border: "none",
+                background: "transparent",
+                boxSizing: "border-box",
                 minHeight: `${contentHeight}px`,
                 height: `${contentHeight}px`,
-                width: '100%',
-                minWidth: '100%',
+                width: "100%",
+                minWidth: "100%",
               }}
               dangerouslySetInnerHTML={{ __html: highlightedHtml }}
             />
@@ -562,25 +682,25 @@ export function MobileNativeEditor({
               className="relative block w-full py-3 px-3 font-mono text-[14px] leading-[20px] whitespace-pre tab-2 resize-none outline-none border-none z-2 select-text"
               style={{
                 fontFamily: "'JetBrains Mono', monospace",
-                fontSize: '14px',
-                lineHeight: '20px',
-                padding: '12px',
+                fontSize: "14px",
+                lineHeight: "20px",
+                padding: "12px",
                 margin: 0,
-                border: 'none',
-                outline: 'none',
-                background: 'transparent',
-                color: 'transparent',
-                caretColor: '#EFF1F6',
-                WebkitTextFillColor: 'transparent',
-                userSelect: 'text',
-                WebkitUserSelect: 'text',
-                overflow: 'hidden',
+                border: "none",
+                outline: "none",
+                background: "transparent",
+                color: "transparent",
+                caretColor: "#EFF1F6",
+                WebkitTextFillColor: "transparent",
+                userSelect: "text",
+                WebkitUserSelect: "text",
+                overflow: "hidden",
                 minHeight: `${contentHeight}px`,
                 height: `${contentHeight}px`,
-                width: '100%',
-                minWidth: '100%',
-                boxSizing: 'border-box',
-                touchAction: 'auto',
+                width: "100%",
+                minWidth: "100%",
+                boxSizing: "border-box",
+                touchAction: "auto",
               }}
             />
           </div>

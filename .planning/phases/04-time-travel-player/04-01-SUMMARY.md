@@ -17,7 +17,12 @@ affects: [04-02-PLAN, 04-03-PLAN, visualizer]
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [O(1) Snapshot Graph Mapping, Boundary Clamping, Active Node Theme Highlighting]
+  patterns:
+    [
+      O(1) Snapshot Graph Mapping,
+      Boundary Clamping,
+      Active Node Theme Highlighting,
+    ]
 
 key-files:
   created:

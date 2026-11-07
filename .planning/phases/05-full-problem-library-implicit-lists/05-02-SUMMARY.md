@@ -3,7 +3,7 @@
 **Plan:** 05-02  
 **Wave:** 2  
 **Status:** Complete  
-**Requirements Addressed:** `EXEC-07`, `CFG-02`  
+**Requirements Addressed:** `EXEC-07`, `CFG-02`
 
 ---
 

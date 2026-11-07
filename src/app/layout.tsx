@@ -7,7 +7,8 @@ import { Footer } from "@/components/footer/Footer";
 
 export const metadata: Metadata = {
   title: "AlgoTrace — Interactive Linked List Visualizer",
-  description: "Web-based interactive Linked List visualizer and time-travel debugger",
+  description:
+    "Web-based interactive Linked List visualizer and time-travel debugger",
 };
 
 export default function RootLayout({

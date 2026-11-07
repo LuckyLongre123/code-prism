@@ -16,21 +16,22 @@ created: 2026-10-21
 
 ## Design System
 
-| Property | Value |
-|----------|-------|
-| Component library | Native HTML + Tailwind CSS (LeetCode-dark & light theme) |
-| Icon library | Lucide React |
-| Typography | Inter (UI) / JetBrains Mono (Variables, values, code chips) |
-| Visualizer Canvas | React Flow (`@xyflow/react`) |
-| Cycle Edge Color | `#FFA116` (Canonical LeetCode amber for cyclic return edges) |
-| Virtual Edge Color | `#38bdf8` (Cyan accent with `strokeDasharray: '5 4'` for implicit transitions) |
-| Constraint Error Banner | Red/Amber: `bg-hard/10 border-hard/40 text-hard` with warning icon |
+| Property                | Value                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| Component library       | Native HTML + Tailwind CSS (LeetCode-dark & light theme)                       |
+| Icon library            | Lucide React                                                                   |
+| Typography              | Inter (UI) / JetBrains Mono (Variables, values, code chips)                    |
+| Visualizer Canvas       | React Flow (`@xyflow/react`)                                                   |
+| Cycle Edge Color        | `#FFA116` (Canonical LeetCode amber for cyclic return edges)                   |
+| Virtual Edge Color      | `#38bdf8` (Cyan accent with `strokeDasharray: '5 4'` for implicit transitions) |
+| Constraint Error Banner | Red/Amber: `bg-hard/10 border-hard/40 text-hard` with warning icon             |
 
 ---
 
 ## Component Layout & Interaction Specifications
 
 ### 1. 2D Circular Cycle Visualizer Layout (VIZ-03, VIZ-04)
+
 - **Linear Lead-in Segment:**
   - Nodes positioned horizontally along $y = 80$: $x_i = i \times 120 + 40$.
   - Connected with standard smoothstep horizontal edges.
@@ -51,6 +52,7 @@ created: 2026-10-21
 ---
 
 ### 2. Implicit Virtual Edges & Truncation Banner (EXEC-07, D-05, D-23, D-24)
+
 - **Virtual Transitions:**
   - Forward sequence hops use dashed stroke (`strokeDasharray: '5 4'`) in modern cyan (`#38bdf8`) with matching arrowhead.
   - Implicit cycle back-edges combine `#FFA116` amber stroke with dashed `strokeDasharray: '5 4'`.
@@ -61,11 +63,14 @@ created: 2026-10-21
 ---
 
 ### 3. Custom Testcase Constraint Validation Banner (D-25, D-26)
+
 - **Inline Error Alert:**
   - Placed directly inside the active testcase editor drawer below variable inputs.
   - Styling:
     ```html
-    <div className="flex items-center gap-2 rounded-lg border border-hard/30 bg-hard/10 px-3 py-2 text-xs text-hard animate-in fade-in slide-in-from-top-1">
+    <div
+      className="flex items-center gap-2 rounded-lg border border-hard/30 bg-hard/10 px-3 py-2 text-xs text-hard animate-in fade-in slide-in-from-top-1"
+    >
       <AlertTriangle className="h-4 w-4 shrink-0 text-hard" />
       <span>{validationError}</span>
     </div>
@@ -76,6 +81,7 @@ created: 2026-10-21
 ---
 
 ### 4. High-Performance Memoized Local Variables Panel (D-29)
+
 - **Positioning & Toggle:**
   - Integrated into the floating code panel (`FloatingCodePanel.tsx`) / debugger dock as a collapsible "Variables" drawer or tab.
   - Displays a live table of all local scalar variables and current values.
@@ -88,6 +94,7 @@ created: 2026-10-21
 ---
 
 ### 5. Problem Registry & Category Tabs
+
 - **Category Tabs in Dashboard / Problem List:**
   - **All (8)**
   - **Pointer Tracking (4):** Middle of LinkedList, Palindrome LinkedList, LinkedList Cycle, Start of LinkedList Cycle (Cycle II)

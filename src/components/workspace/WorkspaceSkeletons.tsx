@@ -1,10 +1,14 @@
-import React from 'react';
+import React from "react";
 
 /**
  * Description Panel Skeleton
  * Displays placeholder header tabs, title, difficulty badge, and description lines.
  */
-export function DescriptionSkeleton({ className = '' }: { className?: string }) {
+export function DescriptionSkeleton({
+  className = "",
+}: {
+  className?: string;
+}) {
   return (
     <div
       className={`h-full w-full bg-panel p-4 space-y-4 animate-pulse overflow-hidden ${className}`}
@@ -37,14 +41,14 @@ export function DescriptionSkeleton({ className = '' }: { className?: string }) 
  */
 export function EditorSkeleton({
   showToolbar = true,
-  className = '',
+  className = "",
 }: {
   showToolbar?: boolean;
   className?: string;
 }) {
   return (
     <div
-      className={`h-full w-full ${showToolbar ? 'bg-panel' : 'bg-background'} flex flex-col p-3 space-y-3 animate-pulse overflow-hidden ${className}`}
+      className={`h-full w-full ${showToolbar ? "bg-panel" : "bg-background"} flex flex-col p-3 space-y-3 animate-pulse overflow-hidden ${className}`}
     >
       {/* Top Toolbar Placeholder */}
       {showToolbar && (
@@ -76,7 +80,11 @@ export function EditorSkeleton({
  * Bottom Panel (Visualizer / Testcase / Result) Skeleton
  * Displays placeholder tabs and canvas/result region.
  */
-export function BottomPanelSkeleton({ className = '' }: { className?: string }) {
+export function BottomPanelSkeleton({
+  className = "",
+}: {
+  className?: string;
+}) {
   return (
     <div
       className={`h-full w-full bg-panel flex flex-col p-3 space-y-3 animate-pulse overflow-hidden ${className}`}
@@ -107,9 +115,15 @@ export function BottomPanelSkeleton({ className = '' }: { className?: string }) 
 /**
  * Right Column Combined Skeleton (Top Editor + Bottom Panel)
  */
-export function WorkspaceRightSkeleton({ className = '' }: { className?: string }) {
+export function WorkspaceRightSkeleton({
+  className = "",
+}: {
+  className?: string;
+}) {
   return (
-    <div className={`flex flex-col gap-2 h-full w-full overflow-hidden ${className}`}>
+    <div
+      className={`flex flex-col gap-2 h-full w-full overflow-hidden ${className}`}
+    >
       <div className="h-[60%] rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
         <EditorSkeleton />
       </div>
@@ -171,4 +185,3 @@ export function WorkspaceSkeleton() {
 }
 
 export default WorkspaceSkeleton;
-

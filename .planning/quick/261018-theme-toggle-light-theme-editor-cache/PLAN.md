@@ -30,5 +30,6 @@ Execute the following fixes:
    - Add unit test for language switch persistence.
 
 ## Verification
+
 - `bun test`: All test suites pass.
 - `bun x tsc --noEmit`: 0 compiler errors.

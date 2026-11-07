@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useRef } from 'react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { EmptyState } from './EmptyState';
+import React, { useEffect, useRef } from "react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { EmptyState } from "./EmptyState";
 
 interface VisualizerPanelProps {
   children: React.ReactNode;
@@ -15,16 +15,17 @@ export function VisualizerPanel({
   children,
   isDebugModeOverride,
   onDebugModeActivated,
-  className = '',
+  className = "",
 }: VisualizerPanelProps) {
   const storeDebugMode = useExecutionStore((s) => s.isDebugMode);
-  const isDebugMode = isDebugModeOverride !== undefined ? isDebugModeOverride : storeDebugMode;
+  const isDebugMode =
+    isDebugModeOverride !== undefined ? isDebugModeOverride : storeDebugMode;
   const prevDebugModeRef = useRef(isDebugMode);
 
   useEffect(() => {
     if (!prevDebugModeRef.current && isDebugMode) {
       // Auto-trigger full screen on mobile/tablet (< 1024px) when entering debug mode
-      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      if (typeof window !== "undefined" && window.innerWidth < 1024) {
         useExecutionStore.getState().setVisualizerFullscreen(true);
       }
       // On isDebugMode flip to true, trigger next tick callback
@@ -43,8 +44,8 @@ export function VisualizerPanel({
         aria-hidden={!isDebugMode}
         className={
           !isDebugMode
-            ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-            : 'relative h-full w-full'
+            ? "invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0"
+            : "relative h-full w-full"
         }
       >
         {children}

@@ -1,13 +1,12 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ProblemDef, Frame } from '@/types';
-import { LinkedListVisualizer } from './LinkedListVisualizer';
-import { ImplicitGraphVisualizer } from './ImplicitGraphVisualizer';
-import { ArrayVisualizer } from './ArrayVisualizer';
-import { TreeVisualizer } from './TreeVisualizer';
-import { CodeOnlyVisualizer } from './CodeOnlyVisualizer';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import React from "react";
+import { ProblemDef, Frame } from "@/types";
+import { LinkedListVisualizer } from "./LinkedListVisualizer";
+import { ImplicitGraphVisualizer } from "./ImplicitGraphVisualizer";
+import { ArrayVisualizer } from "./ArrayVisualizer";
+import { TreeVisualizer } from "./TreeVisualizer";
+import { CodeOnlyVisualizer } from "./CodeOnlyVisualizer";
 
 export interface VisualizerFactoryProps {
   problem: ProblemDef;
@@ -27,33 +26,31 @@ export function VisualizerFactory({ problem }: VisualizerFactoryProps) {
     (problem as any).visualizerInstructions;
 
   const visualizerType: string =
-    instructions?.type ??
-    problem.visualizerType ??
-    'linked-list';
+    instructions?.type ?? problem.visualizerType ?? "linked-list";
 
   switch (visualizerType) {
-    case 'implicit-graph':
+    case "implicit-graph":
       return <ImplicitGraphVisualizer problem={problem} />;
 
-    case 'linked-list':
-    case 'mutation':
-    case 'implicit-array':
+    case "linked-list":
+    case "mutation":
+    case "implicit-array":
       return <LinkedListVisualizer problem={problem} />;
 
-    case 'array-1d':
-    case '1d-array':
-    case 'array':
+    case "array-1d":
+    case "1d-array":
+    case "array":
       return <ArrayVisualizer problem={problem} />;
 
-    case 'tree-hierarchy':
-    case 'binary-tree':
-    case 'tree':
+    case "tree-hierarchy":
+    case "binary-tree":
+    case "tree":
       return <TreeVisualizer problem={problem} />;
 
-    case 'matrix-2d':
-    case 'graph-network':
-    case 'stack-recursion':
-    case 'code-only':
+    case "matrix-2d":
+    case "graph-network":
+    case "stack-recursion":
+    case "code-only":
     default:
       return <CodeOnlyVisualizer problem={problem} />;
   }

@@ -1,13 +1,19 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { useSettingsStore, DEFAULT_CLICK_EFFECT_COLOR, DEFAULT_CLICK_EFFECT_SIZE } from '@/lib/store/settings-store';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useEffect, useRef } from "react";
+import {
+  useSettingsStore,
+  DEFAULT_CLICK_EFFECT_COLOR,
+  DEFAULT_CLICK_EFFECT_SIZE,
+} from "@/lib/store/settings-store";
 
 function hexToRgba(hex: string, alpha: number): string {
-  let c = hex.replace('#', '').trim();
+  let c = hex.replace("#", "").trim();
   if (c.length === 3) {
-    c = c.split('').map((char) => char + char).join('');
+    c = c
+      .split("")
+      .map((char) => char + char)
+      .join("");
   }
   if (c.length !== 6) {
     return `rgba(0, 184, 163, ${alpha})`;
@@ -24,7 +30,9 @@ function hexToRgba(hex: string, alpha: number): string {
  * from `useSettingsStore` with instantaneous performance.
  */
 export function ClickEffect() {
-  const clickEffectEnabled = useSettingsStore((state) => state.clickEffectEnabled);
+  const clickEffectEnabled = useSettingsStore(
+    (state) => state.clickEffectEnabled,
+  );
   const clickEffectColor = useSettingsStore((state) => state.clickEffectColor);
   const clickEffectSize = useSettingsStore((state) => state.clickEffectSize);
 
@@ -46,33 +54,33 @@ export function ClickEffect() {
   useEffect(() => {
     // 1. Enable :active CSS pseudo-class state on iOS Safari, Edge, and touch browsers
     const enableTouchActive = () => {};
-    window.addEventListener('touchstart', enableTouchActive, { passive: true });
+    window.addEventListener("touchstart", enableTouchActive, { passive: true });
 
     let lastClickTime = 0;
 
     const spawnRipple = (clientX: number, clientY: number) => {
-      if (typeof document === 'undefined') return;
+      if (typeof document === "undefined") return;
       const { enabled, color, size } = settingsRef.current;
       if (!enabled) return;
 
-      const ripple = document.createElement('span');
-      ripple.className = 'click-ripple';
+      const ripple = document.createElement("span");
+      ripple.className = "click-ripple";
       ripple.style.left = `${clientX}px`;
       ripple.style.top = `${clientY}px`;
 
       // Apply dynamic visual customization
-      ripple.style.setProperty('width', `${size}px`, 'important');
-      ripple.style.setProperty('height', `${size}px`, 'important');
-      ripple.style.setProperty('border', `2px solid ${color}`, 'important');
+      ripple.style.setProperty("width", `${size}px`, "important");
+      ripple.style.setProperty("height", `${size}px`, "important");
+      ripple.style.setProperty("border", `2px solid ${color}`, "important");
       ripple.style.setProperty(
-        'background',
+        "background",
         `radial-gradient(circle, ${hexToRgba(color, 0.45)} 0%, ${hexToRgba(color, 0)} 70%)`,
-        'important'
+        "important",
       );
       ripple.style.setProperty(
-        'box-shadow',
+        "box-shadow",
         `0 0 14px ${hexToRgba(color, 0.6)}, inset 0 0 6px ${hexToRgba(color, 0.4)}`,
-        'important'
+        "important",
       );
 
       document.body.appendChild(ripple);
@@ -83,17 +91,17 @@ export function ClickEffect() {
         }
       };
 
-      ripple.addEventListener('animationend', cleanup);
+      ripple.addEventListener("animationend", cleanup);
       setTimeout(cleanup, 450);
     };
 
     const handlePointerDown = (e: MouseEvent | PointerEvent | TouchEvent) => {
       // Only suppress ripple when interacting directly on the canvas surface or timeline scrubber to prevent scrubbing lag
-      const target = (e.target as HTMLElement | null);
+      const target = e.target as HTMLElement | null;
       if (
-        target?.closest?.('.react-flow__pane') ||
-        target?.closest?.('.react-flow__viewport') ||
-        target?.closest?.('.timeline-scrubber')
+        target?.closest?.(".react-flow__pane") ||
+        target?.closest?.(".react-flow__viewport") ||
+        target?.closest?.(".timeline-scrubber")
       ) {
         return;
       }
@@ -101,10 +109,10 @@ export function ClickEffect() {
       let clientX = 0;
       let clientY = 0;
 
-      if ('clientX' in e && typeof e.clientX === 'number') {
+      if ("clientX" in e && typeof e.clientX === "number") {
         clientX = e.clientX;
         clientY = e.clientY;
-      } else if ('touches' in e && e.touches && e.touches.length > 0) {
+      } else if ("touches" in e && e.touches && e.touches.length > 0) {
         clientX = e.touches[0].clientX;
         clientY = e.touches[0].clientY;
       }
@@ -120,13 +128,23 @@ export function ClickEffect() {
     };
 
     // Use CAPTURE phase so Edge / Monaco / canvas never suppress the event
-    window.addEventListener('pointerdown', handlePointerDown, { capture: true, passive: true });
-    window.addEventListener('mousedown', handlePointerDown, { capture: true, passive: true });
+    window.addEventListener("pointerdown", handlePointerDown, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("mousedown", handlePointerDown, {
+      capture: true,
+      passive: true,
+    });
 
     return () => {
-      window.removeEventListener('touchstart', enableTouchActive);
-      window.removeEventListener('pointerdown', handlePointerDown, { capture: true });
-      window.removeEventListener('mousedown', handlePointerDown, { capture: true });
+      window.removeEventListener("touchstart", enableTouchActive);
+      window.removeEventListener("pointerdown", handlePointerDown, {
+        capture: true,
+      });
+      window.removeEventListener("mousedown", handlePointerDown, {
+        capture: true,
+      });
     };
   }, []);
 

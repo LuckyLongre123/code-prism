@@ -1,9 +1,11 @@
 # Quick Task: Critical Mobile UX - Rebuild Mobile Editor with Native Textarea Feel
 
 ## Overview
+
 Rebuild the mobile code editor experience for mobile screens (< 768px) and when `editorBehavior === 'phone'` usin ga native `<textarea>` overlay architecture. This eliminates Monaco touch/scroll traps on mobile, restores native momentum scrolling, prevents accidental text selection during pan/swiping, and maintains pixel-perfect syntax highlighting, exact LeetCode dark theme colors, line numbers, error highlights, and intelligent auto-indent / mobile quick symbols & suggestions.
 
 ## Requirements & Scope
+
 1. **`MobileNativeEditor.tsx`**:
    - Dedicated component at `src/components/editor/MobileNativeEditor.tsx`.
    - Textarea Overlay Architecture:
@@ -27,6 +29,7 @@ Rebuild the mobile code editor experience for mobile screens (< 768px) and when 
    - Production build with `bun run build`.
 
 ## Tasks
+
 - [ ] Task 1: Create `src/components/editor/MobileNativeEditor.tsx` with syntax highlighter, synchronized overlay, line numbers, auto-indent, and mobile symbol bar.
 - [ ] Task 2: Integrate `MobileNativeEditor` into `src/components/editor/CodeEditor.tsx` when `isPhoneMode` is true, ensuring complete unmount of Monaco and 100% store synchronization.
 - [ ] Task 3: Verify TypeScript (`bunx tsc --noEmit`), test suite (`bun test`), and Next.js production build (`bun run build`).

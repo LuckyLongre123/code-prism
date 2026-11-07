@@ -9,6 +9,7 @@ description: Refactor Navbar and Testcase UI to strictly match the official Leet
 # Quick Task: LeetCode Navbar & Testcase UI Refactoring
 
 ## Objective
+
 1. **Navbar Fix**:
    - Make navbar full-width (`w-full px-4`) instead of constrained `max-w-6xl`.
    - Sleek height (`h-12`), vertically centered logo & title on the left.

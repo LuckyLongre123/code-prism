@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useEffect } from 'react';
-import { AlertTriangle, X } from 'lucide-react';
+import React, { useEffect } from "react";
+import { AlertTriangle, X } from "lucide-react";
 
 interface ResetConfirmModalProps {
   isOpen: boolean;
@@ -16,12 +16,12 @@ export function ResetConfirmModal({
 }: ResetConfirmModalProps) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === "Escape" && isOpen) {
         onCancel();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onCancel]);
 
   if (!isOpen) return null;
@@ -37,7 +37,10 @@ export function ResetConfirmModal({
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-2.5 text-hard">
             <AlertTriangle className="h-5 w-5" />
-            <h3 id="reset-modal-title" className="text-sm font-semibold text-foreground">
+            <h3
+              id="reset-modal-title"
+              className="text-sm font-semibold text-foreground"
+            >
               Reset Code Template
             </h3>
           </div>
@@ -52,7 +55,8 @@ export function ResetConfirmModal({
         </div>
 
         <p className="mt-3 text-xs leading-relaxed text-muted">
-          Discard all your code changes and restore the default starter template for this problem?
+          Discard all your code changes and restore the default starter template
+          for this problem?
         </p>
 
         <div className="mt-5 flex items-center justify-end gap-2.5">

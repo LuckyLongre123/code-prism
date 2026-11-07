@@ -20,6 +20,6 @@
    - In `TimeTravelPlayer.tsx`, when `currentFrame.inlineEvaluation?.formattedText` exists, renders strictly the formatted evaluation text (e.g. `[True : mid = Node(1)]`) adjacent to the red `BP: LINE X` pill badge.
 
 ## Verification
+
 - All 318 tests passing across 56 test files via `bun test`.
 - 0 TypeScript diagnostics or compilation errors via `tsc --noEmit`.
-

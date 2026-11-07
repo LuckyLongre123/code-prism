@@ -9,6 +9,7 @@ description: Fix React Flow cycle back-edge rendering bug and implement base sup
 # Quick Task: Fix Cycle Edge Rendering & Implement Custom Testcase Support
 
 ## Objective
+
 1. **Cycle Edge Rendering Fix**:
    - Update `LinkedListNode.tsx` with top (`target-top`, `source-top`) and bottom (`target-bottom`, `source-bottom`) handles in addition to left/right handles.
    - Create custom curved edge `CycleEdge.tsx` using `BaseEdge` and cubic bezier / parabolic arc calculations for cycle back-edges and self-loops.

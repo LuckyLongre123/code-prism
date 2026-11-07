@@ -1,23 +1,24 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { Frame } from '@/types';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getPointerThemeColor } from '@/lib/graph/frame-layout';
+import React from "react";
+import { Frame } from "@/types";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { getPointerThemeColor } from "@/lib/graph/frame-layout";
 import {
   Compass,
   Layers,
   Play,
   Crosshair,
   Variable as VariableIcon,
-  HelpCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface VariablesTabContentProps {
   frame?: Frame;
 }
 
-export function VariablesTabContent({ frame: propFrame }: VariablesTabContentProps = {}) {
+export function VariablesTabContent({
+  frame: propFrame,
+}: VariablesTabContentProps = {}) {
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
@@ -25,7 +26,11 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
   const triggerRun = useExecutionStore((state) => state.triggerRun);
   const setFocusedNodeId = useExecutionStore((state) => state.setFocusedNodeId);
 
-  const activeFrame = propFrame ?? (isDebugMode && frames && frames.length > 0 ? frames[currentStep] : undefined);
+  const activeFrame =
+    propFrame ??
+    (isDebugMode && frames && frames.length > 0
+      ? frames[currentStep]
+      : undefined);
 
   // Empty state when no execution frames are available
   if (!activeFrame) {
@@ -34,9 +39,12 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
         <div className="h-12 w-12 rounded-full bg-panel-border/40 border border-border flex items-center justify-center mb-4 text-muted">
           <VariableIcon className="h-6 w-6 text-muted/60" />
         </div>
-        <h3 className="text-sm font-semibold text-foreground mb-1.5">No Execution Active</h3>
+        <h3 className="text-sm font-semibold text-foreground mb-1.5">
+          No Execution Active
+        </h3>
         <p className="text-xs text-muted max-w-[280px] leading-relaxed mb-6">
-          Run your solution or start the debugger to inspect variables step-by-step.
+          Run your solution or start the debugger to inspect variables
+          step-by-step.
         </p>
         <button
           type="button"
@@ -68,7 +76,8 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
           <span>Line {activeFrame.line}</span>
         </span>
         <span className="text-[11px] text-muted/70 italic">
-          {activeFrame.message || `${pointerEntries.length + varEntries.length} items`}
+          {activeFrame.message ||
+            `${pointerEntries.length + varEntries.length} items`}
         </span>
       </div>
 
@@ -82,7 +91,9 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
               {pointerEntries.length}
             </span>
           </div>
-          <span className="text-[10px] text-muted/60 hidden sm:inline">Click to center in visualizer</span>
+          <span className="text-[10px] text-muted/60 hidden sm:inline">
+            Click to center in visualizer
+          </span>
         </div>
 
         {pointerEntries.length === 0 ? (
@@ -100,14 +111,20 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
                 <div
                   key={name}
                   onClick={() => {
-                    if (typeof targetId === 'string') {
+                    if (typeof targetId === "string") {
                       setFocusedNodeId(targetId);
                     }
                   }}
                   className={`group flex items-center justify-between p-2.5 rounded-lg border border-border/70 bg-black/20 dark:bg-black/30 hover:border-border transition-all ${
-                    targetId ? 'cursor-pointer hover:bg-black/30 dark:hover:bg-black/40' : 'cursor-default opacity-75'
+                    targetId
+                      ? "cursor-pointer hover:bg-black/30 dark:hover:bg-black/40"
+                      : "cursor-default opacity-75"
                   }`}
-                  title={targetId ? `Click to center camera on ${targetId}` : 'Pointer is null'}
+                  title={
+                    targetId
+                      ? `Click to center camera on ${targetId}`
+                      : "Pointer is null"
+                  }
                 >
                   {/* Left: Badge and Name */}
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -121,7 +138,9 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
                     >
                       {name}
                     </span>
-                    <span className="text-xs text-muted/80 truncate">points to</span>
+                    <span className="text-xs text-muted/80 truncate">
+                      points to
+                    </span>
                   </div>
 
                   {/* Right: Target Node Value and Memory ID */}
@@ -171,21 +190,21 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
               const valType = typeof val;
               const valDisplay =
                 val === null
-                  ? 'null'
+                  ? "null"
                   : val === undefined
-                  ? 'undefined'
-                  : typeof val === 'object'
-                  ? JSON.stringify(val)
-                  : String(val);
+                    ? "undefined"
+                    : typeof val === "object"
+                      ? JSON.stringify(val)
+                      : String(val);
 
               const typeBadgeColor =
-                valType === 'number'
-                  ? 'text-amber-400 bg-amber-400/10 border-amber-400/30'
-                  : valType === 'boolean'
-                  ? 'text-sky-400 bg-sky-400/10 border-sky-400/30'
-                  : valType === 'string'
-                  ? 'text-emerald-400 bg-emerald-400/10 border-emerald-400/30'
-                  : 'text-muted bg-white/5 border-border';
+                valType === "number"
+                  ? "text-amber-400 bg-amber-400/10 border-amber-400/30"
+                  : valType === "boolean"
+                    ? "text-sky-400 bg-sky-400/10 border-sky-400/30"
+                    : valType === "string"
+                      ? "text-emerald-400 bg-emerald-400/10 border-emerald-400/30"
+                      : "text-muted bg-white/5 border-border";
 
               return (
                 <div
@@ -193,8 +212,12 @@ export function VariablesTabContent({ frame: propFrame }: VariablesTabContentPro
                   className="flex items-center justify-between p-2.5 rounded-lg border border-border/70 bg-black/20 dark:bg-black/30"
                 >
                   <div className="flex items-center gap-2 min-w-0 mr-2">
-                    <span className="text-xs font-medium text-foreground truncate">{name}</span>
-                    <span className={`text-[10px] px-1.5 py-0.2 rounded border font-mono ${typeBadgeColor}`}>
+                    <span className="text-xs font-medium text-foreground truncate">
+                      {name}
+                    </span>
+                    <span
+                      className={`text-[10px] px-1.5 py-0.2 rounded border font-mono ${typeBadgeColor}`}
+                    >
                       {valType}
                     </span>
                   </div>

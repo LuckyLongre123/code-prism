@@ -1,8 +1,14 @@
-'use client';
+"use client";
 
-import React, { createContext, useContext, useRef, useState, useCallback } from 'react';
-import type { AllotmentHandle } from 'allotment';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import React, {
+  createContext,
+  useContext,
+  useRef,
+  useState,
+  useCallback,
+} from "react";
+import type { AllotmentHandle } from "allotment";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
 interface WorkspacePanelContextType {
   verticalAllotmentRef: React.RefObject<AllotmentHandle | null>;
@@ -26,14 +32,16 @@ interface WorkspacePanelContextType {
   onHorizontalSizesChange: (sizes: number[]) => void;
 }
 
-const WorkspacePanelContext = createContext<WorkspacePanelContextType | null>(null);
+const WorkspacePanelContext = createContext<WorkspacePanelContextType | null>(
+  null,
+);
 
 export function getContainerHeight(): number {
-  if (typeof window === 'undefined') return 800;
+  if (typeof window === "undefined") return 800;
   const el =
-    document.getElementById('algo-trace-vertical-group') ||
-    document.getElementById('mobile-editor-visualizer-split') ||
-    document.getElementById('mobile-algo-trace-vertical-group');
+    document.getElementById("algo-trace-vertical-group") ||
+    document.getElementById("mobile-editor-visualizer-split") ||
+    document.getElementById("mobile-algo-trace-vertical-group");
   if (el && el.clientHeight > 0) {
     return el.clientHeight;
   }
@@ -41,15 +49,19 @@ export function getContainerHeight(): number {
 }
 
 export function getContainerWidth(): number {
-  if (typeof window === 'undefined') return 1200;
-  const el = document.getElementById('algo-trace-horizontal-group');
+  if (typeof window === "undefined") return 1200;
+  const el = document.getElementById("algo-trace-horizontal-group");
   if (el && el.clientWidth > 0) {
     return el.clientWidth;
   }
   return window.innerWidth;
 }
 
-export function WorkspacePanelProvider({ children }: { children: React.ReactNode }) {
+export function WorkspacePanelProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const verticalAllotmentRef = useRef<AllotmentHandle | null>(null);
   const horizontalAllotmentRef = useRef<AllotmentHandle | null>(null);
   const [isVisualizerMaximized, setIsVisualizerMaximized] = useState(false);
@@ -65,15 +77,18 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
   const isTransitioningRef = useRef(false);
   const isHorizontalTransitioningRef = useRef(false);
 
-  const onHorizontalSizesChange = useCallback((sizes: number[]) => {
-    if (isHorizontalTransitioningRef.current) return;
-    if (sizes && sizes.length >= 2) {
-      if (!isDescriptionMaximized && sizes[0] >= 200 && sizes[1] >= 200) {
-        currentHorizontalSizesRef.current = sizes;
-        previousHorizontalSizesRef.current = sizes;
+  const onHorizontalSizesChange = useCallback(
+    (sizes: number[]) => {
+      if (isHorizontalTransitioningRef.current) return;
+      if (sizes && sizes.length >= 2) {
+        if (!isDescriptionMaximized && sizes[0] >= 200 && sizes[1] >= 200) {
+          currentHorizontalSizesRef.current = sizes;
+          previousHorizontalSizesRef.current = sizes;
+        }
       }
-    }
-  }, [isDescriptionMaximized]);
+    },
+    [isDescriptionMaximized],
+  );
 
   const toggleDescriptionMaximize = useCallback(() => {
     const allotment = horizontalAllotmentRef.current;
@@ -94,9 +109,14 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
       }
     } else {
       // MAXIMIZE: save current size first, expand left panel to 100%
-      if (currentHorizontalSizesRef.current && currentHorizontalSizesRef.current.length >= 2) {
+      if (
+        currentHorizontalSizesRef.current &&
+        currentHorizontalSizesRef.current.length >= 2
+      ) {
         if (currentHorizontalSizesRef.current[0] >= 200) {
-          previousHorizontalSizesRef.current = [...currentHorizontalSizesRef.current];
+          previousHorizontalSizesRef.current = [
+            ...currentHorizontalSizesRef.current,
+          ];
         }
       }
       setIsDescriptionMaximized(true);
@@ -108,84 +128,98 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, [isDescriptionMaximized]);
 
-  const onSizesChange = useCallback((sizes: number[]) => {
-    if (isTransitioningRef.current) return;
-    if (sizes && sizes.length >= 2) {
-      const bottomSize = sizes[1];
-      // Only record valid split when neither collapsed nor maximized and bottom panel is reasonably sized
-      if (!isVisualizerCollapsed && !isVisualizerMaximized && bottomSize >= 80) {
-        currentSizesRef.current = sizes;
-        previousSizesRef.current = sizes;
-      }
-      // If user manually drags divider with mouse down to collapsed height (<= 44px)
-      if (bottomSize <= 44 && !isVisualizerCollapsed) {
-        setIsVisualizerCollapsed(true);
-      } else if (bottomSize > 70 && isVisualizerCollapsed) {
-        setIsVisualizerCollapsed(false);
-      }
-    }
-  }, [isVisualizerCollapsed, isVisualizerMaximized]);
-
-  const setCollapsed = useCallback((collapsed: boolean) => {
-    const allotment = verticalAllotmentRef.current;
-    isTransitioningRef.current = true;
-
-    if (collapsed) {
-      // COLLAPSE: save current height first, then collapse to 40px (tabs header)
-      if (!isVisualizerMaximized && currentSizesRef.current && currentSizesRef.current.length >= 2) {
-        if (currentSizesRef.current[1] >= 80) {
-          previousSizesRef.current = [...currentSizesRef.current];
+  const onSizesChange = useCallback(
+    (sizes: number[]) => {
+      if (isTransitioningRef.current) return;
+      if (sizes && sizes.length >= 2) {
+        const bottomSize = sizes[1];
+        // Only record valid split when neither collapsed nor maximized and bottom panel is reasonably sized
+        if (
+          !isVisualizerCollapsed &&
+          !isVisualizerMaximized &&
+          bottomSize >= 80
+        ) {
+          currentSizesRef.current = sizes;
+          previousSizesRef.current = sizes;
+        }
+        // If user manually drags divider with mouse down to collapsed height (<= 44px)
+        if (bottomSize <= 44 && !isVisualizerCollapsed) {
+          setIsVisualizerCollapsed(true);
+        } else if (bottomSize > 70 && isVisualizerCollapsed) {
+          setIsVisualizerCollapsed(false);
         }
       }
-      setIsVisualizerMaximized(false);
-      setIsVisualizerCollapsed(true);
-      if (allotment) {
-        const totalHeight = getContainerHeight();
-        const bottomHeight = 40;
-        const topHeight = Math.max(100, totalHeight - bottomHeight);
-        allotment.resize([topHeight, bottomHeight]);
-        requestAnimationFrame(() => {
-          try {
-            allotment.resize([topHeight, bottomHeight]);
-          } catch {}
-        });
-      }
-    } else {
-      // EXPAND: restore previous height or default 50%
-      setIsVisualizerCollapsed(false);
-      const applyExpand = () => {
+    },
+    [isVisualizerCollapsed, isVisualizerMaximized],
+  );
+
+  const setCollapsed = useCallback(
+    (collapsed: boolean) => {
+      const allotment = verticalAllotmentRef.current;
+      isTransitioningRef.current = true;
+
+      if (collapsed) {
+        // COLLAPSE: save current height first, then collapse to 40px (tabs header)
+        if (
+          !isVisualizerMaximized &&
+          currentSizesRef.current &&
+          currentSizesRef.current.length >= 2
+        ) {
+          if (currentSizesRef.current[1] >= 80) {
+            previousSizesRef.current = [...currentSizesRef.current];
+          }
+        }
+        setIsVisualizerMaximized(false);
+        setIsVisualizerCollapsed(true);
         if (allotment) {
           const totalHeight = getContainerHeight();
-          let prevBottom = previousSizesRef.current?.[1];
-          if (!prevBottom || prevBottom < 80) {
-            prevBottom = Math.round(totalHeight * 0.5);
-          }
-          // Ensure top pane has at least 100px (its minSize)
-          prevBottom = Math.min(prevBottom, Math.max(80, totalHeight - 100));
-          const prevTop = totalHeight - prevBottom;
-          try {
-            allotment.resize([prevTop, prevBottom]);
-          } catch {}
+          const bottomHeight = 40;
+          const topHeight = Math.max(100, totalHeight - bottomHeight);
+          allotment.resize([topHeight, bottomHeight]);
+          requestAnimationFrame(() => {
+            try {
+              allotment.resize([topHeight, bottomHeight]);
+            } catch {}
+          });
         }
-      };
+      } else {
+        // EXPAND: restore previous height or default 50%
+        setIsVisualizerCollapsed(false);
+        const applyExpand = () => {
+          if (allotment) {
+            const totalHeight = getContainerHeight();
+            let prevBottom = previousSizesRef.current?.[1];
+            if (!prevBottom || prevBottom < 80) {
+              prevBottom = Math.round(totalHeight * 0.5);
+            }
+            // Ensure top pane has at least 100px (its minSize)
+            prevBottom = Math.min(prevBottom, Math.max(80, totalHeight - 100));
+            const prevTop = totalHeight - prevBottom;
+            try {
+              allotment.resize([prevTop, prevBottom]);
+            } catch {}
+          }
+        };
 
-      applyExpand();
-      requestAnimationFrame(() => {
         applyExpand();
-        setTimeout(applyExpand, 50);
-      });
-    }
+        requestAnimationFrame(() => {
+          applyExpand();
+          setTimeout(applyExpand, 50);
+        });
+      }
 
-    setTimeout(() => {
-      isTransitioningRef.current = false;
-    }, 400);
-  }, [isVisualizerMaximized]);
+      setTimeout(() => {
+        isTransitioningRef.current = false;
+      }, 400);
+    },
+    [isVisualizerMaximized],
+  );
 
   const toggleVisualizerCollapse = useCallback(() => {
     setCollapsed(!isVisualizerCollapsed);
@@ -194,7 +228,11 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
   const maximizeVisualizer = useCallback(() => {
     const allotment = verticalAllotmentRef.current;
     isTransitioningRef.current = true;
-    if (!isVisualizerCollapsed && currentSizesRef.current && currentSizesRef.current.length >= 2) {
+    if (
+      !isVisualizerCollapsed &&
+      currentSizesRef.current &&
+      currentSizesRef.current.length >= 2
+    ) {
       if (currentSizesRef.current[1] >= 80) {
         previousSizesRef.current = [...currentSizesRef.current];
       }
@@ -207,8 +245,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     }
     setTimeout(() => {
       isTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, [isVisualizerCollapsed]);
@@ -237,8 +275,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     setTimeout(() => {
       isTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, [isVisualizerMaximized, maximizeVisualizer]);
@@ -251,7 +289,7 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         toggleVisualizerMaximize();
       }
     },
-    [maximizeVisualizer, isVisualizerMaximized, toggleVisualizerMaximize]
+    [maximizeVisualizer, isVisualizerMaximized, toggleVisualizerMaximize],
   );
 
   // Listen for maximize bottom panel event (e.g. triggered on Run or Debug)
@@ -260,8 +298,12 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
       maximizeVisualizer();
     };
 
-    window.addEventListener('algotrace:maximize-bottom-panel', handleMaximize);
-    return () => window.removeEventListener('algotrace:maximize-bottom-panel', handleMaximize);
+    window.addEventListener("algotrace:maximize-bottom-panel", handleMaximize);
+    return () =>
+      window.removeEventListener(
+        "algotrace:maximize-bottom-panel",
+        handleMaximize,
+      );
   }, [maximizeVisualizer]);
 
   // Programmatically reset all panels and sizes back to default workspace layout (50/50 horizontal, 60/40 vertical)
@@ -344,8 +386,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
 
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, []);
@@ -361,8 +403,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     }
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, []);
@@ -411,8 +453,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
       isTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, []);
@@ -449,8 +491,8 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     setTimeout(() => {
       isHorizontalTransitioningRef.current = false;
       isTransitioningRef.current = false;
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new Event('resize'));
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("resize"));
       }
     }, 300);
   }, []);
@@ -460,8 +502,12 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     const handleReset = () => {
       resetWorkspaceLayout();
     };
-    window.addEventListener('algotrace:reset-workspace-layout', handleReset);
-    return () => window.removeEventListener('algotrace:reset-workspace-layout', handleReset);
+    window.addEventListener("algotrace:reset-workspace-layout", handleReset);
+    return () =>
+      window.removeEventListener(
+        "algotrace:reset-workspace-layout",
+        handleReset,
+      );
   }, [resetWorkspaceLayout]);
 
   // Listen for programmatic debug workspace layout event
@@ -469,15 +515,19 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
     const handleDebug = () => {
       setDebugHorizontalSplit();
     };
-    window.addEventListener('algotrace:debug-workspace-layout', handleDebug);
-    return () => window.removeEventListener('algotrace:debug-workspace-layout', handleDebug);
+    window.addEventListener("algotrace:debug-workspace-layout", handleDebug);
+    return () =>
+      window.removeEventListener(
+        "algotrace:debug-workspace-layout",
+        handleDebug,
+      );
   }, [setDebugHorizontalSplit]);
 
   // Escape key restores panels when maximized
   React.useEffect(() => {
     if (!isVisualizerMaximized && !isDescriptionMaximized) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         if (isDescriptionMaximized) {
           toggleDescriptionMaximize();
         } else if (isVisualizerMaximized) {
@@ -485,9 +535,14 @@ export function WorkspacePanelProvider({ children }: { children: React.ReactNode
         }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isVisualizerMaximized, isDescriptionMaximized, toggleVisualizerMaximize, toggleDescriptionMaximize]);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [
+    isVisualizerMaximized,
+    isDescriptionMaximized,
+    toggleVisualizerMaximize,
+    toggleDescriptionMaximize,
+  ]);
 
   return (
     <WorkspacePanelContext.Provider

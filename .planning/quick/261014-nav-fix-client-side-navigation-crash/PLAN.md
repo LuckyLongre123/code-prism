@@ -9,6 +9,7 @@ description: Fix Next.js client-side routing crash on workspace problem navigati
 # Quick Task: Fix Client-Side Navigation Crash
 
 ## Objectives
+
 1. **Force React Remounting via Key Prop (`src/app/workspace/[id]/page.tsx`)**:
    - Pass `key={id}` directly to `<WorkspaceContent key={id} problemId={id} />`.
    - Also ensure `<VisualizerMount key={problem.id} problem={problem} />` has an explicit key in `WorkspaceContent.tsx`.

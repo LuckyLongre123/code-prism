@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useMemo } from 'react';
+import React from "react";
 import {
   ReactFlow,
   Background,
@@ -9,12 +9,12 @@ import {
   Node,
   Edge,
   MarkerType,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
-import { ProblemDef } from '@/types';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { StandardExecutionPanel } from './StandardExecutionPanel';
-import { EmptyState } from '../workspace/EmptyState';
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
+import { ProblemDef } from "@/types";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { StandardExecutionPanel } from "./StandardExecutionPanel";
+import { EmptyState } from "../workspace/EmptyState";
 
 export interface TreeVisualizerProps {
   problem: ProblemDef;
@@ -37,10 +37,13 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
           const edges: Edge[] = [];
 
           // 1. If frame.nodes contains live TreeNodes, render dynamically from live heap
-          if (currentFrame?.nodes && Object.keys(currentFrame.nodes).length > 0) {
+          if (
+            currentFrame?.nodes &&
+            Object.keys(currentFrame.nodes).length > 0
+          ) {
             const nodeMap = currentFrame.nodes;
             const isTreeNodeMap = Object.values(nodeMap).some(
-              (n) => n.leftId !== undefined || n.rightId !== undefined
+              (n) => n.leftId !== undefined || n.rightId !== undefined,
             );
 
             if (isTreeNodeMap) {
@@ -50,28 +53,43 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                 if (node.rightId) childrenSet.add(node.rightId);
               }
 
-              let rootId = Object.keys(nodeMap).find((id) => !childrenSet.has(id));
+              let rootId = Object.keys(nodeMap).find(
+                (id) => !childrenSet.has(id),
+              );
               if (!rootId && Object.keys(nodeMap).length > 0) {
                 rootId = Object.keys(nodeMap)[0];
               }
 
               if (rootId) {
-                const nodePositions = new Map<string, { x: number; y: number }>();
+                const nodePositions = new Map<
+                  string,
+                  { x: number; y: number }
+                >();
                 const assignPositions = (
                   id: string,
                   x: number,
                   y: number,
-                  offset: number
+                  offset: number,
                 ) => {
                   nodePositions.set(id, { x, y });
                   const node = nodeMap[id];
                   if (!node) return;
 
                   if (node.leftId && nodeMap[node.leftId]) {
-                    assignPositions(node.leftId, x - offset, y + 80, Math.max(35, offset / 2));
+                    assignPositions(
+                      node.leftId,
+                      x - offset,
+                      y + 80,
+                      Math.max(35, offset / 2),
+                    );
                   }
                   if (node.rightId && nodeMap[node.rightId]) {
-                    assignPositions(node.rightId, x + offset, y + 80, Math.max(35, offset / 2));
+                    assignPositions(
+                      node.rightId,
+                      x + offset,
+                      y + 80,
+                      Math.max(35, offset / 2),
+                    );
                   }
                 };
 
@@ -90,15 +108,21 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                         <div
                           className={`flex h-10 w-10 items-center justify-center rounded-full border font-mono font-bold text-sm shadow-md transition-all ${
                             isInspected
-                              ? 'border-amber-400 bg-amber-400/30 text-amber-300 ring-2 ring-amber-400'
-                              : 'border-sky-400 bg-panel text-sky-300'
+                              ? "border-amber-400 bg-amber-400/30 text-amber-300 ring-2 ring-amber-400"
+                              : "border-sky-400 bg-panel text-sky-300"
                           }`}
                         >
-                          {String((node as any).val ?? (node as any).value ?? '?')}
+                          {String(
+                            (node as any).val ?? (node as any).value ?? "?",
+                          )}
                         </div>
                       ),
                     },
-                    style: { background: 'transparent', border: 'none', padding: 0 },
+                    style: {
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
+                    },
                   });
 
                   if (node.leftId && nodePositions.has(node.leftId)) {
@@ -106,8 +130,11 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                       id: `e-${id}-${node.leftId}`,
                       source: id,
                       target: node.leftId,
-                      style: { stroke: '#38bdf8', strokeWidth: 2 },
-                      markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+                      style: { stroke: "#38bdf8", strokeWidth: 2 },
+                      markerEnd: {
+                        type: MarkerType.ArrowClosed,
+                        color: "#38bdf8",
+                      },
                     });
                   }
                   if (node.rightId && nodePositions.has(node.rightId)) {
@@ -115,8 +142,11 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                       id: `e-${id}-${node.rightId}`,
                       source: id,
                       target: node.rightId,
-                      style: { stroke: '#38bdf8', strokeWidth: 2 },
-                      markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+                      style: { stroke: "#38bdf8", strokeWidth: 2 },
+                      markerEnd: {
+                        type: MarkerType.ArrowClosed,
+                        color: "#38bdf8",
+                      },
                     });
                   }
                 }
@@ -131,7 +161,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
           const input = activeTestCase?.input;
           if (Array.isArray(input)) {
             treeArray = input;
-          } else if (input && typeof input === 'object') {
+          } else if (input && typeof input === "object") {
             const rootVal = (input as any).root;
             if (Array.isArray(rootVal)) {
               treeArray = rootVal;
@@ -150,11 +180,26 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
           }
 
           const nodeCoords = new Map<number, { x: number; y: number }>();
-          const calcCoords = (idx: number, x: number, y: number, offset: number) => {
+          const calcCoords = (
+            idx: number,
+            x: number,
+            y: number,
+            offset: number,
+          ) => {
             if (idx >= treeArray.length || treeArray[idx] === null) return;
             nodeCoords.set(idx, { x, y });
-            calcCoords(2 * idx + 1, x - offset, y + 80, Math.max(35, offset / 2));
-            calcCoords(2 * idx + 2, x + offset, y + 80, Math.max(35, offset / 2));
+            calcCoords(
+              2 * idx + 1,
+              x - offset,
+              y + 80,
+              Math.max(35, offset / 2),
+            );
+            calcCoords(
+              2 * idx + 2,
+              x + offset,
+              y + 80,
+              Math.max(35, offset / 2),
+            );
           };
 
           calcCoords(0, 250, 40, 100);
@@ -172,7 +217,7 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                   </div>
                 ),
               },
-              style: { background: 'transparent', border: 'none', padding: 0 },
+              style: { background: "transparent", border: "none", padding: 0 },
             });
 
             const leftIdx = 2 * idx + 1;
@@ -184,8 +229,8 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                 id: `e-${nodeId}-${leftId}`,
                 source: nodeId,
                 target: leftId,
-                style: { stroke: '#38bdf8', strokeWidth: 2 },
-                markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+                style: { stroke: "#38bdf8", strokeWidth: 2 },
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#38bdf8" },
               });
             }
 
@@ -195,8 +240,8 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
                 id: `e-${nodeId}-${rightId}`,
                 source: nodeId,
                 target: rightId,
-                style: { stroke: '#38bdf8', strokeWidth: 2 },
-                markerEnd: { type: MarkerType.ArrowClosed, color: '#38bdf8' },
+                style: { stroke: "#38bdf8", strokeWidth: 2 },
+                markerEnd: { type: MarkerType.ArrowClosed, color: "#38bdf8" },
               });
             }
           }
@@ -208,16 +253,16 @@ export function TreeVisualizer({ problem }: TreeVisualizerProps) {
           <div
             className={`${
               isFullscreen
-                ? 'fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col'
-                : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
+                ? "fixed top-12 left-0 right-0 bottom-0 z-[100] bg-background shadow-2xl flex flex-col"
+                : "relative flex-1 min-h-0 h-full w-full flex flex-col"
             } overflow-hidden`}
           >
             <div
               aria-hidden={!isDebugMode}
               className={
                 !isDebugMode
-                  ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                  : 'h-full w-full'
+                  ? "invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0"
+                  : "h-full w-full"
               }
             >
               <ReactFlowProvider>

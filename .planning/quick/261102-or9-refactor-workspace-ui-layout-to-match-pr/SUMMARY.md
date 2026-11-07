@@ -10,6 +10,7 @@ commit: ccd5484
 # Quick Task Summary: Refactor Workspace UI Layout to LeetCode Spaced-Panel Design
 
 ## What Changed
+
 1. **Workspace Layout & Spaced Floating Cards**:
    - Added `p-2` outer margin on the main workspace container (`calc(100dvh - 3rem)`) to eliminate edge-to-edge flush seating.
    - Enclosed all three panels (Left Problem Description, Top-Right Monaco Editor, and Bottom-Right Visualizer/Testcases) inside floating card containers styled with `rounded-lg border border-border bg-panel overflow-hidden shadow-xs`.
@@ -27,6 +28,7 @@ commit: ccd5484
    - Removed full-box background fill on the sash container so only the sleek indicator ribbon glows.
 
 ## Verification
+
 - `bun test`: All 334 tests passing across 58 test suites (0 failures).
 - `tsc --noEmit`: 0 TypeScript compiler errors.
 - Visual & styling conformance verified for both desktop 3-panel split view and mobile layouts.

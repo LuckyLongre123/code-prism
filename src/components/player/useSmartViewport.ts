@@ -1,10 +1,13 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { useReactFlow } from '@xyflow/react';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getActiveNodeId } from '@/lib/graph/frame-layout';
-import { isNodeInSafeViewport, ViewportBox } from '@/lib/graph/viewport-tracker';
+import { useEffect, useRef } from "react";
+import { useReactFlow } from "@xyflow/react";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { getActiveNodeId } from "@/lib/graph/frame-layout";
+import {
+  isNodeInSafeViewport,
+  ViewportBox,
+} from "@/lib/graph/viewport-tracker";
 
 /**
  * Smart Viewport Camera Tracking Hook (PLAY-07, D-12, D-13).
@@ -13,7 +16,9 @@ import { isNodeInSafeViewport, ViewportBox } from '@/lib/graph/viewport-tracker'
  * visible canvas boundaries, preventing jittery camera movement.
  * Automatically suspends auto-follow if the user manually drags or pans the canvas.
  */
-export function useSmartViewport(containerRef: React.RefObject<HTMLDivElement | null>) {
+export function useSmartViewport(
+  containerRef: React.RefObject<HTMLDivElement | null>,
+) {
   const { getNode, setCenter, getViewport } = useReactFlow();
 
   const currentStep = useExecutionStore((state) => state.currentStep);
@@ -64,7 +69,7 @@ export function useSmartViewport(containerRef: React.RefObject<HTMLDivElement | 
         height: 48,
       },
       viewportInFlow,
-      80 // padding in flow coordinates
+      80, // padding in flow coordinates
     );
 
     // Pan camera only when node leaves safe area (D-12)
@@ -74,7 +79,16 @@ export function useSmartViewport(containerRef: React.RefObject<HTMLDivElement | 
         zoom: flowViewport.zoom,
       });
     }
-  }, [currentStep, autoFollow, isPlayerOpen, frames, getNode, setCenter, getViewport, containerRef]);
+  }, [
+    currentStep,
+    autoFollow,
+    isPlayerOpen,
+    frames,
+    getNode,
+    setCenter,
+    getViewport,
+    containerRef,
+  ]);
 
   const handleMoveStart = () => {
     // User manual drag/pan temporarily suspends auto camera (D-13)

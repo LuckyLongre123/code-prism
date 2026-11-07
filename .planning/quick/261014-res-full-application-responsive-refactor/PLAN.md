@@ -9,6 +9,7 @@ description: Comprehensive responsive refactoring across Dashboard, Workspace Sh
 # Quick Task: Full Application Responsive Refactor
 
 ## Objectives
+
 1. **Dashboard & Problem Library (`app/page.tsx`, `ProblemTable.tsx`)**:
    - Wrap filter tags gracefully with flex-wrap and responsive spacing.
    - Ensure the problem table has `overflow-x-auto` container with min-width on columns so table content is never crushed on mobile.

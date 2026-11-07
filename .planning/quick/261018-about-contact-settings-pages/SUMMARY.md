@@ -8,6 +8,7 @@
 ## 1. Key Accomplishments
 
 ### A. About Page (`/about` — `src/app/about/page.tsx`)
+
 - **Psychological Copywriting (AIDA Framework)**:
   - **Attention**: Contrasts the "Cognitive Overload" of traditional blind coding platforms (blind debugging, mental fatigue, console.log spam) against the "Visual Clarity" of AlgoTrace (deterministic time-travel frames, visual cycle detection, interactive pointers).
   - **Interest**: Deep dive into four architectural pillars (Visual Memory Projection, Web Worker Isolation, AST Babel Instrumentation, State-Diff Free Determinism).
@@ -16,6 +17,7 @@
 - Built using semantic design tokens (`bg-panel`, `text-foreground`, `text-accent`, `text-muted`, `border-border`).
 
 ### B. Contact Page (`/contact` — `src/app/contact/page.tsx`)
+
 - **Community-Driven Microcopy**: Uses psychological framing ("Help us build the ultimate visualizer", "Shape AlgoTrace") rather than generic form submission.
 - **Interactive Form**:
   - Name and email inputs with focus highlights.
@@ -25,6 +27,7 @@
   - Alternative contact channels (GitHub Issues, Direct Email, Problem Contribution guide).
 
 ### C. Settings Page (`/settings` — `src/app/settings/page.tsx`)
+
 - **Visual Preferences**:
   - **Toggle**: Enable/disable the Global Click Burst Ripple effect.
   - **Color Picker**: 6 curated preset swatches (`AlgoTrace Teal`, `Electric Blue`, `Neon Purple`, `Amber Gold`, `Crimson Rose`, `Emerald Green`) with checkmark indicator + custom HTML color swatch input and hex text input.
@@ -39,16 +42,19 @@
   - Executes `safeLocalStorage.clear()`, `localStorage.clear()`, and reloads the window.
 
 ### D. Dynamic Global Click Effect (`src/components/ui/ClickEffect.tsx`)
+
 - Updated to consume `useSettingsStore()` (`clickEffectEnabled`, `clickEffectColor`, `clickEffectSize`).
 - Generates dynamic inline styles (rgba radial gradient, box-shadow, custom dimensions) on each click or touch event.
 - Replaces static CSS overrides while maintaining zero re-render overhead.
 
 ### E. Mobile Drawer & Main Navigation (`src/components/navbar/MainNavbar.tsx`)
+
 - Updated navigation links from hash anchors to dedicated routes (`/about`, `/contact`, `/settings`).
 - Mobile drawer includes icon-paired navigation links (`Home`, `About`, `Contact`, `Settings`) and integrated theme toggle.
 
 ---
 
 ## 2. Verification Results
+
 - **TypeScript**: `bun x tsc --noEmit` exited with code 0 (zero errors).
 - **Unit Tests**: `bun test` passed all 60 tests across 12 files (including new `settings-store.test.ts`).

@@ -3,6 +3,7 @@
 Replace the circular spinner loading state in the Test Result tab with a LeetCode-style Skeleton loader.
 
 ## Changes
+
 1. Create `TestResultSkeleton.tsx` with:
    - `animate-pulse` and LeetCode dark mode placeholder colors (`bg-[#303030]`, `bg-[#262626]`).
    - Medium rectangular block at top left (Status/Runtime header).
@@ -11,6 +12,7 @@ Replace the circular spinner loading state in the Test Result tab with a LeetCod
 2. Wire `TestResultSkeleton` in `LinkedListVisualizer.tsx` and `ExecutionResultCard.tsx` whenever `useExecutionStore().isRunning` is true.
 
 ## Verification
+
 - `bun test`: All 35 tests pass.
 - `bun x tsc --noEmit`: 0 errors.
 - `bun run build`: Successful build.

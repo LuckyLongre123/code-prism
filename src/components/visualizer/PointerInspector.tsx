@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { getPointerThemeColor } from '@/lib/graph/frame-layout';
-import { PanelResizeGrip, usePanelResize } from '@/lib/hooks/usePanelResize';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { Frame, NodeData } from '@/types';
-import { motion, useDragControls } from 'framer-motion';
+import { getPointerThemeColor } from "@/lib/graph/frame-layout";
+import { PanelResizeGrip, usePanelResize } from "@/lib/hooks/usePanelResize";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { Frame, NodeData } from "@/types";
+import { motion, useDragControls } from "framer-motion";
 import {
   ArrowRight,
   Clock,
@@ -14,8 +14,8 @@ import {
   Minus,
   Target,
   X,
-} from 'lucide-react';
-import React, { useMemo, useState } from 'react';
+} from "lucide-react";
+import React, { useMemo, useState } from "react";
 
 export interface PointerInspectorProps {
   pointerName?: string;
@@ -40,9 +40,14 @@ export interface PointerHistoryInfo {
 export function computePointerHistory(
   pointerName: string,
   frames: Frame[],
-  currentStep: number
+  currentStep: number,
 ): PointerHistoryInfo | null {
-  if (!frames || frames.length === 0 || currentStep < 0 || currentStep >= frames.length) {
+  if (
+    !frames ||
+    frames.length === 0 ||
+    currentStep < 0 ||
+    currentStep >= frames.length
+  ) {
     return null;
   }
 
@@ -57,7 +62,9 @@ export function computePointerHistory(
 
   const currentTargetId = activeFrame.pointers?.[matchedKey] ?? null;
   const currentNode =
-    currentTargetId && activeFrame.nodes ? activeFrame.nodes[currentTargetId] ?? null : null;
+    currentTargetId && activeFrame.nodes
+      ? (activeFrame.nodes[currentTargetId] ?? null)
+      : null;
 
   let lastReassignedStep = activeFrame.step;
   let lastReassignedLine = activeFrame.line;
@@ -105,11 +112,17 @@ export function PointerInspector({
   currentStep: propStep,
   containerRef,
 }: PointerInspectorProps = {}) {
-  const storePointerName = useExecutionStore((state) => state.inspectedPointerName);
+  const storePointerName = useExecutionStore(
+    (state) => state.inspectedPointerName,
+  );
   const storeFrames = useExecutionStore((state) => state.frames);
   const storeCurrentStep = useExecutionStore((state) => state.currentStep);
-  const setInspectedPointerName = useExecutionStore((state) => state.setInspectedPointerName);
-  const setInspectedNodeId = useExecutionStore((state) => state.setInspectedNodeId);
+  const setInspectedPointerName = useExecutionStore(
+    (state) => state.setInspectedPointerName,
+  );
+  const setInspectedNodeId = useExecutionStore(
+    (state) => state.setInspectedNodeId,
+  );
 
   const inspectedPointerName = propPointerName ?? storePointerName;
   const frames = propFrames ?? storeFrames;
@@ -118,28 +131,33 @@ export function PointerInspector({
   const [isMinimized, setIsMinimized] = useState(false);
   const dragControls = useDragControls();
 
-  const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640;
-  const defaultWidth = typeof window !== 'undefined'
-    ? isMobileScreen
-      ? Math.min(320, window.innerWidth - 24)
-      : 320
-    : 320;
+  const isMobileScreen =
+    typeof window !== "undefined" && window.innerWidth < 640;
+  const defaultWidth =
+    typeof window !== "undefined"
+      ? isMobileScreen
+        ? Math.min(320, window.innerWidth - 24)
+        : 320
+      : 320;
   const defaultHeight = isMobileScreen ? 200 : 210;
 
   const containerW =
     containerRef?.current?.clientWidth ??
-    (typeof window !== 'undefined' ? window.innerWidth * 0.5 : 800);
+    (typeof window !== "undefined" ? window.innerWidth * 0.5 : 800);
 
-  const defaultX = typeof window !== 'undefined'
-    ? isMobileScreen
-      ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
-      : Math.max(20, Math.min(320, Math.round(containerW - defaultWidth - 30)))
-    : 320;
+  const defaultX =
+    typeof window !== "undefined"
+      ? isMobileScreen
+        ? Math.max(12, Math.round((window.innerWidth - defaultWidth) / 2))
+        : Math.max(
+            20,
+            Math.min(320, Math.round(containerW - defaultWidth - 30)),
+          )
+      : 320;
   const defaultY = isMobileScreen ? 16 : 24;
 
   const {
     size,
-    setSize,
     handleResizeRight,
     handleResizeBottom,
     handleResizeBottomRight,
@@ -176,11 +194,16 @@ export function PointerInspector({
         top: defaultY,
         left: defaultX,
         width: isMobileScreen
-          ? Math.min(size.width, typeof window !== 'undefined' ? window.innerWidth - 24 : size.width)
+          ? Math.min(
+              size.width,
+              typeof window !== "undefined"
+                ? window.innerWidth - 24
+                : size.width,
+            )
           : size.width,
-        height: isMinimized ? 'auto' : size.height,
-        maxWidth: 'calc(100% - 24px)',
-        maxHeight: 'calc(100% - 32px)',
+        height: isMinimized ? "auto" : size.height,
+        maxWidth: "calc(100% - 24px)",
+        maxHeight: "calc(100% - 32px)",
       }}
     >
       <div className="flex h-full flex-col rounded-lg border border-[#3A3A3A] bg-[#1e1e24]/95 backdrop-blur-md text-foreground font-mono overflow-hidden shadow-2xl pointer-events-auto">
@@ -188,10 +211,11 @@ export function PointerInspector({
         <div
           onPointerDown={(e) => {
             const target = e.target as HTMLElement;
-            if (target.closest('button, input, select, [role="button"]')) return;
+            if (target.closest('button, input, select, [role="button"]'))
+              return;
             dragControls.start(e);
           }}
-          style={{ touchAction: 'none' }}
+          style={{ touchAction: "none" }}
           className="pointer-inspector-drag-handle flex items-center justify-between border-b border-[#3A3A3A] bg-black/40 px-3 py-2 text-xs cursor-grab active:cursor-grabbing pointer-events-auto select-none gap-2"
         >
           <div className="flex items-center gap-2 min-w-0">
@@ -224,8 +248,8 @@ export function PointerInspector({
                 setIsMinimized(!isMinimized);
               }}
               className="rounded-md p-2 sm:p-1 text-muted hover:bg-white/10 hover:text-foreground active:bg-white/20 transition-colors cursor-pointer touch-manipulation pointer-events-auto"
-              title={isMinimized ? 'Expand' : 'Minimize'}
-              aria-label={isMinimized ? 'Expand' : 'Minimize'}
+              title={isMinimized ? "Expand" : "Minimize"}
+              aria-label={isMinimized ? "Expand" : "Minimize"}
             >
               <Minus className="h-4 w-4 sm:h-3 sm:w-3" />
             </button>
@@ -305,11 +329,14 @@ export function PointerInspector({
               <div className="text-xs text-foreground mt-0.5">
                 {history ? (
                   <span>
-                    Last reassigned at <span className="font-semibold text-teal-300">{`Line ${history.lastReassignedLine}`}</span>{' '}
+                    Last reassigned at{" "}
+                    <span className="font-semibold text-teal-300">{`Line ${history.lastReassignedLine}`}</span>{" "}
                     <span className="text-muted">{`(Step ${history.lastReassignedStep})`}</span>
                   </span>
                 ) : (
-                  <span className="text-muted italic">No reassignment recorded</span>
+                  <span className="text-muted italic">
+                    No reassignment recorded
+                  </span>
                 )}
               </div>
             </div>
@@ -337,7 +364,9 @@ export function PointerInspector({
                     null
                   </span>
                 ) : (
-                  <span className="text-muted/60 italic">Initial assignment (no previous target)</span>
+                  <span className="text-muted/60 italic">
+                    Initial assignment (no previous target)
+                  </span>
                 )}
               </div>
             </div>

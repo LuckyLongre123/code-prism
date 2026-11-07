@@ -10,9 +10,11 @@ requirements_covered: [VIZ-01, VIZ-02, VIZ-05, VIZ-09]
 # Plan 02-03 Summary: Static Linked List Visualizer on React Flow with Custom Nodes & Pointer Badges
 
 ## Objective Achieved
+
 Implemented the React Flow visualizer canvas in the Bottom-Right panel with custom `LinkedListNode` components, floating color-coded `PointerBadge` chips, linear 120px layout, cycle back-edge detection, dynamic test case pill switching (`Case 1`, `Case 2`), and automatic `fitView` centering.
 
 ## Deliverables
+
 1. **`layout.ts`**:
    - Built `computeInitialGraph` converting problem definitions and test cases into positioned React Flow nodes and edges.
    - Positioned linear nodes spaced 120px apart horizontally (`x: idx * 120 + 40, y: 80`).
@@ -30,6 +32,7 @@ Implemented the React Flow visualizer canvas in the Bottom-Right panel with cust
    - Connected `LinkedListVisualizer` as the live visualizer engine for all linked list problem types.
 
 ## Verification
+
 - `bun x tsc --noEmit` &rarr; 0 errors.
 - `bun run lint` &rarr; 0 errors.
 - `bun run build` &rarr; 0 errors, all 9 static and partial prerender routes generated cleanly.

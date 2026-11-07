@@ -9,6 +9,7 @@ description: Implement inline 'Problem List' navbar dropdown panel, navigation a
 # Quick Task: Implement Problem List Navbar Dropdown
 
 ## Objectives
+
 1. **Navbar Left Header Update**:
    - Add a subtle vertical divider next to the AlgoTrace logo.
    - Add a `'≡ Problem List'` button with dropdown indicator.

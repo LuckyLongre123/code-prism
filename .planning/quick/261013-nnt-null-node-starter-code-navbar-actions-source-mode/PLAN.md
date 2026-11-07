@@ -9,6 +9,7 @@ description: Implement explicit null node in visualizer, clean empty starter cod
 # Quick Task: Null Node, Empty Starter Code, Navbar Actions & Testcase Source Mode
 
 ## Objectives
+
 1. **Explicit 'Null' Node in Visualizer**:
    - In `src/lib/graph/layout.ts`, if an explicit linked list ends without a cycle (or is empty), dynamically generate a distinct `null` node and draw a directed edge from the tail to `null`.
    - In `src/components/visualizer/LinkedListNode.tsx`, render `null` nodes with a distinct faded aesthetic (dashed border, transparent background, muted italic text `null`).

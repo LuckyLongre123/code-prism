@@ -1,18 +1,18 @@
-'use client';
+"use client";
 
-import React, { useEffect } from 'react';
-import Link from 'next/link';
-import { ArrowLeft, AlertCircle } from 'lucide-react';
-import { Navbar } from '@/components/navbar/Navbar';
-import { useProblemStore } from '@/lib/store/problem-store';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { useProblemFetch } from '@/lib/hooks/useProblemFetch';
-import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
-import WorkspaceSkeleton from './loading';
-import { safeLocalStorage } from '@/lib/storage/safe-storage';
-import { ProblemDescriptionPanel } from '@/components/workspace/ProblemDescriptionPanel';
-import { CodeEditor } from '@/components/editor/CodeEditor';
-import { VisualizerMount } from '@/components/visualizer/VisualizerMount';
+import React, { useEffect } from "react";
+import Link from "next/link";
+import { ArrowLeft, AlertCircle } from "lucide-react";
+import { Navbar } from "@/components/navbar/Navbar";
+import { useProblemStore } from "@/lib/store/problem-store";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { useProblemFetch } from "@/lib/hooks/useProblemFetch";
+import { WorkspaceLayout } from "@/components/workspace/WorkspaceLayout";
+import WorkspaceSkeleton from "./loading";
+import { safeLocalStorage } from "@/lib/storage/safe-storage";
+import { ProblemDescriptionPanel } from "@/components/workspace/ProblemDescriptionPanel";
+import { CodeEditor } from "@/components/editor/CodeEditor";
+import { VisualizerMount } from "@/components/visualizer/VisualizerMount";
 
 interface WorkspaceContentProps {
   problemId: string;
@@ -20,7 +20,11 @@ interface WorkspaceContentProps {
   initialProblem?: any;
 }
 
-export function WorkspaceContent({ problemId, slug, initialProblem }: WorkspaceContentProps) {
+export function WorkspaceContent({
+  problemId,
+  slug,
+  initialProblem,
+}: WorkspaceContentProps) {
   const activeSlug = slug || problemId;
   const { problem, isLoading } = useProblemFetch(activeSlug, initialProblem);
   const isSolved = useProblemStore((state) => state.isSolved);
@@ -33,7 +37,7 @@ export function WorkspaceContent({ problemId, slug, initialProblem }: WorkspaceC
 
   // Success Reset Mechanism: Clear crash counter when workspace mounts cleanly without error
   useEffect(() => {
-    safeLocalStorage.setItem('workspace_crash_count', '0');
+    safeLocalStorage.setItem("workspace_crash_count", "0");
   }, [activeSlug]);
 
   if (isLoading && !problem) {
@@ -48,9 +52,12 @@ export function WorkspaceContent({ problemId, slug, initialProblem }: WorkspaceC
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-hard/10 text-hard ring-1 ring-hard/20">
             <AlertCircle className="h-6 w-6" />
           </div>
-          <h1 className="mt-4 text-xl font-bold text-foreground">Problem Not Found</h1>
+          <h1 className="mt-4 text-xl font-bold text-foreground">
+            Problem Not Found
+          </h1>
           <p className="mt-2 text-xs text-muted">
-            The problem &quot;{problemId}&quot; does not exist or has not been registered yet.
+            The problem &quot;{problemId}&quot; does not exist or has not been
+            registered yet.
           </p>
           <Link
             href="/"
@@ -68,7 +75,11 @@ export function WorkspaceContent({ problemId, slug, initialProblem }: WorkspaceC
 
   const leftPanel = (
     <div className="order-1 flex flex-col h-full w-full">
-      <ProblemDescriptionPanel key={problem.id} problem={problem} isSolved={solved} />
+      <ProblemDescriptionPanel
+        key={problem.id}
+        problem={problem}
+        isSolved={solved}
+      />
     </div>
   );
 

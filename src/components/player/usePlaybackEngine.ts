@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useEffect, useRef } from "react";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
 export const BASE_STEP_INTERVAL_MS = 500;
 
@@ -33,20 +33,23 @@ export function usePlaybackEngine() {
   useEffect(() => {
     // Background tab visibility guard
     const handleVisibilityChange = () => {
-      if (typeof document !== 'undefined' && document.hidden) {
+      if (typeof document !== "undefined" && document.hidden) {
         if (isPlayingRef.current) {
           setIsPlaying(false);
         }
       }
     };
 
-    if (typeof document !== 'undefined') {
-      document.addEventListener('visibilitychange', handleVisibilityChange);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleVisibilityChange);
     }
 
     return () => {
-      if (typeof document !== 'undefined') {
-        document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (typeof document !== "undefined") {
+        document.removeEventListener(
+          "visibilitychange",
+          handleVisibilityChange,
+        );
       }
     };
   }, [setIsPlaying]);

@@ -7,7 +7,9 @@ status: in-progress
 # Quick Task Plan: Time-Travel Dock Visibility, Panel Maximize vs Fullscreen, Mobile Dropdown, and Sticky Navbar
 
 ## Objective
+
 Execute four specific UI/state fixes:
+
 1. **Decouple Dock Close from Debug Exit**:
    - Ensure the player dock's 'X' button only closes/hides the tracker dock (`isTrackerOpen = false` / `isPlayerOpen = false`), but does NOT stop debugging or clear frames (`isDebugMode` remains `true`).
    - Add a floating button 'Show Tracker' on the canvas that appears when `isDebugMode === true` and the dock is hidden (`!isPlayerOpen`). Clicking it restores the dock.
@@ -22,6 +24,7 @@ Execute four specific UI/state fixes:
    - Ensure true fullscreen visualizer uses `z-50` so it completely covers the sticky navbar.
 
 ## Proposed Changes
+
 1. `src/lib/store/execution-store.ts`:
    - Keep `isPlayerOpen` decoupled from `isDebugMode`: closing dock via `setIsPlayerOpen(false)` leaves `isDebugMode` as `true`.
    - Update `setIsPlayerOpen` so it doesn't automatically set `isDebugMode = false`.
@@ -36,6 +39,7 @@ Execute four specific UI/state fixes:
    - Ensure header wrappers have `sticky top-0 z-40 bg-background/95 backdrop-blur-md border-b border-border`.
 
 ## Verification
+
 - Run `bun test` and `bun x tsc --noEmit`.
 - Verify dock close preserves debug mode and renders 'Show Tracker'.
 - Verify tab bar maximize expands within layout; canvas button expands to full viewport.

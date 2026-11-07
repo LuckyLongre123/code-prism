@@ -1,7 +1,8 @@
 # Quick Task 37: Run Button Rate Limiter with Visual Cooldown and Human Warning Toast — Summary
 
 ## Overview
-Implemented strict rate limiting (max 2 runs per 5 seconds) across the Zustand execution store and the physical Web Worker dispatch boundary. When the threshold is reached, execution is blocked, the Run button switches to a visual countdown state (`Wait {X}s`), and a themed warning toast prompts the user with natural human copywriting: *"Whoa, too fast! Please wait a few seconds."*
+
+Implemented strict rate limiting (max 2 runs per 5 seconds) across the Zustand execution store and the physical Web Worker dispatch boundary. When the threshold is reached, execution is blocked, the Run button switches to a visual countdown state (`Wait {X}s`), and a themed warning toast prompts the user with natural human copywriting: _"Whoa, too fast! Please wait a few seconds."_
 
 ## Changes Made
 

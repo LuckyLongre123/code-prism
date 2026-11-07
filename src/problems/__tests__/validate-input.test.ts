@@ -1,10 +1,10 @@
-import { describe, it, expect } from 'bun:test';
-import { ProblemDef, LinkedListTestCaseInput } from '@/types';
-import { linkedListCycle } from '@/problems/linked-list-cycle';
+import { describe, it, expect } from "bun:test";
+import { LinkedListTestCaseInput } from "@/types";
+import { linkedListCycle } from "@/problems/linked-list-cycle";
 
-describe('validateInput Contract & Constraint Enforcement', () => {
-  it('linkedListCycle implements validateInput conforming to InputValidationResult', () => {
-    expect(typeof linkedListCycle.validateInput).toBe('function');
+describe("validateInput Contract & Constraint Enforcement", () => {
+  it("linkedListCycle implements validateInput conforming to InputValidationResult", () => {
+    expect(typeof linkedListCycle.validateInput).toBe("function");
 
     const validCase: LinkedListTestCaseInput = { list: [3, 2, 0, -4], pos: 1 };
     const validResult = linkedListCycle.validateInput!(validCase);
@@ -12,7 +12,7 @@ describe('validateInput Contract & Constraint Enforcement', () => {
     expect(validResult.error).toBeUndefined();
   });
 
-  it('rejects lists exceeding 20 nodes', () => {
+  it("rejects lists exceeding 20 nodes", () => {
     const oversizedCase: LinkedListTestCaseInput = {
       list: Array.from({ length: 25 }, (_, i) => i),
       pos: -1,
@@ -22,7 +22,7 @@ describe('validateInput Contract & Constraint Enforcement', () => {
     expect(result.error).toMatch(/20/);
   });
 
-  it('rejects pos out of bounds (pos < -1 or pos >= list.length)', () => {
+  it("rejects pos out of bounds (pos < -1 or pos >= list.length)", () => {
     const invalidPosNegative: LinkedListTestCaseInput = {
       list: [1, 2, 3],
       pos: -2,
@@ -40,7 +40,7 @@ describe('validateInput Contract & Constraint Enforcement', () => {
     expect(resOverflow.error).toBeDefined();
   });
 
-  it('accepts pos = -1 for non-cyclic lists and valid cycle pos', () => {
+  it("accepts pos = -1 for non-cyclic lists and valid cycle pos", () => {
     const noCycleCase: LinkedListTestCaseInput = { list: [1, 2], pos: -1 };
     const resNoCycle = linkedListCycle.validateInput!(noCycleCase);
     expect(resNoCycle.isValid).toBe(true);

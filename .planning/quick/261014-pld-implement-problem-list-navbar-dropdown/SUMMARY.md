@@ -2,16 +2,18 @@
 
 **Date**: 2026-10-14  
 **Task ID**: `261014-pld`  
-**Status**: Completed  
+**Status**: Completed
 
 ## Delivered Changes
 
 ### 1. Navbar Left Controls Matching LeetCode
+
 - **Vertical Divider**: Added a sleek vertical divider separating the brand logo from the problem navigation section.
 - **Problem List Trigger**: Added a `≡ Problem List` button with dropdown chevron (`ChevronDown`) that toggles the slide-out overlay panel.
 - **Navigation Arrows**: Added adjacent `<` (`ChevronLeft`) and `>` (`ChevronRight`) navigation buttons that dynamically compute previous and next problems relative to the current workspace URL.
 
 ### 2. Slide-out Problem List Dropdown Component
+
 - **`src/components/navbar/ProblemListDropdown.tsx`**:
   - Implemented an absolute-positioned drawer overlay anchored directly beneath the navbar (`top-12 left-0 w-full sm:w-[420px] h-[calc(100vh-3rem)] z-50`).
   - Added a semi-transparent backdrop overlay (`bg-black/40 backdrop-blur-[1px]`) and outside-click + `Escape` key listener for dismissal.
@@ -22,6 +24,7 @@
   - Clicking any problem navigates to its `/workspace/[id]` URL and closes the dropdown panel.
 
 ## Verification
+
 - `bun run build` completed with code 0 (all 9 routes generated with 0 errors).
 - Browser subagent verified live in browser:
   - Navbar controls (divider, Problem List button, and `<` / `>` arrows) visible and functional.

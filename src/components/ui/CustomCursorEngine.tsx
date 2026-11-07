@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
+import { useEffect } from "react";
 import {
   useSettingsStore,
   getCursorCssValue,
-} from '@/lib/store/settings-store';
+} from "@/lib/store/settings-store";
 
 /**
  * Global dynamic cursor engine.
@@ -14,27 +14,35 @@ import {
 export function CustomCursorEngine() {
   const cursorStyle = useSettingsStore((state) => state.cursorStyle);
   const cursorColor = useSettingsStore((state) => state.cursorColor);
-  const customCursorImage = useSettingsStore((state) => state.customCursorImage);
+  const customCursorImage = useSettingsStore(
+    (state) => state.customCursorImage,
+  );
 
   useEffect(() => {
-    if (typeof document === 'undefined') return;
+    if (typeof document === "undefined") return;
 
     const root = document.documentElement;
-    const cursorValue = getCursorCssValue(cursorStyle, cursorColor, customCursorImage);
+    const cursorValue = getCursorCssValue(
+      cursorStyle,
+      cursorColor,
+      customCursorImage,
+    );
 
     // Apply dynamically to document root CSS variables consumed by body, buttons, cards, Monaco
-    root.style.setProperty('--cursor-default', cursorValue);
-    root.style.setProperty('--cursor-pointer', cursorValue);
+    root.style.setProperty("--cursor-default", cursorValue);
+    root.style.setProperty("--cursor-pointer", cursorValue);
 
     // Direct cursor application for guaranteed native browser pickup
     root.style.cursor = cursorValue;
     document.body.style.cursor = cursorValue;
 
     // Dynamic style element to strictly force custom cursor across all Monaco editor elements
-    let styleEl = document.getElementById('algotrace-monaco-cursor') as HTMLStyleElement | null;
+    let styleEl = document.getElementById(
+      "algotrace-monaco-cursor",
+    ) as HTMLStyleElement | null;
     if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'algotrace-monaco-cursor';
+      styleEl = document.createElement("style");
+      styleEl.id = "algotrace-monaco-cursor";
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = `
@@ -55,8 +63,8 @@ export function CustomCursorEngine() {
     `;
 
     return () => {
-      root.style.cursor = '';
-      document.body.style.cursor = '';
+      root.style.cursor = "";
+      document.body.style.cursor = "";
       if (styleEl && styleEl.parentNode) {
         styleEl.parentNode.removeChild(styleEl);
       }

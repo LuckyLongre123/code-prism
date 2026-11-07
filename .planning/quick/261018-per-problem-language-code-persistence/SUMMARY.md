@@ -8,6 +8,7 @@ date: "2026-10-18"
 Implemented persistent `localStorage` caching for user code, partitioned by problem ID and language, with debounced auto-save and reset support.
 
 ## Key Changes
+
 1. **Storage Architecture (`safe-storage.ts`)**:
    - Added typed helpers `getProblemStorageKey(problemId)` using the prefix `algotrace_code_{problemId}`.
    - Implemented `loadProblemCode(problemId)` returning `{ typescript?: string, javascript?: string }`.
@@ -27,5 +28,6 @@ Implemented persistent `localStorage` caching for user code, partitioned by prob
    - Updated `code-editor-mount.test.ts` to verify localStorage restoration across mounts and language switches.
 
 ## Verification
+
 - `bun test`: All 54 tests pass across 11 test suites (215 expect assertions).
 - `bun x tsc --noEmit`: 0 compiler errors.

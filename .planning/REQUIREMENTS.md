@@ -87,93 +87,100 @@
 ## v2 Requirements
 
 ### Sharing & Export
+
 - **SHARE-01**: User can generate a shareable URL encoding current code, test case, and step index
 - **SHARE-02**: User can export the visualization as a GIF or MP4
 
 ### Security
+
 - **SEC-01**: Execution sandboxed in an iframe with sandbox="allow-scripts" (without allow-same-origin) or a server-side QuickJS/WASM environment
 
 ### AI Assistance
+
 - **AI-01**: User can ask "Why is fast null here?" and receive a contextual explanation from an AI assistant
 
 ### Multi-Language
+
 - **LANG-01**: User can write solutions in Python (transpiled to JS for execution)
 
 ### Extended Problem Library
+
 - **EXT-01**: Support for Tree, Graph, Stack, and Queue problems via new visualizer types
 
 ## Out of Scope
 
-| Feature | Reason |
-|---|---|
+| Feature                          | Reason                                                       |
+| -------------------------------- | ------------------------------------------------------------ |
 | User accounts and saved progress | No auth/DB for v1; share via URL covers the most common need |
-| Multi-language support | Transpilation complexity too high; JS-only for v1 |
-| AI debugging assistant | Post-MVP; requires LLM integration |
-| Server-side sandboxing | Web Worker sufficient with documented limits; v2 concern |
-| Other data structures | Linked Lists only for v1 scope |
-| Classroom/broadcast mode | Post-MVP feature |
-| Community-submitted problems | Requires moderation system; post-MVP |
-| GIF/MP4 export | Post-MVP |
+| Multi-language support           | Transpilation complexity too high; JS-only for v1            |
+| AI debugging assistant           | Post-MVP; requires LLM integration                           |
+| Server-side sandboxing           | Web Worker sufficient with documented limits; v2 concern     |
+| Other data structures            | Linked Lists only for v1 scope                               |
+| Classroom/broadcast mode         | Post-MVP feature                                             |
+| Community-submitted problems     | Requires moderation system; post-MVP                         |
+| GIF/MP4 export                   | Post-MVP                                                     |
 
 ## Traceability
 
-| Requirement | Phase | Status |
-|---|---|---|
-| PROB-01 | Phase 1 | Complete |
-| PROB-02 | Phase 1 | Complete |
-| PROB-03 | Phase 1 | Complete |
-| PROB-04 | Phase 5 | Pending |
-| WORK-01 | Phase 2 | Complete |
-| WORK-02 | Phase 2 | Complete |
-| WORK-03 | Phase 2 | Complete |
-| WORK-04 | Phase 2 | Complete |
-| EDIT-01 | Phase 2 | Complete |
-| EDIT-02 | Phase 2 | Complete |
-| EDIT-03 | Phase 2 | Pending |
-| EDIT-04 | Phase 2 | Complete |
-| EDIT-05 | Phase 2 | Complete |
-| EDIT-06 | Phase 4 | Pending |
-| EXEC-01 | Phase 3 | Pending |
-| EXEC-02 | Phase 3 | Pending |
-| EXEC-03 | Phase 3 | Pending |
-| EXEC-04 | Phase 3 | Pending |
-| EXEC-05 | Phase 3 | Pending |
-| EXEC-06 | Phase 3 | Pending |
-| EXEC-07 | Phase 5 | Pending |
-| FRAME-01 | Phase 3 | Pending |
-| FRAME-02 | Phase 3 | Pending |
-| FRAME-03 | Phase 6 | Pending |
-| PLAY-01 | Phase 4 | Pending |
-| PLAY-02 | Phase 4 | Pending |
-| PLAY-03 | Phase 4 | Pending |
-| PLAY-04 | Phase 4 | Pending |
-| PLAY-05 | Phase 4 | Pending |
-| PLAY-06 | Phase 4 | Pending |
-| PLAY-07 | Phase 4 | Pending |
-| VIZ-01 | Phase 2 | Complete |
-| VIZ-02 | Phase 2 | Complete |
-| VIZ-03 | Phase 5 | Pending |
-| VIZ-04 | Phase 5 | Pending |
-| VIZ-05 | Phase 2 | Complete |
-| VIZ-06 | Phase 6 | Pending |
-| VIZ-07 | Phase 6 | Pending |
-| VIZ-08 | Phase 6 | Pending |
-| VIZ-09 | Phase 2 | Complete |
-| VARS-01 | Phase 6 | Pending |
-| VARS-02 | Phase 6 | Pending |
-| ERR-01 | Phase 3 | Pending |
-| ERR-02 | Phase 6 | Pending |
-| ERR-03 | Phase 6 | Pending |
-| ERR-04 | Phase 6 | Pending |
-| CFG-01 | Phase 1 | Complete |
-| CFG-02 | Phase 5 | Pending |
-| CFG-03 | Phase 5 | Pending |
+| Requirement | Phase   | Status   |
+| ----------- | ------- | -------- |
+| PROB-01     | Phase 1 | Complete |
+| PROB-02     | Phase 1 | Complete |
+| PROB-03     | Phase 1 | Complete |
+| PROB-04     | Phase 5 | Pending  |
+| WORK-01     | Phase 2 | Complete |
+| WORK-02     | Phase 2 | Complete |
+| WORK-03     | Phase 2 | Complete |
+| WORK-04     | Phase 2 | Complete |
+| EDIT-01     | Phase 2 | Complete |
+| EDIT-02     | Phase 2 | Complete |
+| EDIT-03     | Phase 2 | Pending  |
+| EDIT-04     | Phase 2 | Complete |
+| EDIT-05     | Phase 2 | Complete |
+| EDIT-06     | Phase 4 | Pending  |
+| EXEC-01     | Phase 3 | Pending  |
+| EXEC-02     | Phase 3 | Pending  |
+| EXEC-03     | Phase 3 | Pending  |
+| EXEC-04     | Phase 3 | Pending  |
+| EXEC-05     | Phase 3 | Pending  |
+| EXEC-06     | Phase 3 | Pending  |
+| EXEC-07     | Phase 5 | Pending  |
+| FRAME-01    | Phase 3 | Pending  |
+| FRAME-02    | Phase 3 | Pending  |
+| FRAME-03    | Phase 6 | Pending  |
+| PLAY-01     | Phase 4 | Pending  |
+| PLAY-02     | Phase 4 | Pending  |
+| PLAY-03     | Phase 4 | Pending  |
+| PLAY-04     | Phase 4 | Pending  |
+| PLAY-05     | Phase 4 | Pending  |
+| PLAY-06     | Phase 4 | Pending  |
+| PLAY-07     | Phase 4 | Pending  |
+| VIZ-01      | Phase 2 | Complete |
+| VIZ-02      | Phase 2 | Complete |
+| VIZ-03      | Phase 5 | Pending  |
+| VIZ-04      | Phase 5 | Pending  |
+| VIZ-05      | Phase 2 | Complete |
+| VIZ-06      | Phase 6 | Pending  |
+| VIZ-07      | Phase 6 | Pending  |
+| VIZ-08      | Phase 6 | Pending  |
+| VIZ-09      | Phase 2 | Complete |
+| VARS-01     | Phase 6 | Pending  |
+| VARS-02     | Phase 6 | Pending  |
+| ERR-01      | Phase 3 | Pending  |
+| ERR-02      | Phase 6 | Pending  |
+| ERR-03      | Phase 6 | Pending  |
+| ERR-04      | Phase 6 | Pending  |
+| CFG-01      | Phase 1 | Complete |
+| CFG-02      | Phase 5 | Pending  |
+| CFG-03      | Phase 5 | Pending  |
 
 **Coverage:**
+
 - v1 requirements: 49 total
 - Mapped to phases: 49
 - Unmapped: 0
 
 ---
-*Requirements defined: 2026-10-09*
-*Last updated: 2026-10-09 after initial definition*
+
+_Requirements defined: 2026-10-09_
+_Last updated: 2026-10-09 after initial definition_

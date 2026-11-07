@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-16  
 **Status:** Complete  
-**Phase:** 03-sandbox-execution-engine  
+**Phase:** 03-sandbox-execution-engine
 
 ---
 
@@ -11,6 +11,7 @@
 Phase 3 implements the core engine of AlgoTrace: isolated, deterministic, frame-by-frame algorithmic execution. By combining Web Worker sandboxing, dynamic `@babel/standalone` AST instrumentation, and JavaScript Proxy interception, AlgoTrace safely executes arbitrary user TypeScript/JavaScript code without freezing the UI or risking infinite execution.
 
 Crucially, as established in project requirements and Phase 3 discussions:
+
 1. **Never evaluate on the main thread:** All compilation, instrumentation, and execution occur off the main thread inside a Web Worker.
 2. **Strict Full Snapshots (v1):** Every generated `Frame` records a full, immutable clone of the node graph (`Record<string, NodeData>`), avoiding delta reconstruction bugs.
 3. **Dual Defense Limits:** A hard in-worker step limit (`MAX_FRAMES = 1000`) catches algorithmic runaway loops, while a main-thread timeout watchdog (`MAX_EXECUTION_TIME = 2000ms`) terminates unresponsive CPU-blocking threads.
@@ -23,13 +24,16 @@ Crucially, as established in project requirements and Phase 3 discussions:
 ### 1. Web Worker Sandbox & Watchdog Architecture
 
 #### Next.js 16 + Turbopack Module Worker
+
 Next.js Turbopack natively supports ES Module Web Workers using the browser standard:
+
 ```ts
 const worker = new Worker(
-  new URL('@/lib/worker/executor.worker.ts', import.meta.url),
-  { type: 'module' }
+  new URL("@/lib/worker/executor.worker.ts", import.meta.url),
+  { type: "module" },
 );
 ```
+
 - **Lifecycle & Pooling:** A singleton worker instance is maintained in the client application and reused across consecutive user runs to avoid worker initialization overhead (~10-25ms).
 - **Authoritative Watchdog Timer:**
   - Before calling `worker.postMessage({ type: 'EXECUTE', ... })`, the main thread initiates a `watchdogTimer = setTimeout(..., 2000)`.
@@ -57,10 +61,11 @@ Main Thread (useExecutionStore)
 ### 2. `@babel/standalone` Bundling & Transpilation in Next.js Turbopack
 
 #### Bundle Strategy
+
 - **Constraint:** `@babel/standalone` is ~2.5MB and must never be bundled into the main thread chunks (per `GEMINI.md`).
 - **Worker Dynamic Import:** Inside the Web Worker (`executor.worker.ts`), `@babel/standalone` is imported dynamically or loaded via static script:
   ```ts
-  import * as Babel from '@babel/standalone';
+  import * as Babel from "@babel/standalone";
   ```
   Turbopack splits this import into the dedicated worker bundle chunk. The main thread client bundles (`page.js`, `layout.js`) remain lean and unaffected.
 - **Transpilation Pipeline:**
@@ -76,7 +81,9 @@ Main Thread (useExecutionStore)
 ### 3. AST Instrumentation Architecture
 
 #### Dynamic Wrapper Invocation
+
 User code often defines a function signature such as:
+
 ```ts
 function hasCycle(head: ListNode | null): boolean {
   let slow = head;
@@ -91,16 +98,17 @@ function hasCycle(head: ListNode | null): boolean {
 ```
 
 The Babel transformer transforms and wraps this into an immediately invocable execution script:
+
 ```js
-(function(head, __trace) {
+(function (head, __trace) {
   __trace.init();
-  let slow = __trace.setVar('slow', head, 2);
-  let fast = __trace.setVar('fast', head, 3);
-  while (__trace.line(4) && (fast !== null && fast.next !== null)) {
+  let slow = __trace.setVar("slow", head, 2);
+  let fast = __trace.setVar("fast", head, 3);
+  while (__trace.line(4) && fast !== null && fast.next !== null) {
     __trace.line(5);
-    slow = __trace.setVar('slow', slow.next, 5);
+    slow = __trace.setVar("slow", slow.next, 5);
     __trace.line(6);
-    fast = __trace.setVar('fast', fast.next.next, 6);
+    fast = __trace.setVar("fast", fast.next.next, 6);
     __trace.line(7);
     if (slow === fast) {
       return __trace.returnVal(true, 7);
@@ -108,7 +116,7 @@ The Babel transformer transforms and wraps this into an immediately invocable ex
   }
   __trace.line(9);
   return __trace.returnVal(false, 9);
-})
+});
 ```
 
 ---
@@ -116,12 +124,17 @@ The Babel transformer transforms and wraps this into an immediately invocable ex
 ### 4. `ListNode` Proxy Interception & Object Graph Snapshotting
 
 #### Proxy Handler Design
-To intercept property modifications and track node references:
-```ts
-const PROXY_TAG = Symbol('isProxyNode');
-const NODE_ID_KEY = Symbol('nodeId');
 
-export function createNodeProxy(node: ListNode, tracker: ExecutionTracker): ListNode {
+To intercept property modifications and track node references:
+
+```ts
+const PROXY_TAG = Symbol("isProxyNode");
+const NODE_ID_KEY = Symbol("nodeId");
+
+export function createNodeProxy(
+  node: ListNode,
+  tracker: ExecutionTracker,
+): ListNode {
   const handler: ProxyHandler<ListNode> = {
     get(target, prop, receiver) {
       if (prop === PROXY_TAG) return true;
@@ -129,13 +142,13 @@ export function createNodeProxy(node: ListNode, tracker: ExecutionTracker): List
       return Reflect.get(target, prop, receiver);
     },
     set(target, prop, value, receiver) {
-      if (prop === 'next') {
+      if (prop === "next") {
         const targetId = (target as any).__id;
         const nextId = value && value[PROXY_TAG] ? value[NODE_ID_KEY] : null;
         tracker.recordMutation(targetId, nextId);
       }
       return Reflect.set(target, prop, value, receiver);
-    }
+    },
   };
   return new Proxy(node, handler);
 }
@@ -150,13 +163,15 @@ export function createNodeProxy(node: ListNode, tracker: ExecutionTracker): List
 ### 5. Full Snapshot Storage & State Immutability
 
 #### Strict Full Snapshots Contract
+
 In accordance with `GEMINI.md` and `03-CONTEXT.md`:
+
 - Each frame contains:
   ```ts
   export interface Frame {
     step: number;
     line: number;
-    event: 'init' | 'line' | 'mutation' | 'pointer' | 'return' | 'error';
+    event: "init" | "line" | "mutation" | "pointer" | "return" | "error";
     nodes: Record<string, NodeData>;
     pointers: Record<string, string | null>;
     variables: Record<string, unknown>;
@@ -179,7 +194,9 @@ In accordance with `GEMINI.md` and `03-CONTEXT.md`:
 ### 6. Batch Testcase Execution & Result Tab Reporting
 
 #### Batch Execution Protocol
+
 When the user clicks "Run":
+
 1. **Active Testcase Trajectory:** The runner compiles the user code once, then executes against the currently selected testcase tab to generate the full `Frame[]` history.
 2. **Validation of All Cases:** The runner executes the remaining testcases against the compiled function to evaluate pass/fail output without recording intermediate visual frames (saving memory and CPU).
 3. **Execution Summary Card:**
@@ -194,6 +211,7 @@ When the user clicks "Run":
 ## Validation Architecture
 
 ### 1. Test Harness & Framework
+
 - **Test Runner:** `bun test`
 - **Unit & Integration Test Suites:**
   - `src/lib/worker/__tests__/ast-transformer.test.ts`: Validates TypeScript stripping, statement tracking, and pointer variable instrumentation.
@@ -202,34 +220,36 @@ When the user clicks "Run":
   - `src/lib/worker/__tests__/limits-and-errors.test.ts`: Validates 1000-frame cutoff on `while(true)`, null-pointer exception translation, and watchdog termination.
 
 ### 2. Success Criteria Verification Matrix
-| Criteria | Requirement | Verification Method |
-|---|---|---|
-| User code executes in Web Worker | EXEC-01 | Main thread postMessage dispatch; zero main thread blocking |
-| ListNode Proxy intercepts .next | EXEC-02 | `mutation` event frame generated with updated `nextId` |
-| AST instrumented with __trace | EXEC-03 | Ast transformer unit tests checking line and setVar calls |
-| 1000-frame limit enforced | EXEC-04 | Infinite loop test stops at frame 1000 with StepLimitExceeded |
-| 2000ms watchdog terminates worker | EXEC-05 | Worker termination unit test with simulated CPU lock |
-| Worker returns { frames, output, error } | EXEC-06 | postMessage payload verification |
-| Standard Frame schema with Full Snapshots | FRAME-01, FRAME-02 | Schema validation checking Record<string, NodeData> |
-| Friendly runtime error translation | ERR-01 | Null pointer test checking message translation & line mapping |
+
+| Criteria                                  | Requirement        | Verification Method                                           |
+| ----------------------------------------- | ------------------ | ------------------------------------------------------------- |
+| User code executes in Web Worker          | EXEC-01            | Main thread postMessage dispatch; zero main thread blocking   |
+| ListNode Proxy intercepts .next           | EXEC-02            | `mutation` event frame generated with updated `nextId`        |
+| AST instrumented with __trace             | EXEC-03            | Ast transformer unit tests checking line and setVar calls     |
+| 1000-frame limit enforced                 | EXEC-04            | Infinite loop test stops at frame 1000 with StepLimitExceeded |
+| 2000ms watchdog terminates worker         | EXEC-05            | Worker termination unit test with simulated CPU lock          |
+| Worker returns { frames, output, error }  | EXEC-06            | postMessage payload verification                              |
+| Standard Frame schema with Full Snapshots | FRAME-01, FRAME-02 | Schema validation checking Record<string, NodeData>           |
+| Friendly runtime error translation        | ERR-01             | Null pointer test checking message translation & line mapping |
 
 ---
 
 ## Pitfalls & Mitigations
 
-| Pitfall | Impact | Mitigation |
-|---|---|---|
-| Main thread UI freezing during Babel compile | Editor stutters on "Run" click | Move Babel transformation entirely inside the Web Worker |
-| Memory bloat from storing 1000 full snapshots | Browser tab crashes on large runs | Store minimal `NodeData` shapes (`{ id, value, nextId }`) rather than full DOM elements; 1000 frames of 10 nodes takes < 2MB |
-| Infinite loops blocking Web Worker thread | Worker cannot process postMessage or stop at 1000 frames | Main-thread authoritative `setTimeout(2000)` watchdog terminates the worker thread unconditionally |
-| Next.js Turbopack bundling collisions | Worker cannot import Babel or resolve types | Use native ES module worker with standard `new URL(..., import.meta.url)` syntax |
-| Destructuring or multiple declarations (`let a = head, b = curr`) | AST transformer misses pointer assignment | Handle `VariableDeclaration` with multiple declarators and `AssignmentExpression` sequences |
+| Pitfall                                                           | Impact                                                   | Mitigation                                                                                                                   |
+| ----------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Main thread UI freezing during Babel compile                      | Editor stutters on "Run" click                           | Move Babel transformation entirely inside the Web Worker                                                                     |
+| Memory bloat from storing 1000 full snapshots                     | Browser tab crashes on large runs                        | Store minimal `NodeData` shapes (`{ id, value, nextId }`) rather than full DOM elements; 1000 frames of 10 nodes takes < 2MB |
+| Infinite loops blocking Web Worker thread                         | Worker cannot process postMessage or stop at 1000 frames | Main-thread authoritative `setTimeout(2000)` watchdog terminates the worker thread unconditionally                           |
+| Next.js Turbopack bundling collisions                             | Worker cannot import Babel or resolve types              | Use native ES module worker with standard `new URL(..., import.meta.url)` syntax                                             |
+| Destructuring or multiple declarations (`let a = head, b = curr`) | AST transformer misses pointer assignment                | Handle `VariableDeclaration` with multiple declarators and `AssignmentExpression` sequences                                  |
 
 ---
 
 ## Plan Structure Recommendation
 
 Phase 3 should be broken into 3 clean, executable plans:
+
 1. **Plan 01 — AST Instrumentation & Proxy Tracker (`src/lib/instrumentation/` & `src/lib/tracker/`)**:
    - Babel plugin for line & variable tracking.
    - `ListNode` Proxy wrapper & `ExecutionTracker` recording full snapshots (`Frame[]`).

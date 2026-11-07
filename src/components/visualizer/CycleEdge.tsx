@@ -1,5 +1,5 @@
-import React from 'react';
-import { BaseEdge, EdgeProps, getSmoothStepPath } from '@xyflow/react';
+import React from "react";
+import { BaseEdge, EdgeProps, getSmoothStepPath } from "@xyflow/react";
 
 /**
  * Custom edge component for linked list cycle back-edges and self-loops.
@@ -18,9 +18,10 @@ function CycleEdgeComponent({
   markerEnd,
   className,
 }: EdgeProps & { className?: string }) {
-  const isSelfLoop = Math.abs(sourceX - targetX) < 10 && Math.abs(sourceY - targetY) < 10;
+  const isSelfLoop =
+    Math.abs(sourceX - targetX) < 10 && Math.abs(sourceY - targetY) < 10;
 
-  let path = '';
+  let path = "";
 
   if (isSelfLoop) {
     // Loop arched above the node from source-top to target-top (VIZ-04, D-10)
@@ -29,7 +30,10 @@ function CycleEdgeComponent({
   } else {
     // Render clean orthogonal smoothstep path with rounded corners that route around nodes
     const distance = Math.abs(sourceX - targetX);
-    const offset = Math.min(75, Math.max(38, 32 + Math.round(distance / 250) * 10));
+    const offset = Math.min(
+      75,
+      Math.max(38, 32 + Math.round(distance / 250) * 10),
+    );
     const [smoothPath] = getSmoothStepPath({
       sourceX,
       sourceY,

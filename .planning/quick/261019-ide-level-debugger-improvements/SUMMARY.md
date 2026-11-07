@@ -10,6 +10,7 @@ description: "Upgrade the Time-Travel Player to an IDE-level debugger with line 
 ## Completed Work
 
 ### 1. Frame Noise Reduction (Smart Filtering)
+
 - **File**: `src/lib/tracker/execution-tracker.ts`
 - Added `isVisualGraphEqual` to compare snapshot nodes and pointer maps between consecutive steps.
 - Added `isSignificantVariableUpdate` and `INSIGNIFICANT_VAR_REGEX` to filter micro-step loop noise (`d`, `digit`, `rem`, `remainder`, `totalSum`, `sum`, `num`, `tmp`, `temp`, `_`) while retaining significant block-level variable updates (e.g. `count`, `carry`, `pos`).
@@ -18,6 +19,7 @@ description: "Upgrade the Time-Travel Player to an IDE-level debugger with line 
 - Reduced Happy Number Case 0 frames from 151 down to 15 (a 90% noise reduction), while preserving all pointer transitions, dynamic nodes, cycle edges, and returns.
 
 ### 2. Monaco Editor Line Highlighting
+
 - **Files**: `src/components/editor/CodeEditor.tsx`, `src/app/globals.css`
 - Connected `CodeEditor.tsx` to `useExecutionStore` (`isPlayerOpen`, `frames`, `currentStep`).
 - Reads `currentFrame.line` and applies `editor.deltaDecorations` with `.algo-executing-line` and `.algo-executing-glyph`.
@@ -26,12 +28,14 @@ description: "Upgrade the Time-Travel Player to an IDE-level debugger with line 
 - Automatically clears decorations when the player dock closes or upon unmount.
 
 ### 3. In-Visualizer Testcase Switcher
+
 - **File**: `src/components/visualizer/LinkedListVisualizer.tsx`
 - Replaced the static header text with clean minimal switcher pills (or compact select dropdown if > 4 cases) in the visualizer tab's top-right header right next to the Fullscreen icon.
 - Added duplicate switcher pills to `VisualizerFlowCanvas` when in fullscreen mode so users can switch testcases without exiting fullscreen.
 - Updating the active testcase resets player frames and triggers `computeInitialGraph` to swap the canvas state and smoothly re-fit the viewport.
 
 ### 4. Auto-Fullscreen on Debug
+
 - **Files**: `src/lib/store/execution-store.ts`, `src/components/visualizer/LinkedListVisualizer.tsx`
 - Added `visualizerFullscreen`, `setVisualizerFullscreen`, and `toggleVisualizerFullscreen` to `useExecutionStore`.
 - Updated `runDebug`:
@@ -41,6 +45,7 @@ description: "Upgrade the Time-Travel Player to an IDE-level debugger with line 
 - Hooked up `VisualizerFlowCanvas` to toggle and respond to `visualizerFullscreen` (including `Esc` key handling).
 
 ## Verification
+
 - `bun test`: All 123 tests passing across 23 test files (including new `debugger-improvements.test.ts`).
 - `bun x tsc --noEmit`: Clean type check with zero errors.
 - `bun run build`: Next.js 16 Turbopack production build succeeded.

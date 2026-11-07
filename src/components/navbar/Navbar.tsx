@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { usePathname } from 'next/navigation';
-import { WorkspaceNavbar } from './WorkspaceNavbar';
-import { MainNavbar } from './MainNavbar';
+import React from "react";
+import { usePathname } from "next/navigation";
+import { WorkspaceNavbar } from "./WorkspaceNavbar";
+import { MainNavbar } from "./MainNavbar";
 
-export { WorkspaceNavbar } from './WorkspaceNavbar';
-export { MainNavbar } from './MainNavbar';
+export { WorkspaceNavbar } from "./WorkspaceNavbar";
+export { MainNavbar } from "./MainNavbar";
 
 /**
  * Context-Aware Navbar

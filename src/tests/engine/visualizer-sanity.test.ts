@@ -1,15 +1,18 @@
-import { describe, it, expect } from 'bun:test';
-import catalog from '@/problems/catalog-fallback.json';
-import { executeSandbox } from '@/lib/worker/executor.worker';
-import { convertFallbackToProblemDef } from '@/problems/registry';
+import { describe, it, expect } from "bun:test";
+import catalog from "@/problems/catalog-fallback.json";
+import { executeSandbox } from "@/lib/worker/executor.worker";
+import { convertFallbackToProblemDef } from "@/problems/registry";
 
-describe('Automated Headless Visualizer Engine Sanity Test Suite', () => {
+describe("Automated Headless Visualizer Engine Sanity Test Suite", () => {
   // Filter all problems where visualizerConfig exists and isImplemented is true
   const visualizerProblems = (catalog as any[]).filter(
-    (p) => p.isImplemented === true && p.visualizerConfig && p.engineConfig?.oracleSolverCode
+    (p) =>
+      p.isImplemented === true &&
+      p.visualizerConfig &&
+      p.engineConfig?.oracleSolverCode,
   );
 
-  it('detects implemented visualizer problems in catalog-fallback.json', () => {
+  it("detects implemented visualizer problems in catalog-fallback.json", () => {
     expect(visualizerProblems.length).toBeGreaterThanOrEqual(7);
   });
 
@@ -23,7 +26,7 @@ describe('Automated Headless Visualizer Engine Sanity Test Suite', () => {
     describe(`Sanity Check: ${slug} (${problem.visualizerConfig?.type})`, () => {
       it(`defines valid test cases and oracle code`, () => {
         expect(oracleCode).toBeDefined();
-        expect(typeof oracleCode).toBe('string');
+        expect(typeof oracleCode).toBe("string");
         expect(testCases.length).toBeGreaterThan(0);
       });
 
@@ -32,7 +35,7 @@ describe('Automated Headless Visualizer Engine Sanity Test Suite', () => {
 
         it(`executes testcase [${tcIndex}] with frame limit, structural integrity, and pointer validity`, async () => {
           const response = await executeSandbox({
-            type: 'EXECUTE',
+            type: "EXECUTE",
             code: oracleCode,
             problemDef: adaptedProblem,
             activeTestCase: testCase,
@@ -61,24 +64,30 @@ describe('Automated Headless Visualizer Engine Sanity Test Suite', () => {
                 // Assert nextId is single, well-formed reference
                 const nextId = node.nextId;
                 if (nextId !== null && nextId !== undefined) {
-                  expect(typeof nextId).toBe('string');
+                  expect(typeof nextId).toBe("string");
                   // Target nextId must reference a valid node currently in the heap
                   expect(
                     nodeMap[nextId],
-                    `Frame ${stepIdx} (${slug}): node ${nodeId}.next references non-existent node ${nextId}`
+                    `Frame ${stepIdx} (${slug}): node ${nodeId}.next references non-existent node ${nextId}`,
                   ).toBeDefined();
                 }
               }
             }
 
             // Pointer Validity Check: Active named pointers reference existing heap nodes or null
-            if (frame.pointers && frame.nodes && Object.keys(frame.nodes).length > 0) {
-              for (const [pointerName, targetId] of Object.entries(frame.pointers)) {
+            if (
+              frame.pointers &&
+              frame.nodes &&
+              Object.keys(frame.nodes).length > 0
+            ) {
+              for (const [pointerName, targetId] of Object.entries(
+                frame.pointers,
+              )) {
                 if (targetId !== null && targetId !== undefined) {
-                  expect(typeof targetId).toBe('string');
+                  expect(typeof targetId).toBe("string");
                   expect(
                     frame.nodes[targetId],
-                    `Frame ${stepIdx} (${slug}): pointer '${pointerName}' references invalid node ID '${targetId}'`
+                    `Frame ${stepIdx} (${slug}): pointer '${pointerName}' references invalid node ID '${targetId}'`,
                   ).toBeDefined();
                 }
               }

@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
-describe('Auto-Reset Workspace Layout on Stop Debug', () => {
+describe("Auto-Reset Workspace Layout on Stop Debug", () => {
   beforeEach(() => {
     useExecutionStore.getState().reset();
     useExecutionStore.getState().setIsFloatingCodeOpen(true);
@@ -12,14 +12,14 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
     useExecutionStore.getState().setIsFloatingCodeOpen(true);
   });
 
-  it('sets isDebugMode to false and clears debug panels when stopDebugging is called', () => {
+  it("sets isDebugMode to false and clears debug panels when stopDebugging is called", () => {
     // Simulate active debug mode
     useExecutionStore.getState().setIsDebugMode(true);
     useExecutionStore.setState({
       isTrackerOpen: true,
       isPlayerOpen: true,
       visualizerFullscreen: true,
-      frames: [{ step: 0, line: 1, message: 'Test frame' } as any],
+      frames: [{ step: 0, line: 1, message: "Test frame" } as any],
     });
 
     expect(useExecutionStore.getState().isDebugMode).toBe(true);
@@ -36,7 +36,7 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
     expect(useExecutionStore.getState().frames.length).toBe(0);
   });
 
-  it('correctly tracks transition from isDebugMode: true to isDebugMode: false', () => {
+  it("correctly tracks transition from isDebugMode: true to isDebugMode: false", () => {
     let prevDebug = false;
     let didReset = false;
 
@@ -65,7 +65,7 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
     expect(didReset).toBe(false);
   });
 
-  it('triggers debug mode horizontal split (25% - 30% left, 70% - 75% right) on debug start', () => {
+  it("triggers debug mode horizontal split (25% - 30% left, 70% - 75% right) on debug start", () => {
     let prevDebug = false;
     let didAdjustDebug = false;
     let splitSizes: [number, number] | null = null;
@@ -89,14 +89,14 @@ describe('Auto-Reset Workspace Layout on Stop Debug', () => {
 
     // Must be within 25% - 30% range for left panel
     expect(leftRatio).toBeGreaterThanOrEqual(0.25);
-    expect(leftRatio).toBeLessThanOrEqual(0.30);
+    expect(leftRatio).toBeLessThanOrEqual(0.3);
 
     // Must be within 70% - 75% range for right column
-    expect(rightRatio).toBeGreaterThanOrEqual(0.70);
+    expect(rightRatio).toBeGreaterThanOrEqual(0.7);
     expect(rightRatio).toBeLessThanOrEqual(0.75);
   });
 
-  it('restricts horizontal split adjustment to desktop only (isDesktop === true)', () => {
+  it("restricts horizontal split adjustment to desktop only (isDesktop === true)", () => {
     let didAdjust = false;
 
     const onDebugChange = (isDebug: boolean, isDesktop: boolean) => {

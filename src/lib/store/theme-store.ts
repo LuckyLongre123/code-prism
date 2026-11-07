@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { create } from 'zustand';
-import { persist, createJSONStorage } from 'zustand/middleware';
-import { safeLocalStorage } from '@/lib/storage/safe-storage';
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { safeLocalStorage } from "@/lib/storage/safe-storage";
 
-export type Theme = 'dark' | 'light';
+export type Theme = "dark" | "light";
 
 interface ThemeStore {
   theme: Theme;
@@ -15,16 +15,16 @@ interface ThemeStore {
 export const useThemeStore = create<ThemeStore>()(
   persist(
     (set, get) => ({
-      theme: 'dark',
+      theme: "dark",
       setTheme: (theme: Theme) => set({ theme }),
       toggleTheme: () => {
-        const next = get().theme === 'dark' ? 'light' : 'dark';
+        const next = get().theme === "dark" ? "light" : "dark";
         set({ theme: next });
       },
     }),
     {
-      name: 'algotrace-theme-store',
+      name: "algotrace-theme-store",
       storage: createJSONStorage(() => safeLocalStorage),
-    }
-  )
+    },
+  ),
 );

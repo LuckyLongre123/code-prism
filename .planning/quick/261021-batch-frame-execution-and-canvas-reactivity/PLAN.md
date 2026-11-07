@@ -8,13 +8,16 @@ status: "complete"
 # Quick Task 49: Batch Frame Execution, Instant Case Switching, and Canvas Reactivity
 
 ## Goal
+
 Architecturally refactor the execution engine and visualizer so that:
+
 1. Web Worker generates full frames for ALL test cases in a single batch pass, returning `framesMap: Record<string, Frame[]>`.
 2. Switching test cases in the visualizer/debugger swaps frames instantaneously from `framesMap` without re-running the worker or hitting rate limits.
 3. React Flow canvas immediately reflects Step 0 of the newly selected testcase with fresh layout and zero stale node caching.
 4. Fatal compilation/syntax/TLE errors force the Result tab, while per-testcase runtime errors are captured as debuggable error frames.
 
 ## Proposed Changes
+
 1. `src/lib/worker/executor.worker.ts`:
    - Iterate through `allTestCases` to execute and record full frames for every testcase using independent `ExecutionTracker` instances and deep-cloned inputs.
    - Capture per-case runtime errors as error frames in each test case's frame list.

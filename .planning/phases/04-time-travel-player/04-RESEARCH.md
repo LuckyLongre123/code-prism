@@ -2,7 +2,7 @@
 
 **Date:** 2026-10-19  
 **Status:** Complete  
-**Phase:** 04-time-travel-player  
+**Phase:** 04-time-travel-player
 
 ---
 
@@ -11,6 +11,7 @@
 Phase 4 implements the centerpiece of AlgoTrace: the interactive **Time-Travel Player and Timeline Scrubber**. While Phase 3 established safe, sandboxed execution returning immutable `Frame[]` snapshots, Phase 4 connects these snapshots directly to the React Flow visualizer canvas and provides user-driven time-travel controls (play, pause, step forward/backward, jump start/end, speed presets, slider scrubbing, and smart camera tracking).
 
 Crucially, as established in the Phase 4 discussion decisions:
+
 1. **Strict Debug Activation (`D-01`):** The floating time-travel player dock and scrubber ONLY activate when the user clicks **Debug** in the Navbar or triggers <kbd>Ctrl+Shift+Enter</kbd>. A standard **Run** click remains dedicated to batch validation and the Test Result tab.
 2. **Direct O(1) Scrubbing (`D-10`):** Because every `Frame` records a full, immutable clone of the node graph (`Record<string, NodeData>`) and pointer map, scrubber movement executes in $O(1)$ time without delta reconstruction or scrubber lag.
 3. **`requestAnimationFrame` Playback Engine (`D-07`):** Auto-advance is driven by a 60fps delta-time RAF loop with automatic tab-background pausing, speed scaling (`0.5x` to `4x`), and auto-pause at the final frame (`D-08`).
@@ -23,7 +24,9 @@ Crucially, as established in the Phase 4 discussion decisions:
 ### 1. React Flow Graph Derivation from `Frame` Snapshots
 
 #### The Data Transformation Pipeline
+
 In Phase 3, the Web Worker records `Frame` objects conforming to:
+
 ```ts
 export interface Frame {
   step: number;
@@ -38,6 +41,7 @@ export interface Frame {
 ```
 
 To render the active step on React Flow, we map `Frame` into `Node[]` and `Edge[]`:
+
 1. **Node Positions:** Nodes in a linked list are laid out horizontally spaced at `X_OFFSET = 150px`, centered at `y = 100px`. If nodes participate in a cycle, cycle nodes can be arranged with back-edges to the cycle entry node.
 2. **Pointers Mapping:** For each node `nodeId`, we collect all pointer names `p` where `frame.pointers[p] === nodeId`.
 3. **Active Node Glow:** The node matching the latest pointer movement or mutation event receives `isActive: true` and `activePointerColor: getPointerThemeColor(pointerName)`.
@@ -66,29 +70,41 @@ ReactFlow Canvas (60fps render)
 ### 2. Time-Travel Scrubber & High-Frequency Scrubbing Performance
 
 #### O(1) Scrubbing without Delta Reconstruction
+
 Unlike debugger architectures that store initial states and delta mutations (which require replaying all intermediate deltas from step 0 on every backward scrub), AlgoTrace's `ExecutionTracker` stores complete immutable snapshots per frame:
+
 ```ts
 const currentFrame = frames[currentStep];
-const { nodes, edges } = useMemo(() => computeFrameGraph(currentFrame), [currentFrame]);
+const { nodes, edges } = useMemo(
+  () => computeFrameGraph(currentFrame),
+  [currentFrame],
+);
 ```
+
 - **Time Complexity:** $O(V + E)$ where $V \le 20$ nodes and $E \le 20$ edges $\implies < 0.2\text{ms}$ per scrub step.
 - **Scrubbing Responsiveness:** Moving the range slider across 500 frames produces immediate, fluid visual feedback with zero frame lag.
 
 #### Timeline Marker Calculations
+
 The timeline track displays color-coded tick pips for key algorithmic milestones:
+
 ```ts
 const eventTicks = useMemo(() => {
   if (frames.length <= 1) return [];
-  return frames.map((f, idx) => {
-    let color: string | null = null;
-    if (f.event === 'mutation') color = '#f59e0b'; // Amber
-    else if (f.event === 'return') color = '#3b82f6'; // Blue
-    else if (f.event === 'error') color = '#ef4444'; // Red
-    if (!color) return null;
+  return frames
+    .map((f, idx) => {
+      let color: string | null = null;
+      if (f.event === "mutation")
+        color = "#f59e0b"; // Amber
+      else if (f.event === "return")
+        color = "#3b82f6"; // Blue
+      else if (f.event === "error") color = "#ef4444"; // Red
+      if (!color) return null;
 
-    const percent = (idx / (frames.length - 1)) * 100;
-    return { step: idx, percent, color, event: f.event, message: f.message };
-  }).filter(Boolean);
+      const percent = (idx / (frames.length - 1)) * 100;
+      return { step: idx, percent, color, event: f.event, message: f.message };
+    })
+    .filter(Boolean);
 }, [frames]);
 ```
 
@@ -97,12 +113,15 @@ const eventTicks = useMemo(() => {
 ### 3. `requestAnimationFrame` Delta-Time Playback Engine
 
 #### Why `requestAnimationFrame` over `setInterval`
+
 `setInterval` suffers from:
+
 1. Jitter when main thread renders React Flow updates.
 2. Background tab queueing (when a user switches tabs, intervals queue up and fire all at once upon return, causing frame chaos).
 3. Inaccurate timer resolution on Windows browsers (often rounded to 15.6ms ticks).
 
 Using `requestAnimationFrame` with a delta-time accumulator provides smooth 60fps pacing:
+
 ```ts
 useEffect(() => {
   if (!isPlaying || frames.length <= 1) return;
@@ -141,9 +160,14 @@ useEffect(() => {
 ### 4. Smart Viewport Tracking & Camera Centering
 
 #### Bounds Calculation using `useReactFlow`
+
 Instead of constantly panning on every step (which induces motion sickness when pointers move between adjacent nodes), Smart Viewport Tracking pans only when the active node approaches or exits the visible canvas bounds:
+
 ```ts
-function checkAndPanToNode(nodeId: string, reactFlowInstance: ReactFlowInstance) {
+function checkAndPanToNode(
+  nodeId: string,
+  reactFlowInstance: ReactFlowInstance,
+) {
   const node = reactFlowInstance.getNode(nodeId);
   if (!node) return;
 
@@ -180,16 +204,17 @@ function checkAndPanToNode(nodeId: string, reactFlowInstance: ReactFlowInstance)
 
 ### 5. Dual-Mode Execution Routing (Run vs Debug)
 
-| Action | Trigger | Execution Mode | UI Behavior |
-| :--- | :--- | :--- | :--- |
-| **Run** | Navbar Run Button / <kbd>Ctrl+Enter</kbd> | Batch Testcase Validation | Switches to `Result` tab; shows execution metrics, stdout, testcase pills, error drawer; player remains hidden. |
-| **Debug** | Navbar Debug Button / <kbd>Ctrl+Shift+Enter</kbd> | Visual Debugger Tracing | Runs active testcase; switches to `visualizer` tab; slides up `TimeTravelPlayer` dock; sets `currentStep = 0`. |
+| Action    | Trigger                                           | Execution Mode            | UI Behavior                                                                                                     |
+| :-------- | :------------------------------------------------ | :------------------------ | :-------------------------------------------------------------------------------------------------------------- |
+| **Run**   | Navbar Run Button / <kbd>Ctrl+Enter</kbd>         | Batch Testcase Validation | Switches to `Result` tab; shows execution metrics, stdout, testcase pills, error drawer; player remains hidden. |
+| **Debug** | Navbar Debug Button / <kbd>Ctrl+Shift+Enter</kbd> | Visual Debugger Tracing   | Runs active testcase; switches to `visualizer` tab; slides up `TimeTravelPlayer` dock; sets `currentStep = 0`.  |
 
 ---
 
 ## Code Examples & Implementation Patterns
 
 ### Floating Dock Component Anatomy (`TimeTravelPlayer.tsx`)
+
 ```tsx
 export function TimeTravelPlayer() {
   const {
@@ -215,9 +240,13 @@ export function TimeTravelPlayer() {
       {/* Top Row: Action Subtitle & Close Button */}
       <div className="flex items-center justify-between pb-2 text-xs">
         <span className="font-mono text-muted-fg truncate">
-          {currentFrame?.message || `Step ${currentStep} of ${frames.length - 1}`}
+          {currentFrame?.message ||
+            `Step ${currentStep} of ${frames.length - 1}`}
         </span>
-        <button onClick={() => setIsPlayerOpen(false)} className="text-muted hover:text-foreground">
+        <button
+          onClick={() => setIsPlayerOpen(false)}
+          className="text-muted hover:text-foreground"
+        >
           <X className="h-3.5 w-3.5" />
         </button>
       </div>
@@ -250,18 +279,19 @@ export function TimeTravelPlayer() {
 
 ## Threat Modeling (ASVS Level 1)
 
-| Threat ID | Threat Description | Severity | Mitigation Strategy |
-| :--- | :--- | :--- | :--- |
-| **T-04-01** | Rapid slider scrubbing causing memory leaks or React rendering thrashing | Medium | O(1) precomputed snapshots prevent state reconstruction; React 19 micro-task batching handles rapid slider state updates. |
-| **T-04-02** | Background tab runaway RAF timing loop consuming battery/CPU | Low | Cancels RAF when `document.hidden` or pauses `isPlaying` on tab blur. |
-| **T-04-03** | Keystroke capture stealing focus during code editing | High | Hotkey listener checks `document.activeElement`; ignores keystrokes when focus is inside Monaco editor or text inputs. |
-| **T-04-04** | Out-of-bounds `currentStep` index causing uncaught array access exceptions | Low | `setCurrentStep` clamps index to `[0, frames.length - 1]`. |
+| Threat ID   | Threat Description                                                         | Severity | Mitigation Strategy                                                                                                       |
+| :---------- | :------------------------------------------------------------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------ |
+| **T-04-01** | Rapid slider scrubbing causing memory leaks or React rendering thrashing   | Medium   | O(1) precomputed snapshots prevent state reconstruction; React 19 micro-task batching handles rapid slider state updates. |
+| **T-04-02** | Background tab runaway RAF timing loop consuming battery/CPU               | Low      | Cancels RAF when `document.hidden` or pauses `isPlaying` on tab blur.                                                     |
+| **T-04-03** | Keystroke capture stealing focus during code editing                       | High     | Hotkey listener checks `document.activeElement`; ignores keystrokes when focus is inside Monaco editor or text inputs.    |
+| **T-04-04** | Out-of-bounds `currentStep` index causing uncaught array access exceptions | Low      | `setCurrentStep` clamps index to `[0, frames.length - 1]`.                                                                |
 
 ---
 
 ## Validation Architecture & Nyquist Strategy
 
 ### Test Suites to Establish
+
 1. **Zustand Player State Store (`player-store.test.ts`):**
    - Step forward / backward within bounds `[0, frames.length - 1]`.
    - Jump to start (0) and jump to end (`frames.length - 1`).

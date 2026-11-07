@@ -9,6 +9,7 @@
 ## 1. The Mental Model
 
 GSD treats your project as a **pipeline with persistent state**. Every command either:
+
 - **Adds context** (discuss, research, capture)
 - **Produces artifacts** (plan, execute, verify)
 - **Advances state** (progress, ship, complete)
@@ -41,15 +42,15 @@ new-project  →  discuss-phase N   →   ship
 
 ### Your Planning Files at a Glance
 
-| File | What it is | When to read it |
-|---|---|---|
-| `.planning/STATE.md` | Current phase, history, quick tasks | Start of every session |
-| `.planning/ROADMAP.md` | All phases, goals, success criteria | Before planning or discussing |
-| `.planning/REQUIREMENTS.md` | REQ-IDs, v1/v2/out-of-scope | Before executing |
-| `.planning/PROJECT.md` | Constraints, decisions, core value | When you need context |
-| `.planning/N-CONTEXT.md` | Decisions for phase N | Created by discuss-phase |
-| `.planning/N-PLAN.md` | Executable tasks for phase N | Created by plan-phase |
-| `.planning/N-SUMMARY.md` | What was built in phase N | Created after execution |
+| File                        | What it is                          | When to read it               |
+| --------------------------- | ----------------------------------- | ----------------------------- |
+| `.planning/STATE.md`        | Current phase, history, quick tasks | Start of every session        |
+| `.planning/ROADMAP.md`      | All phases, goals, success criteria | Before planning or discussing |
+| `.planning/REQUIREMENTS.md` | REQ-IDs, v1/v2/out-of-scope         | Before executing              |
+| `.planning/PROJECT.md`      | Constraints, decisions, core value  | When you need context         |
+| `.planning/N-CONTEXT.md`    | Decisions for phase N               | Created by discuss-phase      |
+| `.planning/N-PLAN.md`       | Executable tasks for phase N        | Created by plan-phase         |
+| `.planning/N-SUMMARY.md`    | What was built in phase N           | Created after execution       |
 
 ---
 
@@ -58,6 +59,7 @@ new-project  →  discuss-phase N   →   ship
 ### Core Loop Commands
 
 #### /gsd-progress
+
 **Use:** Start every session with this. Shows exactly where you are and what to do next.
 
 ```
@@ -74,6 +76,7 @@ It reads STATE.md and ROADMAP.md so you don't have to.
 ---
 
 #### /gsd-discuss-phase N
+
 **Use:** Before planning. Surfaces gray areas and locks decisions into CONTEXT.md so downstream agents don't need to ask again.
 
 ```
@@ -90,6 +93,7 @@ the better the PLAN.md will be. Don't rush to "Create CONTEXT.md".
 ---
 
 #### /gsd-ui-phase N
+
 **Use:** Before plan-phase for any UI-heavy phase. Generates a UI-SPEC.md with component breakdown, layout contracts, and design tokens.
 
 ```
@@ -103,6 +107,7 @@ Best practice for AlgoTrace: Use before Phase 1 (problem grid), Phase 2 (workspa
 ---
 
 #### /gsd-plan-phase N
+
 **Use:** Creates the actual PLAN.md with concrete executable tasks, grouped into parallel waves.
 
 ```
@@ -123,6 +128,7 @@ gaps before execution starts, which is 10x cheaper than fixing them after.
 ---
 
 #### /gsd-execute-phase N
+
 **Use:** Executes all plans in a phase using parallel subagents (one per plan, grouped into waves).
 
 ```
@@ -139,6 +145,7 @@ Use standard parallel for straightforward phases (e.g., Phase 5 — adding probl
 ---
 
 #### /gsd-verify-work N
+
 **Use:** After execution. UAT-style testing that validates success criteria one by one.
 
 ```
@@ -153,6 +160,7 @@ it auto-generates fix plans. Run `/gsd-execute-phase N --gaps-only` to apply the
 ---
 
 #### /gsd-code-review N
+
 **Use:** After execution. Deep code analysis for bugs, security issues, and quality problems.
 
 ```
@@ -170,6 +178,7 @@ Best practice for AlgoTrace: Always run `--depth=deep` on Phase 3
 ---
 
 #### /gsd-ship
+
 **Use:** After verify-work passes. Creates PR, writes PR body, triggers review.
 
 ```
@@ -181,6 +190,7 @@ Best practice for AlgoTrace: Always run `--depth=deep` on Phase 3
 ### Situational Commands
 
 #### /gsd-quick "task description"
+
 **Use:** For tasks outside the main phase roadmap that need GSD guarantees (commits, state tracking).
 
 ```
@@ -197,6 +207,7 @@ When to use: Anything not in ROADMAP.md that needs to be tracked and committed p
 ---
 
 #### /gsd-fast "task"
+
 **Use:** Truly trivial changes — one sentence, done in 2 minutes, no planning needed.
 
 ```
@@ -209,6 +220,7 @@ Rule: If you need to think about it, use `/gsd-quick`. If it's obvious, use `/gs
 ---
 
 #### /gsd-debug "description of bug"
+
 **Use:** Scientific method debugging with isolated subagent context.
 
 ```
@@ -224,6 +236,7 @@ without touching code. Then decide if you want it to fix.
 ---
 
 #### /gsd-explore "topic"
+
 **Use:** Thinking through ideas before committing to plans.
 
 ```
@@ -236,6 +249,7 @@ Use before discuss-phase when you have a genuinely uncertain technical decision.
 ---
 
 #### /gsd-capture
+
 **Use:** Zero-friction capture of ideas, todos, and notes mid-session.
 
 ```
@@ -249,6 +263,7 @@ Use before discuss-phase when you have a genuinely uncertain technical decision.
 ---
 
 #### /gsd-pause-work and /gsd-resume-work
+
 **Use:** Clean handoff between sessions.
 
 ```
@@ -260,6 +275,7 @@ Use before discuss-phase when you have a genuinely uncertain technical decision.
 ---
 
 #### /gsd-autonomous
+
 **Use:** Run all remaining phases without manual intervention.
 
 ```
@@ -276,6 +292,7 @@ Warning: Only use on phases you're very confident about. Great for Phase 5
 ---
 
 #### /gsd-audit-fix
+
 **Use:** Find and auto-fix issues across the project.
 
 ```
@@ -289,17 +306,17 @@ Warning: Only use on phases you're very confident about. Great for Phase 5
 
 ### Project Management Commands
 
-| Command | Use |
-|---|---|
-| `/gsd-stats` | Phase count, requirement coverage, git metrics, timeline |
-| `/gsd-health` | Diagnose planning directory, repair if needed |
-| `/gsd-phase` | Add, remove, edit phases in ROADMAP.md |
-| `/gsd-settings` | Change model profile, workflow toggles |
-| `/gsd-docs-update` | Generate/update docs from actual code |
-| `/gsd-extract-learnings` | Extract decisions and patterns from completed phases |
-| `/gsd-cleanup` | Archive completed phase directories |
-| `/gsd-complete-milestone` | Archive milestone, prep for next version |
-| `/gsd-undo` | Safe git revert with dependency checks |
+| Command                   | Use                                                      |
+| ------------------------- | -------------------------------------------------------- |
+| `/gsd-stats`              | Phase count, requirement coverage, git metrics, timeline |
+| `/gsd-health`             | Diagnose planning directory, repair if needed            |
+| `/gsd-phase`              | Add, remove, edit phases in ROADMAP.md                   |
+| `/gsd-settings`           | Change model profile, workflow toggles                   |
+| `/gsd-docs-update`        | Generate/update docs from actual code                    |
+| `/gsd-extract-learnings`  | Extract decisions and patterns from completed phases     |
+| `/gsd-cleanup`            | Archive completed phase directories                      |
+| `/gsd-complete-milestone` | Archive milestone, prep for next version                 |
+| `/gsd-undo`               | Safe git revert with dependency checks                   |
 
 ---
 
@@ -520,33 +537,33 @@ Don't try to plan in the same context where you're chatting.
 
 ## 7. Flags Quick Reference
 
-| Flag | Works With | What It Does |
-|---|---|---|
-| `--research` | `plan-phase` | Force-refresh RESEARCH.md |
-| `--skip-research` | `plan-phase` | Skip research entirely |
-| `--gaps` | `plan-phase` | Close verify-work gaps only |
-| `--skip-verify` | `plan-phase` | Skip plan-checker |
-| `--mvp` | `plan-phase` | Vertical feature slice mode |
-| `--prd FILE` | `plan-phase` | Use PRD file instead of CONTEXT.md |
-| `--wave N` | `execute-phase` | Execute only Wave N |
-| `--interactive` | `execute-phase`, `autonomous` | Sequential with checkpoints |
-| `--gaps-only` | `execute-phase` | Only gap-closure plans |
-| `--depth=quick/standard/deep` | `code-review` | Review thoroughness |
-| `--fix` | `code-review` | Auto-fix after reviewing |
-| `--fix --auto` | `code-review` | Iterative fix loop (max 3 rounds) |
-| `--fix --all` | `code-review` | Fix Info findings too |
-| `--diagnose` | `debug` | Root cause report without fixing |
-| `--next` | `progress` | Auto-advance to next step |
-| `--forensic` | `progress` | Add 6-check integrity audit |
-| `--do "..."` | `progress` | Natural language command dispatch |
-| `--full` | `quick` | Full quality pipeline |
-| `--validate` | `quick` | Plan-check + verify only |
-| `--research` | `quick` | Research before planning |
-| `--discuss` | `quick` | Add discussion phase |
-| `--from N` | `autonomous` | Start from phase N |
-| `--to N` | `autonomous` | Stop after phase N |
-| `--only N` | `autonomous` | Run only phase N |
-| `--dry-run` | `audit-fix` | Show findings without fixing |
+| Flag                          | Works With                    | What It Does                       |
+| ----------------------------- | ----------------------------- | ---------------------------------- |
+| `--research`                  | `plan-phase`                  | Force-refresh RESEARCH.md          |
+| `--skip-research`             | `plan-phase`                  | Skip research entirely             |
+| `--gaps`                      | `plan-phase`                  | Close verify-work gaps only        |
+| `--skip-verify`               | `plan-phase`                  | Skip plan-checker                  |
+| `--mvp`                       | `plan-phase`                  | Vertical feature slice mode        |
+| `--prd FILE`                  | `plan-phase`                  | Use PRD file instead of CONTEXT.md |
+| `--wave N`                    | `execute-phase`               | Execute only Wave N                |
+| `--interactive`               | `execute-phase`, `autonomous` | Sequential with checkpoints        |
+| `--gaps-only`                 | `execute-phase`               | Only gap-closure plans             |
+| `--depth=quick/standard/deep` | `code-review`                 | Review thoroughness                |
+| `--fix`                       | `code-review`                 | Auto-fix after reviewing           |
+| `--fix --auto`                | `code-review`                 | Iterative fix loop (max 3 rounds)  |
+| `--fix --all`                 | `code-review`                 | Fix Info findings too              |
+| `--diagnose`                  | `debug`                       | Root cause report without fixing   |
+| `--next`                      | `progress`                    | Auto-advance to next step          |
+| `--forensic`                  | `progress`                    | Add 6-check integrity audit        |
+| `--do "..."`                  | `progress`                    | Natural language command dispatch  |
+| `--full`                      | `quick`                       | Full quality pipeline              |
+| `--validate`                  | `quick`                       | Plan-check + verify only           |
+| `--research`                  | `quick`                       | Research before planning           |
+| `--discuss`                   | `quick`                       | Add discussion phase               |
+| `--from N`                    | `autonomous`                  | Start from phase N                 |
+| `--to N`                      | `autonomous`                  | Stop after phase N                 |
+| `--only N`                    | `autonomous`                  | Run only phase N                   |
+| `--dry-run`                   | `audit-fix`                   | Show findings without fixing       |
 
 ---
 
@@ -582,17 +599,17 @@ Don't try to plan in the same context where you're chatting.
 
 ## 9. When Things Go Wrong
 
-| Symptom | Command |
-|---|---|
-| Don't know where you are | `/gsd-progress` |
-| Something is broken | `/gsd-debug "description"` |
-| Planning files inconsistent | `/gsd-progress --forensic` |
-| Planning directory corrupt | `/gsd-health` |
-| Need to undo a bad phase | `/gsd-undo` |
-| Phase is going wrong direction | `/gsd-phase` (edit ROADMAP.md) |
-| Bad code from execution agent | `/gsd-code-review N --fix` then `/gsd-verify-work N` |
-| Context ran out mid-phase | `/gsd-resume-work` |
+| Symptom                        | Command                                              |
+| ------------------------------ | ---------------------------------------------------- |
+| Don't know where you are       | `/gsd-progress`                                      |
+| Something is broken            | `/gsd-debug "description"`                           |
+| Planning files inconsistent    | `/gsd-progress --forensic`                           |
+| Planning directory corrupt     | `/gsd-health`                                        |
+| Need to undo a bad phase       | `/gsd-undo`                                          |
+| Phase is going wrong direction | `/gsd-phase` (edit ROADMAP.md)                       |
+| Bad code from execution agent  | `/gsd-code-review N --fix` then `/gsd-verify-work N` |
+| Context ran out mid-phase      | `/gsd-resume-work`                                   |
 
 ---
 
-*Last updated: 2026-10-09 | AlgoTrace Phase 1 — ready to build*
+_Last updated: 2026-10-09 | AlgoTrace Phase 1 — ready to build_

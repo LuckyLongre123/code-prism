@@ -1,52 +1,52 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import { useExecutionStore } from '../execution-store';
-import { getProblemById } from '@/problems/registry';
-import { resetWorkerDispatchRateLimit } from '@/lib/worker/executor-client';
+import { describe, it, expect, beforeEach } from "bun:test";
+import { useExecutionStore } from "../execution-store";
+import { getProblemById } from "@/problems/registry";
+import { resetWorkerDispatchRateLimit } from "@/lib/worker/executor-client";
 
-describe('Zustand Execution Store Lifecycle', () => {
-  const problem = getProblemById('linked-list-cycle')!;
+describe("Zustand Execution Store Lifecycle", () => {
+  const problem = getProblemById("linked-list-cycle")!;
 
   beforeEach(() => {
     resetWorkerDispatchRateLimit();
     useExecutionStore.getState().resetExecution();
-    useExecutionStore.getState().setActiveTab('testcase');
-    useExecutionStore.getState().setCurrentCode('');
+    useExecutionStore.getState().setActiveTab("testcase");
+    useExecutionStore.getState().setCurrentCode("");
     useExecutionStore.getState().setCurrentProblem(null);
-    useExecutionStore.getState().setActiveLanguage('typescript');
+    useExecutionStore.getState().setActiveLanguage("typescript");
   });
 
-  it('initializes with clean default execution states', () => {
+  it("initializes with clean default execution states", () => {
     const state = useExecutionStore.getState();
     expect(state.isRunning).toBe(false);
     expect(state.frames).toEqual([]);
     expect(state.executionResult).toBeNull();
-    expect(state.activeTab).toBe('testcase');
+    expect(state.activeTab).toBe("testcase");
     expect(state.activeTestCaseIndex).toBe(0);
   });
 
-  it('normalizes tab names in setActiveTab', () => {
+  it("normalizes tab names in setActiveTab", () => {
     const { setActiveTab } = useExecutionStore.getState();
 
-    setActiveTab('visualizer');
-    expect(useExecutionStore.getState().activeTab).toBe('visualizer');
+    setActiveTab("visualizer");
+    expect(useExecutionStore.getState().activeTab).toBe("visualizer");
 
-    setActiveTab('testcases');
-    expect(useExecutionStore.getState().activeTab).toBe('testcase');
+    setActiveTab("testcases");
+    expect(useExecutionStore.getState().activeTab).toBe("testcase");
 
-    setActiveTab('testresult');
-    expect(useExecutionStore.getState().activeTab).toBe('result');
+    setActiveTab("testresult");
+    expect(useExecutionStore.getState().activeTab).toBe("result");
 
-    setActiveTab('result');
-    expect(useExecutionStore.getState().activeTab).toBe('result');
+    setActiveTab("result");
+    expect(useExecutionStore.getState().activeTab).toBe("result");
   });
 
-  it('updates activeTestCaseIndex correctly', () => {
+  it("updates activeTestCaseIndex correctly", () => {
     const { setActiveTestCaseIndex } = useExecutionStore.getState();
     setActiveTestCaseIndex(2);
     expect(useExecutionStore.getState().activeTestCaseIndex).toBe(2);
   });
 
-  it('executes user code in Run mode: switches tab to result, bypasses frames, and updates executionResult', async () => {
+  it("executes user code in Run mode: switches tab to result, bypasses frames, and updates executionResult", async () => {
     const solution = `
       function hasCycle(head: ListNode | null): boolean {
         let slow = head;
@@ -64,16 +64,18 @@ describe('Zustand Execution Store Lifecycle', () => {
 
     const state = useExecutionStore.getState();
     expect(state.isRunning).toBe(false);
-    expect(state.activeTab).toBe('result');
+    expect(state.activeTab).toBe("result");
     expect(state.isDebugMode).toBe(false);
     // Strict isolation: Run mode bypasses visualizer frames to eliminate UI state bleeding
     expect(state.frames.length).toBe(0);
     expect(state.executionResult).not.toBeNull();
     expect(state.executionResult?.validation?.passed).toBe(true);
-    expect(state.executionResult?.batchValidation?.totalCount).toBeGreaterThan(0);
+    expect(state.executionResult?.batchValidation?.totalCount).toBeGreaterThan(
+      0,
+    );
   });
 
-  it('intercepts runtime error and translates it safely in executionResult', async () => {
+  it("intercepts runtime error and translates it safely in executionResult", async () => {
     const faultyCode = `
       function hasCycle(head: ListNode | null): boolean {
         let dummy = null;
@@ -85,19 +87,28 @@ describe('Zustand Execution Store Lifecycle', () => {
 
     const state = useExecutionStore.getState();
     expect(state.isRunning).toBe(false);
-    expect(state.activeTab).toBe('result');
+    expect(state.activeTab).toBe("result");
     expect(state.executionResult).not.toBeNull();
     expect(state.executionResult?.error).not.toBeNull();
-    expect(state.executionResult?.error?.type).toBe('NullPointerError');
+    expect(state.executionResult?.error?.type).toBe("NullPointerError");
   });
 
-  it('resets execution state and activeTab on reset()', () => {
+  it("resets execution state and activeTab on reset()", () => {
     useExecutionStore.setState({
-      frames: [{ step: 1, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} }],
+      frames: [
+        {
+          step: 1,
+          line: 1,
+          event: "init",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
+      ],
       isRunning: true,
-      activeTab: 'result',
+      activeTab: "result",
       executionResult: {
-        type: 'EXECUTION_RESULT',
+        type: "EXECUTION_RESULT",
         frames: [],
         output: null,
         executionTimeMs: 10,
@@ -111,13 +122,13 @@ describe('Zustand Execution Store Lifecycle', () => {
     const state = useExecutionStore.getState();
     expect(state.frames).toEqual([]);
     expect(state.isRunning).toBe(false);
-    expect(state.activeTab).toBe('testcase');
+    expect(state.activeTab).toBe("testcase");
     expect(state.executionResult).toBeNull();
     expect(state.activeTestCaseIndex).toBe(0);
   });
 
-  it('aborts execution and sets CompilationError when Monaco reports critical TS markers', async () => {
-    const { setMonaco } = await import('@/lib/monaco/setup');
+  it("aborts execution and sets CompilationError when Monaco reports critical TS markers", async () => {
+    const { setMonaco } = await import("@/lib/monaco/setup");
 
     // Mock Monaco editor with a critical TypeScript error
     const mockMonaco = {
@@ -128,8 +139,8 @@ describe('Zustand Execution Store Lifecycle', () => {
             message: "Type 'void' is not assignable to type 'boolean'.",
             startLineNumber: 4,
             startColumn: 10,
-            code: '2322',
-            resource: { path: '/solution.ts' },
+            code: "2322",
+            resource: { path: "/solution.ts" },
           },
         ],
       },
@@ -138,22 +149,26 @@ describe('Zustand Execution Store Lifecycle', () => {
     setMonaco(mockMonaco as any);
 
     try {
-      await useExecutionStore.getState().runExecution(problem, 'function hasCycle() {}');
+      await useExecutionStore
+        .getState()
+        .runExecution(problem, "function hasCycle() {}");
 
       const state = useExecutionStore.getState();
       expect(state.isRunning).toBe(false);
-      expect(state.activeTab).toBe('result');
-      expect(state.executionResult?.error?.type).toBe('CompilationError');
-      expect(state.executionResult?.error?.message).toContain("Type 'void' is not assignable to type 'boolean'");
-      expect(state.executionResult?.error?.message).toContain('TS2322');
+      expect(state.activeTab).toBe("result");
+      expect(state.executionResult?.error?.type).toBe("CompilationError");
+      expect(state.executionResult?.error?.message).toContain(
+        "Type 'void' is not assignable to type 'boolean'",
+      );
+      expect(state.executionResult?.error?.message).toContain("TS2322");
       expect(state.executionResult?.error?.line).toBe(4);
     } finally {
       setMonaco(null as any);
     }
   });
 
-  describe('Run Button Rate Limiter (Max 2 runs per 5s)', () => {
-    it('allows up to 2 runs within 5 seconds without error', () => {
+  describe("Run Button Rate Limiter (Max 2 runs per 5s)", () => {
+    it("allows up to 2 runs within 5 seconds without error", () => {
       expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
       expect(useExecutionStore.getState().runTimestamps.length).toBe(1);
 
@@ -161,8 +176,8 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().runTimestamps.length).toBe(2);
     });
 
-    it('throws RateLimitError on 3rd run within 5 seconds with natural human copy', async () => {
-      const { RateLimitError } = await import('../execution-store');
+    it("throws RateLimitError on 3rd run within 5 seconds with natural human copy", async () => {
+      const { RateLimitError } = await import("../execution-store");
 
       useExecutionStore.getState().triggerRun();
       useExecutionStore.getState().triggerRun();
@@ -176,13 +191,15 @@ describe('Zustand Execution Store Lifecycle', () => {
 
       expect(caughtError).not.toBeNull();
       expect(caughtError).toBeInstanceOf(RateLimitError);
-      expect(caughtError.name).toBe('RateLimitError');
-      expect(caughtError.message).toBe('Whoa, too fast! Please wait a few seconds.');
+      expect(caughtError.name).toBe("RateLimitError");
+      expect(caughtError.message).toBe(
+        "Whoa, too fast! Please wait a few seconds.",
+      );
       expect(caughtError.secondsRemaining).toBeGreaterThanOrEqual(1);
       expect(caughtError.secondsRemaining).toBeLessThanOrEqual(5);
     });
 
-    it('prunes timestamps older than 5000ms and allows runs after window expires', () => {
+    it("prunes timestamps older than 5000ms and allows runs after window expires", () => {
       const now = Date.now();
       // Set 2 old timestamps from 6 seconds ago
       useExecutionStore.setState({
@@ -196,7 +213,7 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(current[0]).toBeGreaterThanOrEqual(now);
     });
 
-    it('clears runTimestamps on store reset()', () => {
+    it("clears runTimestamps on store reset()", () => {
       useExecutionStore.getState().triggerRun();
       expect(useExecutionStore.getState().runTimestamps.length).toBe(1);
 
@@ -204,11 +221,9 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().runTimestamps).toEqual([]);
     });
 
-    it('enforces worker dispatch rate limit security layer in executor-client', async () => {
-      const {
-        checkWorkerDispatchRateLimit,
-        resetWorkerDispatchRateLimit,
-      } = await import('@/lib/worker/executor-client');
+    it("enforces worker dispatch rate limit security layer in executor-client", async () => {
+      const { checkWorkerDispatchRateLimit, resetWorkerDispatchRateLimit } =
+        await import("@/lib/worker/executor-client");
 
       resetWorkerDispatchRateLimit();
 
@@ -227,47 +242,51 @@ describe('Zustand Execution Store Lifecycle', () => {
     });
   });
 
-  describe('C++ Language Support & Execution Fallback', () => {
-    it('sets activeLanguage in execution store', () => {
-      useExecutionStore.getState().setActiveLanguage('cpp');
-      expect(useExecutionStore.getState().activeLanguage).toBe('cpp');
+  describe("C++ Language Support & Execution Fallback", () => {
+    it("sets activeLanguage in execution store", () => {
+      useExecutionStore.getState().setActiveLanguage("cpp");
+      expect(useExecutionStore.getState().activeLanguage).toBe("cpp");
 
-      useExecutionStore.getState().setActiveLanguage('typescript');
-      expect(useExecutionStore.getState().activeLanguage).toBe('typescript');
+      useExecutionStore.getState().setActiveLanguage("typescript");
+      expect(useExecutionStore.getState().activeLanguage).toBe("typescript");
     });
 
-    it('intercepts triggerRun when language is C++ and displays graceful v2 WebAssembly notice', () => {
-      useExecutionStore.getState().setActiveLanguage('cpp');
+    it("intercepts triggerRun when language is C++ and displays graceful v2 WebAssembly notice", () => {
+      useExecutionStore.getState().setActiveLanguage("cpp");
       expect(() => useExecutionStore.getState().triggerRun()).not.toThrow();
 
       const state = useExecutionStore.getState();
-      expect(state.activeTab).toBe('result');
+      expect(state.activeTab).toBe("result");
       expect(state.isRunning).toBe(false);
       expect(state.executionResult).not.toBeNull();
       expect(state.executionResult?.error?.message).toBe(
-        'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+        "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
       );
-      expect(state.executionResult?.error?.hint).toContain('Switch to TypeScript or JavaScript');
+      expect(state.executionResult?.error?.hint).toContain(
+        "Switch to TypeScript or JavaScript",
+      );
     });
 
-    it('intercepts runExecution when language is C++ without invoking Web Worker', async () => {
-      useExecutionStore.getState().setActiveLanguage('cpp');
-      await useExecutionStore.getState().runExecution(problem, 'class Solution {};');
+    it("intercepts runExecution when language is C++ without invoking Web Worker", async () => {
+      useExecutionStore.getState().setActiveLanguage("cpp");
+      await useExecutionStore
+        .getState()
+        .runExecution(problem, "class Solution {};");
 
       const state = useExecutionStore.getState();
-      expect(state.activeTab).toBe('result');
+      expect(state.activeTab).toBe("result");
       expect(state.isRunning).toBe(false);
       expect(state.executionResult?.error?.message).toBe(
-        'C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.'
+        "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
       );
     });
   });
 
-  describe('Custom Test Cases & Input Overrides Synchronization', () => {
-    it('stores custom test cases and input overrides in Zustand store', () => {
+  describe("Custom Test Cases & Input Overrides Synchronization", () => {
+    it("stores custom test cases and input overrides in Zustand store", () => {
       const customCase = {
-        id: 'custom-case-5',
-        name: 'Case 5',
+        id: "custom-case-5",
+        name: "Case 5",
         input: { list: [1, 2, 3], pos: -1 },
         expected: false,
       };
@@ -275,32 +294,36 @@ describe('Zustand Execution Store Lifecycle', () => {
       useExecutionStore.getState().setCustomTestCases([customCase]);
       expect(useExecutionStore.getState().customTestCases).toHaveLength(1);
 
-      useExecutionStore.getState().setTestCaseInputOverride('custom-case-5', {
+      useExecutionStore.getState().setTestCaseInputOverride("custom-case-5", {
         list: [1, 1, 1, 1, 1],
         pos: -1,
       });
-      expect(useExecutionStore.getState().testCaseInputOverrides['custom-case-5']).toEqual({
+      expect(
+        useExecutionStore.getState().testCaseInputOverrides["custom-case-5"],
+      ).toEqual({
         list: [1, 1, 1, 1, 1],
         pos: -1,
       });
 
-      const effective = useExecutionStore.getState().getEffectiveTestCases(problem);
+      const effective = useExecutionStore
+        .getState()
+        .getEffectiveTestCases(problem);
       expect(effective).toHaveLength(problem.testCases.length + 1);
-      const case5 = effective.find((c) => c.id === 'custom-case-5');
+      const case5 = effective.find((c) => c.id === "custom-case-5");
       expect(case5?.input).toEqual({ list: [1, 1, 1, 1, 1], pos: -1 });
     });
 
-    it('executes custom test case with overridden input and accurately reports failure when output mismatches', async () => {
+    it("executes custom test case with overridden input and accurately reports failure when output mismatches", async () => {
       useExecutionStore.getState().setCurrentProblem(problem);
       const customCase = {
-        id: 'custom-5',
-        name: 'Case 5',
+        id: "custom-5",
+        name: "Case 5",
         input: { list: [], pos: -1 },
         expected: false,
       };
 
       useExecutionStore.getState().setCustomTestCases([customCase]);
-      useExecutionStore.getState().setTestCaseInputOverride('custom-5', {
+      useExecutionStore.getState().setTestCaseInputOverride("custom-5", {
         list: [1, 1, 1, 1, 1],
         pos: -1,
       });
@@ -312,7 +335,9 @@ describe('Zustand Execution Store Lifecycle', () => {
         }
       `;
 
-      useExecutionStore.getState().setActiveTestCaseIndex(problem.testCases.length); // Select Custom Case
+      useExecutionStore
+        .getState()
+        .setActiveTestCaseIndex(problem.testCases.length); // Select Custom Case
       await useExecutionStore.getState().runExecution(problem, faultyCode);
 
       const state = useExecutionStore.getState();
@@ -322,15 +347,18 @@ describe('Zustand Execution Store Lifecycle', () => {
       const batch = state.executionResult?.batchValidation!;
       expect(batch.totalCount).toBe(problem.testCases.length + 1);
 
-      const case5Result = batch.results.find((r) => r.testCaseId === 'custom-5');
+      const case5Result = batch.results.find(
+        (r) => r.testCaseId === "custom-5",
+      );
       expect(case5Result).toBeDefined();
       expect(case5Result?.passed).toBe(false); // expected false, output was true
     });
   });
 
-  describe('Breakpoint Management & Navigation', () => {
-    it('toggles breakpoints and maintains sorted order', () => {
-      const { toggleBreakpoint, clearBreakpoints } = useExecutionStore.getState();
+  describe("Breakpoint Management & Navigation", () => {
+    it("toggles breakpoints and maintains sorted order", () => {
+      const { toggleBreakpoint, clearBreakpoints } =
+        useExecutionStore.getState();
       clearBreakpoints();
 
       toggleBreakpoint(15);
@@ -350,13 +378,48 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().breakpoints).toEqual([]);
     });
 
-    it('jumps to next and previous breakpoints based on frame execution line numbers', () => {
+    it("jumps to next and previous breakpoints based on frame execution line numbers", () => {
       const mockFrames = [
-        { step: 0, line: 1, event: 'init', nodes: {}, pointers: {}, variables: {} },
-        { step: 1, line: 5, event: 'pointer_move', nodes: {}, pointers: {}, variables: {} },
-        { step: 2, line: 8, event: 'var_change', nodes: {}, pointers: {}, variables: {} },
-        { step: 3, line: 5, event: 'pointer_move', nodes: {}, pointers: {}, variables: {} },
-        { step: 4, line: 12, event: 'return', nodes: {}, pointers: {}, variables: {} },
+        {
+          step: 0,
+          line: 1,
+          event: "init",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
+        {
+          step: 1,
+          line: 5,
+          event: "pointer_move",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
+        {
+          step: 2,
+          line: 8,
+          event: "var_change",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
+        {
+          step: 3,
+          line: 5,
+          event: "pointer_move",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
+        {
+          step: 4,
+          line: 12,
+          event: "return",
+          nodes: {},
+          pointers: {},
+          variables: {},
+        },
       ];
 
       useExecutionStore.setState({
@@ -382,7 +445,7 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().currentStep).toBe(1);
     });
 
-    it('toggles floating code panel state', () => {
+    it("toggles floating code panel state", () => {
       expect(useExecutionStore.getState().isFloatingCodeOpen).toBe(false);
 
       useExecutionStore.getState().toggleFloatingCode();
@@ -396,8 +459,8 @@ describe('Zustand Execution Store Lifecycle', () => {
     });
   });
 
-  describe('Strict Debug Mode & Exit Debugging State Machine', () => {
-    it('sets isDebugMode to true and opens player on runDebug, and completely resets on stopDebugging()', async () => {
+  describe("Strict Debug Mode & Exit Debugging State Machine", () => {
+    it("sets isDebugMode to true and opens player on runDebug, and completely resets on stopDebugging()", async () => {
       expect(useExecutionStore.getState().isDebugMode).toBe(false);
 
       const solution = `
@@ -425,7 +488,7 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(stoppedState.executionResult).toBeNull();
     });
 
-    it('exits isDebugMode when normal runExecution is launched', async () => {
+    it("exits isDebugMode when normal runExecution is launched", async () => {
       useExecutionStore.setState({ isDebugMode: true, isPlayerOpen: true });
       expect(useExecutionStore.getState().isDebugMode).toBe(true);
 
@@ -441,8 +504,12 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().isTrackerOpen).toBe(false);
     });
 
-    it('closing tracker dock via setIsTrackerOpen(false) or setIsPlayerOpen(false) hides dock but STRICTLY keeps isDebugMode true', () => {
-      useExecutionStore.setState({ isDebugMode: true, isTrackerOpen: true, isPlayerOpen: true });
+    it("closing tracker dock via setIsTrackerOpen(false) or setIsPlayerOpen(false) hides dock but STRICTLY keeps isDebugMode true", () => {
+      useExecutionStore.setState({
+        isDebugMode: true,
+        isTrackerOpen: true,
+        isPlayerOpen: true,
+      });
       expect(useExecutionStore.getState().isDebugMode).toBe(true);
       expect(useExecutionStore.getState().isTrackerOpen).toBe(true);
 
@@ -461,7 +528,7 @@ describe('Zustand Execution Store Lifecycle', () => {
       expect(useExecutionStore.getState().isDebugMode).toBe(true);
     });
 
-    it('swaps active frames instantly from framesMap on setActiveTestCaseIndex without re-running worker or triggering rate limiter', async () => {
+    it("swaps active frames instantly from framesMap on setActiveTestCaseIndex without re-running worker or triggering rate limiter", async () => {
       const solution = `
         function hasCycle(head: ListNode | null): boolean {
           return false;
@@ -499,5 +566,3 @@ describe('Zustand Execution Store Lifecycle', () => {
     });
   });
 });
-
-

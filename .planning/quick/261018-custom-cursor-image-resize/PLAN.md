@@ -1,6 +1,7 @@
 # Quick Task 34: Custom Image Cursor Canvas Auto-Resize & Fallback Syntax
 
 ## Goal
+
 Fix custom image cursor upload so that PNG, JPG, and SVG images are natively supported by browsers by auto-scaling them via an HTML Canvas to 32x32px and formatting the CSS cursor rule strictly as `url(data:image/png;base64,...), auto`.
 
 ## Key Implementations

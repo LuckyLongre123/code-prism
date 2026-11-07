@@ -9,7 +9,9 @@ description: Compile all Linked List and Fast/Slow pointer problems into .planni
 # Quick Task: Compile Problem Backlog for Phase 5
 
 ## Objective
+
 Extract, annotate, and compile all 20 Linked List and Fast/Slow pointer problems from the provided list into `.planning/PROBLEM_BACKLOG.md` with:
+
 - Source tag (`[LeetCode]`)
 - Problem ID / slug
 - Problem Title & LeetCode #
@@ -19,5 +21,6 @@ Extract, annotate, and compile all 20 Linked List and Fast/Slow pointer problems
 - Current status in AlgoTrace (Configured / Backlog)
 
 ## Tasks
+
 1. Create `.planning/PROBLEM_BACKLOG.md` with structured metadata, summary table, and detailed problem catalog.
 2. Verify completeness against the user's provided list of 20 problems.

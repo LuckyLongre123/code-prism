@@ -3,7 +3,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 
   /* Semantic Theme Variables mapped to CSS custom properties */
   --color-background: var(--background);
@@ -22,46 +23,52 @@
   --color-accent-hover: var(--accent-hover);
 
   /* LeetCode Difficulties */
-  --color-easy: #00B8A3;
-  --color-easy-alt: #2CBB5D;
-  --color-medium: #FFA116;
-  --color-hard: #F8615C;
+  --color-easy: #00b8a3;
+  --color-easy-alt: #2cbb5d;
+  --color-medium: #ffa116;
+  --color-hard: #f8615c;
 
   /* LeetCode Accents & Links */
-  --color-lc-blue: #0A84FF;
-  --color-lc-blue-hover: #1A90FF;
+  --color-lc-blue: #0a84ff;
+  --color-lc-blue-hover: #1a90ff;
 }
 
 /* Light Mode Baseline (under :root) */
 :root {
-  --background: #FFFFFF;
+  --background: #ffffff;
   --foreground: #262626;
-  --panel: #F7F7F8;
-  --panel-border: #E5E5E5;
-  --panel-hover: #EFEFEF;
-  --card: #FFFFFF;
-  --card-border: #E5E5E5;
-  --card-hover: #F2F2F2;
-  --border: #E5E5E5;
-  --primary: #1A1A1A;
-  --muted: #8A8A8A;
+  --panel: #f7f7f8;
+  --panel-border: #e5e5e5;
+  --panel-hover: #efefef;
+  --card: #ffffff;
+  --card-border: #e5e5e5;
+  --card-hover: #f2f2f2;
+  --border: #e5e5e5;
+  --primary: #1a1a1a;
+  --muted: #8a8a8a;
   --muted-fg: #595959;
-  --accent: #FFA116;
-  --accent-hover: #FFB340;
-  --scrollbar-thumb: #D4D4D8;
-  --scrollbar-thumb-hover: #A1A1AA;
+  --accent: #ffa116;
+  --accent-hover: #ffb340;
+  --scrollbar-thumb: #d4d4d8;
+  --scrollbar-thumb-hover: #a1a1aa;
   --sash-default-indicator: rgba(0, 0, 0, 0.25);
 
   /* Custom Theme-Aware SVG Cursors: Dark pointer for Light Theme */
-  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%231A1A1A' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, auto;
-  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%2300B8A3' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer;
+  --cursor-default:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%231A1A1A' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      4 3,
+    auto;
+  --cursor-pointer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%2300B8A3' stroke='%23FFFFFF' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      4 3,
+    pointer;
 }
 
 /* LeetCode Dark Mode Specification (under .dark & html.dark) */
 .dark,
 html.dark {
-  --background: #1A1A1A;
-  --foreground: #EFF1F6;
+  --background: #1a1a1a;
+  --foreground: #eff1f6;
   --panel: #262626;
   --panel-border: #303030;
   --panel-hover: #323232;
@@ -69,21 +76,28 @@ html.dark {
   --card-border: #303030;
   --card-hover: #323232;
   --border: #303030;
-  --primary: #EFF1F6;
-  --muted: #8A8A8A;
-  --muted-fg: #B3B3B3;
-  --accent: #FFA116;
-  --accent-hover: #FFB340;
-  --scrollbar-thumb: #3A3A3C;
+  --primary: #eff1f6;
+  --muted: #8a8a8a;
+  --muted-fg: #b3b3b3;
+  --accent: #ffa116;
+  --accent-hover: #ffb340;
+  --scrollbar-thumb: #3a3a3c;
   --scrollbar-thumb-hover: #545458;
   --sash-default-indicator: rgba(255, 255, 255, 0.22);
 
   /* Custom Theme-Aware SVG Cursors: Light pointer for Dark Theme */
-  --cursor-default: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%23EFF1F6' stroke='%231A1A1A' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, auto;
-  --cursor-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%2300B8A3' stroke='%231A1A1A' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E") 4 3, pointer;
+  --cursor-default:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%23EFF1F6' stroke='%231A1A1A' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      4 3,
+    auto;
+  --cursor-pointer:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M4.5 3.5v15.2l4.2-4.2 2.5 5.8 2.8-1.2-2.5-5.8h6.2L4.5 3.5z' fill='%2300B8A3' stroke='%231A1A1A' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E")
+      4 3,
+    pointer;
 }
 
-html, body {
+html,
+body {
   cursor: var(--cursor-default);
 }
 
@@ -91,11 +105,18 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   min-height: 100vh;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
-button, a, [role="button"], input[type="button"], input[type="submit"] {
+button,
+a,
+[role="button"],
+input[type="button"],
+input[type="submit"] {
   cursor: var(--cursor-pointer);
 }
 
@@ -239,9 +260,15 @@ input[type="submit"]:active:not(:disabled),
   border-radius: 9999px !important;
   width: var(--click-ripple-size, 28px);
   height: var(--click-ripple-size, 28px);
-  border: 2px solid var(--click-ripple-color, #00B8A3);
-  background: radial-gradient(circle, rgba(0, 184, 163, 0.45) 0%, rgba(0, 184, 163, 0) 70%);
-  box-shadow: 0 0 14px rgba(0, 184, 163, 0.6), inset 0 0 6px rgba(0, 184, 163, 0.4);
+  border: 2px solid var(--click-ripple-color, #00b8a3);
+  background: radial-gradient(
+    circle,
+    rgba(0, 184, 163, 0.45) 0%,
+    rgba(0, 184, 163, 0) 70%
+  );
+  box-shadow:
+    0 0 14px rgba(0, 184, 163, 0.6),
+    inset 0 0 6px rgba(0, 184, 163, 0.4);
   animation: click-burst 400ms cubic-bezier(0.1, 0.8, 0.3, 1) forwards !important;
   box-sizing: border-box !important;
   will-change: transform, opacity !important;
@@ -252,8 +279,13 @@ input[type="submit"]:active:not(:disabled),
    ========================================================================= */
 .algo-executing-line,
 .monaco-editor .algo-executing-line {
-  background: linear-gradient(90deg, rgba(0, 184, 163, 0.32) 0%, rgba(10, 132, 255, 0.18) 70%, transparent 100%) !important;
-  border-left: 4px solid #00B8A3 !important;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 184, 163, 0.32) 0%,
+    rgba(10, 132, 255, 0.18) 70%,
+    transparent 100%
+  ) !important;
+  border-left: 4px solid #00b8a3 !important;
   border-radius: 2px !important;
   box-shadow: inset 0 0 14px rgba(0, 184, 163, 0.2) !important;
   z-index: 5 !important;
@@ -263,21 +295,26 @@ input[type="submit"]:active:not(:disabled),
 html.dark .algo-executing-line,
 .dark .monaco-editor .algo-executing-line,
 html.dark .monaco-editor .algo-executing-line {
-  background: linear-gradient(90deg, rgba(0, 184, 163, 0.40) 0%, rgba(10, 132, 255, 0.24) 70%, transparent 100%) !important;
-  border-left: 4px solid #00B8A3 !important;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 184, 163, 0.4) 0%,
+    rgba(10, 132, 255, 0.24) 70%,
+    transparent 100%
+  ) !important;
+  border-left: 4px solid #00b8a3 !important;
   box-shadow: inset 0 0 16px rgba(0, 184, 163, 0.3) !important;
   z-index: 5 !important;
 }
 
 .algo-executing-glyph,
 .monaco-editor .algo-executing-glyph {
-  background-color: #00B8A3 !important;
+  background-color: #00b8a3 !important;
   width: 8px !important;
   height: 8px !important;
   border-radius: 50% !important;
   margin-left: 4px !important;
   margin-top: 6px !important;
-  box-shadow: 0 0 8px #00B8A3 !important;
+  box-shadow: 0 0 8px #00b8a3 !important;
 }
 
 /* =========================================================================
@@ -285,14 +322,26 @@ html.dark .monaco-editor .algo-executing-line {
    ========================================================================= */
 .algo-inline-eval-active-line,
 .monaco-editor .algo-inline-eval-active-line {
-  background: linear-gradient(90deg, rgba(0, 184, 163, 0.28) 0%, rgba(10, 132, 255, 0.16) 45%, rgba(255, 161, 22, 0.08) 95%, transparent 100%) !important;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 184, 163, 0.28) 0%,
+    rgba(10, 132, 255, 0.16) 45%,
+    rgba(255, 161, 22, 0.08) 95%,
+    transparent 100%
+  ) !important;
 }
 
 .dark .algo-inline-eval-active-line,
 html.dark .algo-inline-eval-active-line,
 .dark .monaco-editor .algo-inline-eval-active-line,
 html.dark .monaco-editor .algo-inline-eval-active-line {
-  background: linear-gradient(90deg, rgba(0, 184, 163, 0.38) 0%, rgba(10, 132, 255, 0.22) 45%, rgba(255, 161, 22, 0.10) 95%, transparent 100%) !important;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 184, 163, 0.38) 0%,
+    rgba(10, 132, 255, 0.22) 45%,
+    rgba(255, 161, 22, 0.1) 95%,
+    transparent 100%
+  ) !important;
 }
 
 /* JetBrains-Style Native Inline Variable Evaluation */
@@ -302,7 +351,7 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
 .monaco-editor .view-line span.algo-inline-eval-badge {
   display: inline-block !important;
   font-style: italic !important;
-  font-family: 'JetBrains Mono', monospace !important;
+  font-family: "JetBrains Mono", monospace !important;
   font-size: 11.5px !important;
   line-height: normal !important;
   color: #a9b1d6 !important;
@@ -397,13 +446,15 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
    ========================================================================= */
 .algo-breakpoint-glyph,
 .monaco-editor .algo-breakpoint-glyph {
-  background-color: #EF4444 !important;
+  background-color: #ef4444 !important;
   width: 10px !important;
   height: 10px !important;
   border-radius: 50% !important;
   margin-left: 3px !important;
   margin-top: 5px !important;
-  box-shadow: 0 0 8px rgba(239, 68, 68, 0.75), 0 0 2px #FFFFFF !important;
+  box-shadow:
+    0 0 8px rgba(239, 68, 68, 0.75),
+    0 0 2px #ffffff !important;
   cursor: pointer !important;
   transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1) !important;
 }
@@ -419,7 +470,7 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
 .algo-error-line,
 .monaco-editor .algo-error-line {
   background: rgba(239, 68, 68, 0.15) !important;
-  border-left: 4px solid #EF4444 !important;
+  border-left: 4px solid #ef4444 !important;
   border-radius: 2px !important;
   pointer-events: none !important;
   z-index: 6 !important;
@@ -430,7 +481,7 @@ html.dark .algo-error-line,
 .dark .monaco-editor .algo-error-line,
 html.dark .monaco-editor .algo-error-line {
   background: rgba(239, 68, 68, 0.22) !important;
-  border-left: 4px solid #EF4444 !important;
+  border-left: 4px solid #ef4444 !important;
   box-shadow: inset 0 0 16px rgba(239, 68, 68, 0.25) !important;
   pointer-events: none !important;
   z-index: 6 !important;
@@ -439,19 +490,19 @@ html.dark .monaco-editor .algo-error-line {
 .algo-error-text,
 .monaco-editor .algo-error-text,
 .monaco-editor .view-line span.algo-error-text {
-  color: #F87171 !important;
+  color: #f87171 !important;
   font-weight: 500 !important;
 }
 
 .algo-error-glyph,
 .monaco-editor .algo-error-glyph {
-  background-color: #EF4444 !important;
+  background-color: #ef4444 !important;
   width: 9px !important;
   height: 9px !important;
   border-radius: 50% !important;
   margin-left: 4px !important;
   margin-top: 6px !important;
-  box-shadow: 0 0 8px #EF4444 !important;
+  box-shadow: 0 0 8px #ef4444 !important;
 }
 
 /* =========================================================================
@@ -468,17 +519,17 @@ html.dark .monaco-editor .algo-error-line {
 
 @keyframes edgeMutationFlash {
   0% {
-    stroke: #10B981;
+    stroke: #10b981;
     stroke-width: 5px;
     filter: drop-shadow(0 0 8px rgba(16, 185, 129, 0.8));
   }
   50% {
-    stroke: #34D399;
+    stroke: #34d399;
     stroke-width: 4px;
     filter: drop-shadow(0 0 5px rgba(52, 211, 153, 0.6));
   }
   100% {
-    stroke: #10B981;
+    stroke: #10b981;
     stroke-width: 3.5px;
     filter: none;
   }
@@ -545,7 +596,9 @@ html.dark .monaco-editor .algo-error-line {
   border-radius: 8px;
   padding: 12px 16px;
   margin: 10px 0 16px 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
   font-size: 13px;
   line-height: 1.65;
   color: var(--foreground);
@@ -563,7 +616,9 @@ html.dark .monaco-editor .algo-error-line {
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 1.5px 5.5px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+    "Courier New", monospace;
   font-size: 12.5px;
   color: var(--foreground);
   font-weight: 500;
@@ -644,14 +699,14 @@ html.dark .monaco-editor .algo-error-line {
 }
 
 .leetcode-html-content a {
-  color: var(--color-lc-blue, #0A84FF);
+  color: var(--color-lc-blue, #0a84ff);
   text-decoration: underline;
   text-underline-offset: 2px;
   transition: color 0.15s;
 }
 
 .leetcode-html-content a:hover {
-  color: var(--color-lc-blue-hover, #1A90FF);
+  color: var(--color-lc-blue-hover, #1a90ff);
 }
 
 .leetcode-html-content table {
@@ -704,20 +759,18 @@ html.dark .monaco-editor .algo-error-line {
   cursor: row-resize !important;
 }
 
-
-
 /* =========================================================================
    Allotment Sash / Resize Ribbon Styling with Dynamic Theme Accent
    ========================================================================= */
 :root {
-  --focus-border: var(--theme-diff-text, #00B8A3);
+  --focus-border: var(--theme-diff-text, #00b8a3);
   --sash-size: 14px;
   --sash-hover-size: 6px;
-  --theme-diff-text: #00B8A3;
+  --theme-diff-text: #00b8a3;
   --theme-diff-bg: rgba(0, 184, 163, 0.12);
   --theme-diff-border: rgba(0, 184, 163, 0.35);
   --theme-diff-glow: rgba(0, 184, 163, 0.35);
-  --sash-default-indicator: #D1D5DB;
+  --sash-default-indicator: #d1d5db;
 }
 
 .dark,
@@ -727,29 +780,29 @@ html.dark {
 
 [data-difficulty="easy"],
 [data-difficulty="Easy"] {
-  --theme-diff-text: #00B8A3;
+  --theme-diff-text: #00b8a3;
   --theme-diff-bg: rgba(0, 184, 163, 0.12);
   --theme-diff-border: rgba(0, 184, 163, 0.35);
   --theme-diff-glow: rgba(0, 184, 163, 0.35);
-  --focus-border: #00B8A3;
+  --focus-border: #00b8a3;
 }
 
 [data-difficulty="medium"],
 [data-difficulty="Medium"] {
-  --theme-diff-text: #FFA116;
+  --theme-diff-text: #ffa116;
   --theme-diff-bg: rgba(255, 161, 22, 0.12);
   --theme-diff-border: rgba(255, 161, 22, 0.35);
   --theme-diff-glow: rgba(255, 161, 22, 0.35);
-  --focus-border: #FFA116;
+  --focus-border: #ffa116;
 }
 
 [data-difficulty="hard"],
 [data-difficulty="Hard"] {
-  --theme-diff-text: #F8615C;
+  --theme-diff-text: #f8615c;
   --theme-diff-bg: rgba(248, 97, 92, 0.12);
   --theme-diff-border: rgba(248, 97, 92, 0.35);
   --theme-diff-glow: rgba(248, 97, 92, 0.35);
-  --focus-border: #F8615C;
+  --focus-border: #f8615c;
 }
 
 /* =========================================================================
@@ -830,14 +883,18 @@ body.mobile-editor-open .sash {
   width: 3px !important;
   height: 36px !important;
   border-radius: 9999px !important;
-  background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.22)) !important;
+  background-color: var(
+    --sash-default-indicator,
+    rgba(255, 255, 255, 0.22)
+  ) !important;
   box-shadow: none !important;
   opacity: 0.8 !important;
-  transition: height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-              width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-              background-color 0.15s ease,
-              box-shadow 0.15s ease,
-              opacity 0.15s ease !important;
+  transition:
+    height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease !important;
 }
 
 /* Horizontal sash default: subtle neutral gray centered pill */
@@ -851,14 +908,18 @@ body.mobile-editor-open .sash {
   height: 3px !important;
   width: 40px !important;
   border-radius: 9999px !important;
-  background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.22)) !important;
+  background-color: var(
+    --sash-default-indicator,
+    rgba(255, 255, 255, 0.22)
+  ) !important;
   box-shadow: none !important;
   opacity: 0.8 !important;
-  transition: width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-              height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-              background-color 0.15s ease,
-              box-shadow 0.15s ease,
-              opacity 0.15s ease !important;
+  transition:
+    width 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    height 0.18s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease !important;
 }
 
 @media (min-width: 1024px) {
@@ -872,13 +933,14 @@ body.mobile-editor-open .sash {
   .sash.vertical:hover:before,
   .sash.vertical.active:before,
   .sash.vertical.sash-active:before,
-  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="vertical"]:before,
+  [class*="split-view-sash-dragging"]
+    [class*="sash-module_sash"][class*="vertical"]:before,
   [class*="split-view-sash-dragging"] .sash.vertical:before {
     height: 100% !important;
     width: 3px !important;
     border-radius: 1.5px !important;
     opacity: 1 !important;
-    background-color: var(--theme-diff-text, #00B8A3) !important;
+    background-color: var(--theme-diff-text, #00b8a3) !important;
     box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
   }
 
@@ -892,13 +954,14 @@ body.mobile-editor-open .sash {
   .sash.horizontal:hover:before,
   .sash.horizontal.active:before,
   .sash.horizontal.sash-active:before,
-  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"]:before,
+  [class*="split-view-sash-dragging"]
+    [class*="sash-module_sash"][class*="horizontal"]:before,
   [class*="split-view-sash-dragging"] .sash.horizontal:before {
     width: 100% !important;
     height: 3px !important;
     border-radius: 1.5px !important;
     opacity: 1 !important;
-    background-color: var(--theme-diff-text, #00B8A3) !important;
+    background-color: var(--theme-diff-text, #00b8a3) !important;
     box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
   }
 }
@@ -929,7 +992,10 @@ body.mobile-editor-open .sash {
     left: 50% !important;
     top: 50% !important;
     transform: translate(-50%, -50%) !important;
-    background-color: var(--sash-default-indicator, rgba(255, 255, 255, 0.35)) !important;
+    background-color: var(
+      --sash-default-indicator,
+      rgba(255, 255, 255, 0.35)
+    ) !important;
     box-shadow: none !important;
     transition: all 0.15s ease-out !important;
   }
@@ -941,11 +1007,18 @@ body.mobile-editor-open .sash {
   .sash.horizontal:active,
   .sash.horizontal.active,
   .sash.horizontal.sash-active,
-  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"],
+  [class*="split-view-sash-dragging"]
+    [class*="sash-module_sash"][class*="horizontal"],
   [class*="split-view-sash-dragging"] .sash.horizontal {
     background-color: var(--theme-diff-bg, rgba(0, 184, 163, 0.12)) !important;
-    border-top-color: var(--theme-diff-border, rgba(0, 184, 163, 0.35)) !important;
-    border-bottom-color: var(--theme-diff-border, rgba(0, 184, 163, 0.35)) !important;
+    border-top-color: var(
+      --theme-diff-border,
+      rgba(0, 184, 163, 0.35)
+    ) !important;
+    border-bottom-color: var(
+      --theme-diff-border,
+      rgba(0, 184, 163, 0.35)
+    ) !important;
   }
 
   [class*="sash-module_sash"][class*="horizontal"]:active:before,
@@ -954,15 +1027,15 @@ body.mobile-editor-open .sash {
   .sash.horizontal:active:before,
   .sash.horizontal.active:before,
   .sash.horizontal.sash-active:before,
-  [class*="split-view-sash-dragging"] [class*="sash-module_sash"][class*="horizontal"]:before,
+  [class*="split-view-sash-dragging"]
+    [class*="sash-module_sash"][class*="horizontal"]:before,
   [class*="split-view-sash-dragging"] .sash.horizontal:before {
     width: 56px !important;
     height: 4px !important;
-    background-color: var(--theme-diff-text, #00B8A3) !important;
+    background-color: var(--theme-diff-text, #00b8a3) !important;
     box-shadow: 0 0 6px var(--theme-diff-glow, rgba(0, 184, 163, 0.35)) !important;
   }
 }
-
 
 .leetcode-error-line-bg,
 .monaco-editor .leetcode-error-line-bg {

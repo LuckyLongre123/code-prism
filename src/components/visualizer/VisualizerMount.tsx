@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ProblemDef } from '@/types';
-import { VisualizerFactory } from './VisualizerFactory';
+import React from "react";
+import { ProblemDef } from "@/types";
+import { VisualizerFactory } from "./VisualizerFactory";
 
 interface VisualizerMountProps {
   problem: ProblemDef;

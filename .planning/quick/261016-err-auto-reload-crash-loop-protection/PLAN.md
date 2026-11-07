@@ -6,6 +6,7 @@
 ## Tasks
 
 ### Task 1: Auto-Reload & Loop Protection in Error Boundary
+
 - **Files**:
   - `src/app/workspace/[id]/error.tsx`
 - **Actions**:
@@ -16,12 +17,14 @@
     - Display minimal recovery UI ("Recovering workspace...") with spinning indicator while auto-reload processes to eliminate broken page flashes.
 
 ### Task 2: Success Reset in Workspace Content
+
 - **Files**:
   - `src/app/workspace/[id]/WorkspaceContent.tsx`
 - **Actions**:
   - Add `useEffect` on mount/`problemId` change that resets `workspace_crash_count` to `'0'` in `localStorage`.
 
 ## Verification
+
 - Run `bun test` to ensure unit tests pass.
 - Run `bun run build` to verify clean compilation.
 - Browser test: verify recovery behavior and localStorage counter reset on successful load.

@@ -1,10 +1,13 @@
-'use client';
+"use client";
 
-import { useEffect, useRef } from 'react';
-import { useProblemStore } from '@/lib/store/problem-store';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getProblemById, convertFallbackToProblemDef } from '@/problems/registry';
-import { ProblemDef } from '@/types';
+import { useEffect, useRef } from "react";
+import { useProblemStore } from "@/lib/store/problem-store";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import {
+  getProblemById,
+  convertFallbackToProblemDef,
+} from "@/problems/registry";
+import { ProblemDef } from "@/types";
 
 /**
  * useProblemFetch
@@ -14,7 +17,10 @@ import { ProblemDef } from '@/types';
  * 2. Explicit Zustand cleanup ({ isLoading: true, activeProblem: null }) on unmount and before fetch.
  * 3. Instant hydration via initialProblem / local fallback, followed by fresh DB reconciliation.
  */
-export function useProblemFetch(slug: string, initialProblem?: any): {
+export function useProblemFetch(
+  slug: string,
+  initialProblem?: any,
+): {
   problem: ProblemDef | null;
   isLoading: boolean;
 } {
@@ -22,8 +28,12 @@ export function useProblemFetch(slug: string, initialProblem?: any): {
   const isLoading = useProblemStore((state) => state.isLoading);
   const setActiveProblem = useProblemStore((state) => state.setActiveProblem);
   const setIsLoading = useProblemStore((state) => state.setIsLoading);
-  const resetActiveProblem = useProblemStore((state) => state.resetActiveProblem);
-  const setCurrentProblem = useExecutionStore((state) => state.setCurrentProblem);
+  const resetActiveProblem = useProblemStore(
+    (state) => state.resetActiveProblem,
+  );
+  const setCurrentProblem = useExecutionStore(
+    (state) => state.setCurrentProblem,
+  );
   const resetExecution = useExecutionStore((state) => state.reset);
 
   const initialProblemRef = useRef(initialProblem);
@@ -57,10 +67,10 @@ export function useProblemFetch(slug: string, initialProblem?: any): {
     async function fetchFreshProblem() {
       try {
         const res = await fetch(`/api/problems/${slug}`, {
-          cache: 'no-store',
+          cache: "no-store",
           headers: {
-            'Cache-Control': 'no-cache, no-store',
-            Pragma: 'no-cache',
+            "Cache-Control": "no-cache, no-store",
+            Pragma: "no-cache",
           },
         });
         if (res.ok) {
@@ -73,7 +83,10 @@ export function useProblemFetch(slug: string, initialProblem?: any): {
           }
         }
       } catch (err) {
-        console.warn(`[useProblemFetch] API fetch for "${slug}" failed, keeping active problem:`, err);
+        console.warn(
+          `[useProblemFetch] API fetch for "${slug}" failed, keeping active problem:`,
+          err,
+        );
       } finally {
         if (!isCancelled) {
           setIsLoading(false);
@@ -88,8 +101,14 @@ export function useProblemFetch(slug: string, initialProblem?: any): {
       isCancelled = true;
       resetActiveProblem();
     };
-  }, [slug]); // 2. Strictly includes [slug] in dependency array
+  }, [
+    slug,
+    resetActiveProblem,
+    resetExecution,
+    setActiveProblem,
+    setCurrentProblem,
+    setIsLoading,
+  ]); // Strictly includes [slug] and stable store actions in dependency array
 
   return { problem: activeProblem, isLoading };
 }
-

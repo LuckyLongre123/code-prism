@@ -1,9 +1,11 @@
 # Quick Task: VisualizerPanel: hard-gate canvas behind debug mode + 5 execution-aware empty states
 
 ## Task Description
+
 Hard-gate the VisualizerPanel canvas strictly behind `isDebugMode` and implement 5 execution-aware empty states keyed off `status`.
 
 ## Requirements
+
 1. **Hard Gate**:
    - Keep ReactFlow canvas mounted in DOM for measurements, but visually and interactively gated with:
      `<div aria-hidden={!isDebugMode} className="invisible pointer-events-none opacity-0 transition-opacity duration-150">`
@@ -31,9 +33,9 @@ Hard-gate the VisualizerPanel canvas strictly behind `isDebugMode` and implement
    - Reuse existing design tokens only. No gradients, no emoji, no exclamation marks.
 
 ## Tasks
+
 - [ ] Task 1: Update `src/lib/store/execution-store.ts` and create `src/store/executionStore.ts` to support `status: ExecutionStatus`.
 - [ ] Task 2: Create `src/components/workspace/EmptyState.tsx` adhering to the exact visual and copy specifications.
 - [ ] Task 3: Create `src/components/workspace/VisualizerPanel.tsx` and integrate with `VisualizerMount.tsx`, `LinkedListVisualizer.tsx`, and visualizer engines.
 - [ ] Task 4: Add unit tests verifying hard-gate and empty states across all execution statuses.
 - [ ] Task 5: Run TypeScript compilation and full test suite.
-

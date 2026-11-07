@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from "react";
 import {
   ReactFlow,
   Background,
@@ -13,19 +13,19 @@ import {
   Position,
   NodeProps,
   MarkerType,
-} from '@xyflow/react';
-import '@xyflow/react/dist/style.css';
+} from "@xyflow/react";
+import "@xyflow/react/dist/style.css";
 
-import { ProblemDef, TestCase, Frame } from '@/types';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { useThemeStore } from '@/lib/store/theme-store';
-import { StandardExecutionPanel } from './StandardExecutionPanel';
-import { EmptyState } from '../workspace/EmptyState';
-import { PointerBadge } from './PointerBadge';
-import { CycleEdge } from './CycleEdge';
-import { ResizableNodeInspector } from './ResizableNodeInspector';
-import { useSmartViewport } from '../player/useSmartViewport';
-import { AlertCircle, Sparkles, Repeat } from 'lucide-react';
+import { ProblemDef, TestCase, Frame } from "@/types";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { useThemeStore } from "@/lib/store/theme-store";
+import { StandardExecutionPanel } from "./StandardExecutionPanel";
+import { EmptyState } from "../workspace/EmptyState";
+import { PointerBadge } from "./PointerBadge";
+import { CycleEdge } from "./CycleEdge";
+import { ResizableNodeInspector } from "./ResizableNodeInspector";
+import { useSmartViewport } from "../player/useSmartViewport";
+import { AlertCircle, Sparkles, Repeat } from "lucide-react";
 
 export interface ImplicitGraphVisualizerProps {
   problem: ProblemDef;
@@ -41,24 +41,24 @@ function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
     isCycle,
     isActive,
     activePointerColor,
-    visualizerType = 'implicit-graph',
+    visualizerType = "implicit-graph",
   } = data as any;
 
   const baseStyle: React.CSSProperties = isActive
     ? {
-        borderColor: activePointerColor || (isHappy ? '#10b981' : '#FFA116'),
-        boxShadow: `0 0 16px ${activePointerColor || (isHappy ? '#10b981' : '#FFA116')}55`,
-        transform: 'scale(1.04)',
+        borderColor: activePointerColor || (isHappy ? "#10b981" : "#FFA116"),
+        boxShadow: `0 0 16px ${activePointerColor || (isHappy ? "#10b981" : "#FFA116")}55`,
+        transform: "scale(1.04)",
       }
     : {};
 
-  let statusClasses = 'border-border bg-panel text-foreground';
+  let statusClasses = "border-border bg-panel text-foreground";
   if (isHappy) {
     statusClasses =
-      'border-emerald-500/80 bg-emerald-500/15 text-emerald-400 ring-2 ring-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.25)]';
+      "border-emerald-500/80 bg-emerald-500/15 text-emerald-400 ring-2 ring-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.25)]";
   } else if (isCycle) {
     statusClasses =
-      'border-amber-500/80 bg-amber-950/30 text-amber-300 ring-1 ring-amber-500/40';
+      "border-amber-500/80 bg-amber-950/30 text-amber-300 ring-1 ring-amber-500/40";
   }
 
   return (
@@ -158,16 +158,20 @@ export function computeImplicitGraph({
     frames && frames.length > 0 && currentStep < frames.length
       ? frames[currentStep]
       : null;
-  const currentVars = explicitVars || (currentFrame?.variables as Record<string, any>) || {};
+  const currentVars =
+    explicitVars || (currentFrame?.variables as Record<string, any>) || {};
 
   const initialN =
     activeTestCase?.input?.n ??
     activeTestCase?.input?.num ??
     activeTestCase?.input?.val ??
-    (Array.isArray((activeTestCase as any)?.inputs) && typeof (activeTestCase as any).inputs[0] === 'number'
+    (Array.isArray((activeTestCase as any)?.inputs) &&
+    typeof (activeTestCase as any).inputs[0] === "number"
       ? (activeTestCase as any).inputs[0]
       : undefined) ??
-    (typeof activeTestCase?.input === 'number' ? activeTestCase.input : undefined);
+    (typeof activeTestCase?.input === "number"
+      ? activeTestCase.input
+      : undefined);
 
   if (!frames || frames.length === 0) {
     if (initialN !== undefined) {
@@ -175,16 +179,19 @@ export function computeImplicitGraph({
         nodes: [
           {
             id: `vnode-${initialN}`,
-            type: 'virtualSequenceNode',
+            type: "virtualSequenceNode",
             position: { x: 40, y: 120 },
             zIndex: 10,
             data: {
               val: initialN,
-              pointers: ['n'],
+              pointers: ["n"],
               isHappy: initialN === 1,
               isCycle: false,
               isActive: true,
-              visualizerType: problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph',
+              visualizerType:
+                problem.visualizerConfig?.type ||
+                problem.visualizerType ||
+                "implicit-graph",
             },
           },
         ],
@@ -195,7 +202,8 @@ export function computeImplicitGraph({
   }
 
   const maxStep = Math.min(currentStep, frames.length - 1);
-  const isHappyProblem = problem.id === 'happy-number' || problem.slug === 'happy-number';
+  const isHappyProblem =
+    problem.id === "happy-number" || problem.slug === "happy-number";
 
   // Collect all reached scalar values up to maxStep
   const reachedValues = new Set<number>();
@@ -203,7 +211,7 @@ export function computeImplicitGraph({
     const f = frames[i];
     if (!f || !f.variables) continue;
     for (const v of Object.values(f.variables)) {
-      if (typeof v === 'number') {
+      if (typeof v === "number") {
         reachedValues.add(v);
       }
     }
@@ -222,7 +230,7 @@ export function computeImplicitGraph({
       const f = frames[i];
       if (!f || !f.variables) continue;
       for (const [k, v] of Object.entries(f.variables)) {
-        if (typeof v === 'number') {
+        if (typeof v === "number") {
           if (!varHistories.has(k)) varHistories.set(k, []);
           const hist = varHistories.get(k)!;
           if (hist.length === 0 || hist[hist.length - 1] !== v) {
@@ -256,7 +264,11 @@ export function computeImplicitGraph({
           if (!seen.has(rv)) {
             let probe = next;
             const probeSeen = new Set<number>();
-            while (probe !== 1 && !probeSeen.has(probe) && probeSeen.size < 50) {
+            while (
+              probe !== 1 &&
+              !probeSeen.has(probe) &&
+              probeSeen.size < 50
+            ) {
               probeSeen.add(probe);
               if (probe === rv) {
                 canReachUnseenReached = true;
@@ -307,9 +319,9 @@ export function computeImplicitGraph({
     const startVal =
       initialN !== undefined
         ? initialN
-        : typeof frames[0]?.variables?.[trackedSeqVar] === 'number'
-        ? (frames[0].variables[trackedSeqVar] as number)
-        : undefined;
+        : typeof frames[0]?.variables?.[trackedSeqVar] === "number"
+          ? (frames[0].variables[trackedSeqVar] as number)
+          : undefined;
 
     if (startVal !== undefined) {
       sequenceValues.push(startVal);
@@ -320,8 +332,11 @@ export function computeImplicitGraph({
       const f = frames[i];
       if (!f || !f.variables) continue;
       const val = f.variables[trackedSeqVar];
-      if (typeof val === 'number') {
-        const lastVal = sequenceValues.length > 0 ? sequenceValues[sequenceValues.length - 1] : undefined;
+      if (typeof val === "number") {
+        const lastVal =
+          sequenceValues.length > 0
+            ? sequenceValues[sequenceValues.length - 1]
+            : undefined;
         if (lastVal === undefined) {
           sequenceValues.push(val);
           seen.add(val);
@@ -341,7 +356,7 @@ export function computeImplicitGraph({
   // Dynamic variable mapping: attach WHATEVER scalar variables are in currentFrame.variables
   const matchingPointersMap = new Map<number, string[]>();
   for (const [varName, varVal] of Object.entries(currentVars)) {
-    if (typeof varVal === 'number') {
+    if (typeof varVal === "number") {
       if (!matchingPointersMap.has(varVal)) {
         matchingPointersMap.set(varVal, []);
       }
@@ -363,7 +378,7 @@ export function computeImplicitGraph({
 
     flowNodes.push({
       id: `vnode-${val}`,
-      type: 'virtualSequenceNode',
+      type: "virtualSequenceNode",
       position: { x: colIdx * COL_SPACING + 40, y: ROW_Y },
       zIndex: 10,
       data: {
@@ -372,7 +387,10 @@ export function computeImplicitGraph({
         isHappy,
         isCycle,
         isActive,
-        visualizerType: problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph',
+        visualizerType:
+          problem.visualizerConfig?.type ||
+          problem.visualizerType ||
+          "implicit-graph",
       },
     });
   });
@@ -388,18 +406,18 @@ export function computeImplicitGraph({
       id: `e-${fromVal}-${toVal}`,
       source: `vnode-${fromVal}`,
       target: `vnode-${toVal}`,
-      sourceHandle: 'source-right',
-      targetHandle: 'target-left',
-      type: 'smoothstep',
+      sourceHandle: "source-right",
+      targetHandle: "target-left",
+      type: "smoothstep",
       pathOptions: { borderRadius: 12, offset: 24 },
       zIndex: 1,
       animated: isTraversed,
       style: isTraversed
-        ? { stroke: '#10B981', strokeWidth: 3 }
-        : { stroke: '#8A8A8A', strokeWidth: 2 },
+        ? { stroke: "#10B981", strokeWidth: 3 }
+        : { stroke: "#8A8A8A", strokeWidth: 2 },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: isTraversed ? '#10B981' : '#8A8A8A',
+        color: isTraversed ? "#10B981" : "#8A8A8A",
         width: 14,
         height: 14,
       },
@@ -417,15 +435,15 @@ export function computeImplicitGraph({
       id: `e-cycle-${cycleSourceVal}-${cycleTargetVal}`,
       source: `vnode-${cycleSourceVal}`,
       target: `vnode-${cycleTargetVal}`,
-      sourceHandle: 'source-bottom',
-      targetHandle: 'target-bottom',
-      type: 'cycleEdge',
+      sourceHandle: "source-bottom",
+      targetHandle: "target-bottom",
+      type: "cycleEdge",
       zIndex: 1,
       animated: true,
-      style: { stroke: '#FFA116', strokeWidth: 2.5 },
+      style: { stroke: "#FFA116", strokeWidth: 2.5 },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: '#FFA116',
+        color: "#FFA116",
         width: 16,
         height: 16,
       },
@@ -442,9 +460,11 @@ function ImplicitGraphFlowCanvas({
   problem: ProblemDef;
   activeTestCase?: TestCase;
 }) {
-  const activeCaseIndex = useExecutionStore((state) => state.activeTestCaseIndex);
+  const activeCaseIndex = useExecutionStore(
+    (state) => state.activeTestCaseIndex,
+  );
   const theme = useThemeStore((state) => state.theme);
-  const isDark = theme === 'dark';
+  const isDark = theme === "dark";
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
   const frames = useExecutionStore((state) => state.frames);
@@ -463,19 +483,17 @@ function ImplicitGraphFlowCanvas({
     frames && frames.length > 0 && currentStep < frames.length
       ? frames[currentStep]
       : null;
-  const currentVars = (currentFrame?.variables as Record<string, any>) || {};
 
-  const { nodes, edges } = useMemo(
-    () =>
-      computeImplicitGraph({
-        problem,
-        activeTestCase,
-        frames,
-        currentStep,
-        currentVars,
-      }),
-    [problem, activeTestCase, frames, currentStep, currentVars]
-  );
+  const { nodes, edges } = useMemo(() => {
+    const currentVars = (currentFrame?.variables as Record<string, any>) || {};
+    return computeImplicitGraph({
+      problem,
+      activeTestCase,
+      frames,
+      currentStep,
+      currentVars,
+    });
+  }, [problem, activeTestCase, frames, currentStep, currentFrame]);
 
   // Smooth fitView on testcase, frame, or step change
   useEffect(() => {
@@ -520,9 +538,9 @@ function ImplicitGraphFlowCanvas({
         nodeTypes={NODE_TYPES}
         edgeTypes={EDGE_TYPES}
         className="flex-1 min-h-0 h-full w-full"
-        style={{ width: '100%', height: '100%' }}
+        style={{ width: "100%", height: "100%" }}
         defaultEdgeOptions={{
-          type: 'smoothstep',
+          type: "smoothstep",
           zIndex: 1,
         }}
         fitView
@@ -539,11 +557,7 @@ function ImplicitGraphFlowCanvas({
         proOptions={{ hideAttribution: true }}
         onMoveStart={onMoveStart}
       >
-        <Background
-          color={isDark ? '#303030' : '#E5E5E5'}
-          gap={16}
-          size={1}
-        />
+        <Background color={isDark ? "#303030" : "#E5E5E5"} gap={16} size={1} />
         <Controls
           showInteractive={false}
           position="bottom-right"
@@ -555,7 +569,11 @@ function ImplicitGraphFlowCanvas({
       {isDebugMode && (
         <ResizableNodeInspector
           containerRef={flowContainerRef}
-          visualizerType={problem.visualizerConfig?.type || problem.visualizerType || 'implicit-graph'}
+          visualizerType={
+            problem.visualizerConfig?.type ||
+            problem.visualizerType ||
+            "implicit-graph"
+          }
           visualizerConfig={problem.visualizerConfig}
         />
       )}
@@ -576,15 +594,15 @@ function getSumOfSquares(n: number): number {
 
 function getTrackedSequenceVariable(
   frames: Frame[],
-  initialVal?: number
+  _initialVal?: number,
 ): string {
-  if (!frames || frames.length === 0) return 'n';
+  if (!frames || frames.length === 0) return "n";
 
   const varValueCounts = new Map<string, Set<number>>();
   for (const f of frames) {
     if (!f.variables) continue;
     for (const [k, v] of Object.entries(f.variables)) {
-      if (typeof v === 'number') {
+      if (typeof v === "number") {
         if (!varValueCounts.has(k)) {
           varValueCounts.set(k, new Set());
         }
@@ -593,24 +611,24 @@ function getTrackedSequenceVariable(
     }
   }
 
-  if ((varValueCounts.get('n')?.size ?? 0) > 1) return 'n';
-  if ((varValueCounts.get('slow')?.size ?? 0) > 1) return 'slow';
-  if ((varValueCounts.get('tortoise')?.size ?? 0) > 1) return 'tortoise';
-  if ((varValueCounts.get('curr')?.size ?? 0) > 1) return 'curr';
-  if ((varValueCounts.get('current')?.size ?? 0) > 1) return 'current';
+  if ((varValueCounts.get("n")?.size ?? 0) > 1) return "n";
+  if ((varValueCounts.get("slow")?.size ?? 0) > 1) return "slow";
+  if ((varValueCounts.get("tortoise")?.size ?? 0) > 1) return "tortoise";
+  if ((varValueCounts.get("curr")?.size ?? 0) > 1) return "curr";
+  if ((varValueCounts.get("current")?.size ?? 0) > 1) return "current";
 
   for (const [varName, values] of varValueCounts.entries()) {
-    if (values.size > 1 && varName !== 'fast' && varName !== 'hare') {
+    if (values.size > 1 && varName !== "fast" && varName !== "hare") {
       return varName;
     }
   }
 
   const firstVars = frames[0]?.variables || {};
-  if ('n' in firstVars) return 'n';
-  if ('slow' in firstVars) return 'slow';
-  if ('curr' in firstVars) return 'curr';
+  if ("n" in firstVars) return "n";
+  if ("slow" in firstVars) return "slow";
+  if ("curr" in firstVars) return "curr";
 
-  return 'n';
+  return "n";
 }
 
 export function ImplicitGraphVisualizer({
@@ -629,8 +647,8 @@ export function ImplicitGraphVisualizer({
             aria-hidden={!isDebugMode}
             className={
               !isDebugMode
-                ? 'invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0'
-                : 'relative flex-1 min-h-0 h-full w-full flex flex-col'
+                ? "invisible pointer-events-none opacity-0 transition-opacity duration-150 absolute inset-0"
+                : "relative flex-1 min-h-0 h-full w-full flex flex-col"
             }
           >
             <ReactFlowProvider>

@@ -1,9 +1,10 @@
 # Quick Task 29: Per-Problem, Per-Language Code Persistence with Debounced Auto-Save
 
 **Date:** 2026-10-18  
-**Status:** In Progress  
+**Status:** In Progress
 
 ## Context & Objectives
+
 - **Problem**: User code changes are lost on full page reloads, cross-problem navigations, or when switching languages if only kept in memory.
 - **Goal**:
   1. **Persistent Cache Architecture**: Save code in `localStorage` under key `algotrace_code_{problem.id}` storing JSON `{ typescript: '...', javascript: '...' }`.
@@ -12,6 +13,7 @@
   4. **Reset Button Logic**: Clear the active language's cached code from `localStorage` and immediately reset editor to `starterCode`.
 
 ## Implementation Details
+
 1. In `src/lib/storage/safe-storage.ts`:
    - Export typed helpers `getProblemStorageKey(problemId)`, `loadProblemCode(problemId)`, `saveProblemCode(problemId, language, code)`, `resetProblemCode(problemId, language)`.
 2. In `src/components/editor/CodeEditor.tsx`:

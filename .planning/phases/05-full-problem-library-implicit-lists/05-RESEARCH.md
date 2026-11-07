@@ -2,13 +2,14 @@
 
 **Date:** 2026-10-21  
 **Status:** Complete  
-**Phase:** 05-full-problem-library-implicit-lists  
+**Phase:** 05-full-problem-library-implicit-lists
 
 ---
 
 ## Executive Summary
 
 Phase 5 achieves two core milestones for AlgoTrace:
+
 1. **Full Problem Library & Extensibility (PROB-04, CFG-02, CFG-03):** Expands the problem registry from 3 starter problems to 7 planned problems plus 1 official extensibility proof (**Reverse Linked List #206**), resulting in 8 curated problems arranged in pedagogical sequence. All problems deliver complete starter code in TypeScript, JavaScript, and C++, 4 high-yield test cases, and custom testcase validation.
 2. **Implicit Linked Lists & 2D Circular Visualizer (EXEC-07, VIZ-03, VIZ-04):** Implements first-class support for implicit linked list algorithms (Happy Number #202 and Find the Duplicate Number #287) via runtime Array Proxy index interception (`nums[i]`) and `getNext` virtual hops. Simultaneously upgrades the canvas layout engine from linear-only to true 2D circular cycle layout with upward self-loop arcs (`CycleEdge`), collision clearance offsets, dynamic radius scaling, and memoized Local Variables inspection in the debugger.
 
@@ -19,7 +20,9 @@ Phase 5 achieves two core milestones for AlgoTrace:
 ### 1. 2D Circular Cycle Layout Algorithm & Collision Offset Geometry (VIZ-03, VIZ-04)
 
 #### The Geometry Challenge
+
 In linked list algorithms (e.g. #141 LinkedList Cycle, #142 Cycle II, #287 Find Duplicate, #202 Happy Number), a list consists of:
+
 - A linear lead-in chain of $L$ nodes ($L \ge 0$): $N_0, N_1, \dots, N_{L-1}$
 - A cycle containing $K$ nodes ($K \ge 1$): $C_0, C_1, \dots, C_{K-1}$, where $C_0$ is the cycle entry node and $C_{K-1}.next = C_0$.
 
@@ -34,6 +37,7 @@ Linear Chain:  [N_0] ---> [N_1] ---> [C_0] (Entry)
 ```
 
 #### Collision-Free Dynamic Center Calculation
+
 1. **Linear Lead-in:**
    Nodes $0 \le i < L$ are placed along $y = 80$:
    $$x_i = i \times 120 + 40$$
@@ -67,8 +71,10 @@ Linear Chain:  [N_0] ---> [N_1] ---> [C_0] (Entry)
 ### 2. Implicit Linked Lists & Array Proxy Interception (EXEC-07, D-01, D-02)
 
 #### The Problem with Pure Functions vs Floyd's Cycle Detection
+
 For implicit linked lists (Happy Number #202 and Find the Duplicate Number #287), standard LeetCode solutions do not accept a `getNext` helper or explicit `ListNode` instances.
 In Find Duplicate:
+
 ```ts
 function findDuplicate(nums: number[]): number {
     let slow = nums[0];
@@ -80,9 +86,11 @@ function findDuplicate(nums: number[]): number {
     ...
 }
 ```
+
 If the execution engine only tracked `ListNode` references, `nums[slow]` index reads would be completely invisible to pointer tracking!
 
 #### The Dual-Signature Runner & Array Proxy Engine
+
 1. **Worker Runner Invocation:**
    The runner passes `(proxiedInputs, __trace)` to the instrumented function. For implicit problems with array parameters (e.g. `nums`), `nums` is wrapped in a custom `ArrayProxy`.
 2. **Array Proxy Handler:**
@@ -106,18 +114,20 @@ If the execution engine only tracked `ListNode` references, `nums[slow]` index r
 ### 3. Curated 8-Problem Pedagogical Library & Extensibility Proof
 
 #### Pedagogical Progression Order (D-18)
-| Order | Problem ID | LeetCode # | Title | Category | Difficulty | Visualizer Type |
-| :---: | :--- | :---: | :--- | :--- | :---: | :--- |
-| 1 | `reverse-linked-list` | #206 | Reverse a LinkedList | Mutation/Reordering | Easy | `mutation` |
-| 2 | `middle-of-linked-list` | #876 | Middle of the LinkedList | Pointer Tracking | Easy | `linked-list` |
-| 3 | `palindrome-linked-list` | #234 | Palindrome LinkedList | Pointer Tracking | Easy | `linked-list` |
-| 4 | `linked-list-cycle` | #141 | LinkedList Cycle | Pointer Tracking | Easy | `linked-list` |
-| 5 | `linked-list-cycle-ii` | #142 | Start of LinkedList Cycle | Pointer Tracking | Medium | `linked-list` |
-| 6 | `reorder-list` | #143 | Reorder List | Mutation/Reordering | Medium | `mutation` |
-| 7 | `happy-number` | #202 | Happy Number | Implicit Linked Lists | Easy | `implicit-array` |
-| 8 | `find-the-duplicate-number` | #287 | Find the Duplicate Number | Implicit Linked Lists | Medium | `implicit-array` |
+
+| Order | Problem ID                  | LeetCode # | Title                     | Category              | Difficulty | Visualizer Type  |
+| :---: | :-------------------------- | :--------: | :------------------------ | :-------------------- | :--------: | :--------------- |
+|   1   | `reverse-linked-list`       |    #206    | Reverse a LinkedList      | Mutation/Reordering   |    Easy    | `mutation`       |
+|   2   | `middle-of-linked-list`     |    #876    | Middle of the LinkedList  | Pointer Tracking      |    Easy    | `linked-list`    |
+|   3   | `palindrome-linked-list`    |    #234    | Palindrome LinkedList     | Pointer Tracking      |    Easy    | `linked-list`    |
+|   4   | `linked-list-cycle`         |    #141    | LinkedList Cycle          | Pointer Tracking      |    Easy    | `linked-list`    |
+|   5   | `linked-list-cycle-ii`      |    #142    | Start of LinkedList Cycle | Pointer Tracking      |   Medium   | `linked-list`    |
+|   6   | `reorder-list`              |    #143    | Reorder List              | Mutation/Reordering   |   Medium   | `mutation`       |
+|   7   | `happy-number`              |    #202    | Happy Number              | Implicit Linked Lists |    Easy    | `implicit-array` |
+|   8   | `find-the-duplicate-number` |    #287    | Find the Duplicate Number | Implicit Linked Lists |   Medium   | `implicit-array` |
 
 #### Extensibility Proof (CFG-03, D-17)
+
 To prove that adding a new problem requires 0 changes to the engine or visualizer, `reverse-linked-list.ts` (#206) is registered purely via its configuration file and registry entry. An automated unit test verifies that the problem loads, builds input, runs boilerplate across TS/JS/C++, and executes in the Web Worker without engine modifications.
 
 ---
@@ -125,6 +135,7 @@ To prove that adding a new problem requires 0 changes to the engine or visualize
 ### 4. Input Schema Validation (`ProblemDef.validateInput`) & Constraint Error Banners (D-25, D-26)
 
 #### ProblemDef Contract Update
+
 ```ts
 export interface InputValidationResult {
   isValid: boolean;
@@ -138,6 +149,7 @@ export interface ProblemDef<TInput = any, TExpected = any> {
 ```
 
 #### Per-Problem Constraint Rules
+
 - **LinkedList Cycle & Cycle II:** `list.length <= 20`, `-1 <= pos < list.length`, elements integer.
 - **Middle of LinkedList:** `1 <= list.length <= 20`.
 - **Palindrome LinkedList:** `1 <= list.length <= 20`.
@@ -147,6 +159,7 @@ export interface ProblemDef<TInput = any, TExpected = any> {
 - **Find the Duplicate Number:** `2 <= nums.length <= 20`, each element $1 \le \text{nums}[i] < \text{nums.length}$, exactly one duplicate element.
 
 #### UI Inline Error Banner
+
 When the user types an invalid custom testcase in the Testcases tab, `validateInput` runs immediately on change. If `isValid === false`, an inline amber/red banner is shown directly below the input field and the Run/Debug button displays a warning tooltip, preventing engine failure.
 
 ---
@@ -154,15 +167,19 @@ When the user types an invalid custom testcase in the Testcases tab, `validateIn
 ### 5. High-Performance Memoized Local Variables Debugger Panel (D-29)
 
 #### Scrubbing Performance & `React.memo`
+
 During 60fps playback or rapid slider scrubbing across 500 frames, re-rendering complex variable inspector trees causes dropped frames.
 To achieve zero lag:
+
 1. `LocalVariablesPanel` receives `currentFrame.variables` and `currentFrame.pointers`.
 2. Component is wrapped in `React.memo` with a custom shallow comparator:
    ```ts
    function areVariablesEqual(prev: Props, next: Props) {
      if (prev.step === next.step) return true;
-     return shallowEqual(prev.variables, next.variables) &&
-            shallowEqual(prev.pointers, next.pointers);
+     return (
+       shallowEqual(prev.variables, next.variables) &&
+       shallowEqual(prev.pointers, next.pointers)
+     );
    }
    ```
 3. Scalar variables (`number`, `string`, `boolean`) are displayed in clean monospace badges matching the dark theme.
@@ -171,19 +188,20 @@ To achieve zero lag:
 
 ## Threat Modeling (ASVS Level 1)
 
-| Threat ID | Threat Description | Severity | Mitigation Strategy |
-| :--- | :--- | :--- | :--- |
-| **T-05-01** | Huge implicit sequence or array (e.g. $n = 2^{31}-1$) causing browser memory exhaustion | High | Enforce `MAX_VISUALIZED_NODES = 20` canvas cutoff with truncation badge; enforce `MAX_FRAMES = 1000` execution step cutoff in worker. |
-| **T-05-02** | Cyclic reference in Array Proxy or return value causing `postMessage` `DataCloneError` | High | `safeSanitizePayload` path-based ancestor tracking cleans nested objects before sending across worker boundary. |
-| **T-05-03** | In-place mutation of read-only array in Find Duplicate | Medium | Array Proxy intercepts mutations, and `problem.validate` verifies original array is intact. |
-| **T-05-04** | Invalid custom testcase input crashing layout geometry (e.g. NaN coordinates) | Medium | Strict `validateInput` guard validates inputs before canvas layout or worker execution. |
-| **T-05-05** | Division by zero or negative radius in circular cycle trigonometry when $K < 1$ | Low | Clamped radius formula $R = \max(90, (K \times 110) / (2\pi))$ with explicit branches for $K = 1, 2$. |
+| Threat ID   | Threat Description                                                                      | Severity | Mitigation Strategy                                                                                                                   |
+| :---------- | :-------------------------------------------------------------------------------------- | :------- | :------------------------------------------------------------------------------------------------------------------------------------ |
+| **T-05-01** | Huge implicit sequence or array (e.g. $n = 2^{31}-1$) causing browser memory exhaustion | High     | Enforce `MAX_VISUALIZED_NODES = 20` canvas cutoff with truncation badge; enforce `MAX_FRAMES = 1000` execution step cutoff in worker. |
+| **T-05-02** | Cyclic reference in Array Proxy or return value causing `postMessage` `DataCloneError`  | High     | `safeSanitizePayload` path-based ancestor tracking cleans nested objects before sending across worker boundary.                       |
+| **T-05-03** | In-place mutation of read-only array in Find Duplicate                                  | Medium   | Array Proxy intercepts mutations, and `problem.validate` verifies original array is intact.                                           |
+| **T-05-04** | Invalid custom testcase input crashing layout geometry (e.g. NaN coordinates)           | Medium   | Strict `validateInput` guard validates inputs before canvas layout or worker execution.                                               |
+| **T-05-05** | Division by zero or negative radius in circular cycle trigonometry when $K < 1$         | Low      | Clamped radius formula $R = \max(90, (K \times 110) / (2\pi))$ with explicit branches for $K = 1, 2$.                                 |
 
 ---
 
 ## Validation Architecture & Nyquist Strategy
 
 ### Test Suites to Establish
+
 1. **Circular Cycle Layout Geometry (`layout-geometry.test.ts`):**
    - Self-loop $K = 1$: horizontal position retained, upward loop edge generated.
    - 2-Node cycle $K = 2$: vertical 2-node stack at $(x, 80)$ and $(x, 200)$.

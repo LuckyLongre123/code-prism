@@ -17,7 +17,12 @@ affects: [03-02-PLAN, 03-03-PLAN, 04-time-travel-player]
 # Tech tracking
 tech-stack:
   added: ["@babel/standalone", "@types/babel__standalone"]
-  patterns: [Babel AST visitor instrumentation, Proxy property trap interception, full immutable snapshot graph capture]
+  patterns:
+    [
+      Babel AST visitor instrumentation,
+      Proxy property trap interception,
+      full immutable snapshot graph capture,
+    ]
 
 key-files:
   created:
@@ -48,7 +53,7 @@ completed: 2026-10-18
 
 # Phase 3 Plan 01: AST Instrumentation & Proxy Tracker Summary
 
-**Babel AST transformer for TypeScript stripping and __trace injection, ListNode Proxy mutation interception, and full-snapshot ExecutionTracker with hard 1000-step limit.**
+**Babel AST transformer for TypeScript stripping and \__trace injection, ListNode Proxy mutation interception, and full-snapshot ExecutionTracker with hard 1000-step limit.**
 
 ## Performance
 
@@ -95,6 +100,7 @@ Each task was committed atomically:
 ### Auto-fixed Issues
 
 **1. [Rule 1 - Bug] Two-pass proxy linking in wrapLinkedList**
+
 - **Found during:** Task 3 verification
 - **Issue:** Rewiring `proxy.next = nextProxy` during traversal caused `curr.next` to become a Proxy object during the loop, breaking `visited.get(curr)` lookups.
 - **Fix:** Switched to storing raw-to-proxy array pairs and updating `raw.next` directly before returning the head proxy.
@@ -103,6 +109,7 @@ Each task was committed atomically:
 - **Committed in:** `e2a30d0`
 
 **2. [Rule 1 - Bug] Exact MAX_FRAMES 1000 limit enforcement**
+
 - **Found during:** Task 3 verification
 - **Issue:** Tracker produced 1002 frames when adding the error frame at `stepCount >= MAX_FRAMES`.
 - **Fix:** Triggered limit check at `this.frames.length >= MAX_FRAMES - 1` so the resulting error frame is exactly the 1000th frame.
@@ -111,6 +118,7 @@ Each task was committed atomically:
 - **Committed in:** `e2a30d0`
 
 **3. [Rule 1 - Bug] False positive object recognition in isListNodeLike**
+
 - **Found during:** Code review
 - **Issue:** Permissive `'val' in val || 'next' in val` check matched arbitrary objects that were not list nodes.
 - **Fix:** Added validation verifying `val` is a primitive and `next` is null, undefined, or an object.
@@ -136,5 +144,6 @@ None - no external service configuration required.
 - Ready for Plan 03-02 (`03-02-PLAN.md`): Web Worker sandbox executor (`executor.worker.ts`), worker manager with 2000ms watchdog timeout, and message passing protocol.
 
 ---
-*Phase: 03-sandbox-execution-engine*
-*Completed: 2026-10-18*
+
+_Phase: 03-sandbox-execution-engine_
+_Completed: 2026-10-18_

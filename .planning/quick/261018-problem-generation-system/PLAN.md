@@ -25,6 +25,7 @@ Establish a scalable, standardized Problem Generation System to effortlessly add
    - Covers research, metadata mapping, input proxying, validation design, registration, and strict type verification.
 
 ## Verification
+
 - Run `node scripts/add-problem.js` without args to verify usage output.
 - Run `node scripts/add-problem.js test-problem` to verify template copying and placeholder replacement.
 - Clean up any test artifact.

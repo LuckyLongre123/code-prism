@@ -8,6 +8,7 @@ description: "UI REFACTOR: OPTIMIZE FLOATING READ-ONLY CODE PANEL FOR DESKTOP DE
 # Quick Task Summary: UI Refactor: Optimize Floating Read-Only Code Panel for Desktop Debugging
 
 ## Completed Changes
+
 1. **Clean Up Top-Right Toggles (`LinkedListVisualizer.tsx`)**:
    - Removed the redundant Expand/Collapse arrow button (`toggleFullscreen`) from the top-right corner controls group.
    - The single `</> Code` toggle button now cleanly controls the code panel state.
@@ -20,6 +21,6 @@ description: "UI REFACTOR: OPTIMIZE FLOATING READ-ONLY CODE PANEL FOR DESKTOP DE
    - Updated `updateLineHighlight` to center the active line in Monaco view on desktop.
 
 ## Verification
+
 - TypeScript check (`node node_modules/typescript/bin/tsc --noEmit`): Passed with 0 errors.
 - Unit tests (`bun test`): All 238 tests passed (including new `floating-code-panel.test.ts`).
-

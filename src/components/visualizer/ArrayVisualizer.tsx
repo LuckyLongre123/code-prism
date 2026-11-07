@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ProblemDef } from '@/types';
-import { UniversalDebugger } from './UniversalDebugger';
+import React from "react";
+import { ProblemDef } from "@/types";
+import { UniversalDebugger } from "./UniversalDebugger";
 
 export interface ArrayVisualizerProps {
   problem: ProblemDef;

@@ -11,20 +11,16 @@ import {
   Category,
   DataStructureCategory,
   VisualizerType,
-} from '@/types';
+} from "@/types";
 import {
   createLinkedList,
   linkedListToArray,
-} from '@/lib/data-structures/linked-list';
-import { getNodeId } from '@/lib/tracker/proxy-node';
+} from "@/lib/data-structures/linked-list";
+import { getNodeId } from "@/lib/tracker/proxy-node";
 
-export type ParamType = 'ListNode' | 'CyclicListNode' | 'number' | 'number[]';
+export type ParamType = "ListNode" | "CyclicListNode" | "number" | "number[]";
 export type ReturnType =
-  | 'ListNode'
-  | 'ListNodeRef'
-  | 'boolean'
-  | 'number'
-  | 'void-mutated-head';
+  "ListNode" | "ListNodeRef" | "boolean" | "number" | "void-mutated-head";
 
 export interface ProblemSchemaConstraints {
   minLen?: number;
@@ -58,7 +54,7 @@ export interface DeclarativeProblemConfig<TInput = any, TExpected = any> {
   getNext?: (val: any) => any;
   customValidator?: (
     result: unknown,
-    context: ValidationContext<TInput, TExpected>
+    context: ValidationContext<TInput, TExpected>,
   ) => ValidationResult;
   customInputValidator?: (input: TInput) => InputValidationResult;
 }
@@ -69,13 +65,13 @@ export interface DeclarativeProblemConfig<TInput = any, TExpected = any> {
  * without writing repetitive boilerplate buildInput, serialize, or validate code.
  */
 export function createDeclarativeProblem<TInput = any, TExpected = any>(
-  config: DeclarativeProblemConfig<TInput, TExpected>
+  config: DeclarativeProblemConfig<TInput, TExpected>,
 ): ProblemDef<TInput, TExpected> {
   const {
     id,
     title,
     order,
-    dataStructureCategory = 'LinkedList',
+    dataStructureCategory = "LinkedList",
     category,
     difficulty,
     description,
@@ -84,7 +80,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
     paramTypes,
     returnType,
     schemaConstraints = {},
-    starterCode = '',
+    starterCode = "",
     starterCodes,
     testCases,
     oracle,
@@ -96,56 +92,56 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
   // Resolve default visualizer type if not specified
   const visualizerType: VisualizerType =
     config.visualizerType ??
-    (category === 'Implicit Linked Lists'
-      ? 'implicit-array'
-      : returnType === 'void-mutated-head'
-      ? 'mutation'
-      : 'linked-list');
+    (category === "Implicit Linked Lists"
+      ? "implicit-array"
+      : returnType === "void-mutated-head"
+        ? "mutation"
+        : "linked-list");
 
   // Universal buildInput generator
   const buildInput = (input: TInput): ProblemInput => {
-    if (paramTypes.includes('CyclicListNode')) {
+    if (paramTypes.includes("CyclicListNode")) {
       const inp = input as any;
       return {
-        type: 'explicit',
+        type: "explicit",
         head: createLinkedList(inp?.list ?? [], inp?.pos ?? -1),
       };
     }
 
-    if (paramTypes.includes('ListNode')) {
+    if (paramTypes.includes("ListNode")) {
       const inp = input as any;
-      const pos = typeof inp?.pos === 'number' ? inp.pos : -1;
+      const pos = typeof inp?.pos === "number" ? inp.pos : -1;
       return {
-        type: 'explicit',
+        type: "explicit",
         head: createLinkedList(
           inp?.list ?? inp?.values ?? inp?.head ?? [],
-          pos >= 0 ? pos : undefined
+          pos >= 0 ? pos : undefined,
         ),
       };
     }
 
-    if (paramTypes.includes('number[]')) {
+    if (paramTypes.includes("number[]")) {
       const inp = input as any;
       const arr = inp?.nums ?? inp;
       return {
-        type: 'implicit',
+        type: "implicit",
         getNext: getNext ?? ((i: number) => arr[i]),
         initialValue: arr,
       };
     }
 
-    if (paramTypes.includes('number')) {
+    if (paramTypes.includes("number")) {
       const inp = input as any;
-      const initialVal = typeof inp?.n === 'number' ? inp.n : inp;
+      const initialVal = typeof inp?.n === "number" ? inp.n : inp;
       return {
-        type: 'implicit',
+        type: "implicit",
         getNext: getNext ?? ((v: any) => v),
         initialValue: initialVal,
       };
     }
 
     return {
-      type: 'explicit',
+      type: "explicit",
       head: null,
     };
   };
@@ -153,7 +149,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
   // Universal validator generator
   const validate = (
     result: unknown,
-    context: ValidationContext<TInput, TExpected>
+    context: ValidationContext<TInput, TExpected>,
   ): ValidationResult => {
     if (customValidator) {
       return customValidator(result, context);
@@ -162,7 +158,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
     const expected = context.testCase.expected;
 
     // 1. In-place void mutation problem (e.g. Reorder List)
-    if (returnType === 'void-mutated-head') {
+    if (returnType === "void-mutated-head") {
       const head = (
         result !== undefined && result !== null ? result : context.originalInput
       ) as ListNode | null;
@@ -173,7 +169,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
           passed: false,
           actual: serialized.values,
           message:
-            'Cycle detected in reordered linked list; expected an acyclic list',
+            "Cycle detected in reordered linked list; expected an acyclic list",
         };
       }
 
@@ -188,26 +184,26 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
         actual: serialized.values,
         message:
           valuesMatch === true
-            ? 'Test passed successfully'
-            : `Expected [${expectedArray.join(', ')}], but got [${serialized.values.join(', ')}]`,
+            ? "Test passed successfully"
+            : `Expected [${expectedArray.join(", ")}], but got [${serialized.values.join(", ")}]`,
       };
     }
 
     // 2. Returns a new or modified ListNode head (e.g. Reverse List, Middle of List)
-    if (returnType === 'ListNode') {
+    if (returnType === "ListNode") {
       if (result === null && expected === null) {
         return {
           passed: true,
           actual: null,
-          message: 'Test passed successfully',
+          message: "Test passed successfully",
         };
       }
 
-      if (!result || typeof result !== 'object') {
+      if (!result || typeof result !== "object") {
         return {
           passed: false,
           actual: result,
-          message: `Expected ListNode, but got ${result === null ? 'null' : typeof result}`,
+          message: `Expected ListNode, but got ${result === null ? "null" : typeof result}`,
         };
       }
 
@@ -223,16 +219,16 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
         actual: serialized.values,
         message:
           valuesMatch === true
-            ? 'Test passed successfully'
-            : `Expected [${expectedArray.join(', ')}], but got [${serialized.values.join(', ')}]`,
+            ? "Test passed successfully"
+            : `Expected [${expectedArray.join(", ")}], but got [${serialized.values.join(", ")}]`,
       };
     }
 
     // 3. Returns a reference to a specific node (e.g. Linked List Cycle II)
-    if (returnType === 'ListNodeRef') {
+    if (returnType === "ListNodeRef") {
       const originalHead = context.originalInput as ListNode | null;
       const inp = context.testCase.input as any;
-      const pos = typeof inp?.pos === 'number' ? inp.pos : -1;
+      const pos = typeof inp?.pos === "number" ? inp.pos : -1;
 
       let expectedNode: ListNode | null = null;
       if (pos >= 0 && originalHead) {
@@ -247,23 +243,25 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
         const passed = result === null;
         return {
           passed,
-          actual: result === null ? 'no cycle' : result,
+          actual: result === null ? "no cycle" : result,
           message: passed
-            ? 'Test passed successfully'
+            ? "Test passed successfully"
             : `Expected null (no cycle), but got ${
-                result !== null && typeof result === 'object' && 'val' in (result as any)
+                result !== null &&
+                typeof result === "object" &&
+                "val" in (result as any)
                   ? `node with value ${(result as any).val}`
                   : String(result)
               }`,
         };
       }
 
-      if (!result || typeof result !== 'object') {
+      if (!result || typeof result !== "object") {
         return {
           passed: false,
-          actual: result === null ? 'null' : String(result),
+          actual: result === null ? "null" : String(result),
           message: `Expected cycle entry node at index ${pos} with value ${expectedNode.val}, but got ${
-            result === null ? 'null' : String(result)
+            result === null ? "null" : String(result)
           }`,
         };
       }
@@ -271,57 +269,58 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
       const expectedNodeId = getNodeId(expectedNode);
       const resultNodeId = getNodeId(result);
       const passed =
-        Boolean(expectedNodeId && resultNodeId) && expectedNodeId === resultNodeId;
+        Boolean(expectedNodeId && resultNodeId) &&
+        expectedNodeId === resultNodeId;
 
       return {
         passed,
         actual: passed
           ? `tail connects to node index ${pos}`
-          : `node with value ${(result as any).val ?? 'unknown'}`,
+          : `node with value ${(result as any).val ?? "unknown"}`,
         message: passed
-          ? 'Test passed successfully'
-          : `Expected node at index ${pos} (id: ${expectedNodeId}), but got node (id: ${resultNodeId ?? 'unrecognized'})`,
+          ? "Test passed successfully"
+          : `Expected node at index ${pos} (id: ${expectedNodeId}), but got node (id: ${resultNodeId ?? "unrecognized"})`,
       };
     }
 
     // 4. Boolean return (e.g. Linked List Cycle, Palindrome, Happy Number)
-    if (returnType === 'boolean') {
-      const passed = typeof result === 'boolean' && result === expected;
+    if (returnType === "boolean") {
+      const passed = typeof result === "boolean" && result === expected;
       const formattedActual =
         result === null
-          ? 'null'
+          ? "null"
           : result === undefined
-          ? 'undefined'
-          : typeof result === 'string'
-          ? `"${result}"`
-          : String(result);
+            ? "undefined"
+            : typeof result === "string"
+              ? `"${result}"`
+              : String(result);
 
       return {
         passed: passed === true,
         actual: result,
         message:
           passed === true
-            ? 'Test passed successfully'
+            ? "Test passed successfully"
             : `Expected ${expected}, but got ${formattedActual}`,
       };
     }
 
     // 5. Number return (e.g. Find the Duplicate Number)
-    if (returnType === 'number') {
-      const passed = typeof result === 'number' && result === expected;
+    if (returnType === "number") {
+      const passed = typeof result === "number" && result === expected;
       const formattedActual =
         result === null
-          ? 'null'
+          ? "null"
           : result === undefined
-          ? 'undefined'
-          : String(result);
+            ? "undefined"
+            : String(result);
 
       return {
         passed: passed === true,
         actual: result,
         message:
           passed === true
-            ? 'Test passed successfully'
+            ? "Test passed successfully"
             : `Expected ${expected}, but got ${formattedActual}`,
       };
     }
@@ -329,7 +328,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
     return {
       passed: result === expected,
       actual: result,
-      message: result === expected ? 'Test passed successfully' : 'Mismatch',
+      message: result === expected ? "Test passed successfully" : "Mismatch",
     };
   };
 
@@ -342,7 +341,10 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
     const { minLen = 1, maxLen = 20, minVal, maxVal } = schemaConstraints;
     const inp = input as any;
 
-    if (paramTypes.includes('ListNode') || paramTypes.includes('CyclicListNode')) {
+    if (
+      paramTypes.includes("ListNode") ||
+      paramTypes.includes("CyclicListNode")
+    ) {
       if (!inp || !Array.isArray(inp.list)) {
         return { isValid: false, error: 'Input must include a "list" array' };
       }
@@ -354,22 +356,34 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
       }
       if (minVal !== undefined || maxVal !== undefined) {
         for (const item of inp.list) {
-          if (typeof item !== 'number' || !Number.isInteger(item)) {
-            return { isValid: false, error: 'All node values must be integers' };
+          if (typeof item !== "number" || !Number.isInteger(item)) {
+            return {
+              isValid: false,
+              error: "All node values must be integers",
+            };
           }
           if (minVal !== undefined && item < minVal) {
-            return { isValid: false, error: `Node values must be >= ${minVal}` };
+            return {
+              isValid: false,
+              error: `Node values must be >= ${minVal}`,
+            };
           }
           if (maxVal !== undefined && item > maxVal) {
-            return { isValid: false, error: `Node values must be <= ${maxVal}` };
+            return {
+              isValid: false,
+              error: `Node values must be <= ${maxVal}`,
+            };
           }
         }
       }
-      if (paramTypes.includes('CyclicListNode')) {
+      if (paramTypes.includes("CyclicListNode")) {
         const pos = inp.pos;
         if (pos !== undefined && pos !== null) {
-          if (typeof pos !== 'number' || !Number.isInteger(pos)) {
-            return { isValid: false, error: 'pos must be an integer (e.g. -1 for no cycle)' };
+          if (typeof pos !== "number" || !Number.isInteger(pos)) {
+            return {
+              isValid: false,
+              error: "pos must be an integer (e.g. -1 for no cycle)",
+            };
           }
           if (pos < -1 || pos >= inp.list.length) {
             return {
@@ -382,7 +396,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
       return { isValid: true };
     }
 
-    if (paramTypes.includes('number[]')) {
+    if (paramTypes.includes("number[]")) {
       if (!inp || !Array.isArray(inp.nums)) {
         return { isValid: false, error: 'Input must include a "nums" array' };
       }
@@ -394,7 +408,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
       }
       const n = inp.nums.length - 1;
       for (const x of inp.nums) {
-        if (typeof x !== 'number' || !Number.isInteger(x) || x < 1 || x > n) {
+        if (typeof x !== "number" || !Number.isInteger(x) || x < 1 || x > n) {
           return {
             isValid: false,
             error: `All values in nums must be integers between 1 and ${n}`,
@@ -404,9 +418,13 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
       return { isValid: true };
     }
 
-    if (paramTypes.includes('number')) {
-      const val = typeof inp?.n === 'number' ? inp.n : inp;
-      if (typeof val !== 'number' || !Number.isInteger(val) || (minVal !== undefined && val < minVal)) {
+    if (paramTypes.includes("number")) {
+      const val = typeof inp?.n === "number" ? inp.n : inp;
+      if (
+        typeof val !== "number" ||
+        !Number.isInteger(val) ||
+        (minVal !== undefined && val < minVal)
+      ) {
         return {
           isValid: false,
           error: `Input must be an integer >= ${minVal ?? 1}`,
@@ -432,7 +450,7 @@ export function createDeclarativeProblem<TInput = any, TExpected = any>(
     description,
     examples,
     constraints,
-    starterCode: starterCode || starterCodes?.typescript || '',
+    starterCode: starterCode || starterCodes?.typescript || "",
     starterCodes,
     testCases,
     paramTypes,

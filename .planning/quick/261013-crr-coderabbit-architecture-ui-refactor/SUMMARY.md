@@ -39,7 +39,9 @@ description: Critical Architecture & UI Refactor addressing CodeRabbit review fe
 3. **Function Invocation Contract**:
    - Standardized the dynamic execution wrapper inside the worker:
      ```js
-     const solve = (function() { /* instrumented user code */ })();
+     const solve = (function () {
+       /* instrumented user code */
+     })();
      return solve(...inputs);
      ```
 
@@ -51,8 +53,8 @@ description: Critical Architecture & UI Refactor addressing CodeRabbit review fe
    - Refactored `ProblemInput` into a discriminated union:
      ```ts
      export type ProblemInput =
-       | { type: 'explicit'; head: ListNode | null }
-       | { type: 'implicit'; getNext: (value: any) => any; initialValue: any };
+       | { type: "explicit"; head: ListNode | null }
+       | { type: "implicit"; getNext: (value: any) => any; initialValue: any };
      ```
    - Added `buildInput: (testCaseInput: TInput) => ProblemInput` to `ProblemDef`.
    - Updated existing linked list problems (`linked-list-cycle`, `middle-of-linked-list`, `reorder-list`) to provide `buildInput`.
@@ -60,6 +62,7 @@ description: Critical Architecture & UI Refactor addressing CodeRabbit review fe
    - Updated `src/problems/registry.ts` with `happyNumber`.
 
 ## Verification
+
 - `bun run lint`: 0 errors, 0 warnings.
 - `bun x tsc --noEmit`: 0 errors.
 - `bun run build`: Next.js Turbopack compiled and pre-rendered all 9 static paths successfully.

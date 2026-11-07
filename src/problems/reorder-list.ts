@@ -6,39 +6,42 @@ import {
   ValidationContext,
   ValidationResult,
   InputValidationResult,
-} from '@/types';
-import { createLinkedList, linkedListToArray } from '@/lib/data-structures/linked-list';
+} from "@/types";
+import {
+  createLinkedList,
+  linkedListToArray,
+} from "@/lib/data-structures/linked-list";
 
 export const reorderList: ProblemDef<LinkedListTestCaseInput, number[]> = {
-  id: 'reorder-list',
-  title: 'Reorder List',
-  dataStructureCategory: 'LinkedList',
-  category: 'Mutation/Reordering',
-  difficulty: 'Medium',
-  visualizerType: 'mutation',
+  id: "reorder-list",
+  title: "Reorder List",
+  dataStructureCategory: "LinkedList",
+  category: "Mutation/Reordering",
+  difficulty: "Medium",
+  visualizerType: "mutation",
   isImplemented: true,
   description:
-    'You are given the head of a singly linked-list. The list can be represented as:\n\n' +
-    '`L0 → L1 → … → Ln - 1 → Ln`\n\n' +
-    'Reorder the list to be on the following form:\n\n' +
-    '`L0 → Ln → L1 → Ln - 1 → L2 → Ln - 2 → …`\n\n' +
+    "You are given the head of a singly linked-list. The list can be represented as:\n\n" +
+    "`L0 → L1 → … → Ln - 1 → Ln`\n\n" +
+    "Reorder the list to be on the following form:\n\n" +
+    "`L0 → Ln → L1 → Ln - 1 → L2 → Ln - 2 → …`\n\n" +
     "You may not modify the values in the list's nodes. Only nodes themselves may be changed (in-place mutation).",
   examples: [
     {
-      input: 'head = [1,2,3,4]',
-      output: '[1,4,2,3]',
+      input: "head = [1,2,3,4]",
+      output: "[1,4,2,3]",
       explanation:
-        'The list is reordered such that the first and last, second and second-last nodes alternate.',
+        "The list is reordered such that the first and last, second and second-last nodes alternate.",
     },
     {
-      input: 'head = [1,2,3,4,5]',
-      output: '[1,5,2,4,3]',
-      explanation: 'For 5 nodes, the nodes alternate from the front and back.',
+      input: "head = [1,2,3,4,5]",
+      output: "[1,5,2,4,3]",
+      explanation: "For 5 nodes, the nodes alternate from the front and back.",
     },
   ],
   constraints: [
-    'The number of nodes in the list is in the range [1, 5 * 10^4].',
-    '1 <= Node.val <= 1000',
+    "The number of nodes in the list is in the range [1, 5 * 10^4].",
+    "1 <= Node.val <= 1000",
   ],
   starterCode: `/**
  * Definition for singly-linked list.
@@ -108,42 +111,43 @@ public:
   },
   testCases: [
     {
-      id: 'reorder-1',
-      name: 'Example 1: Even length list [1,2,3,4]',
+      id: "reorder-1",
+      name: "Example 1: Even length list [1,2,3,4]",
       input: { list: [1, 2, 3, 4] },
       expected: [1, 4, 2, 3],
-      explanation: 'Reordered to alternate front and back elements.',
+      explanation: "Reordered to alternate front and back elements.",
     },
     {
-      id: 'reorder-2',
-      name: 'Example 2: Odd length list [1,2,3,4,5]',
+      id: "reorder-2",
+      name: "Example 2: Odd length list [1,2,3,4,5]",
       input: { list: [1, 2, 3, 4, 5] },
       expected: [1, 5, 2, 4, 3],
-      explanation: 'Reordered to alternate front and back elements.',
+      explanation: "Reordered to alternate front and back elements.",
     },
     {
-      id: 'reorder-3',
-      name: 'Edge Case: Single node [1]',
+      id: "reorder-3",
+      name: "Edge Case: Single node [1]",
       input: { list: [1] },
       expected: [1],
-      explanation: 'A single node list remains unchanged.',
+      explanation: "A single node list remains unchanged.",
     },
     {
-      id: 'reorder-4',
-      name: 'Two Nodes: [1, 2]',
+      id: "reorder-4",
+      name: "Two Nodes: [1, 2]",
       input: { list: [1, 2] },
       expected: [1, 2],
-      explanation: 'A two-node list [1, 2] reordered is [1, 2].',
+      explanation: "A two-node list [1, 2] reordered is [1, 2].",
     },
   ],
-  paramTypes: ['ListNode'],
-  returnType: 'void-mutated-head',
+  paramTypes: ["ListNode"],
+  returnType: "void-mutated-head",
   oracle: (input: LinkedListTestCaseInput): number[] => {
     if (!Array.isArray(input.list)) return [];
     const arr = [...input.list];
     const n = arr.length;
     const result: number[] = [];
-    let l = 0, r = n - 1;
+    let l = 0,
+      r = n - 1;
     while (l <= r) {
       if (l === r) {
         result.push(arr[l]);
@@ -157,10 +161,13 @@ public:
     return result;
   },
   buildInput: (input: LinkedListTestCaseInput): ProblemInput => ({
-    type: 'explicit',
+    type: "explicit",
     head: createLinkedList(input.list),
   }),
-  validate: (_result: unknown, context: ValidationContext<LinkedListTestCaseInput, number[]>): ValidationResult => {
+  validate: (
+    _result: unknown,
+    context: ValidationContext<LinkedListTestCaseInput, number[]>,
+  ): ValidationResult => {
     // For in-place mutation, context.originalInput holds the modified head
     const head = context.originalInput as ListNode | null;
     const serialized = linkedListToArray(head);
@@ -170,7 +177,8 @@ public:
       return {
         passed: false,
         actual: serialized.values,
-        message: 'Cycle detected in reordered linked list; expected an acyclic list',
+        message:
+          "Cycle detected in reordered linked list; expected an acyclic list",
       };
     }
 
@@ -190,9 +198,10 @@ public:
     return {
       passed: passed === true,
       actual: serialized.values,
-      message: passed === true
-        ? 'Test passed successfully'
-        : `Expected [${expected.join(', ')}], but got [${serialized.values.join(', ')}]`,
+      message:
+        passed === true
+          ? "Test passed successfully"
+          : `Expected [${expected.join(", ")}], but got [${serialized.values.join(", ")}]`,
     };
   },
   validateInput: (input: LinkedListTestCaseInput): InputValidationResult => {
@@ -200,7 +209,10 @@ public:
       return { isValid: false, error: 'Input must include a "list" array' };
     }
     if (input.list.length < 1 || input.list.length > 20) {
-      return { isValid: false, error: 'List length must be between 1 and 20 for visualization' };
+      return {
+        isValid: false,
+        error: "List length must be between 1 and 20 for visualization",
+      };
     }
     return { isValid: true };
   },

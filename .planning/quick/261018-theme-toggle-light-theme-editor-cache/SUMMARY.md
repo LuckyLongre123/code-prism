@@ -8,6 +8,7 @@ date: "2026-10-18"
 Executed fixes for mobile theme toggling, adaptive light theme styling in the Result panel, and code caching across language switches.
 
 ## Key Changes
+
 1. **Mobile Theme Toggle**:
    - `src/components/navbar/WorkspaceNavbar.tsx`: Removed `hidden sm:flex` from the theme toggle button so it is directly visible and clickable across all mobile and tablet viewports. In the mobile 3-dots drawer, added `e.stopPropagation()` and direct closure to prevent click swallowing.
    - `src/components/navbar/MainNavbar.tsx`: Added an explicit theme toggle switch item inside the mobile drawer navigation.
@@ -19,5 +20,6 @@ Executed fixes for mobile theme toggling, adaptive light theme styling in the Re
    - `src/components/editor/__tests__/code-editor-mount.test.ts`: Added unit test verifying that switching back and forth between TypeScript and JavaScript preserves user edits.
 
 ## Verification
+
 - `bun test`: All 45 tests pass across 9 test suites.
 - `bun x tsc --noEmit`: 0 compiler errors.

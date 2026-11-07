@@ -5,9 +5,11 @@
 **Commit:** 17490a1
 
 ## Overview
+
 Rebuilt the mobile code editor experience for mobile screens (< 768px) and when `editorBehavior === 'phone'` using a dedicated native `<textarea>` overlay architecture (`MobileNativeEditor.tsx`). This replaces Monaco on mobile, eliminating touch/scroll traps, accidental text selections during pan/swiping, and heavy CPU/memory overhead, while preserving pixel-perfect syntax highlighting, exact LeetCode Dark theme colors, line numbers, error highlights, auto-indentation, and mobile-friendly DSA suggestion/symbol pills.
 
 ## Key Changes
+
 1. **`src/components/editor/MobileNativeEditor.tsx`**:
    - Implemented two-layer textarea overlay architecture:
      - Bottom layer: Syntax-highlighted `<pre>` matching LeetCode Dark theme (`#1A1A1A` background, `#EFF1F6` text, `#FFA116` keywords, `#0A84FF` types, `#2CBB5D` strings, `#00B8A3` numbers, `#8A8A8A` comments).
@@ -26,6 +28,6 @@ Rebuilt the mobile code editor experience for mobile screens (< 768px) and when 
    - Added test suite `src/components/editor/__tests__/mobile-native-editor.test.ts` verifying tokenization, line numbering, auto-indentation, and suggestion filtering.
 
 ## Verification
+
 - TypeScript check (`node node_modules/typescript/bin/tsc --noEmit`): 0 errors.
 - Bun test suites (`bun test`): 222 passed, 0 failed across 44 test suites.
-

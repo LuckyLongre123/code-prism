@@ -26,5 +26,6 @@
      - Updated `useMemo` and `useEffect` camera dependencies to deeply react to `frames`, `currentStep`, `activeTestCase?.id`, and `activeCaseIndex`, triggering smooth `fitView` transitions on case change.
 
 ## Verification
+
 - `bun test`: All 132 tests across 23 test suites passed cleanly with 0 failures.
 - `bun run build`: Next.js Turbopack build and TypeScript type checking validated.

@@ -8,9 +8,11 @@ status: "complete"
 # Quick Task 48: Mobile Click Effect Scope, Debugger Reset, Pill Tabs, Theme Inputs, and Universal Maximize
 
 ## Goal
+
 Address 5 UI/UX refinements across mobile performance, debugger lifecycle cleanup, test result case selection, light theme contrast, and split-view panel maximization.
 
 ## Tasks
+
 1. **Targeted Mobile Click Effect**: In `src/components/ui/ClickEffect.tsx`, re-enable click ripple on small screens generally. Only suppress/disable when actively inside Fullscreen visualizer debugger mode on mobile or touching the React Flow canvas to prevent scrubbing lag.
 2. **Complete Debugger Reset on 'Stop Debug'**: In `src/lib/store/execution-store.ts`, wipe all debugger state in `stopDebugging()` (including clearing frames, currentStep, isPlaying, visualizerFullscreen). In `src/components/visualizer/LinkedListVisualizer.tsx`, ensure the floating "Resume Debugger" button and header "Show Tracker" button are completely destroyed/hidden when `!isDebugMode`.
 3. **Revert Test Result to Pill Tabs**: In `src/components/visualizer/ExecutionResultCard.tsx`, remove the dropdown selector and restore the clean horizontal row of interactive pill tabs (Case 1, Case 2, etc.) with check/cross status badges.

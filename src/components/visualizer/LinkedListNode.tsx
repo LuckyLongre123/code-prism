@@ -1,8 +1,8 @@
-import React from 'react';
-import { Handle, Position, NodeProps } from '@xyflow/react';
-import { PointerBadge } from './PointerBadge';
-import { CustomFlowNode } from '@/lib/graph/layout';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import React from "react";
+import { Handle, Position, NodeProps } from "@xyflow/react";
+import { PointerBadge } from "./PointerBadge";
+import { CustomFlowNode } from "@/lib/graph/layout";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
 function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   const {
@@ -18,9 +18,9 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
 
   const activeStyle = isActive
     ? {
-        borderColor: activePointerColor || '#22c55e',
-        boxShadow: `0 0 16px ${activePointerColor || '#22c55e'}55`,
-        transform: 'scale(1.04)',
+        borderColor: activePointerColor || "#22c55e",
+        boxShadow: `0 0 16px ${activePointerColor || "#22c55e"}55`,
+        transform: "scale(1.04)",
       }
     : undefined;
 
@@ -29,7 +29,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
       <div
         style={activeStyle}
         className={`relative flex h-10 w-14 items-center justify-center rounded-md border border-dashed border-border/80 bg-panel text-muted select-none shadow-2xs transition-all ${
-          isActive ? 'ring-2 ring-offset-2 ring-offset-background' : ''
+          isActive ? "ring-2 ring-offset-2 ring-offset-background" : ""
         }`}
       >
         {/* Floating Pointer Badges above null node */}
@@ -73,21 +73,18 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
           className="!h-1 !w-1 !border-none !bg-transparent opacity-0 pointer-events-none"
         />
 
-        <span className="font-mono text-xs italic text-muted/70">
-          null
-        </span>
-
+        <span className="font-mono text-xs italic text-muted/70">null</span>
       </div>
     );
   }
 
   const orphanedClasses = isOrphaned
-    ? 'border-dashed border-amber-500/80 bg-amber-950/20 text-amber-200'
-    : 'border-border bg-panel text-foreground';
+    ? "border-dashed border-amber-500/80 bg-amber-950/20 text-amber-200"
+    : "border-border bg-panel text-foreground";
 
   const activeClasses = isActive
-    ? 'ring-2 ring-offset-2 ring-offset-background scale-105 z-10'
-    : 'hover:border-easy/60';
+    ? "ring-2 ring-offset-2 ring-offset-background scale-105 z-10"
+    : "hover:border-easy/60";
 
   return (
     <div

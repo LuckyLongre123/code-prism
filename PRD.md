@@ -7,25 +7,25 @@ You are acting as a Senior Full-Stack Engineer and System Architect. Your task i
 
 **Project Name:** AlgoTracer
 **Core Concept:** A web-based interactive Linked List visualizer and time-travel debugger.
-**Objective:** The user selects a Linked List problem, writes *only* the solution function in a code editor, and the platform safely executes the code. It records every pointer movement and node mutation, generating a frame-by-frame visualization that the user can play, pause, and step through using a time-travel slider.
+**Objective:** The user selects a Linked List problem, writes _only_ the solution function in a code editor, and the platform safely executes the code. It records every pointer movement and node mutation, generating a frame-by-frame visualization that the user can play, pause, and step through using a time-travel slider.
 
 ## 2. PROBLEM SCOPE
 
 The platform must support the following specific problems (categorized by their visualization needs):
 
-* **Pointer Tracking Problems:** LinkedList Cycle, Start of LinkedList Cycle (Cycle II), Middle of the LinkedList, Palindrome LinkedList.
-* **Mutation/Reordering Problems:** Reorder List.
-* **Implicit Linked Lists (Arrays):** Happy Number, Find the Duplicate Number, Circular Array Loop.
+- **Pointer Tracking Problems:** LinkedList Cycle, Start of LinkedList Cycle (Cycle II), Middle of the LinkedList, Palindrome LinkedList.
+- **Mutation/Reordering Problems:** Reorder List.
+- **Implicit Linked Lists (Arrays):** Happy Number, Find the Duplicate Number, Circular Array Loop.
 
 ## 3. TECH STACK
 
-* **Frontend Framework:** Next.js (App Router), React, TypeScript.
-* **Styling:** Tailwind CSS.
-* **Code Editor:** `@monaco-editor/react` (for the coding interface).
-* **Visualization Engine:** `reactflow` (React Flow) for rendering nodes, edges, and curved arrows (for cycles).
-* **State Management:** `zustand` (for managing the time-travel slider and frame states efficiently).
-* **Execution Environment:** Web Workers (to run user code safely without blocking the UI thread).
-* **AST/Code Parsing (Optional/Recommended):** `babel/standalone` to instrument user code for variable tracking.
+- **Frontend Framework:** Next.js (App Router), React, TypeScript.
+- **Styling:** Tailwind CSS.
+- **Code Editor:** `@monaco-editor/react` (for the coding interface).
+- **Visualization Engine:** `reactflow` (React Flow) for rendering nodes, edges, and curved arrows (for cycles).
+- **State Management:** `zustand` (for managing the time-travel slider and frame states efficiently).
+- **Execution Environment:** Web Workers (to run user code safely without blocking the UI thread).
+- **AST/Code Parsing (Optional/Recommended):** `babel/standalone` to instrument user code for variable tracking.
 
 ---
 
@@ -35,9 +35,9 @@ The platform must support the following specific problems (categorized by their 
 
 Each problem will have a configuration file (`ProblemDef`).
 
-* It defines the initial test case (e.g., Array `[3, 2, 0, -4]` with a cycle at index 1).
-* It provides the "Hidden Boilerplate" which constructs the Linked List `Node` objects.
-* It provides the default code template for the Monaco editor (e.g., `function solve(head) { ... }`).
+- It defines the initial test case (e.g., Array `[3, 2, 0, -4]` with a cycle at index 1).
+- It provides the "Hidden Boilerplate" which constructs the Linked List `Node` objects.
+- It provides the default code template for the Monaco editor (e.g., `function solve(head) { ... }`).
 
 ### B. The "Sandbox Execution Engine" (Web Worker + Proxy)
 
@@ -57,7 +57,6 @@ interface Frame {
   nodes: { id: string; value: number; nextId: string | null }[]; // Snapshot of list structure
   pointers: Record<string, string>; // e.g., { "slow": "node_2", "fast": "node_4" }
 }
-
 ```
 
 ### C. The "Time-Travel Player" (React Flow + Zustand)
@@ -79,15 +78,18 @@ interface Frame {
 6. **Debugging/Visualizing:** The right-hand panel populates. The user sees a slider at the bottom. Dragging the slider dynamically updates the React Flow canvas to show exact pointer positions and link changes at that specific step.
 
 ---
+
 ## . Personas & Use Cases
 
 **Personas:**
+
 - **Learner:** Studying DSA, struggles with pointer movement.
 - **Interview Candidate:** Practices linked-list problems and wants to debug edge cases.
 - **Instructor:** Demonstrates algorithms live in class.
 - **Developer:** Wants to understand a tricky mutation sequence.
 
 **Use Cases:**
+
 - Step through `slow = slow.next` and `fast = fast.next.next`.
 - Watch `curr.next = prev` mutate the list in real time.
 - See how Happy Number creates an implicit cycle.
@@ -110,17 +112,20 @@ interface Frame {
 
 ## . Functional Requirements
 
-###  Problem Selection
+### Problem Selection
+
 - Grid/list of problems with difficulty, tags, and description.
 - Categories: Pointer Tracking, Mutation/Reordering, Implicit Linked Lists.
 - Search and filter.
 
-###  Workspace
+### Workspace
+
 - Split-pane layout: left = description + Monaco editor; right = visualizer.
 - Resizable panes.
 - Tabs for Description, Solution, Test Cases, Variables.
 
-###  Code Editor
+### Code Editor
+
 - Monaco with TypeScript/JavaScript.
 - Problem-specific template.
 - Type definitions for `ListNode` and helper functions.
@@ -128,33 +133,38 @@ interface Frame {
 - Keyboard shortcuts: `Ctrl+Enter` to run, `Space` to play/pause, arrows to step.
 
 ### Execution
+
 - Run against one or all test cases.
 - Show loading state.
 - Return frames, output, errors, and optional complexity hints.
 - Step limit: `MAX_FRAMES = 1000`.
 - Time limit: `MAX_EXECUTION_TIME = 2000ms`.
 
-###  Visualization
+### Visualization
+
 - React Flow canvas with pan/zoom.
 - Custom node: value inside, pointer badges above.
 - Edges: solid for normal links, curved/animated for cycles/back-edges.
 - Highlight active node, changed edges, and current line.
 - Variables panel showing local variables and pointers.
 
-###  Time Travel
+### Time Travel
+
 - Slider bound to `currentStep`.
 - Play, pause, step forward, step backward, jump to start/end.
 - Speed control: 0.5x, 1x, 2x, 4x.
 - Auto-scroll to active node.
 
 ### Error Handling
+
 - Catch runtime errors in worker.
 - Map error to line number and frame.
 - Highlight line in Monaco.
 - Show friendly message: “You tried to read `.next` of `null` at line 7.”
 - Allow user to jump to the crash frame.
 
-###  Sharing & Export (Future)
+### Sharing & Export (Future)
+
 - Generate shareable URL with code + test case + current step.
 - Export frames as GIF/MP4.
 - Save visualization to account.
@@ -163,15 +173,15 @@ interface Frame {
 
 ## . Non-Functional Requirements
 
-| Category | Requirement |
-|---|---|
-| Performance | 60 FPS playback for ≤500 frames; worker execution <2s |
-| Security | No eval on main thread; worker isolated; document sandbox limits |
-| Reliability | Deterministic frames; graceful error recovery |
-| Accessibility | Keyboard navigation, ARIA labels, color contrast |
-| Maintainability | Typed interfaces, modular problem configs, unit tests |
-| Extensibility | Add new problem with one config file + optional custom visualizer |
-| Bundle Size | Dynamic import Babel and Monaco; lazy-load worker |
+| Category        | Requirement                                                       |
+| --------------- | ----------------------------------------------------------------- |
+| Performance     | 60 FPS playback for ≤500 frames; worker execution <2s             |
+| Security        | No eval on main thread; worker isolated; document sandbox limits  |
+| Reliability     | Deterministic frames; graceful error recovery                     |
+| Accessibility   | Keyboard navigation, ARIA labels, color contrast                  |
+| Maintainability | Typed interfaces, modular problem configs, unit tests             |
+| Extensibility   | Add new problem with one config file + optional custom visualizer |
+| Bundle Size     | Dynamic import Babel and Monaco; lazy-load worker                 |
 
 ---
 
@@ -203,6 +213,7 @@ User Code (string)
 ```
 
 **Key modules:**
+
 - `ProblemDef` — problem metadata, input builder, validator, visualizer type.
 - `Tracker` — Proxy wrapper, snapshot recorder, step limiter.
 - `Worker` — sandbox execution, Babel instrumentation, frame generation.
@@ -214,15 +225,15 @@ User Code (string)
 
 ## . Instrumentation & Execution Engine (Deep Dive)
 
-###  Why Hybrid Babel + Proxy?
+### Why Hybrid Babel + Proxy?
 
-| Technique | Tracks | Why |
-|---|---|---|
-| **Proxy** | Node mutations (`curr.next = prev`) | Intercepts `set` on node objects. |
-| **Babel AST** | Local variable assignments (`slow = slow.next`) | Proxies cannot intercept local variable reassignment. |
-| **Manual `getNext`** | Implicit linked lists | Lets users write natural code while we track virtual links. |
+| Technique            | Tracks                                          | Why                                                         |
+| -------------------- | ----------------------------------------------- | ----------------------------------------------------------- |
+| **Proxy**            | Node mutations (`curr.next = prev`)             | Intercepts `set` on node objects.                           |
+| **Babel AST**        | Local variable assignments (`slow = slow.next`) | Proxies cannot intercept local variable reassignment.       |
+| **Manual `getNext`** | Implicit linked lists                           | Lets users write natural code while we track virtual links. |
 
-###  Instrumentation Pipeline
+### Instrumentation Pipeline
 
 1. **Transpile & Strip TS**: Run `@babel/standalone` with `typescript` preset to strip all TypeScript annotations and type syntax before passing the code string to the Web Worker's execution context.
 2. **AST Transform**:
@@ -232,7 +243,9 @@ User Code (string)
 3. **Wrap** `ListNode` in a Proxy that calls `__trace.mutation(nodeId, 'next', newNextId)` on `set`.
 4. **Wrap Function Invocation**: The dynamic execution wrapper inside the worker explicitly instantiates and calls the user's function:
    ```js
-   const solve = (function() { /* instrumented user code */ })();
+   const solve = (function () {
+     /* instrumented user code */
+   })();
    return solve(...inputs);
    ```
 5. **Execute** in worker with `new Function('__trace', 'inputs', code)`.
@@ -243,7 +256,7 @@ User Code (string)
    - Function return.
    - Error.
 
-###  Step Limiting & Safety
+### Step Limiting & Safety
 
 - **Worker Frame Ceiling**: Worker checks `frames.length >= MAX_FRAMES` (1000) → throws `StepLimitExceeded`.
 - **Main Thread Timeout Management**: The Main Thread manages `setTimeout(() => { worker.terminate(); dispatchTimeoutError(); }, MAX_EXECUTION_TIME)`. If the timeout fires, the Main Thread terminates the worker, clears the loading state, and dispatches the 'Timeout Error' to the UI directly (since a terminated worker cannot return an error).
@@ -252,7 +265,7 @@ User Code (string)
 
 ---
 
-##  . Frame Schema & Time-Travel
+## . Frame Schema & Time-Travel
 
 ```ts
 interface NodeData {
@@ -264,7 +277,7 @@ interface NodeData {
 interface Frame {
   step: number;
   line: number;
-  event: 'init' | 'line' | 'mutation' | 'pointer' | 'return' | 'error';
+  event: "init" | "line" | "mutation" | "pointer" | "return" | "error";
   nodes: Record<string, NodeData>; // O(1) lookups during graph render & pointer alignment
   pointers: Record<string, string | null>; // { slow: 'node_2', fast: 'node_4' }
   variables: Record<string, unknown>;
@@ -274,6 +287,7 @@ interface Frame {
 ```
 
 **Architecture Specifications:**
+
 - **Full Snapshots for v1:** For v1 reliability, AlgoTrace stores FULL snapshots per frame (no delta reconstruction) to ensure 100% deterministic time-travel rendering and eliminate scrubbing desynchronization bugs.
 - **Event type:** Enables filtering (e.g., only show mutations).
 - **Variables:** Show all local variables in a side panel.
@@ -281,9 +295,9 @@ interface Frame {
 
 ---
 
-##  Visualization Engine
+## Visualization Engine
 
-###  Layout Algorithm
+### Layout Algorithm
 
 1. Traverse from `head`, assign `x = index * 120`, `y = 0`.
 2. If a cycle is detected:
@@ -292,14 +306,14 @@ interface Frame {
    - Draw a curved back-edge from last cycle node to cycle start.
 3. Self-loop: use a custom edge with a loop above the node.
 
-###  Custom Nodes & Edges
+### Custom Nodes & Edges
 
 - **Node:** Rounded rectangle, value centered, pointer badges above (`slow`, `fast`).
 - **Edge:** Arrow marker, animated when pointer moves.
 - **Active node:** Glow or border highlight.
 - **Changed edge:** Flash color for 300ms.
 
-###  Pointer Badges
+### Pointer Badges
 
 - Rendered inside the custom node using `data.pointers`.
 - Color-coded per pointer name.
@@ -307,41 +321,41 @@ interface Frame {
 
 ---
 
-##  Problem Configuration System
+## Problem Configuration System
 
 ```ts
 type ProblemInput =
-  | { type: 'explicit'; head: ListNode | null }
-  | { type: 'implicit'; getNext: (value: any) => any; initialValue: any };
+  | { type: "explicit"; head: ListNode | null }
+  | { type: "implicit"; getNext: (value: any) => any; initialValue: any };
 
 interface ProblemDef {
   id: string;
   title: string;
-  difficulty: 'Easy' | 'Medium' | 'Hard';
+  difficulty: "Easy" | "Medium" | "Hard";
   description: string;
   examples: { input: string; output: string; explanation?: string }[];
   constraints: string[];
   template: string;
-  visualizer: 'linked-list' | 'implicit-array' | 'mutation';
+  visualizer: "linked-list" | "implicit-array" | "mutation";
   buildInput: (input: any) => ProblemInput;
   validate: (result: any, expected: any) => boolean;
   testCases: { input: any; expected: any }[];
 }
 ```
 
-###  Explicit Linked List Example: `LinkedListCycle.ts`
+### Explicit Linked List Example: `LinkedListCycle.ts`
 
 - `buildInput`: constructs nodes and optionally creates a cycle.
 - `visualizer`: `linked-list`.
 - `validate`: returns boolean.
 
-###  Mutation Example: `ReorderList.ts`
+### Mutation Example: `ReorderList.ts`
 
 - `buildInput`: constructs list.
 - `visualizer`: `mutation`.
 - Tracks every `curr.next = prev`.
 
-###  Implicit Linked List Example: `HappyNumber.ts`
+### Implicit Linked List Example: `HappyNumber.ts`
 
 - `buildInput`: returns `{ getNext: (n) => sumOfSquares(n) }`.
 - User code uses `getNext`.
@@ -352,7 +366,7 @@ interface ProblemDef {
 
 ---
 
-##  UI/UX
+## UI/UX
 
 - **Left Panel:** Problem description, examples, constraints, Monaco editor.
 - **Right Panel:** React Flow canvas, variables panel, pointer legend.
@@ -365,16 +379,16 @@ interface ProblemDef {
 
 ## . Implementation Roadmap (Revised)
 
-| Phase | Deliverable | Approval Gate |
-|---|---|---|
-| **0** | Research & prototype: Babel instrumentation + Proxy tracking | Demo of frames |
-| **1** | Next.js + Tailwind + Monaco + React Flow dummy | UI skeleton |
-| **2** | `ListNode`, `Tracker`, Proxy, snapshot → React Flow | Visualize static list |
-| **3** | Web Worker execution, Babel instrumentation, step limit | Run user code, get frames |
-| **4** | Zustand store, slider, play/pause, React Flow updates | Time travel works |
-| **5** | Problem configs: Cycle, Reorder, Happy Number | 3 problems working |
-| **6** | Polish: custom nodes, errors, variables, multiple test cases | Production-ready MVP |
-| **7** | Sharing, export, AI hints, complexity analysis | Post-MVP |
+| Phase | Deliverable                                                  | Approval Gate             |
+| ----- | ------------------------------------------------------------ | ------------------------- |
+| **0** | Research & prototype: Babel instrumentation + Proxy tracking | Demo of frames            |
+| **1** | Next.js + Tailwind + Monaco + React Flow dummy               | UI skeleton               |
+| **2** | `ListNode`, `Tracker`, Proxy, snapshot → React Flow          | Visualize static list     |
+| **3** | Web Worker execution, Babel instrumentation, step limit      | Run user code, get frames |
+| **4** | Zustand store, slider, play/pause, React Flow updates        | Time travel works         |
+| **5** | Problem configs: Cycle, Reorder, Happy Number                | 3 problems working        |
+| **6** | Polish: custom nodes, errors, variables, multiple test cases | Production-ready MVP      |
+| **7** | Sharing, export, AI hints, complexity analysis               | Post-MVP                  |
 
 ---
 
@@ -390,14 +404,14 @@ interface ProblemDef {
 
 ## . Risks & Mitigations
 
-| Risk | Mitigation |
-|---|---|
-| Infinite loops | Step limit + worker termination timeout |
-| Large frames | Delta encoding, max nodes, virtualized rendering |
-| Security | Document worker limits; plan iframe/QuickJS for public |
-| Babel bundle size | Dynamic import, lazy load |
-| User code breaks visualizer | Catch errors, fallback to last valid frame |
-| Cycle layout complexity | Precompute layout per frame; cache positions |
+| Risk                        | Mitigation                                             |
+| --------------------------- | ------------------------------------------------------ |
+| Infinite loops              | Step limit + worker termination timeout                |
+| Large frames                | Delta encoding, max nodes, virtualized rendering       |
+| Security                    | Document worker limits; plan iframe/QuickJS for public |
+| Babel bundle size           | Dynamic import, lazy load                              |
+| User code breaks visualizer | Catch errors, fallback to last valid frame             |
+| Cycle layout complexity     | Precompute layout per frame; cache positions           |
 
 ---
 
@@ -413,7 +427,7 @@ interface ProblemDef {
 
 ---
 
-##  Thought Process & Rationale (Explicit)
+## Thought Process & Rationale (Explicit)
 
 **Why React Flow?**  
 It provides nodes, edges, custom components, pan/zoom, and handles cycles well. D3 is lower-level; Canvas is faster but harder to make interactive.
@@ -438,7 +452,7 @@ Real debugging requires edge cases. It also lets users see how the same code beh
 
 ---
 
-##  Conclusion
+## Conclusion
 
 AlgoTrace is no longer just a visualizer—it is a **time-travel debugger for pointer-based algorithms**. By combining Babel instrumentation, Proxy-based mutation tracking, implicit linked-list abstraction, and a cycle-aware React Flow visualizer, it becomes a powerful learning tool that is also extensible, secure, and pleasant to use.
 

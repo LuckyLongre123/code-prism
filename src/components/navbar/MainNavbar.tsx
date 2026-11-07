@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useSyncExternalStore, useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import React, { useEffect, useSyncExternalStore, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Sun,
   Moon,
@@ -13,8 +13,8 @@ import {
   Info,
   Mail,
   Settings,
-} from 'lucide-react';
-import { useThemeStore } from '@/lib/store/theme-store';
+} from "lucide-react";
+import { useThemeStore } from "@/lib/store/theme-store";
 
 const emptySubscribe = () => () => {};
 
@@ -29,25 +29,25 @@ export function MainNavbar() {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
   // Synchronize Zustand theme store state with <html class="dark|light">
   useEffect(() => {
     const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.remove('light');
-      root.classList.add('dark');
+    if (theme === "dark") {
+      root.classList.remove("light");
+      root.classList.add("dark");
     } else {
-      root.classList.remove('dark');
-      root.classList.add('light');
+      root.classList.remove("dark");
+      root.classList.add("light");
     }
   }, [theme]);
 
   // Synchronize across browser tabs via storage events
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'algotrace-theme-store' && e.newValue) {
+      if (e.key === "algotrace-theme-store" && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.state?.theme) {
@@ -59,15 +59,15 @@ export function MainNavbar() {
       }
     };
 
-    window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   const navLinks = [
-    { label: 'Home', href: '/', icon: Home },
-    { label: 'About', href: '/about', icon: Info },
-    { label: 'Contact', href: '/contact', icon: Mail },
-    { label: 'Settings', href: '/settings', icon: Settings },
+    { label: "Home", href: "/", icon: Home },
+    { label: "About", href: "/about", icon: Info },
+    { label: "Contact", href: "/contact", icon: Mail },
+    { label: "Settings", href: "/settings", icon: Settings },
   ];
 
   return (
@@ -88,7 +88,10 @@ export function MainNavbar() {
         </Link>
 
         {/* Center / Right Nav Links (Desktop >= sm) */}
-        <nav className="hidden sm:flex items-center gap-5 md:gap-6" aria-label="Main Navigation">
+        <nav
+          className="hidden sm:flex items-center gap-5 md:gap-6"
+          aria-label="Main Navigation"
+        >
           {navLinks.map((link) => {
             const isActive = pathname === link.href;
             return (
@@ -96,7 +99,7 @@ export function MainNavbar() {
                 key={link.label}
                 href={link.href}
                 className={`text-xs sm:text-sm font-medium transition-colors hover:text-foreground active:scale-95 ${
-                  isActive ? 'text-accent font-semibold' : 'text-muted'
+                  isActive ? "text-accent font-semibold" : "text-muted"
                 }`}
               >
                 {link.label}
@@ -114,7 +117,7 @@ export function MainNavbar() {
             aria-label="Toggle color theme"
             className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
-            {mounted && theme === 'light' ? (
+            {mounted && theme === "light" ? (
               <Moon className="h-3.5 w-3.5 text-foreground" />
             ) : (
               <Sun className="h-3.5 w-3.5 text-accent" />
@@ -125,7 +128,7 @@ export function MainNavbar() {
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? 'Close Menu' : 'Open Menu'}
+            aria-label={mobileMenuOpen ? "Close Menu" : "Open Menu"}
             aria-expanded={mobileMenuOpen}
             className="sm:hidden flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
           >
@@ -144,7 +147,10 @@ export function MainNavbar() {
           className="sm:hidden border-b border-border bg-panel px-4 py-3 shadow-xl animate-in slide-in-from-top duration-150"
           onClick={() => setMobileMenuOpen(false)}
         >
-          <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
+          <nav
+            className="flex flex-col space-y-1"
+            aria-label="Mobile Navigation"
+          >
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
@@ -154,8 +160,8 @@ export function MainNavbar() {
                   href={link.href}
                   className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'bg-panel-border/80 text-accent font-semibold'
-                      : 'text-muted hover:text-foreground hover:bg-panel-hover'
+                      ? "bg-panel-border/80 text-accent font-semibold"
+                      : "text-muted hover:text-foreground hover:bg-panel-hover"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" />
@@ -172,12 +178,16 @@ export function MainNavbar() {
                 }}
                 className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer w-full"
               >
-                {mounted && theme === 'light' ? (
+                {mounted && theme === "light" ? (
                   <Moon className="h-4 w-4 text-foreground shrink-0" />
                 ) : (
                   <Sun className="h-4 w-4 text-accent shrink-0" />
                 )}
-                <span>{mounted && theme === 'light' ? 'Switch to Dark Mode' : 'Switch to Light Mode'}</span>
+                <span>
+                  {mounted && theme === "light"
+                    ? "Switch to Dark Mode"
+                    : "Switch to Light Mode"}
+                </span>
               </button>
             </div>
           </nav>

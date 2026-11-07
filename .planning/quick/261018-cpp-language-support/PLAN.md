@@ -1,6 +1,7 @@
 # Quick Task 38: Scalable Architecture C++ Language Integration
 
 ## Goal
+
 Add 'C++' as a first-class supported language in the Monaco Code Editor to validate AlgoTrace's multi-language scalable architecture. Include C++ types, templates, active problem starter codes, language switching, localStorage persistence, editor features (Ctrl+S, zoom, custom cursor), and a graceful execution fallback informing the user that C++ execution requires WebAssembly and is planned for v2.
 
 ## Key Changes

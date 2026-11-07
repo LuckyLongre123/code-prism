@@ -8,9 +8,11 @@ date: 2026-10-24
 # Quick Task: LeetCode GraphQL Sync for Problem Descriptions
 
 ## Purpose
+
 Fetch official HTML problem descriptions for the 303 problems in the catalog using LeetCode's public GraphQL API (`https://leetcode.com/graphql`) and update each problem directly in MongoDB with rate-limiting delay.
 
 ## Plan
+
 1. **Step 1: Test the API First (`scripts/test-lc-api.ts`)**
    - Create test script sending a POST to `https://leetcode.com/graphql`.
    - Query: `query questionData($titleSlug: String!) { question(titleSlug: $titleSlug) { content } }`.

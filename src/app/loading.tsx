@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 /**
  * Root Loading UI for Next.js App Router

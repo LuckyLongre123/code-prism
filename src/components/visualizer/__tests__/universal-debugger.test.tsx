@@ -1,19 +1,19 @@
-import { describe, it, expect, beforeEach } from 'bun:test';
-import React from 'react';
-import { renderToString } from 'react-dom/server';
-import { UniversalDebugger } from '../UniversalDebugger';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { Frame, ProblemDef } from '@/types';
+import { describe, it, expect, beforeEach } from "bun:test";
+import React from "react";
+import { renderToString } from "react-dom/server";
+import { UniversalDebugger } from "../UniversalDebugger";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { Frame, ProblemDef } from "@/types";
 
-describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floating Windows)', () => {
+describe("Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floating Windows)", () => {
   const mockProblem: ProblemDef = {
-    id: 'maximum-subarray-sum-with-one-deletion',
-    title: 'Maximum Subarray Sum with One Deletion',
-    difficulty: 'Medium',
-    category: 'Kadane\'s Algo & Prefix Sum' as any,
-    dataStructureCategory: 'Array',
-    visualizerType: 'array-1d',
-    description: 'Find maximum subarray sum with one deletion.',
+    id: "maximum-subarray-sum-with-one-deletion",
+    title: "Maximum Subarray Sum with One Deletion",
+    difficulty: "Medium",
+    category: "Kadane's Algo & Prefix Sum" as any,
+    dataStructureCategory: "Array",
+    visualizerType: "array-1d",
+    description: "Find maximum subarray sum with one deletion.",
     examples: [],
     constraints: [],
     starterCode: `function maximumSubarraySumWithOneDeletion(arr: number[]): number {
@@ -25,19 +25,23 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
 }`,
     testCases: [
       {
-        id: 'case-1',
-        name: 'Case 1',
+        id: "case-1",
+        name: "Case 1",
         input: { nums: [1, -2, 0, 3] },
         expected: 4,
       },
     ],
-    buildInput: () => ({ type: 'implicit', initialValue: [1, -2, 0, 3], getNext: () => null }),
+    buildInput: () => ({
+      type: "implicit",
+      initialValue: [1, -2, 0, 3],
+      getNext: () => null,
+    }),
     validate: () => ({ passed: true }),
   };
 
   beforeEach(() => {
     useExecutionStore.setState({
-      activeTab: 'visualizer',
+      activeTab: "visualizer",
       isDebugMode: false,
       frames: [],
       currentStep: 0,
@@ -51,20 +55,24 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
   });
 
   it('renders EmptyState ("Ready to Time-Travel?") when isDebugMode is false', () => {
-    const html = renderToString(<UniversalDebugger problem={mockProblem} activeTab="visualizer" />);
-    expect(html).toContain('Ready to Time-Travel?');
-    expect(html).toContain('Run your code, then hit Debug to step through execution.');
-    expect(html).toContain('Visualizer');
+    const html = renderToString(
+      <UniversalDebugger problem={mockProblem} activeTab="visualizer" />,
+    );
+    expect(html).toContain("Ready to Time-Travel?");
+    expect(html).toContain(
+      "Run your code, then hit Debug to step through execution.",
+    );
+    expect(html).toContain("Visualizer");
   });
 
-  it('renders full-screen background canvas when isDebugMode is true', () => {
+  it("renders full-screen background canvas when isDebugMode is true", () => {
     useExecutionStore.setState({
       isDebugMode: true,
       frames: [
         {
           step: 0,
           line: 2,
-          event: 'init',
+          event: "init",
           nodes: {},
           pointers: {},
           variables: { n: 4 },
@@ -78,27 +86,29 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
         problem={mockProblem}
         activeTab="visualizer"
         isDebugMode={true}
-      />
+      />,
     );
 
     // Canvas container & ReactFlow background render
-    expect(html).toContain('react-flow');
-    expect(html).toContain('react-flow__background');
+    expect(html).toContain("react-flow");
+    expect(html).toContain("react-flow__background");
     // Does NOT render any linked list nodes
-    expect(html).not.toContain('linked-list-node');
-    expect(html).not.toContain('pointer-badge');
+    expect(html).not.toContain("linked-list-node");
+    expect(html).not.toContain("pointer-badge");
   });
 
-  it('renders absolute floating windows (CallStack, Code Context, and Player Dock) during debug mode', () => {
+  it("renders absolute floating windows (CallStack, Code Context, and Player Dock) during debug mode", () => {
     const mockFrames: Frame[] = [
       {
         step: 0,
         line: 2,
-        event: 'init',
+        event: "init",
         nodes: {},
         pointers: {},
         variables: { n: 4, noDel: 1 },
-        callStack: [{ name: 'maximumSubarraySumWithOneDeletion', callerLine: 1 }],
+        callStack: [
+          { name: "maximumSubarraySumWithOneDeletion", callerLine: 1 },
+        ],
       },
     ];
 
@@ -118,26 +128,26 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
         activeTab="visualizer"
         isDebugMode={true}
         frames={mockFrames}
-      />
+      />,
     );
 
     // Call Stack Panel floating window is rendered
-    expect(html).toContain('Call Stack');
+    expect(html).toContain("Call Stack");
     // Floating Time-Travel Player Dock is rendered
-    expect(html).toContain('Time-travel execution player');
+    expect(html).toContain("Time-travel execution player");
     // Draggable / absolute container classes exist for docks
-    expect(html).toContain('nodrag absolute');
+    expect(html).toContain("nodrag absolute");
   });
 
-  it('displays Jump to Crash Frame banner when an error occurs during debugging', () => {
+  it("displays Jump to Crash Frame banner when an error occurs during debugging", () => {
     const executionResult = {
-      type: 'EXECUTION_RESULT' as const,
+      type: "EXECUTION_RESULT" as const,
       frames: [],
       output: null,
       executionTimeMs: 10,
       error: {
-        type: 'RuntimeError' as const,
-        message: 'Cannot read properties of null',
+        type: "RuntimeError" as const,
+        message: "Cannot read properties of null",
         line: 2,
       },
     };
@@ -148,7 +158,7 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
         {
           step: 0,
           line: 2,
-          event: 'error',
+          event: "error",
           nodes: {},
           pointers: {},
           variables: {},
@@ -164,11 +174,11 @@ describe('Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
         activeTab="visualizer"
         isDebugMode={true}
         executionResult={executionResult}
-      />
+      />,
     );
-    const html = rawHtml.replace(/<!--.*?-->/g, '');
+    const html = rawHtml.replace(/<!--.*?-->/g, "");
 
-    expect(html).toContain('Execution encountered an error at step 0');
-    expect(html).toContain('Jump to Crash Frame');
+    expect(html).toContain("Execution encountered an error at step 0");
+    expect(html).toContain("Jump to Crash Frame");
   });
 });

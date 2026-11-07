@@ -9,15 +9,15 @@ A user can visit the AlgoTrace problem set dashboard in dark or light mode, brow
 
 ## Architectural Decisions
 
-| Decision | Choice | Rationale |
-|---|---|---|
-| Framework | Next.js 16 App Router (React 19) | Server components by default, fast dynamic routing for `/workspace/[id]`, zero layout shift |
-| Styling | Tailwind CSS v4 | Zero-runtime CSS, dark mode native support via classes/variables, responsive utility-first design |
-| State Management | Zustand with LocalStorage persistence | Lightweight (<2KB), minimal boilerplate, supports client-side persistence for problem solve status |
-| Icons | Lucide React | Clean, scalable SVG icons with accessible labeling |
-| Problem Configuration | Type-safe `ProblemDef` configs with Discriminated Unions | Standalone declarative files in `src/problems/[id].ts` aggregated via `registry.ts`; adding new problems requires zero engine changes |
-| Execution Sandboxing (Target) | Web Worker + JS Proxy + Babel AST (Phase 3) | Never runs untrusted user code on the main UI thread; Proxy intercepts `.next` mutations |
-| Visualization Canvas (Target) | React Flow (Phase 2) | Declarative node graph layout with custom node components and smooth pan/zoom |
+| Decision                      | Choice                                                   | Rationale                                                                                                                             |
+| ----------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Framework                     | Next.js 16 App Router (React 19)                         | Server components by default, fast dynamic routing for `/workspace/[id]`, zero layout shift                                           |
+| Styling                       | Tailwind CSS v4                                          | Zero-runtime CSS, dark mode native support via classes/variables, responsive utility-first design                                     |
+| State Management              | Zustand with LocalStorage persistence                    | Lightweight (<2KB), minimal boilerplate, supports client-side persistence for problem solve status                                    |
+| Icons                         | Lucide React                                             | Clean, scalable SVG icons with accessible labeling                                                                                    |
+| Problem Configuration         | Type-safe `ProblemDef` configs with Discriminated Unions | Standalone declarative files in `src/problems/[id].ts` aggregated via `registry.ts`; adding new problems requires zero engine changes |
+| Execution Sandboxing (Target) | Web Worker + JS Proxy + Babel AST (Phase 3)              | Never runs untrusted user code on the main UI thread; Proxy intercepts `.next` mutations                                              |
+| Visualization Canvas (Target) | React Flow (Phase 2)                                     | Declarative node graph layout with custom node components and smooth pan/zoom                                                         |
 
 ## Stack Touched in Phase 1
 

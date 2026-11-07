@@ -2,7 +2,15 @@
 phase: 04-time-travel-player
 plan: 02
 subsystem: time-travel-player
-tags: [react, glassmorphism, slider, timeline, requestAnimationFrame, playback-engine]
+tags:
+  [
+    react,
+    glassmorphism,
+    slider,
+    timeline,
+    requestAnimationFrame,
+    playback-engine,
+  ]
 
 # Dependency graph
 requires:
@@ -17,7 +25,12 @@ affects: [04-03-PLAN, visualizer]
 # Tech tracking
 tech-stack:
   added: []
-  patterns: [RAF Delta-Time Accumulator, Glassmorphism Floating Dock, Milestone Timeline Ticks]
+  patterns:
+    [
+      RAF Delta-Time Accumulator,
+      Glassmorphism Floating Dock,
+      Milestone Timeline Ticks,
+    ]
 
 key-files:
   created:

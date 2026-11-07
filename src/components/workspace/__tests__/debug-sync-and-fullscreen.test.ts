@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
-import { useExecutionStore } from '@/lib/store/execution-store';
-import { getProblemById } from '@/problems/registry';
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { useExecutionStore } from "@/lib/store/execution-store";
+import { getProblemById } from "@/problems/registry";
 
-describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', () => {
+describe("Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization", () => {
   beforeEach(() => {
     useExecutionStore.getState().reset();
   });
@@ -11,38 +11,42 @@ describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', 
     useExecutionStore.getState().reset();
   });
 
-  it('strictly fetches latest code from activeEditor instance on triggerDebug and syncs store currentCode', () => {
-    const problem = getProblemById('linked-list-cycle');
+  it("strictly fetches latest code from activeEditor instance on triggerDebug and syncs store currentCode", () => {
+    const problem = getProblemById("linked-list-cycle");
     useExecutionStore.setState({
       currentProblem: problem,
-      currentCode: 'function oldCode() { return false; }',
+      currentCode: "function oldCode() { return false; }",
     });
 
     const mockEditor = {
-      getValue: () => 'function freshlyEditedCode() { return true; }',
+      getValue: () => "function freshlyEditedCode() { return true; }",
       getModel: () => ({ isDisposed: () => false }),
     };
 
     useExecutionStore.getState().setActiveEditor(mockEditor);
 
-    expect(useExecutionStore.getState().currentCode).toBe('function oldCode() { return false; }');
+    expect(useExecutionStore.getState().currentCode).toBe(
+      "function oldCode() { return false; }",
+    );
 
     // Trigger debug
     useExecutionStore.getState().triggerDebug();
 
     // Verify currentCode is immediately updated to the editor's live buffer value
-    expect(useExecutionStore.getState().currentCode).toBe('function freshlyEditedCode() { return true; }');
+    expect(useExecutionStore.getState().currentCode).toBe(
+      "function freshlyEditedCode() { return true; }",
+    );
   });
 
-  it('strictly fetches latest code from activeEditor instance on runExecution when code arg is omitted', async () => {
-    const problem = getProblemById('linked-list-cycle');
+  it("strictly fetches latest code from activeEditor instance on runExecution when code arg is omitted", async () => {
+    const problem = getProblemById("linked-list-cycle");
     useExecutionStore.setState({
       currentProblem: problem,
-      currentCode: 'const stale = 1;',
+      currentCode: "const stale = 1;",
     });
 
     const mockEditor = {
-      getValue: () => 'function freshlyEditedCode() { return true; }',
+      getValue: () => "function freshlyEditedCode() { return true; }",
       getModel: () => ({ isDisposed: () => false }),
     };
 
@@ -50,14 +54,17 @@ describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', 
 
     await useExecutionStore.getState().runExecution(problem);
 
-    expect(useExecutionStore.getState().currentCode).toBe('function freshlyEditedCode() { return true; }');
+    expect(useExecutionStore.getState().currentCode).toBe(
+      "function freshlyEditedCode() { return true; }",
+    );
   });
 
-  it('preserves normal layout while executing and sets visualizerFullscreen upon successful debug completion', async () => {
-    const problem = getProblemById('linked-list-cycle');
+  it("preserves normal layout while executing and sets visualizerFullscreen upon successful debug completion", async () => {
+    const problem = getProblemById("linked-list-cycle");
     useExecutionStore.setState({
       currentProblem: problem,
-      currentCode: 'function hasCycle(head: ListNode | null): boolean { return false; }',
+      currentCode:
+        "function hasCycle(head: ListNode | null): boolean { return false; }",
       visualizerFullscreen: false,
     });
 
@@ -76,7 +83,7 @@ describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', 
     expect(useExecutionStore.getState().isDebugMode).toBe(true);
   });
 
-  it('simulates resizable panel collapse logic: editor height becomes 0 on debug maximize', () => {
+  it("simulates resizable panel collapse logic: editor height becomes 0 on debug maximize", () => {
     const totalHeight = 800;
     let editorHeight = 480; // 60%
     let visualizerHeight = 320; // 40%
@@ -93,4 +100,3 @@ describe('Global Debugger Mode: Auto-Full-Screen & Fresh Code Synchronization', 
     expect(visualizerHeight).toBe(800);
   });
 });
-

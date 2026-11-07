@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect } from 'react';
-import { useExecutionStore } from '@/lib/store/execution-store';
+import { useEffect } from "react";
+import { useExecutionStore } from "@/lib/store/execution-store";
 
 /**
  * Checks if a keyboard event originated from an input, textarea,
@@ -11,8 +11,8 @@ import { useExecutionStore } from '@/lib/store/execution-store';
 export function isEditableElement(target: any): boolean {
   if (!target) return false;
 
-  const tagName = String(target.tagName || '').toUpperCase();
-  if (tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
+  const tagName = String(target.tagName || "").toUpperCase();
+  if (tagName === "INPUT" || tagName === "TEXTAREA" || tagName === "SELECT") {
     return true;
   }
 
@@ -21,36 +21,39 @@ export function isEditableElement(target: any): boolean {
   }
 
   // Check role='textbox' directly on element
-  const role = typeof target.getAttribute === 'function' ? target.getAttribute('role') : target.role;
-  if (role === 'textbox') {
+  const role =
+    typeof target.getAttribute === "function"
+      ? target.getAttribute("role")
+      : target.role;
+  if (role === "textbox") {
     return true;
   }
 
   // Check class name on target directly (e.g. Monaco's textarea has class 'inputarea')
   const className =
-    typeof target.className === 'string'
+    typeof target.className === "string"
       ? target.className
-      : typeof target.getAttribute === 'function'
-        ? target.getAttribute('class') || ''
-        : '';
+      : typeof target.getAttribute === "function"
+        ? target.getAttribute("class") || ""
+        : "";
   if (
-    className.includes('monaco-editor') ||
-    className.includes('inputarea') ||
-    className.includes('monaco-mouse-cursor-text') ||
-    className.includes('view-lines') ||
-    className.includes('view-line') ||
-    className.includes('lines-content') ||
-    className.includes('editor-container')
+    className.includes("monaco-editor") ||
+    className.includes("inputarea") ||
+    className.includes("monaco-mouse-cursor-text") ||
+    className.includes("view-lines") ||
+    className.includes("view-line") ||
+    className.includes("lines-content") ||
+    className.includes("editor-container")
   ) {
     return true;
   }
 
   // Check closest ancestor matching Monaco containers or textbox roles
-  if (typeof target.closest === 'function') {
+  if (typeof target.closest === "function") {
     if (
-      target.closest('.monaco-editor') ||
-      target.closest('.inputarea') ||
-      target.closest('.monaco-mouse-cursor-text') ||
+      target.closest(".monaco-editor") ||
+      target.closest(".inputarea") ||
+      target.closest(".monaco-mouse-cursor-text") ||
       target.closest('[role="textbox"]') ||
       target.closest('[id*="editor"]')
     ) {
@@ -78,30 +81,44 @@ export function useKeyboardShortcuts() {
     const handleKeyDown = (e: KeyboardEvent) => {
       // 1. Bulletproof check: Never intercept keystrokes if focused inside Monaco Editor or any input
       const store = useExecutionStore.getState();
-      if (store.activeEditor && typeof store.activeEditor.hasTextFocus === 'function' && store.activeEditor.hasTextFocus()) {
+      if (
+        store.activeEditor &&
+        typeof store.activeEditor.hasTextFocus === "function" &&
+        store.activeEditor.hasTextFocus()
+      ) {
         return;
       }
 
-      if (typeof document !== 'undefined') {
+      if (typeof document !== "undefined") {
         const activeTag = document.activeElement?.tagName;
-        if (activeTag === 'TEXTAREA' || activeTag === 'INPUT' || activeTag === 'SELECT') {
+        if (
+          activeTag === "TEXTAREA" ||
+          activeTag === "INPUT" ||
+          activeTag === "SELECT"
+        ) {
           return;
         }
-        if (document.activeElement?.closest('.monaco-editor') || document.querySelector('.monaco-editor.focused')) {
+        if (
+          document.activeElement?.closest(".monaco-editor") ||
+          document.querySelector(".monaco-editor.focused")
+        ) {
           return;
         }
       }
 
-      const activeEl = typeof document !== 'undefined' ? document.activeElement : null;
+      const activeEl =
+        typeof document !== "undefined" ? document.activeElement : null;
       if (isEditableElement(e.target) || isEditableElement(activeEl)) {
         return;
       }
 
-      const isMac = typeof navigator !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform);
+      const isMac =
+        typeof navigator !== "undefined" &&
+        /Mac|iPod|iPhone|iPad/.test(navigator.platform);
       const isCtrlOrCmd = isMac ? e.metaKey : e.ctrlKey;
 
       // Debug: Ctrl+Shift+Enter / Cmd+Shift+Enter
-      if (isCtrlOrCmd && e.shiftKey && e.key === 'Enter') {
+      if (isCtrlOrCmd && e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         try {
           useExecutionStore.getState().triggerDebug();
@@ -112,7 +129,7 @@ export function useKeyboardShortcuts() {
       }
 
       // Run: Ctrl+Enter / Cmd+Enter
-      if (isCtrlOrCmd && !e.shiftKey && e.key === 'Enter') {
+      if (isCtrlOrCmd && !e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         try {
           useExecutionStore.getState().triggerRun();
@@ -128,13 +145,13 @@ export function useKeyboardShortcuts() {
       }
 
       // Space: Play / Pause (Guaranteed to never fire if typing in Monaco or any input)
-      if (e.code === 'Space' || e.key === ' ') {
+      if (e.code === "Space" || e.key === " ") {
         if (
-          typeof document !== 'undefined' &&
-          (document.activeElement?.tagName === 'TEXTAREA' ||
-            document.activeElement?.tagName === 'INPUT' ||
+          typeof document !== "undefined" &&
+          (document.activeElement?.tagName === "TEXTAREA" ||
+            document.activeElement?.tagName === "INPUT" ||
             (document.activeElement as HTMLElement)?.isContentEditable ||
-            document.activeElement?.closest('.monaco-editor') ||
+            document.activeElement?.closest(".monaco-editor") ||
             isEditableElement(e.target) ||
             isEditableElement(document.activeElement))
         ) {
@@ -146,49 +163,55 @@ export function useKeyboardShortcuts() {
       }
 
       // ArrowLeft: Step Backward
-      if (e.key === 'ArrowLeft') {
+      if (e.key === "ArrowLeft") {
         e.preventDefault();
         state.stepBackward();
         return;
       }
 
       // ArrowRight: Step Forward
-      if (e.key === 'ArrowRight') {
+      if (e.key === "ArrowRight") {
         e.preventDefault();
         state.stepForward();
         return;
       }
 
       // Home: Jump to Start
-      if (e.key === 'Home') {
+      if (e.key === "Home") {
         e.preventDefault();
         state.jumpToStart();
         return;
       }
 
       // End: Jump to End
-      if (e.key === 'End') {
+      if (e.key === "End") {
         e.preventDefault();
         state.jumpToEnd();
         return;
       }
 
       // 'c' or 'C': Toggle Floating Code Panel when in Debug Mode or Fullscreen
-      if ((e.key === 'c' || e.key === 'C') && (state.visualizerFullscreen || state.isDebugMode)) {
+      if (
+        (e.key === "c" || e.key === "C") &&
+        (state.visualizerFullscreen || state.isDebugMode)
+      ) {
         e.preventDefault();
         state.toggleFloatingCode();
         return;
       }
 
       // 's' or 'S': Toggle Call Stack Panel when in Debug Mode or Fullscreen
-      if ((e.key === 's' || e.key === 'S') && (state.visualizerFullscreen || state.isDebugMode)) {
+      if (
+        (e.key === "s" || e.key === "S") &&
+        (state.visualizerFullscreen || state.isDebugMode)
+      ) {
         e.preventDefault();
         state.toggleCallStack();
         return;
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 }

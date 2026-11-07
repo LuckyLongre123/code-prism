@@ -8,6 +8,7 @@ date: "2026-10-18"
 Resolved the validation bug producing false positives where falsy outputs (such as `null` or `undefined`) passed for `false`.
 
 ## Key Changes
+
 1. **`src/problems/happy-number.ts`**:
    - Replaced loose `Boolean(result) === Boolean(context.testCase.expected)` coercion with strict type and value matching: `typeof result === 'boolean' && result === expected`.
    - Preserved raw `actual: result` so `null` and `undefined` are accurately formatted and displayed in the UI rather than coerced to `false`.
@@ -25,5 +26,6 @@ Resolved the validation bug producing false positives where falsy outputs (such 
    - Added 5 automated tests verifying that returning `null`, `undefined`, `0`, or empty string when `false` is expected strictly fails.
 
 ## Verification
+
 - `bun test`: All 44 tests pass across 9 test files.
 - `bun x tsc --noEmit`: 0 compiler errors.

@@ -1,6 +1,7 @@
 # Quick Task 30: Fix Mobile Responsive Layouts
 
 ## Goal
+
 Fix mobile responsive layouts across the workspace: navbar redundancy, typography scaling, auto-scroll on Run, panel clipping with `100dvh`, and bottom panel collapse minimum height.
 
 ## Changes Required
@@ -31,5 +32,6 @@ Fix mobile responsive layouts across the workspace: navbar redundancy, typograph
    - When collapsed on mobile (`isVisualizerCollapsed`), retain a strict minimum height of `h-12 min-h-[48px]` (previously `h-9 min-h-[36px]`) so the panel header and 'Expand' button (ChevronDown) always remain visible and clickable.
 
 ## Verification
+
 - `bun test` passes (54+ tests).
 - `bun x tsc --noEmit` passes with 0 errors.

@@ -6,6 +6,7 @@
 ## Tasks
 
 ### Task 1: Fix Mobile Panel Controls (Maximize & Collapse)
+
 - **Files**:
   - `src/components/workspace/WorkspacePanelContext.tsx`
   - `src/components/workspace/WorkspaceLayout.tsx`
@@ -19,6 +20,7 @@
   - In `LinkedListVisualizer.tsx`: hide canvas/body when `isVisualizerCollapsed` is true on mobile.
 
 ### Task 2: Visualizer Node Sizing & Mobile Touch Optimizations
+
 - **Files**:
   - `src/components/visualizer/LinkedListVisualizer.tsx`
 - **Actions**:
@@ -28,6 +30,7 @@
   - Ensure touch gestures `panOnDrag={true}`, `zoomOnPinch={true}`, `zoomOnDoubleClick={true}` remain active.
 
 ### Task 3: Theme-Aware Custom Cursor & React Flow Override
+
 - **Files**:
   - `src/app/globals.css`
 - **Actions**:
@@ -38,6 +41,7 @@
   - Override `.react-flow__pane` so it uses the theme-aware cursor instead of hiding or clashing in light mode.
 
 ### Task 4: Global Click Effect & Micro-Animations
+
 - **Files**:
   - `src/components/ui/ClickEffect.tsx` (new)
   - `src/app/layout.tsx`
@@ -48,6 +52,7 @@
   - Ensure interactive buttons have `active:scale-95 transition-transform duration-100`.
 
 ## Verification
+
 - Run `bun run build` to ensure clean TypeScript compilation.
 - Browser test at 375px mobile viewport: test Maximize & Collapse buttons, verify node sizing at minZoom 0.7.
 - Browser test light and dark mode: verify theme-aware custom cursor and click burst effect.

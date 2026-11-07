@@ -12,6 +12,7 @@ files_changed:
 ---
 
 ## Symptoms
+
 - expected: Custom code typed in TypeScript is preserved in localStorage when switching to JavaScript and back to TypeScript.
 - actual: Switching to JavaScript and back to TypeScript causes the editor to reset to the default starter code.
 - errors: None reported in console; localStorage cache was silently overwritten by default starter code.
@@ -22,19 +23,23 @@ files_changed:
   3. Switch language back to TS. Custom TS code was lost and replaced with default code.
 
 ## Root Cause
+
 When the user switched languages (e.g. from TS to JS):
+
 1. `model.setValue(targetCode)` was called with the incoming JS starter code.
 2. Monaco immediately fired `onDidChangeContent`, triggering `@monaco-editor/react`'s `onChange`.
 3. The `onChange` handler was not guarding against programmatic updates, and called `debouncedSave(language, nextVal)` where `language` in that render closure was still `'typescript'` and `nextVal` was the JS starter code.
 4. When the debounce timer fired, it wrote the JS starter code into `localStorage` under `typescript`, destroying the user's custom code.
 
 ## Fix
+
 1. Added `isSwitchingRef` (active during language switch), `isHydratingRef` (active during mount), and `programmaticValueRef` (matching value set by code).
 2. Inside `debouncedSave` and `onChange`, if `isSwitchingRef.current || isHydratingRef.current`, the event is completely ignored.
 3. Updated all persistence and reset calls to always use `languageRef.current` rather than render closure variables.
 4. Added timeout settling window (150ms) to ensure all asynchronous Monaco buffer and language notifications complete before allowing `onChange` to persist.
 
 ## Verification
+
 - Unit test in `src/components/editor/__tests__/code-editor-mount.test.ts` simulates the exact race condition and asserts `loadProblemCode(problemId).typescript` is never overwritten.
 - All 55 tests pass in `bun test`.
 - TypeScript verification passes with 0 errors via `bun x tsc --noEmit`.

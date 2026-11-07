@@ -1,38 +1,43 @@
-import { MarkerType } from '@xyflow/react';
-import { Frame, ProblemDef, NodeData } from '@/types';
+import { MarkerType } from "@xyflow/react";
+import { Frame, ProblemDef, NodeData } from "@/types";
 import {
   CustomFlowNode,
   FlowEdge,
   GraphLayoutResult,
   LayoutAlgorithm,
-} from './layout';
+} from "./layout";
 
 const POINTER_PALETTE = [
-  '#22c55e', // emerald green
-  '#FFA116', // amber
-  '#3b82f6', // leetcode blue
-  '#a855f7', // purple
-  '#06b6d4', // cyan
-  '#f43f5e', // rose
-  '#ec4899', // pink
-  '#eab308', // yellow
-  '#14b8a6', // teal
-  '#8b5cf6', // violet
+  "#22c55e", // emerald green
+  "#FFA116", // amber
+  "#3b82f6", // leetcode blue
+  "#a855f7", // purple
+  "#06b6d4", // cyan
+  "#f43f5e", // rose
+  "#ec4899", // pink
+  "#eab308", // yellow
+  "#14b8a6", // teal
+  "#8b5cf6", // violet
 ];
 
 export function getPointerThemeColor(name: string): string {
   const normalized = name.toLowerCase();
-  if (normalized === 'head' || normalized === 'curr' || normalized === 'slow' || normalized === 'tortoise') {
-    return '#22c55e'; // easy green
+  if (
+    normalized === "head" ||
+    normalized === "curr" ||
+    normalized === "slow" ||
+    normalized === "tortoise"
+  ) {
+    return "#22c55e"; // easy green
   }
-  if (normalized === 'fast' || normalized === 'hare') {
-    return '#FFA116'; // amber
+  if (normalized === "fast" || normalized === "hare") {
+    return "#FFA116"; // amber
   }
-  if (normalized === 'prev') {
-    return '#3b82f6'; // lc-blue
+  if (normalized === "prev") {
+    return "#3b82f6"; // lc-blue
   }
-  if (normalized === 'dummy') {
-    return '#a855f7'; // purple
+  if (normalized === "dummy") {
+    return "#a855f7"; // purple
   }
 
   // Deterministic color hash for any dynamic user variable name
@@ -71,7 +76,7 @@ export function getActiveNodeId(frame: Frame | undefined): string | null {
 
   // 2. Check active pointers in priority order: fast, curr, slow, head
   if (frame.pointers) {
-    const priority = ['fast', 'curr', 'slow', 'head'];
+    const priority = ["fast", "curr", "slow", "head"];
     for (const p of priority) {
       const targetId = frame.pointers[p];
       if (targetId && frame.nodes && frame.nodes[targetId]) {
@@ -95,7 +100,7 @@ export function getActiveNodeId(frame: Frame | undefined): string | null {
  */
 export function getCanonicalNodeOrder(
   nodeMap: Record<string, NodeData>,
-  headId?: string | null
+  headId?: string | null,
 ): NodeData[] {
   const allNodes = Object.values(nodeMap);
   if (allNodes.length <= 1) return allNodes;
@@ -134,7 +139,8 @@ export function getCanonicalNodeOrder(
   // Fallback for non-numeric node maps: follow nextId chain starting from head
   const visited = new Set<string>();
   const order: NodeData[] = [];
-  let currId: string | null | undefined = headId && nodeMap[headId] ? headId : allNodes[0]?.id;
+  let currId: string | null | undefined =
+    headId && nodeMap[headId] ? headId : allNodes[0]?.id;
 
   while (currId && nodeMap[currId] && !visited.has(currId)) {
     visited.add(currId);
@@ -173,7 +179,7 @@ export interface NodePosInfo {
  */
 export function extractTopologicalChains(
   nodeMap: Record<string, NodeData>,
-  pointers?: Record<string, string | null>
+  pointers?: Record<string, string | null>,
 ): DynamicChain[] {
   const allNodes = Object.values(nodeMap);
   if (allNodes.length === 0) return [];
@@ -255,7 +261,10 @@ export function extractTopologicalChains(
       chainNodes.push(nodeMap[currId]);
       const nextNodeId: string | null = nodeMap[currId].nextId;
 
-      if (nextNodeId && (visited.has(nextNodeId) || chainNodes.some((n) => n.id === nextNodeId))) {
+      if (
+        nextNodeId &&
+        (visited.has(nextNodeId) || chainNodes.some((n) => n.id === nextNodeId))
+      ) {
         isCycle = true;
         cycleEntryId = nextNodeId;
         break;
@@ -288,7 +297,10 @@ export function extractTopologicalChains(
       chainNodes.push(nodeMap[currId]);
       const nextNodeId: string | null = nodeMap[currId].nextId;
 
-      if (nextNodeId && (visited.has(nextNodeId) || nextNodeId === cycleRoot.id)) {
+      if (
+        nextNodeId &&
+        (visited.has(nextNodeId) || nextNodeId === cycleRoot.id)
+      ) {
         cycleEntryId = nextNodeId;
         break;
       }
@@ -316,22 +328,22 @@ export function extractTopologicalChains(
 export function computeDynamicHierarchicalGraph(
   frame: Frame | undefined,
   problem?: ProblemDef,
-  prevFrame?: Frame
+  prevFrame?: Frame,
 ): GraphLayoutResult {
   if (!frame) {
     return { nodes: [], edges: [] };
   }
 
   const isImplicit =
-    problem?.category === 'Implicit Linked Lists' ||
-    problem?.visualizerType === 'implicit-array';
+    problem?.category === "Implicit Linked Lists" ||
+    problem?.visualizerType === "implicit-array";
 
   const nodeMap = frame.nodes || {};
   const allNodes = Object.values(nodeMap);
 
   // Fallback for empty list (head is null)
   if (allNodes.length === 0) {
-    if (!isImplicit && frame.pointers && 'head' in frame.pointers) {
+    if (!isImplicit && frame.pointers && "head" in frame.pointers) {
       const nullPointers = Object.entries(frame.pointers)
         .filter(([, id]) => id === null)
         .map(([p]) => p);
@@ -339,12 +351,12 @@ export function computeDynamicHierarchicalGraph(
       return {
         nodes: [
           {
-            id: 'node-null',
-            type: 'linkedListNode',
+            id: "node-null",
+            type: "linkedListNode",
             position: { x: 40, y: 80 },
             data: {
-              val: 'null',
-              pointers: nullPointers.length > 0 ? nullPointers : ['head'],
+              val: "null",
+              pointers: nullPointers.length > 0 ? nullPointers : ["head"],
               isNull: true,
             },
           },
@@ -382,18 +394,21 @@ export function computeDynamicHierarchicalGraph(
 
       const isActive = node.id === activeNodeId;
       const activePointerColor = isActive
-        ? getPointerThemeColor(matchingPointers[0] || 'curr')
+        ? getPointerThemeColor(matchingPointers[0] || "curr")
         : undefined;
 
       nodes.push({
         id: node.id,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x, y },
         zIndex: 10,
         data: {
           val: node.value,
           nextId: node.nextId,
-          nextVal: node.nextId && nodeMap[node.nextId] ? nodeMap[node.nextId].value : null,
+          nextVal:
+            node.nextId && nodeMap[node.nextId]
+              ? nodeMap[node.nextId].value
+              : null,
           pointers: matchingPointers,
           isActive,
           activePointerColor,
@@ -429,7 +444,7 @@ export function computeDynamicHierarchicalGraph(
 
     let nullPointersAssigned = false;
 
-    chains.forEach((chain, rowIdx) => {
+    chains.forEach((chain) => {
       const tail = chain.nodes[chain.nodes.length - 1];
       if (!tail || tail.nextId !== null) return;
 
@@ -439,8 +454,8 @@ export function computeDynamicHierarchicalGraph(
       const nullX = tailPos.x + COL_SPACING;
       const nullY = tailPos.y;
       const nullNodeId =
-        chains.length === 1 && !nodes.some((n) => n.id === 'node-null')
-          ? 'node-null'
+        chains.length === 1 && !nodes.some((n) => n.id === "node-null")
+          ? "node-null"
           : `node-null-${tail.id}`;
 
       const ptrsForThisNull = !nullPointersAssigned ? nullPointers : [];
@@ -450,11 +465,11 @@ export function computeDynamicHierarchicalGraph(
 
       nodes.push({
         id: nullNodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: nullX, y: nullY },
         zIndex: 10,
         data: {
-          val: 'null',
+          val: "null",
           pointers: ptrsForThisNull,
           isNull: true,
         },
@@ -464,16 +479,16 @@ export function computeDynamicHierarchicalGraph(
         id: `e-${tail.id}-${nullNodeId}`,
         source: tail.id,
         target: nullNodeId,
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
+        sourceHandle: "source-right",
+        targetHandle: "target-left",
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        style: { stroke: "#8A8A8A", strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
+          color: "#8A8A8A",
           width: 14,
           height: 14,
         },
@@ -483,15 +498,15 @@ export function computeDynamicHierarchicalGraph(
     if (!nullPointersAssigned && nullPointers.length > 0) {
       const maxX = Array.from(nodePosMap.values()).reduce(
         (max, pos) => Math.max(max, pos.x),
-        40
+        40,
       );
       nodes.push({
-        id: 'node-null',
-        type: 'linkedListNode',
+        id: "node-null",
+        type: "linkedListNode",
         position: { x: maxX + COL_SPACING, y: 80 },
         zIndex: 10,
         data: {
-          val: 'null',
+          val: "null",
           pointers: nullPointers,
           isNull: true,
         },
@@ -509,22 +524,23 @@ export function computeDynamicHierarchicalGraph(
 
     const isMutatedEdge = Boolean(
       frame.mutatedEdge &&
-        frame.mutatedEdge.sourceId === node.id &&
-        (frame.mutatedEdge.property === 'next' ||
-          frame.mutatedEdge.newTargetId === node.nextId)
+      frame.mutatedEdge.sourceId === node.id &&
+      (frame.mutatedEdge.property === "next" ||
+        frame.mutatedEdge.newTargetId === node.nextId),
     );
 
     const edgeKey = `${node.id}->${node.nextId}`;
     const traversedInfo = traversedMap.get(edgeKey);
 
-    let edgeClass = '';
+    let edgeClass = "";
     if (isMutatedEdge) {
-      edgeClass = 'edge-mutated-flash';
+      edgeClass = "edge-mutated-flash";
     } else if (traversedInfo) {
-      edgeClass = 'edge-traversed-dash';
+      edgeClass = "edge-traversed-dash";
     }
 
-    const isOrphanedEdge = node.isOrphaned || Boolean(nodeMap[node.nextId]?.isOrphaned);
+    const isOrphanedEdge =
+      node.isOrphaned || Boolean(nodeMap[node.nextId]?.isOrphaned);
 
     // Same row edge
     if (sourcePos.rank === targetPos.rank) {
@@ -536,29 +552,37 @@ export function computeDynamicHierarchicalGraph(
           source: node.id,
           target: node.nextId,
           className: edgeClass || undefined,
-          sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-          targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
-          type: 'cycleEdge',
+          sourceHandle: isSelfLoop ? "source-top" : "source-bottom",
+          targetHandle: isSelfLoop ? "target-top" : "target-bottom",
+          type: "cycleEdge",
           zIndex: 1,
           animated: isMutatedEdge || Boolean(traversedInfo) || isImplicit,
           style: isMutatedEdge
-            ? { stroke: '#10B981', strokeWidth: 3.5 }
+            ? { stroke: "#10B981", strokeWidth: 3.5 }
             : traversedInfo
-            ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
-            : isOrphanedEdge
-            ? { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' }
-            : isImplicit
-            ? { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' }
-            : { stroke: '#FFA116', strokeWidth: 2.5 },
+              ? {
+                  stroke: traversedInfo.color,
+                  strokeWidth: 2.5,
+                  strokeDasharray: "6 4",
+                }
+              : isOrphanedEdge
+                ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
+                : isImplicit
+                  ? {
+                      stroke: "#FFA116",
+                      strokeWidth: 2.5,
+                      strokeDasharray: "5 4",
+                    }
+                  : { stroke: "#FFA116", strokeWidth: 2.5 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isMutatedEdge
-              ? '#10B981'
+              ? "#10B981"
               : traversedInfo
-              ? traversedInfo.color
-              : isOrphanedEdge
-              ? '#f59e0b'
-              : '#FFA116',
+                ? traversedInfo.color
+                : isOrphanedEdge
+                  ? "#f59e0b"
+                  : "#FFA116",
             width: 16,
             height: 16,
           },
@@ -570,32 +594,40 @@ export function computeDynamicHierarchicalGraph(
           source: node.id,
           target: node.nextId,
           className: edgeClass || undefined,
-          sourceHandle: 'source-right',
-          targetHandle: 'target-left',
-          type: 'smoothstep',
+          sourceHandle: "source-right",
+          targetHandle: "target-left",
+          type: "smoothstep",
           pathOptions: { borderRadius: 12, offset: 24 },
           zIndex: 1,
           animated: isMutatedEdge || Boolean(traversedInfo),
           style: isMutatedEdge
-            ? { stroke: '#10B981', strokeWidth: 3.5 }
+            ? { stroke: "#10B981", strokeWidth: 3.5 }
             : traversedInfo
-            ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
-            : isOrphanedEdge
-            ? { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' }
-            : isImplicit
-            ? { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' }
-            : { stroke: '#8A8A8A', strokeWidth: 2 },
+              ? {
+                  stroke: traversedInfo.color,
+                  strokeWidth: 2.5,
+                  strokeDasharray: "6 4",
+                }
+              : isOrphanedEdge
+                ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
+                : isImplicit
+                  ? {
+                      stroke: "#38bdf8",
+                      strokeWidth: 2,
+                      strokeDasharray: "5 4",
+                    }
+                  : { stroke: "#8A8A8A", strokeWidth: 2 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isMutatedEdge
-              ? '#10B981'
+              ? "#10B981"
               : traversedInfo
-              ? traversedInfo.color
-              : isOrphanedEdge
-              ? '#f59e0b'
-              : isImplicit
-              ? '#38bdf8'
-              : '#8A8A8A',
+                ? traversedInfo.color
+                : isOrphanedEdge
+                  ? "#f59e0b"
+                  : isImplicit
+                    ? "#38bdf8"
+                    : "#8A8A8A",
             width: 14,
             height: 14,
           },
@@ -604,13 +636,13 @@ export function computeDynamicHierarchicalGraph(
     } else {
       // Cross-row edge between different chains
       const isPointingDown = sourcePos.rank < targetPos.rank;
-      const sourceHandle = isPointingDown ? 'source-bottom' : 'source-top';
+      const sourceHandle = isPointingDown ? "source-bottom" : "source-top";
       const targetHandle =
         targetPos.col >= sourcePos.col
-          ? 'target-left'
+          ? "target-left"
           : isPointingDown
-          ? 'target-top'
-          : 'target-bottom';
+            ? "target-top"
+            : "target-bottom";
 
       edges.push({
         id: `e-cross-${node.id}-${node.nextId}`,
@@ -619,18 +651,26 @@ export function computeDynamicHierarchicalGraph(
         className: edgeClass || undefined,
         sourceHandle,
         targetHandle,
-        type: 'smoothstep',
+        type: "smoothstep",
         pathOptions: { borderRadius: 16, offset: 28 },
         zIndex: 1,
         animated: isMutatedEdge || Boolean(traversedInfo),
         style: isMutatedEdge
-          ? { stroke: '#10B981', strokeWidth: 3.5 }
+          ? { stroke: "#10B981", strokeWidth: 3.5 }
           : traversedInfo
-          ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
-          : { stroke: '#3b82f6', strokeWidth: 2.5 },
+            ? {
+                stroke: traversedInfo.color,
+                strokeWidth: 2.5,
+                strokeDasharray: "6 4",
+              }
+            : { stroke: "#3b82f6", strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: isMutatedEdge ? '#10B981' : traversedInfo ? traversedInfo.color : '#3b82f6',
+          color: isMutatedEdge
+            ? "#10B981"
+            : traversedInfo
+              ? traversedInfo.color
+              : "#3b82f6",
           width: 14,
           height: 14,
         },
@@ -648,21 +688,21 @@ export function computeDynamicHierarchicalGraph(
 export function computeContiguousTapeGraph(
   frame: Frame | undefined,
   problem?: ProblemDef,
-  prevFrame?: Frame
+  prevFrame?: Frame,
 ): GraphLayoutResult {
   if (!frame) {
     return { nodes: [], edges: [] };
   }
 
   const isImplicit =
-    problem?.category === 'Implicit Linked Lists' ||
-    problem?.visualizerType === 'implicit-array';
+    problem?.category === "Implicit Linked Lists" ||
+    problem?.visualizerType === "implicit-array";
 
   const nodeMap = frame.nodes || {};
   const nodeKeys = Object.keys(nodeMap);
 
   if (nodeKeys.length === 0) {
-    if (!isImplicit && frame.pointers && 'head' in frame.pointers) {
+    if (!isImplicit && frame.pointers && "head" in frame.pointers) {
       const nullPointers = Object.entries(frame.pointers)
         .filter(([, id]) => id === null)
         .map(([p]) => p);
@@ -670,12 +710,12 @@ export function computeContiguousTapeGraph(
       return {
         nodes: [
           {
-            id: 'node-null',
-            type: 'linkedListNode',
+            id: "node-null",
+            type: "linkedListNode",
             position: { x: 40, y: 80 },
             data: {
-              val: 'null',
-              pointers: nullPointers.length > 0 ? nullPointers : ['head'],
+              val: "null",
+              pointers: nullPointers.length > 0 ? nullPointers : ["head"],
               isNull: true,
             },
           },
@@ -720,20 +760,28 @@ export function computeContiguousTapeGraph(
 
     const isActive = node.id === activeNodeId;
     const activePointerColor = isActive
-      ? getPointerThemeColor(matchingPointers[0] || 'curr')
+      ? getPointerThemeColor(matchingPointers[0] || "curr")
       : undefined;
 
-    const posInfo = nodePosMap.get(node.id) ?? { x: 40, y: 80, rank: 0, col: 0 };
+    const posInfo = nodePosMap.get(node.id) ?? {
+      x: 40,
+      y: 80,
+      rank: 0,
+      col: 0,
+    };
 
     nodes.push({
       id: node.id,
-      type: 'linkedListNode',
+      type: "linkedListNode",
       position: { x: posInfo.x, y: posInfo.y },
       zIndex: 10,
       data: {
         val: node.value,
         nextId: node.nextId,
-        nextVal: node.nextId && nodeMap[node.nextId] ? nodeMap[node.nextId].value : null,
+        nextVal:
+          node.nextId && nodeMap[node.nextId]
+            ? nodeMap[node.nextId].value
+            : null,
         pointers: matchingPointers,
         isActive,
         activePointerColor,
@@ -778,8 +826,8 @@ export function computeContiguousTapeGraph(
       const nullY = isRightSlotFree ? 80 : 190;
       const isRightmost = isRightSlotFree && !occupiedX.has(rightSlotX + 220);
       const nullNodeId =
-        isRightmost && !nodes.some((n) => n.id === 'node-null')
-          ? 'node-null'
+        isRightmost && !nodes.some((n) => n.id === "node-null")
+          ? "node-null"
           : `node-null-${tail.id}`;
 
       occupiedX.add(nullX);
@@ -791,11 +839,11 @@ export function computeContiguousTapeGraph(
 
       nodes.push({
         id: nullNodeId,
-        type: 'linkedListNode',
+        type: "linkedListNode",
         position: { x: nullX, y: nullY },
         zIndex: 10,
         data: {
-          val: 'null',
+          val: "null",
           pointers: ptrsForThisNull,
           isNull: true,
         },
@@ -805,16 +853,16 @@ export function computeContiguousTapeGraph(
         id: `e-${tail.id}-${nullNodeId}`,
         source: tail.id,
         target: nullNodeId,
-        sourceHandle: isRightSlotFree ? 'source-right' : 'source-bottom',
-        targetHandle: isRightSlotFree ? 'target-left' : 'target-top',
-        type: 'smoothstep',
+        sourceHandle: isRightSlotFree ? "source-right" : "source-bottom",
+        targetHandle: isRightSlotFree ? "target-left" : "target-top",
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: '#8A8A8A', strokeWidth: 2 },
+        style: { stroke: "#8A8A8A", strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: '#8A8A8A',
+          color: "#8A8A8A",
           width: 14,
           height: 14,
         },
@@ -822,15 +870,18 @@ export function computeContiguousTapeGraph(
     });
 
     if (!nullPointersAssigned && nullPointers.length > 0) {
-      const maxX = orderedNodes.reduce((max, _, idx) => Math.max(max, idx * 220 + 40), 40);
+      const maxX = orderedNodes.reduce(
+        (max, _, idx) => Math.max(max, idx * 220 + 40),
+        40,
+      );
       const fallbackNullX = maxX + 220;
       nodes.push({
-        id: 'node-null',
-        type: 'linkedListNode',
+        id: "node-null",
+        type: "linkedListNode",
         position: { x: fallbackNullX, y: 80 },
         zIndex: 10,
         data: {
-          val: 'null',
+          val: "null",
           pointers: nullPointers,
           isNull: true,
         },
@@ -847,22 +898,23 @@ export function computeContiguousTapeGraph(
 
     const isMutatedEdge = Boolean(
       frame.mutatedEdge &&
-        frame.mutatedEdge.sourceId === node.id &&
-        (frame.mutatedEdge.property === 'next' ||
-          frame.mutatedEdge.newTargetId === node.nextId)
+      frame.mutatedEdge.sourceId === node.id &&
+      (frame.mutatedEdge.property === "next" ||
+        frame.mutatedEdge.newTargetId === node.nextId),
     );
 
     const edgeKey = `${node.id}->${node.nextId}`;
     const traversedInfo = traversedMap.get(edgeKey);
 
-    let edgeClass = '';
+    let edgeClass = "";
     if (isMutatedEdge) {
-      edgeClass = 'edge-mutated-flash';
+      edgeClass = "edge-mutated-flash";
     } else if (traversedInfo) {
-      edgeClass = 'edge-traversed-dash';
+      edgeClass = "edge-traversed-dash";
     }
 
-    const isOrphanedEdge = node.isOrphaned || Boolean(nodeMap[node.nextId]?.isOrphaned);
+    const isOrphanedEdge =
+      node.isOrphaned || Boolean(nodeMap[node.nextId]?.isOrphaned);
 
     if (targetPos.col <= sourcePos.col) {
       const isSelfLoop = targetPos.col === sourcePos.col;
@@ -871,29 +923,37 @@ export function computeContiguousTapeGraph(
         source: node.id,
         target: node.nextId,
         className: edgeClass || undefined,
-        sourceHandle: isSelfLoop ? 'source-top' : 'source-bottom',
-        targetHandle: isSelfLoop ? 'target-top' : 'target-bottom',
-        type: 'cycleEdge',
+        sourceHandle: isSelfLoop ? "source-top" : "source-bottom",
+        targetHandle: isSelfLoop ? "target-top" : "target-bottom",
+        type: "cycleEdge",
         zIndex: 1,
         animated: isMutatedEdge || Boolean(traversedInfo) || isImplicit,
         style: isMutatedEdge
-          ? { stroke: '#10B981', strokeWidth: 3.5 }
+          ? { stroke: "#10B981", strokeWidth: 3.5 }
           : traversedInfo
-          ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
-          : isOrphanedEdge
-          ? { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' }
-          : isImplicit
-          ? { stroke: '#FFA116', strokeWidth: 2.5, strokeDasharray: '5 4' }
-          : { stroke: '#FFA116', strokeWidth: 2.5 },
+            ? {
+                stroke: traversedInfo.color,
+                strokeWidth: 2.5,
+                strokeDasharray: "6 4",
+              }
+            : isOrphanedEdge
+              ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
+              : isImplicit
+                ? {
+                    stroke: "#FFA116",
+                    strokeWidth: 2.5,
+                    strokeDasharray: "5 4",
+                  }
+                : { stroke: "#FFA116", strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
-            ? '#10B981'
+            ? "#10B981"
             : traversedInfo
-            ? traversedInfo.color
-            : isOrphanedEdge
-            ? '#f59e0b'
-            : '#FFA116',
+              ? traversedInfo.color
+              : isOrphanedEdge
+                ? "#f59e0b"
+                : "#FFA116",
           width: 16,
           height: 16,
         },
@@ -904,32 +964,36 @@ export function computeContiguousTapeGraph(
         source: node.id,
         target: node.nextId,
         className: edgeClass || undefined,
-        sourceHandle: 'source-right',
-        targetHandle: 'target-left',
-        type: 'smoothstep',
+        sourceHandle: "source-right",
+        targetHandle: "target-left",
+        type: "smoothstep",
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: isMutatedEdge || Boolean(traversedInfo),
         style: isMutatedEdge
-          ? { stroke: '#10B981', strokeWidth: 3.5 }
+          ? { stroke: "#10B981", strokeWidth: 3.5 }
           : traversedInfo
-          ? { stroke: traversedInfo.color, strokeWidth: 2.5, strokeDasharray: '6 4' }
-          : isOrphanedEdge
-          ? { stroke: '#f59e0b', strokeWidth: 2, strokeDasharray: '4 4' }
-          : isImplicit
-          ? { stroke: '#38bdf8', strokeWidth: 2, strokeDasharray: '5 4' }
-          : { stroke: '#8A8A8A', strokeWidth: 2 },
+            ? {
+                stroke: traversedInfo.color,
+                strokeWidth: 2.5,
+                strokeDasharray: "6 4",
+              }
+            : isOrphanedEdge
+              ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
+              : isImplicit
+                ? { stroke: "#38bdf8", strokeWidth: 2, strokeDasharray: "5 4" }
+                : { stroke: "#8A8A8A", strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
-            ? '#10B981'
+            ? "#10B981"
             : traversedInfo
-            ? traversedInfo.color
-            : isOrphanedEdge
-            ? '#f59e0b'
-            : isImplicit
-            ? '#38bdf8'
-            : '#8A8A8A',
+              ? traversedInfo.color
+              : isOrphanedEdge
+                ? "#f59e0b"
+                : isImplicit
+                  ? "#38bdf8"
+                  : "#8A8A8A",
           width: 14,
           height: 14,
         },
@@ -948,14 +1012,14 @@ export function computeFrameGraph(
   frame: Frame | undefined,
   problem?: ProblemDef,
   prevFrame?: Frame,
-  layoutModeOverride?: LayoutAlgorithm
+  layoutModeOverride?: LayoutAlgorithm,
 ): GraphLayoutResult {
   const algorithm =
     layoutModeOverride ??
     problem?.visualizerConfig?.layoutInstruction?.algorithm ??
-    'dynamic-hierarchical';
+    "dynamic-hierarchical";
 
-  if (algorithm === 'contiguous-tape') {
+  if (algorithm === "contiguous-tape") {
     return computeContiguousTapeGraph(frame, problem, prevFrame);
   }
 
