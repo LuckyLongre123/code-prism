@@ -311,7 +311,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         window.dispatchEvent(
           new CustomEvent("algotrace:breakpoint-warning", {
             detail: {
-              message: "Please apply at least one breakpoint to debug this code.",
+              message:
+                "Please apply at least one breakpoint to debug this code.",
             },
           }),
         );
@@ -913,7 +914,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         window.dispatchEvent(
           new CustomEvent("algotrace:breakpoint-warning", {
             detail: {
-              message: "Please apply at least one breakpoint to debug this code.",
+              message:
+                "Please apply at least one breakpoint to debug this code.",
             },
           }),
         );

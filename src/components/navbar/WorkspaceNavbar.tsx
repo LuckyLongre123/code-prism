@@ -66,7 +66,9 @@ export function WorkspaceNavbar() {
   }, [isCooldownActive]);
 
   const [cppToastMessage, setCppToastMessage] = useState<string | null>(null);
-  const [breakpointToastMessage, setBreakpointToastMessage] = useState<string | null>(null);
+  const [breakpointToastMessage, setBreakpointToastMessage] = useState<
+    string | null
+  >(null);
 
   // Auto-dismiss warning toast after 3.5s
   useEffect(() => {

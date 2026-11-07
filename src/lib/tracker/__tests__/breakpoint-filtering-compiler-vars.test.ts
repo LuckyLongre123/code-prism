@@ -26,16 +26,10 @@ describe("ExecutionTracker: Compiler Variables Filtering & Breakpoint Yielding",
     tracker.init({}, {});
 
     // Set a user variable with getters that include a compiler var
-    tracker.setVar(
-      "currentSum",
-      15,
-      12,
-      false,
-      [
-        ["_temp1", () => 999],
-        ["nums[i]", () => 5],
-      ],
-    );
+    tracker.setVar("currentSum", 15, 12, false, [
+      ["_temp1", () => 999],
+      ["nums[i]", () => 5],
+    ]);
 
     const frames = tracker.getFrames();
     const frame = frames.find((f) => f.line === 12);
@@ -81,4 +75,3 @@ describe("ExecutionTracker: Compiler Variables Filtering & Breakpoint Yielding",
     }
   });
 });
-

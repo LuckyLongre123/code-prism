@@ -768,7 +768,11 @@ export class ExecutionTracker implements NodeTracker {
   private snapshotVariables(): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(this.currentVariables)) {
-      if (typeof v === "function" || typeof v === "symbol" || k.startsWith("_")) {
+      if (
+        typeof v === "function" ||
+        typeof v === "symbol" ||
+        k.startsWith("_")
+      ) {
         continue;
       }
       if (isProxyNode(v) || isListNodeLike(v) || isTreeNodeLike(v)) {

@@ -334,9 +334,12 @@ export function StandardExecutionPanel({
 
   const breakpoints = useExecutionStore((state) => state.breakpoints);
   const isNonVisualizable = isProblemNonVisualizable(problem);
-  const canDebug = !isNonVisualizable || (breakpoints && breakpoints.length > 0);
+  const canDebug =
+    !isNonVisualizable || (breakpoints && breakpoints.length > 0);
 
-  const [breakpointToastMessage, setBreakpointToastMessage] = useState<string | null>(null);
+  const [breakpointToastMessage, setBreakpointToastMessage] = useState<
+    string | null
+  >(null);
 
   useEffect(() => {
     if (!breakpointToastMessage) return;

@@ -56,4 +56,3 @@ function maxSubArray(nums) {
     expect(transformed).toContain('__trace.setVar("count"');
   });
 });
-

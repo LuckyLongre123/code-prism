@@ -161,7 +161,9 @@ export const useProblemStore = create<ProblemStore>()(
           const category = problem.category || current.category;
           const topic = problem.topic || current.topic;
           const subTopic =
-            problem.subTopic !== undefined ? problem.subTopic : current.subTopic;
+            problem.subTopic !== undefined
+              ? problem.subTopic
+              : current.subTopic;
           const visualizerType =
             problem.visualizerType ||
             (problem as any).visualizerConfig?.type ||

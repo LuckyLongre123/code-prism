@@ -82,7 +82,100 @@ function createAlgoTracePlugin(
           return fnPath.parent.left.property.name;
         }
       }
+      if (fnPath.parent && t.isCallExpression(fnPath.parent)) {
+        const callee = fnPath.parent.callee;
+        if (
+          t.isMemberExpression(callee) &&
+          !callee.computed &&
+          t.isIdentifier(callee.property)
+        ) {
+          return `callback(${callee.property.name})`;
+        } else if (t.isIdentifier(callee)) {
+          return `callback(${callee.name})`;
+        }
+      }
       return "<anonymous>";
+    }
+
+    const STANDARD_CALLBACK_METHODS = new Set([
+      "reduce",
+      "reduceRight",
+      "map",
+      "filter",
+      "forEach",
+      "some",
+      "every",
+      "find",
+      "findIndex",
+      "findLast",
+      "findLastIndex",
+      "flatMap",
+      "sort",
+    ]);
+
+    function isHigherOrderCallback(fnPath: any): {
+      isCallback: boolean;
+      methodName?: string;
+    } {
+      if (!fnPath || !fnPath.parent || !t.isCallExpression(fnPath.parent)) {
+        return { isCallback: false };
+      }
+      const isArg =
+        Array.isArray(fnPath.parent.arguments) &&
+        fnPath.parent.arguments.includes(fnPath.node);
+      if (!isArg) {
+        return { isCallback: false };
+      }
+      const callee = fnPath.parent.callee;
+      if (
+        t.isMemberExpression(callee) &&
+        !callee.computed &&
+        t.isIdentifier(callee.property)
+      ) {
+        const propName = callee.property.name;
+        if (STANDARD_CALLBACK_METHODS.has(propName)) {
+          return { isCallback: true, methodName: propName };
+        }
+        if (
+          t.isIdentifier(callee.object) &&
+          callee.object.name === "Array" &&
+          propName === "from"
+        ) {
+          return { isCallback: true, methodName: "from" };
+        }
+      }
+      return { isCallback: false };
+    }
+
+    function isAnonymousFunction(fnPath: any): boolean {
+      if (t.isArrowFunctionExpression(fnPath.node)) return true;
+      if (t.isFunctionExpression(fnPath.node) && !fnPath.node.id) return true;
+      return false;
+    }
+
+    function isSimpleCallback(fnPath: any): boolean {
+      const body = fnPath.node.body;
+      if (!t.isBlockStatement(body)) {
+        return true;
+      }
+      const stmts = body.body.filter((s: any) => !t.isEmptyStatement(s));
+      if (stmts.length <= 1) {
+        if (stmts.length === 0) return true;
+        const first = stmts[0];
+        if (t.isReturnStatement(first) || t.isExpressionStatement(first)) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function isInsideSkippedFunction(path: any): boolean {
+      let curr = path.parentPath;
+      while (curr) {
+        if (curr.node && curr.node.__algoTraceSkipped) return true;
+        curr = curr.parentPath;
+      }
+      return false;
     }
 
     function _isMainTargetScope(path: any, varName?: string): boolean {
@@ -372,7 +465,8 @@ function createAlgoTracePlugin(
 
         // Instrument while loops: inject __trace.line(line) and evalCond into condition test via sequence expression
         WhileStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
@@ -411,7 +505,8 @@ function createAlgoTracePlugin(
 
         // Instrument do-while loops
         DoWhileStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
@@ -450,7 +545,8 @@ function createAlgoTracePlugin(
 
         // Instrument for loops
         ForStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
@@ -491,7 +587,8 @@ function createAlgoTracePlugin(
 
         // Instrument for..in and for..of loops
         ForInStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
@@ -501,7 +598,8 @@ function createAlgoTracePlugin(
         },
 
         ForOfStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
@@ -522,6 +620,24 @@ function createAlgoTracePlugin(
         Function(path: any) {
           if (path.node.__algoTraceFnVisited || path.node.__algoTraceVisited)
             return;
+          if (isInsideSkippedFunction(path)) {
+            path.node.__algoTraceSkipped = true;
+            return;
+          }
+
+          // Choice A: Exclude/skip instrumenting the internal bodies of simple one-liner anonymous callbacks
+          // in higher-order array methods (like reduce/map/filter/sort) so they don't generate execution frames.
+          // Treat the entire reduce call as a single atomic step.
+          const higherOrderInfo = isHigherOrderCallback(path);
+          if (
+            higherOrderInfo.isCallback &&
+            isAnonymousFunction(path) &&
+            isSimpleCallback(path)
+          ) {
+            path.node.__algoTraceSkipped = true;
+            return;
+          }
+
           path.node.__algoTraceFnVisited = true;
 
           const fnLine = getLine(path.node);
@@ -534,50 +650,22 @@ function createAlgoTracePlugin(
             );
           }
 
-          // Convert concise arrow body (e.g. x => x + 1) to block body
+          // Convert concise arrow body (e.g. x => x + 1) to block body while preserving authentic source line location
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([
-              t.returnStatement(path.node.body),
-            ]);
+            const arrowLoc = path.node.body?.loc || path.node.loc;
+            const retStmt = t.returnStatement(path.node.body);
+            if (arrowLoc) {
+              retStmt.loc = arrowLoc;
+            }
+            const block = t.blockStatement([retStmt]);
+            if (arrowLoc) {
+              block.loc = arrowLoc;
+            }
+            path.node.body = block;
           }
 
           // Safe function name resolution with explicit !computed checks (Patch 1 & Requirement 3)
-          let fnName = "<anonymous>";
-          if (path.node.id && t.isIdentifier(path.node.id)) {
-            fnName = path.node.id.name;
-          } else if (
-            path.parent &&
-            t.isVariableDeclarator(path.parent) &&
-            t.isIdentifier(path.parent.id)
-          ) {
-            fnName = path.parent.id.name;
-          } else if (
-            path.parent &&
-            t.isObjectProperty(path.parent) &&
-            !path.parent.computed
-          ) {
-            if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
-            else if (t.isStringLiteral(path.parent.key))
-              fnName = path.parent.key.value;
-          } else if (
-            path.parent &&
-            (t.isObjectMethod(path.parent) || t.isClassMethod(path.parent)) &&
-            !path.parent.computed
-          ) {
-            if (t.isIdentifier(path.parent.key)) fnName = path.parent.key.name;
-            else if (t.isStringLiteral(path.parent.key))
-              fnName = path.parent.key.value;
-          } else if (path.parent && t.isAssignmentExpression(path.parent)) {
-            if (t.isIdentifier(path.parent.left)) {
-              fnName = path.parent.left.name;
-            } else if (
-              t.isMemberExpression(path.parent.left) &&
-              !path.parent.left.computed &&
-              t.isIdentifier(path.parent.left.property)
-            ) {
-              fnName = path.parent.left.property.name;
-            }
-          }
+          const fnName = getFunctionName(path);
 
           // Determine the first actual statement line in the body (strictly avoiding leading JSDoc/comments on FunctionDeclaration)
           const bodyStatements = path.node.body?.body || [];
@@ -633,7 +721,10 @@ function createAlgoTracePlugin(
           if (firstStmtLine !== null) {
             entryLineStmt = t.expressionStatement(
               t.callExpression(
-                t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+                t.memberExpression(
+                  t.identifier("__trace"),
+                  t.identifier("line"),
+                ),
                 [t.numericLiteral(firstStmtLine)],
               ),
             );
@@ -779,7 +870,8 @@ function createAlgoTracePlugin(
 
         // Instrument if statements
         IfStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (!t.isBlockStatement(path.node.consequent)) {
@@ -820,7 +912,8 @@ function createAlgoTracePlugin(
 
         // Track variable declarations: let slow = __trace.setVar('slow', head, line, true, getters)
         VariableDeclarator(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           // Functions assigned to variables (e.g. var isPalindrome = function(head)...)
@@ -865,7 +958,8 @@ function createAlgoTracePlugin(
         // Also tracks compound assignments like count += 1 while preserving assignment expression behavior
         // Skip member assignments like curr.next = prev (handled by Proxy)
         AssignmentExpression(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           // Functions assigned in expressions must not be tracked as variables
@@ -925,7 +1019,8 @@ function createAlgoTracePlugin(
 
         // Track increment/decrement: ++x, --x, x++, x--
         UpdateExpression(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
           if (t.isIdentifier(path.node.argument)) {
@@ -981,10 +1076,17 @@ function createAlgoTracePlugin(
 
         // Track return statements: return __trace.returnVal(arg, line)
         ReturnStatement(path: any) {
-          if (path.node.__algoTraceVisited) return;
+          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceVisited = true;
 
-          const line = getLine(path.node);
+          let line = getLine(path.node);
+          if (
+            (!path.node.loc || line === 1) &&
+            path.node.argument?.loc?.start?.line
+          ) {
+            line = path.node.argument.loc.start.line;
+          }
           const arg = path.node.argument ?? t.identifier("undefined");
           path.node.argument = t.callExpression(
             t.memberExpression(
@@ -997,7 +1099,8 @@ function createAlgoTracePlugin(
 
         // Statement line tracking inside block statements
         BlockStatement(path: any) {
-          if (path.node.__algoTraceBlock) return;
+          if (path.node.__algoTraceBlock || isInsideSkippedFunction(path))
+            return;
           path.node.__algoTraceBlock = true;
 
           const newBody: any[] = [];
