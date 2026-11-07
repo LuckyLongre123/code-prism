@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
   Search,
   X,
@@ -14,13 +14,13 @@ import {
   Binary,
   Undo2,
   Boxes,
-  SlidersHorizontal,
   RotateCcw,
   Sparkles,
-  Zap,
   Play,
-  FileText,
-  Eye,
+  Filter,
+  CheckCircle2,
+  BarChart2,
+  Tag,
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
 import { DSA_PILLARS, DsaPillar } from '@/lib/constants/dsa-pillars';
@@ -109,6 +109,10 @@ export function CategoryFilter({
   totalFilteredCount,
   totalCount,
 }: CategoryFilterProps) {
+  const [isFilterOpen, setIsFilterOpen] = useState<boolean>(false);
+  const filterPopoverRef = useRef<HTMLDivElement>(null);
+  const filterBtnRef = useRef<HTMLButtonElement>(null);
+
   const isReadyActive = readyToRunOnly ?? readyToSolveOnly ?? false;
   const handleToggle = onToggleReadyToRun || onToggleReadyToSolve || (() => {});
   const activeCount = readyToRunCount ?? readyCount;
@@ -116,8 +120,42 @@ export function CategoryFilter({
   const isVisualizeActive = readyToVisualizeOnly ?? false;
   const handleToggleVisualize = onToggleReadyToVisualize || (() => {});
 
-  const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar) || DSA_PILLARS[0];
-  const subCategories = currentPillar.categories;
+  // Close filter popover on Escape
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isFilterOpen) {
+        setIsFilterOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isFilterOpen]);
+
+  // Close filter popover on click outside
+  useEffect(() => {
+    const handleFilterOutsideClick = (e: MouseEvent) => {
+      if (
+        isFilterOpen &&
+        filterPopoverRef.current &&
+        !filterPopoverRef.current.contains(e.target as Node) &&
+        filterBtnRef.current &&
+        !filterBtnRef.current.contains(e.target as Node)
+      ) {
+        setIsFilterOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleFilterOutsideClick);
+    return () => document.removeEventListener('mousedown', handleFilterOutsideClick);
+  }, [isFilterOpen]);
+
+  // Active filter count for popover badge
+  const activeFilterCount = useMemo(() => {
+    let count = 0;
+    if (selectedStatus !== 'All') count++;
+    if (selectedDifficulty !== 'All') count++;
+    if (selectedCategory !== 'All') count++;
+    return count;
+  }, [selectedStatus, selectedDifficulty, selectedCategory]);
 
   return (
     <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
@@ -161,9 +199,33 @@ export function CategoryFilter({
         </div>
       </div>
 
-      {/* 2. Secondary Filter Controls & Search */}
-      <div className="flex flex-col gap-2 sm:gap-2.5 lg:flex-row lg:items-center lg:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
-        {/* Left Side: Ready to Solve Toggle, Synced Descriptions Toggle, Divider, Sub-Topics, Difficulty, and Status */}
+      {/* 2. Secondary Filter Controls & Search (LeetCode Style Clean Action Bar) */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
+        {/* Search Input */}
+        <div className="relative flex-1 sm:max-w-md">
+          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
+            <Search className="h-4 w-4" />
+          </div>
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+            placeholder="Search problems by title, topic, or #..."
+            className="w-full rounded-lg border border-border bg-background py-1.5 pl-9 pr-8 text-xs sm:text-sm text-foreground placeholder:text-muted transition-all focus:border-accent focus:outline-none"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => onSearchChange('')}
+              className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted hover:text-foreground cursor-pointer"
+              aria-label="Clear search"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </div>
+
+        {/* Right Actions: Master Toggles, Filter Popover Button, and Counter */}
         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           {/* 1. Primary Toggle: 'Ready to Visualize' */}
           {onToggleReadyToVisualize && (
@@ -184,7 +246,8 @@ export function CategoryFilter({
               }
             >
               <Sparkles className={`h-3.5 w-3.5 transition-colors ${isVisualizeActive ? 'text-purple-400 fill-purple-400/20' : 'text-muted'}`} />
-              <span className="whitespace-nowrap font-medium text-xs">Ready to Visualize</span>
+              <span className="whitespace-nowrap font-medium text-xs hidden xs:inline">Ready to Visualize</span>
+              <span className="whitespace-nowrap font-medium text-xs xs:hidden">Visualize</span>
               {readyToVisualizeCount !== undefined && (
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
@@ -210,7 +273,7 @@ export function CategoryFilter({
             </button>
           )}
 
-          {/* 2. Secondary Toggle: 'Ready to Run' (Progressive Disclosure - conditionally revealed with smooth transition when 'Ready to Visualize' is OFF) */}
+          {/* 2. Secondary Toggle: 'Ready to Run' (Progressive Disclosure) */}
           <div
             className={`transition-all duration-300 ease-in-out flex items-center ${
               !isVisualizeActive
@@ -235,7 +298,8 @@ export function CategoryFilter({
               }
             >
               <Play className={`h-3 w-3 transition-colors ${isReadyActive ? 'text-emerald-400 fill-emerald-400' : 'text-muted'}`} />
-              <span className="whitespace-nowrap font-medium text-xs">Ready to Run</span>
+              <span className="whitespace-nowrap font-medium text-xs hidden xs:inline">Ready to Run</span>
+              <span className="whitespace-nowrap font-medium text-xs xs:hidden">Run</span>
               {activeCount !== undefined && (
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
@@ -261,128 +325,185 @@ export function CategoryFilter({
             </button>
           </div>
 
-          {/* Clean visual separator between master toggle and standard filters */}
-          <div className="hidden sm:block h-5 w-px bg-border/70 mx-0.5" />
-
-          {/* Sub-Topics Pill/Dropdown (when a specific pillar with subcategories is active) */}
-          {subCategories.length > 1 && (
-            <div className="flex items-center gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs max-w-full overflow-x-auto scrollbar-none">
-              <span className="text-[10px] sm:text-[11px] font-medium text-muted pl-1 pr-0.5 shrink-0">Topic:</span>
-              <button
-                type="button"
-                onClick={() => onSelectCategory('All')}
-                className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                  selectedCategory === 'All'
-                    ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                    : 'text-muted hover:text-foreground'
-                }`}
-              >
-                All
-              </button>
-              {subCategories.map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => onSelectCategory(cat)}
-                  className={`rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                    selectedCategory === cat
-                      ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                    : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {/* Difficulty Segmented Filter */}
-          <div className="flex items-center gap-0.5 sm:gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs">
-            {(['All', 'Easy', 'Medium', 'Hard'] as const).map((diff) => {
-              const isSelected = selectedDifficulty === diff;
-              const count = difficultyCounts[diff] ?? 0;
-
-              return (
-                <button
-                  key={diff}
-                  type="button"
-                  onClick={() => onSelectDifficulty(diff)}
-                  className={`inline-flex items-center gap-1 sm:gap-1.5 rounded-md px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  {diff === 'Easy' && <span className="h-1.5 w-1.5 rounded-full bg-easy" />}
-                  {diff === 'Medium' && <span className="h-1.5 w-1.5 rounded-full bg-medium" />}
-                  {diff === 'Hard' && <span className="h-1.5 w-1.5 rounded-full bg-hard" />}
-                  <span>{diff}</span>
-                  <span className="text-[10px] text-muted opacity-70 tabular-nums">({count})</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Status Filter */}
-          <div className="flex items-center gap-0.5 sm:gap-1 h-8 bg-background/80 rounded-lg px-1 border border-border text-xs">
-            {(['All', 'Solved', 'Unsolved'] as const).map((status) => {
-              const isSelected = selectedStatus === status;
-              return (
-                <button
-                  key={status}
-                  type="button"
-                  onClick={() => onSelectStatus(status)}
-                  className={`rounded-md px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-medium transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                      : 'text-muted hover:text-foreground'
-                  }`}
-                >
-                  {status}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Clear Filters Button (conditional) */}
-          {hasActiveFilters && (
+          {/* 3. Sleek Advanced Filter Button with Funnel Icon & Dropdown Popover */}
+          <div className="relative">
             <button
+              ref={filterBtnRef}
               type="button"
-              onClick={onResetFilters}
-              className="inline-flex items-center gap-1 rounded-md h-8 px-2 text-xs font-medium text-muted hover:text-foreground bg-panel-border/50 hover:bg-panel-border transition-colors cursor-pointer"
-              title="Reset all active filters"
+              id="catalog-filter-btn"
+              onClick={() => setIsFilterOpen(!isFilterOpen)}
+              className={`flex items-center gap-1.5 h-8 px-2.5 sm:px-3 rounded-lg border text-xs font-medium transition-all shrink-0 cursor-pointer ${
+                activeFilterCount > 0 || isFilterOpen
+                  ? 'border-accent/60 bg-accent/15 text-accent shadow-xs'
+                  : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel'
+              }`}
+              aria-expanded={isFilterOpen}
+              title="Filter Options"
             >
-              <RotateCcw className="h-3 w-3" />
-              <span className="hidden sm:inline">Reset</span>
+              <Filter className="h-3.5 w-3.5" />
+              <span>Filter</span>
+              {activeFilterCount > 0 && (
+                <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white px-1">
+                  {activeFilterCount}
+                </span>
+              )}
             </button>
-          )}
-        </div>
 
-        {/* Right Side: Prominent Search Input & Result Counter */}
-        <div className="flex items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
-          <div className="relative flex-1 lg:w-72">
-            <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
-              <Search className="h-4 w-4" />
-            </div>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search by title, #, or topic..."
-              className="w-full rounded-lg border border-border bg-background py-1.5 pl-9 pr-8 text-xs sm:text-sm text-foreground placeholder:text-muted transition-all focus:border-accent focus:outline-hidden"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => onSearchChange('')}
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-muted hover:text-foreground cursor-pointer"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
+            {/* Structured Popover / Modal (LeetCode Style) */}
+            {isFilterOpen && (
+              <>
+                {/* Mobile Backdrop Overlay (< sm) */}
+                <div
+                  className="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs sm:hidden animate-in fade-in duration-150"
+                  onClick={() => setIsFilterOpen(false)}
+                  aria-hidden="true"
+                />
+
+                {/* Popover Card */}
+                <div
+                  ref={filterPopoverRef}
+                  id="catalog-filter-popover"
+                  role="dialog"
+                  aria-label="Filter Options"
+                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-50 rounded-xl border border-zinc-700 bg-zinc-900/95 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl sm:w-84 max-w-full text-foreground"
+                >
+                  {/* Popover Header */}
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
+                    <div className="flex items-center gap-1.5 font-semibold text-foreground text-sm">
+                      <Filter className="h-4 w-4 text-accent" />
+                      <span>Filter Options</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {activeFilterCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectStatus('All');
+                            onSelectDifficulty('All');
+                            onSelectCategory('All');
+                          }}
+                          className="flex items-center gap-1 text-[11px] font-medium text-accent hover:underline cursor-pointer"
+                        >
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Clear</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setIsFilterOpen(false)}
+                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer"
+                        aria-label="Close filter popover"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Clean Row-Based Tabular Layout */}
+                  <div className="divide-y divide-border/40 py-1">
+                    {/* Row 1: [Icon] Status -> Dropdown [All/Solved/Unsolved] */}
+                    <div className="flex items-center justify-between gap-3 py-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
+                        <span>Status</span>
+                      </div>
+                      <select
+                        id="filter-status-select"
+                        value={selectedStatus}
+                        onChange={(e) => onSelectStatus(e.target.value as 'All' | 'Solved' | 'Unsolved')}
+                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer min-w-[130px]"
+                        aria-label="Filter by Status"
+                      >
+                        <option value="All">All Status</option>
+                        <option value="Solved">Solved</option>
+                        <option value="Unsolved">Unsolved</option>
+                      </select>
+                    </div>
+
+                    {/* Row 2: [Icon] Difficulty -> Dropdown [All/Easy/Medium/Hard] */}
+                    <div className="flex items-center justify-between gap-3 py-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <BarChart2 className="h-4 w-4 text-medium shrink-0" />
+                        <span>Difficulty</span>
+                      </div>
+                      <select
+                        id="filter-difficulty-select"
+                        value={selectedDifficulty}
+                        onChange={(e) => onSelectDifficulty(e.target.value as 'All' | Difficulty)}
+                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer min-w-[130px]"
+                        aria-label="Filter by Difficulty"
+                      >
+                        <option value="All">All ({difficultyCounts.All ?? 0})</option>
+                        <option value="Easy">Easy ({difficultyCounts.Easy ?? 0})</option>
+                        <option value="Medium">Medium ({difficultyCounts.Medium ?? 0})</option>
+                        <option value="Hard">Hard ({difficultyCounts.Hard ?? 0})</option>
+                      </select>
+                    </div>
+
+                    {/* Row 3: [Icon] Topics -> Dropdown [Select Topic...] */}
+                    <div className="flex items-center justify-between gap-3 py-2">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <Tag className="h-4 w-4 text-accent shrink-0" />
+                        <span>Topics</span>
+                      </div>
+                      <select
+                        id="filter-topic-select"
+                        value={selectedCategory}
+                        onChange={(e) => {
+                          const cat = e.target.value;
+                          onSelectCategory(cat);
+                          if (cat !== 'All') {
+                            const matchedPillar = DSA_PILLARS.find((p) => p.categories.includes(cat));
+                            if (matchedPillar && selectedPillar !== matchedPillar.id) {
+                              onSelectPillar(matchedPillar.id);
+                            }
+                          }
+                        }}
+                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer max-w-[160px] truncate"
+                        aria-label="Filter by Topic"
+                      >
+                        <option value="All">All Topics</option>
+                        {DSA_PILLARS.filter((p) => p.id !== 'all').map((pillar) => (
+                          <optgroup key={pillar.id} label={pillar.label}>
+                            {pillar.categories.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Popover Footer with Reset & Done */}
+                  <div className="flex items-center justify-between pt-2.5 mt-1 border-t border-border/70">
+                    <button
+                      type="button"
+                      id="filter-reset-btn"
+                      onClick={() => {
+                        onResetFilters();
+                        setIsFilterOpen(false);
+                      }}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-panel transition-colors cursor-pointer"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Reset All</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsFilterOpen(false)}
+                      className="px-3.5 py-1 text-xs font-semibold rounded-md bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              </>
             )}
           </div>
 
+          {/* Total Filtered Count */}
           <div className="inline-flex items-center whitespace-nowrap text-xs text-muted font-medium bg-background px-2.5 py-1.5 rounded-lg border border-border tabular-nums shrink-0">
             {totalFilteredCount} of {totalCount}
           </div>

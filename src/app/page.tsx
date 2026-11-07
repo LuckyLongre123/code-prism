@@ -7,7 +7,7 @@ import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
 import { useProblemStore } from '@/lib/store/problem-store';
 import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
 import { Difficulty } from '@/types';
-import { Database, Info, ShieldAlert } from 'lucide-react';
+import { Info } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 export default function ProblemLibraryPage() {
@@ -187,29 +187,11 @@ export default function ProblemLibraryPage() {
       <Navbar />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-6 sm:py-5 flex flex-col gap-3 sm:gap-4">
-        {/* Header Hero Section */}
-        <div className="flex flex-col gap-1 sm:gap-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
-            <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
-              Problem Catalogue
-            </h1>
-
-            <div className="hidden sm:flex items-center gap-2 text-xs text-muted">
-              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-0.5 rounded-md font-medium">
-                <Database className="h-3 w-3 text-easy" />
-                <span>Memory Heap Live</span>
-              </span>
-              <span className="inline-flex items-center gap-1 bg-panel border border-border px-2.5 py-0.5 rounded-md font-medium">
-                <ShieldAlert className="h-3 w-3 text-hard" />
-                <span>Buggy Code Sandboxed</span>
-              </span>
-            </div>
-          </div>
-
-          <p className="text-xs text-muted leading-relaxed sm:text-sm max-w-3xl">
-            Select any problem to debug your code in a Web Worker sandbox, inspect live memory-heap allocations,
-            catch orphaned pointers, and step through executions frame by frame.
-          </p>
+        {/* Header Section */}
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+            Problem Catalogue
+          </h1>
         </div>
 
         {/* Filter Controls (Pillars, Topic, Difficulty, Status, Search, Ready to Run Toggle) */}

@@ -12,15 +12,10 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
-  Sparkles,
-  ExternalLink,
-  Play,
-  Clock,
-  Eye,
 } from 'lucide-react';
 import { ProblemDef, Difficulty } from '@/types';
 import { useProblemStore } from '@/lib/store/problem-store';
-import { isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
+import { isProblemReadyToRun } from '@/problems/registry';
 
 interface ProblemTableProps {
   problems: ProblemDef[];
@@ -128,9 +123,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
     <div className="flex flex-col gap-3">
       {/* Table Container */}
       <div className="overflow-hidden rounded-xl bg-panel/75 border border-border shadow-xs backdrop-blur-xs">
-        {/* Desktop & Tablet Table View (>= sm) */}
-        <div className="hidden sm:block overflow-x-auto w-full">
-          <table className="w-full min-w-[640px] text-left text-xs sm:text-sm">
+        {/* Responsive Table View with Horizontal Scroll */}
+        <div className="overflow-x-auto w-full scrollbar-thin">
+          <table className="w-full min-w-[580px] text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-border bg-panel text-muted select-none">
                 <th scope="col" className="w-12 py-3.5 pl-4 pr-1 text-center font-medium">
@@ -159,7 +154,6 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                 const isTargetNavigating = isPending && navigatingId === problem.id;
                 const problemNum = problem.questionNumber || problem.order;
                 const isReadyToRun = isProblemReadyToRun(problem);
-                const isReadyToVisualize = isProblemReadyToVisualize(problem);
 
                 return (
                   <tr
@@ -194,7 +188,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
 
                     {/* Title */}
                     <td className="py-3 px-4">
-                      <div className="inline-flex items-center gap-2 flex-wrap">
+                      <div className="inline-flex items-center gap-2">
                         <button
                           type="button"
                           onClick={(e) => isReadyToRun && handleNavigate(problem.id, e)}
@@ -213,41 +207,6 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                             <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
                           )}
                         </button>
-                        {isReadyToRun ? (
-                          <>
-                            <span
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.2 text-[10px] font-semibold text-emerald-400 select-none shadow-2xs"
-                              title="Ready to Run: Supports Code Execution and Global Debugger"
-                            >
-                              <Play className="h-2 w-2 fill-emerald-400" />
-                              <span>Ready to Run</span>
-                            </span>
-                            {isReadyToVisualize ? (
-                              <span
-                                className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 border border-purple-500/30 px-2 py-0.2 text-[10px] font-semibold text-purple-400 select-none shadow-[0_0_8px_rgba(168,85,247,0.18)]"
-                                title="Ready to Visualize: Features Interactive Canvas Visualizer"
-                              >
-                                <Eye className="h-2.5 w-2.5 text-purple-400" />
-                                <span>Ready to Visualize</span>
-                              </span>
-                            ) : (
-                              <span
-                                className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 border border-sky-500/25 px-1.5 py-0.2 text-[9px] font-medium text-sky-400 select-none"
-                                title="Global Debugger: Breakpoint stepping & variable inspection active (Custom Canvas pending)"
-                              >
-                                <span>Global Debugger</span>
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <span
-                            className="inline-flex items-center gap-1 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[9px] font-medium text-muted select-none"
-                            title="Pending data sync: Execution configuration or test cases not yet populated"
-                          >
-                            <Clock className="h-2 w-2" />
-                            <span>Pending Sync</span>
-                          </span>
-                        )}
                       </div>
                     </td>
 
@@ -302,142 +261,6 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
               })}
             </tbody>
           </table>
-        </div>
-
-        {/* Mobile Card View (< 640px) */}
-        <div className="divide-y divide-border/60 sm:hidden">
-          {paginatedProblems.map((problem) => {
-            const solved = isSolved(problem.id);
-            const isTargetNavigating = isPending && navigatingId === problem.id;
-            const problemNum = problem.questionNumber || problem.order;
-            const isReadyToRun = isProblemReadyToRun(problem);
-            const isReadyToVisualize = isProblemReadyToVisualize(problem);
-
-            return (
-              <div
-                key={problem.id}
-                className={`flex flex-col gap-2 p-3 transition-colors ${
-                  isReadyToRun
-                    ? 'bg-panel/50 hover:bg-panel-hover'
-                    : 'bg-panel/20 opacity-50 hover:opacity-75'
-                }`}
-              >
-                {/* Top Row: Status, #, Title, and Difficulty */}
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                    <button
-                      type="button"
-                      onClick={() => toggleSolved(problem.id)}
-                      aria-label={solved ? `${problem.title} is Solved` : `${problem.title} is Unsolved`}
-                      className="cursor-pointer shrink-0 p-0.5"
-                    >
-                      {solved ? (
-                        <CheckCircle2 className="h-4 w-4 text-easy" />
-                      ) : (
-                        <Circle className="h-4 w-4 text-muted/50" />
-                      )}
-                    </button>
-                    {problemNum && (
-                      <span className="text-xs font-mono font-medium text-muted shrink-0">
-                        #{problemNum}
-                      </span>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => isReadyToRun && handleNavigate(problem.id, e)}
-                      disabled={!isReadyToRun}
-                      className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-left truncate ${
-                        isReadyToRun
-                          ? 'text-foreground hover:text-[#0A84FF] cursor-pointer'
-                          : 'text-muted-foreground/80 cursor-not-allowed'
-                      }`}
-                      title={isReadyToRun ? problem.title : `${problem.title} (Pending data sync)`}
-                    >
-                      <span className="truncate">{problem.title}</span>
-                      {isReadyToRun ? (
-                        <>
-                          <span
-                            className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 px-1.5 py-0.2 text-[9px] font-semibold text-emerald-400 select-none shrink-0"
-                            title="Ready to Run"
-                          >
-                            <Play className="h-1.5 w-1.5 fill-emerald-400" />
-                            <span>Run</span>
-                          </span>
-                          {isReadyToVisualize ? (
-                            <span
-                              className="inline-flex items-center gap-0.5 rounded-full bg-purple-500/10 border border-purple-500/30 px-1.5 py-0.2 text-[9px] font-semibold text-purple-400 select-none shrink-0 shadow-[0_0_8px_rgba(168,85,247,0.18)]"
-                              title="Ready to Visualize"
-                            >
-                              <Eye className="h-2 w-2 text-purple-400" />
-                              <span>Visualize</span>
-                            </span>
-                          ) : (
-                            <span
-                              className="inline-flex items-center gap-0.5 rounded-full bg-sky-500/10 border border-sky-500/25 px-1 py-0.2 text-[8px] font-medium text-sky-400 select-none shrink-0"
-                              title="Global Debugger"
-                            >
-                              <span>Debugger</span>
-                            </span>
-                          )}
-                        </>
-                      ) : (
-                        <span
-                          className="inline-flex items-center gap-0.5 rounded-full bg-panel-border/70 border border-border px-1.5 py-0.2 text-[8px] font-medium text-muted select-none shrink-0"
-                          title="Pending data sync"
-                        >
-                          <span>Pending Sync</span>
-                        </span>
-                      )}
-                      {isTargetNavigating && (
-                        <Loader2 className="h-3 w-3 animate-spin text-accent shrink-0" />
-                      )}
-                    </button>
-                  </div>
-                  <div className="shrink-0">
-                    {getDifficultyBadge(problem.difficulty)}
-                  </div>
-                </div>
-
-                {/* Bottom Row: Category on left, Solve CTA on right */}
-                <div className="flex items-center justify-between text-xs text-muted pt-0.5">
-                  <span className="inline-flex items-center rounded-md bg-panel-border/80 px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-muted">
-                    {problem.category}
-                  </span>
-
-                  {isReadyToRun ? (
-                    <button
-                      type="button"
-                      onClick={(e) => handleNavigate(problem.id, e)}
-                      disabled={isTargetNavigating}
-                      className={`inline-flex items-center gap-1.5 rounded-lg bg-panel-border/90 px-3 py-1 text-xs font-semibold text-foreground transition-all hover:bg-panel-hover active:scale-95 cursor-pointer shadow-xs ${
-                        isTargetNavigating ? 'opacity-60 cursor-wait' : ''
-                      }`}
-                    >
-                      {isTargetNavigating ? (
-                        <>
-                          <Loader2 className="h-3 w-3 animate-spin text-accent" />
-                          <span>Loading...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Solve</span>
-                          <ArrowRight className="h-3 w-3 text-muted" />
-                        </>
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled
-                      className="inline-flex items-center gap-1 rounded-lg bg-panel-border/40 px-2.5 py-1 text-[11px] font-medium text-muted cursor-not-allowed select-none"
-                    >
-                      <span>Pending</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
         </div>
       </div>
 
