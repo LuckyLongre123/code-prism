@@ -408,8 +408,8 @@ export class ExecutionTracker implements NodeTracker {
         const varsMap: Record<string, string | number | boolean | null> = {};
         const formattedPairs: string[] = [];
 
-        // If there's an assignedVar, include it first
-        if (pending.assignedVar) {
+        // If there's an assignedVar, include it first (excluding internal/compiler vars starting with _)
+        if (pending.assignedVar && !pending.assignedVar.name.startsWith("_")) {
           try {
             const formatted = this.formatInlineValue(pending.assignedVar.value);
             const rawVal = pending.assignedVar.value;
@@ -425,9 +425,12 @@ export class ExecutionTracker implements NodeTracker {
           }
         }
 
-        // Safely evaluate getters
+        // Safely evaluate getters (excluding internal/compiler vars starting with _)
         for (const [targetName, getter] of pending.getters) {
-          if (pending.assignedVar && targetName === pending.assignedVar.name) {
+          if (
+            targetName.startsWith("_") ||
+            (pending.assignedVar && targetName === pending.assignedVar.name)
+          ) {
             continue;
           }
           try {
@@ -478,6 +481,7 @@ export class ExecutionTracker implements NodeTracker {
         const varMap: Record<string, string | number | boolean | null> = {};
         const pairs: string[] = [];
         for (const [pName, nodeId] of Object.entries(this.currentPointers)) {
+          if (pName.startsWith("_")) continue;
           try {
             if (nodeId && this.currentNodes[nodeId]) {
               const formatted = `Node(${this.currentNodes[nodeId].value})`;
@@ -492,6 +496,7 @@ export class ExecutionTracker implements NodeTracker {
           }
         }
         for (const [vName, vVal] of Object.entries(this.currentVariables)) {
+          if (vName.startsWith("_")) continue;
           try {
             if (vVal !== undefined && typeof vVal !== "function") {
               const formatted = this.formatInlineValue(vVal);
@@ -537,6 +542,34 @@ export class ExecutionTracker implements NodeTracker {
   ): boolean {
     const isAtBreakpoint =
       this.breakpoints.length > 0 && this.breakpoints.includes(lineNum);
+
+    // When breakpoints are specified, strictly only yield frames for lines matching active breakpoints (plus fatal errors)
+    if (this.breakpoints.length > 0 && !isAtBreakpoint && event !== "error") {
+      return false;
+    }
+
+    // If a breakpoint line frame was just emitted by line(), upgrade it with this statement's variable assignment/update
+    if (
+      this.frames.length > 0 &&
+      this.frames[this.frames.length - 1].line === lineNum &&
+      this.frames[this.frames.length - 1].message?.startsWith(
+        "Breakpoint hit at line",
+      )
+    ) {
+      const last = this.frames[this.frames.length - 1];
+      last.variables = this.snapshotVariables();
+      last.pointers = this.snapshotPointers();
+      last.nodes = this.snapshotNodes();
+      last.heapArrays = this.snapshotHeapArrays();
+      if (message) last.message = message;
+      try {
+        const resolved = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+        if (resolved) last.inlineEvaluation = resolved;
+      } catch {
+        // Fail silently
+      }
+      return true;
+    }
 
     // Initial, return, error frames, and any line matching user breakpoints are ALWAYS preserved
     if (
@@ -735,7 +768,7 @@ export class ExecutionTracker implements NodeTracker {
   private snapshotVariables(): Record<string, unknown> {
     const copy: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(this.currentVariables)) {
-      if (typeof v === "function" || typeof v === "symbol") {
+      if (typeof v === "function" || typeof v === "symbol" || k.startsWith("_")) {
         continue;
       }
       if (isProxyNode(v) || isListNodeLike(v) || isTreeNodeLike(v)) {
@@ -1144,8 +1177,11 @@ export class ExecutionTracker implements NodeTracker {
     isDeclaration: boolean = false,
     getters?: [string, () => any][],
   ): unknown {
-    // Never track functions as algorithm variables
-    if (typeof value === "function") {
+    // Never track functions or compiler-generated variables (starting with _) as algorithm variables
+    if (
+      typeof value === "function" ||
+      (typeof name === "string" && name.startsWith("_"))
+    ) {
       return value;
     }
 

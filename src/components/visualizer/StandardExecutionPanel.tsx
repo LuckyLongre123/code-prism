@@ -22,7 +22,11 @@ import {
   PanelLeftClose,
 } from "lucide-react";
 import { ProblemDef, TestCase } from "@/types";
-import { useExecutionStore } from "@/lib/store/execution-store";
+import {
+  useExecutionStore,
+  isProblemNonVisualizable,
+} from "@/lib/store/execution-store";
+import { Toast } from "@/components/ui/Toast";
 import { useWorkspacePanels } from "@/components/workspace/WorkspacePanelContext";
 import { useKeyboardShortcuts } from "@/components/player/useKeyboardShortcuts";
 import { ExecutionResultCard } from "./ExecutionResultCard";
@@ -327,6 +331,39 @@ export function StandardExecutionPanel({
   );
   const isCallStackOpen = controlledIsCallStackOpen ?? storeIsCallStackOpen;
   const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
+
+  const breakpoints = useExecutionStore((state) => state.breakpoints);
+  const isNonVisualizable = isProblemNonVisualizable(problem);
+  const canDebug = !isNonVisualizable || (breakpoints && breakpoints.length > 0);
+
+  const [breakpointToastMessage, setBreakpointToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!breakpointToastMessage) return;
+    const timer = setTimeout(() => {
+      setBreakpointToastMessage(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [breakpointToastMessage]);
+
+  useEffect(() => {
+    const handleBreakpointNotice = (e: Event) => {
+      const custom = e as CustomEvent<{ message: string }>;
+      setBreakpointToastMessage(
+        custom.detail?.message ||
+          "Please apply at least one breakpoint to debug this code.",
+      );
+    };
+    window.addEventListener(
+      "algotrace:breakpoint-warning",
+      handleBreakpointNotice,
+    );
+    return () =>
+      window.removeEventListener(
+        "algotrace:breakpoint-warning",
+        handleBreakpointNotice,
+      );
+  }, []);
 
   const [isSourceMode, setIsSourceMode] = useState<boolean>(false);
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -1308,6 +1345,7 @@ export function StandardExecutionPanel({
       )}
       {extraDocks?.(containerRef)}
       {isDebugMode &&
+        canDebug &&
         (frames.length > 0 ||
           isTrackerOpen ||
           isPlayerOpen ||
@@ -1320,6 +1358,14 @@ export function StandardExecutionPanel({
             frames={frames}
           />
         )}
+
+      {/* Breakpoint Notice Toast */}
+      <Toast
+        message={breakpointToastMessage || ""}
+        isVisible={!!breakpointToastMessage}
+        position="top-center"
+        variant="warning"
+      />
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
       {isDebugMode && frames.length > 0 && !isTrackerOpen && !isPlayerOpen && (

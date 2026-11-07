@@ -33,3 +33,4 @@
 - `src/lib/store/__tests__/problem-store-swr.test.ts` (new)
 - `.planning/quick/261107-sidebar-cache-sync-swr/PLAN.md` (new)
 - `.planning/quick/261107-sidebar-cache-sync-swr/SUMMARY.md` (new)
+

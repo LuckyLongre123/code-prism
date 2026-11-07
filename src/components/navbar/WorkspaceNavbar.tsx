@@ -25,7 +25,11 @@ import {
   Square,
 } from "lucide-react";
 import { useThemeStore } from "@/lib/store/theme-store";
-import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
+import {
+  useExecutionStore,
+  RateLimitError,
+  isProblemNonVisualizable,
+} from "@/lib/store/execution-store";
 import { getAllProblems } from "@/problems/registry";
 import { ProblemListDropdown } from "./ProblemListDropdown";
 import { Toast } from "@/components/ui/Toast";
@@ -62,6 +66,7 @@ export function WorkspaceNavbar() {
   }, [isCooldownActive]);
 
   const [cppToastMessage, setCppToastMessage] = useState<string | null>(null);
+  const [breakpointToastMessage, setBreakpointToastMessage] = useState<string | null>(null);
 
   // Auto-dismiss warning toast after 3.5s
   useEffect(() => {
@@ -80,6 +85,15 @@ export function WorkspaceNavbar() {
     }, 4000);
     return () => clearTimeout(timer);
   }, [cppToastMessage]);
+
+  // Auto-dismiss Breakpoint notice toast after 4s
+  useEffect(() => {
+    if (!breakpointToastMessage) return;
+    const timer = setTimeout(() => {
+      setBreakpointToastMessage(null);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [breakpointToastMessage]);
 
   // Listen for rate-limit notifications dispatched by other components (e.g., CodeEditor Ctrl+Enter)
   useEffect(() => {
@@ -106,6 +120,26 @@ export function WorkspaceNavbar() {
     window.addEventListener("algotrace:cpp-notice", handleCppNotice);
     return () =>
       window.removeEventListener("algotrace:cpp-notice", handleCppNotice);
+  }, []);
+
+  // Listen for Breakpoint notice event
+  useEffect(() => {
+    const handleBreakpointNotice = (e: Event) => {
+      const custom = e as CustomEvent<{ message: string }>;
+      setBreakpointToastMessage(
+        custom.detail?.message ||
+          "Please apply at least one breakpoint to debug this code.",
+      );
+    };
+    window.addEventListener(
+      "algotrace:breakpoint-warning",
+      handleBreakpointNotice,
+    );
+    return () =>
+      window.removeEventListener(
+        "algotrace:breakpoint-warning",
+        handleBreakpointNotice,
+      );
   }, []);
 
   // Safe client hydration detection
@@ -220,6 +254,19 @@ export function WorkspaceNavbar() {
 
   const handleDebugClick = () => {
     if (isBusy || cooldown > 0) return;
+
+    const activeProblem = useExecutionStore.getState().currentProblem;
+    if (
+      isProblemNonVisualizable(activeProblem) &&
+      (!useExecutionStore.getState().breakpoints ||
+        useExecutionStore.getState().breakpoints.length === 0)
+    ) {
+      setBreakpointToastMessage(
+        "Please apply at least one breakpoint to debug this code.",
+      );
+      return;
+    }
+
     try {
       const activeEditor = useExecutionStore.getState().activeEditor;
       let latestCode = currentCode;
@@ -491,6 +538,14 @@ export function WorkspaceNavbar() {
       <Toast
         message={cppToastMessage || ""}
         isVisible={!!cppToastMessage}
+        position="top-center"
+        variant="warning"
+      />
+
+      {/* Breakpoint Notice Toast */}
+      <Toast
+        message={breakpointToastMessage || ""}
+        isVisible={!!breakpointToastMessage}
         position="top-center"
         variant="warning"
       />

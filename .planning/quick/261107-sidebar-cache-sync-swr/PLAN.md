@@ -33,3 +33,4 @@ The Workspace Sidebar ('Problem List') renders from `useProblemStore.cachedProbl
 4. **Testing & Verification**:
    - Comprehensive test suite covering `updateCachedProblem`, SWR 5-minute cache TTL, hook integration, and zero-flicker behavior.
    - Verify all tests pass (`bun test`).
+

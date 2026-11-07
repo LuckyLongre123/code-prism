@@ -23,6 +23,16 @@ export class RateLimitError extends Error {
   }
 }
 
+export function isProblemNonVisualizable(problem: any): boolean {
+  if (!problem) return false;
+  if (problem.isVisualizable === false) return true;
+  if (problem.trackerConfig?.isVisualizable === false) return true;
+  if (problem.visualizerConfig?.isVisualizable === false) return true;
+  if (problem.visualizerConfig?.type === "code-only") return true;
+  if (problem.visualizerType === "code-only") return true;
+  return false;
+}
+
 export type ExecutionStatus =
   | "idle"
   | "running"
@@ -285,6 +295,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
             detail: {
               message:
                 "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
+            },
+          }),
+        );
+      }
+      return;
+    }
+
+    // Enforce Breakpoint Rule: For non-visualizable problems, require at least one active breakpoint
+    if (
+      isProblemNonVisualizable(state.currentProblem) &&
+      (!state.breakpoints || state.breakpoints.length === 0)
+    ) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("algotrace:breakpoint-warning", {
+            detail: {
+              message: "Please apply at least one breakpoint to debug this code.",
             },
           }),
         );
@@ -877,6 +904,23 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) return;
 
+    // Enforce Breakpoint Rule: For non-visualizable problems, require at least one active breakpoint
+    if (
+      isProblemNonVisualizable(activeProblem) &&
+      (!state.breakpoints || state.breakpoints.length === 0)
+    ) {
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("algotrace:breakpoint-warning", {
+            detail: {
+              message: "Please apply at least one breakpoint to debug this code.",
+            },
+          }),
+        );
+      }
+      return;
+    }
+
     // Strictly resolve freshest code directly from Monaco activeEditor if available
     let activeCode = code;
     if (!activeCode && state.activeEditor) {
@@ -1281,6 +1325,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       status: "idle",
       frames: [],
       framesMap: {},
+      breakpoints: [],
       isRunning: false,
       isExecuting: false,
       isDebugMode: false,

@@ -128,6 +128,9 @@ function createAlgoTracePlugin(
 
     function resolveMemberChain(node: any): string | null {
       if (t.isIdentifier(node)) {
+        if (node.name.startsWith("_")) {
+          return null;
+        }
         if (
           [
             "undefined",
@@ -158,7 +161,10 @@ function createAlgoTracePlugin(
         t.isIdentifier(node.property)
       ) {
         const propName = node.property.name;
-        if (["__proto__", "prototype", "constructor"].includes(propName)) {
+        if (
+          propName.startsWith("_") ||
+          ["__proto__", "prototype", "constructor"].includes(propName)
+        ) {
           return null;
         }
         const objChain = resolveMemberChain(node.object);
@@ -573,46 +579,66 @@ function createAlgoTracePlugin(
             }
           }
 
+          // Determine the first actual statement line in the body (strictly avoiding leading JSDoc/comments on FunctionDeclaration)
+          const bodyStatements = path.node.body?.body || [];
+          const firstStmt = bodyStatements.find(
+            (s: any) =>
+              s &&
+              s.loc &&
+              s.loc.start &&
+              typeof s.loc.start.line === "number" &&
+              !s.__algoTraceLine,
+          );
+          const firstStmtLine = firstStmt ? firstStmt.loc.start.line : null;
+          if (firstStmt) {
+            firstStmt.__algoTraceLineTraceAdded = true;
+          }
+
           // Parameter tracing: dynamically bind user parameter names
           const paramStmts: any[] = [];
-          for (const param of path.node.params) {
-            let pName: string | null = null;
-            if (t.isIdentifier(param)) {
-              pName = param.name;
-            } else if (
-              t.isAssignmentPattern(param) &&
-              t.isIdentifier(param.left)
-            ) {
-              pName = param.left.name;
-            }
-            if (pName) {
-              const stmt = t.expressionStatement(
-                t.callExpression(
-                  t.memberExpression(
-                    t.identifier("__trace"),
-                    t.identifier("setVar"),
+          if (firstStmtLine !== null) {
+            for (const param of path.node.params) {
+              let pName: string | null = null;
+              if (t.isIdentifier(param)) {
+                pName = param.name;
+              } else if (
+                t.isAssignmentPattern(param) &&
+                t.isIdentifier(param.left)
+              ) {
+                pName = param.left.name;
+              }
+              if (pName && !pName.startsWith("_")) {
+                const stmt = t.expressionStatement(
+                  t.callExpression(
+                    t.memberExpression(
+                      t.identifier("__trace"),
+                      t.identifier("setVar"),
+                    ),
+                    [
+                      t.stringLiteral(pName),
+                      t.identifier(pName),
+                      t.numericLiteral(firstStmtLine),
+                      t.booleanLiteral(true),
+                    ],
                   ),
-                  [
-                    t.stringLiteral(pName),
-                    t.identifier(pName),
-                    t.numericLiteral(fnLine),
-                    t.booleanLiteral(true),
-                  ],
-                ),
-              );
-              stmt.__algoTraceLine = true;
-              paramStmts.push(stmt);
+                );
+                stmt.__algoTraceLine = true;
+                paramStmts.push(stmt);
+              }
             }
           }
 
-          // Function entry line trace
-          const entryLineStmt = t.expressionStatement(
-            t.callExpression(
-              t.memberExpression(t.identifier("__trace"), t.identifier("line")),
-              [t.numericLiteral(fnLine)],
-            ),
-          );
-          entryLineStmt.__algoTraceLine = true;
+          // Function entry line trace: only inject if function body has at least one actual statement
+          let entryLineStmt: any = null;
+          if (firstStmtLine !== null) {
+            entryLineStmt = t.expressionStatement(
+              t.callExpression(
+                t.memberExpression(t.identifier("__trace"), t.identifier("line")),
+                [t.numericLiteral(firstStmtLine)],
+              ),
+            );
+            entryLineStmt.__algoTraceLine = true;
+          }
 
           const pushScopeStmt = t.expressionStatement(
             t.logicalExpression(
@@ -703,41 +729,43 @@ function createAlgoTracePlugin(
           popFrameStmt.__algoTraceLine = true;
 
           // Error Unwinding Catch Clause (Requirement 1): snapshot stack at point of failure
-          const catchClause = t.catchClause(
-            t.identifier("__err"),
-            t.blockStatement([
-              t.expressionStatement(
+          const catchBlock = t.blockStatement([
+            t.expressionStatement(
+              t.logicalExpression(
+                "&&",
+                t.identifier("__trace"),
                 t.logicalExpression(
                   "&&",
-                  t.identifier("__trace"),
-                  t.logicalExpression(
-                    "&&",
+                  t.memberExpression(
+                    t.identifier("__trace"),
+                    t.identifier("recordErrorStack"),
+                  ),
+                  t.callExpression(
                     t.memberExpression(
                       t.identifier("__trace"),
                       t.identifier("recordErrorStack"),
                     ),
-                    t.callExpression(
-                      t.memberExpression(
-                        t.identifier("__trace"),
-                        t.identifier("recordErrorStack"),
-                      ),
-                      [t.identifier("__err")],
-                    ),
+                    [t.identifier("__err")],
                   ),
                 ),
               ),
-              t.throwStatement(t.identifier("__err")),
-            ]),
-          );
+            ),
+            t.throwStatement(t.identifier("__err")),
+          ]);
+          catchBlock.__algoTraceBlock = true;
+          const catchClause = t.catchClause(t.identifier("__err"), catchBlock);
+
+          const finallyBlock = t.blockStatement([popScopeStmt, popFrameStmt]);
+          finallyBlock.__algoTraceBlock = true;
 
           const tryFinally = t.tryStatement(
             t.blockStatement([
-              entryLineStmt,
+              ...(entryLineStmt ? [entryLineStmt] : []),
               ...paramStmts,
               ...path.node.body.body,
             ]),
             catchClause,
-            t.blockStatement([popScopeStmt, popFrameStmt]),
+            finallyBlock,
           );
           (tryFinally as any).__algoTraceOpGuard = true;
 
@@ -807,6 +835,7 @@ function createAlgoTracePlugin(
 
           if (t.isIdentifier(path.node.id) && path.node.init) {
             const varName = path.node.id.name;
+            if (varName.startsWith("_")) return;
             if (!isTraceCall(path.node.init)) {
               const line = getLine(path.node);
               const rhsTargets = extractWatchTargets(path.node.init);
@@ -850,6 +879,7 @@ function createAlgoTracePlugin(
 
           if (t.isIdentifier(path.node.left)) {
             const varName = path.node.left.name;
+            if (varName.startsWith("_")) return;
             if (!isTraceCall(path.node.right)) {
               const line = getLine(path.node);
               const rhsTargets = extractWatchTargets(path.node.right);
@@ -900,6 +930,7 @@ function createAlgoTracePlugin(
 
           if (t.isIdentifier(path.node.argument)) {
             const varName = path.node.argument.name;
+            if (varName.startsWith("_")) return;
             const line = getLine(path.node);
             const gettersAst = buildGettersArrayAst([varName]);
 
@@ -971,7 +1002,11 @@ function createAlgoTracePlugin(
 
           const newBody: any[] = [];
           for (const stmt of path.node.body) {
-            if (stmt.__algoTraceLine || stmt.__algoTraceOpGuard) {
+            if (
+              stmt.__algoTraceLine ||
+              stmt.__algoTraceOpGuard ||
+              stmt.__algoTraceLineTraceAdded
+            ) {
               newBody.push(stmt);
               continue;
             }
@@ -1007,7 +1042,13 @@ function createAlgoTracePlugin(
               continue;
             }
 
-            const line = getLine(stmt);
+            // Only inject line tracing on statements with authentic source line numbers
+            const line = stmt?.loc?.start?.line;
+            if (typeof line !== "number" || line < 1) {
+              newBody.push(stmt);
+              continue;
+            }
+
             const lineStmt = t.expressionStatement(
               t.callExpression(
                 t.memberExpression(

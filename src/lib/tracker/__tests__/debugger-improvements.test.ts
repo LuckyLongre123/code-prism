@@ -4,10 +4,13 @@ import { useExecutionStore } from "@/lib/store/execution-store";
 import { happyNumber } from "@/problems/happy-number";
 import { linkedListCycle } from "@/problems/linked-list-cycle";
 import { executeSandbox } from "@/lib/worker/executor.worker";
+import { resetWorkerDispatchRateLimit } from "@/lib/worker/executor-client";
 
 describe("IDE-Level Debugger Enhancements", () => {
   beforeEach(() => {
+    resetWorkerDispatchRateLimit();
     useExecutionStore.getState().reset();
+    useExecutionStore.getState().setActiveLanguage("javascript");
   });
 
   describe("1. Frame Noise Reduction (Smart Filtering)", () => {
