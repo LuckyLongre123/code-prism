@@ -164,7 +164,7 @@ Resume file: none
 | 105 | Fix Topics dropdown overflow with scrollable CustomSelect, remove Pending tags from sidebar, and perfect popover flex alignment and solid z-index dominance | 2026-11-07 | 39237c1                        | Complete | .planning/quick/261107-fix-filter-overflow-pending-tags-alignment            |
 | 106 | Eliminate Filter Popover width squishing, enforce 100% solid opaque background, and guarantee z-index dominance over table rows                             | 2026-11-07 | pending                        | Complete | .planning/quick/261107-fix-popover-width-opaque-background                   |
 | 107 | Restore secondary Sub-Topic / Pattern filter row on Home Page with dynamic rendering and minimalist styling                                                 | 2026-11-07 | 3140909                        | Complete | .planning/quick/261107-restore-subtopic-pattern-filter-row                   |
-| 108 | Real-time Sidebar Problem List cache sync on active problem load and background SWR with 5-min TTL                                                          | 2026-11-07 | pending                        | Complete | .planning/quick/261107-sidebar-cache-sync-swr                               |
+| 108 | Real-time Sidebar Problem List cache sync on active problem load and background SWR with 5-min TTL                                                          | 2026-11-07 | e81fca4                        | Complete | .planning/quick/261107-sidebar-cache-sync-swr                               |
 
 ---
 
