@@ -134,19 +134,30 @@ describe("Ready to Run Problem Filter & Criteria Contract", () => {
     const all = getAllProblems();
     expect(all.length).toBe(303);
     const readyProblems = all.filter(isProblemReadyToRun);
-    expect(readyProblems.length).toBe(10);
+    expect(readyProblems.length).toBe(21);
 
     const readySlugs = readyProblems.map((p) => p.slug || p.id).sort();
     expect(readySlugs).toEqual([
       "circular-array-loop",
+      "contiguous-array",
+      "count-of-range-sum",
+      "find-pivot-index",
       "find-the-duplicate-number",
       "happy-number",
       "linked-list-cycle",
       "linked-list-cycle-ii",
+      "maximum-absolute-sum-of-any-subarray",
+      "maximum-product-subarray",
       "maximum-subarray",
+      "maximum-subarray-sum-with-one-deletion",
+      "maximum-sum-circular-subarray",
       "middle-of-the-linked-list",
       "palindrome-linked-list",
       "reorder-list",
+      "shortest-subarray-with-sum-at-least-k",
+      "smallest-sum-contiguous-subarray",
+      "subarray-sum-equals-k",
+      "subarray-sums-divisible-by-k",
       "valid-palindrome",
     ]);
 

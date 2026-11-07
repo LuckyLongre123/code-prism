@@ -9694,64 +9694,71 @@
       }
     },
     "starterCode": {
-      "typescript": "function smallestSumContiguousSubarray(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function smallestSumContiguousSubarray(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int smallestSumContiguousSubarray(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function smallestSumSubarray(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function smallestSumSubarray(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int smallestSumSubarray(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Mixed Array",
         "input": {
           "nums": [
-            1,
-            2,
             3,
-            4,
-            5
+            -4,
+            2,
+            -3,
+            -1,
+            7,
+            -5
           ]
         },
-        "expected": 15
+        "expected": -6,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "All Positive",
         "input": {
           "nums": [
-            42
-          ]
-        },
-        "expected": 42
-      },
-      {
-        "id": "case-3",
-        "label": "Negative Numbers",
-        "input": {
-          "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
             2,
+            6,
+            8,
             1,
-            -5,
             4
           ]
         },
-        "expected": 6
+        "expected": 1,
+        "isHidden": false
+      },
+      {
+        "id": "case-3",
+        "label": "All Negative",
+        "input": {
+          "nums": [
+            -1,
+            -2,
+            -3,
+            -4
+          ]
+        },
+        "expected": -10,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Single Element",
         "input": {
-          "nums": []
+          "nums": [
+            5
+          ]
         },
-        "expected": 0
+        "expected": 5,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "smallestSumContiguousSubarray",
+      "fnName": "smallestSumSubarray",
       "executionMode": "function",
       "params": [
         {
@@ -9764,7 +9771,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function smallestSumSubarray(nums) {\n  let minSum = nums[0];\n  let currSum = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    currSum = Math.min(nums[i], currSum + nums[i]);\n    minSum = Math.min(minSum, currSum);\n  }\n  return minSum;\n}\nconst solve = smallestSumSubarray;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -9799,19 +9807,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 59,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(smallestSumSubarray, __input);"
   },
   {
     "questionNumber": 60,
@@ -9851,64 +9861,65 @@
       }
     },
     "starterCode": {
-      "typescript": "function maximumProductSubarray(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function maximumProductSubarray(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int maximumProductSubarray(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function maxProduct(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function maxProduct(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int maxProduct(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Mixed Array",
         "input": {
           "nums": [
-            1,
             2,
             3,
-            4,
-            5
-          ]
-        },
-        "expected": 15
-      },
-      {
-        "id": "case-2",
-        "label": "Single Element",
-        "input": {
-          "nums": [
-            42
-          ]
-        },
-        "expected": 42
-      },
-      {
-        "id": "case-3",
-        "label": "Negative Numbers",
-        "input": {
-          "nums": [
             -2,
-            1,
-            -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
             4
           ]
         },
-        "expected": 6
+        "expected": 6,
+        "isHidden": false
+      },
+      {
+        "id": "case-2",
+        "label": "Array with Zero",
+        "input": {
+          "nums": [
+            -2,
+            0,
+            -1
+          ]
+        },
+        "expected": 0,
+        "isHidden": false
+      },
+      {
+        "id": "case-3",
+        "label": "Two Negatives",
+        "input": {
+          "nums": [
+            -2,
+            3,
+            -4
+          ]
+        },
+        "expected": 24,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Single Negative",
         "input": {
-          "nums": []
+          "nums": [
+            -2
+          ]
         },
-        "expected": 0
+        "expected": -2,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "maximumProductSubarray",
+      "fnName": "maxProduct",
       "executionMode": "function",
       "params": [
         {
@@ -9921,7 +9932,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function maxProduct(nums) {\n  let maxProd = nums[0];\n  let currMax = nums[0];\n  let currMin = nums[0];\n  for (let i = 1; i < nums.length; i++) {\n    const num = nums[i];\n    if (num < 0) {\n      const temp = currMax;\n      currMax = currMin;\n      currMin = temp;\n    }\n    currMax = Math.max(num, currMax * num);\n    currMin = Math.min(num, currMin * num);\n    maxProd = Math.max(maxProd, currMax);\n  }\n  return maxProd;\n}\nconst solve = maxProduct;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -9956,19 +9968,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 60,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(maxProduct, __input);"
   },
   {
     "questionNumber": 61,
@@ -10008,15 +10022,82 @@
       }
     },
     "starterCode": {
-      "typescript": "function maximumSubarraySumWithOneDeletion(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function maximumSubarraySumWithOneDeletion(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int maximumSubarraySumWithOneDeletion(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function maximumSum(arr: number[]): number {\n  return 0;\n}",
+      "javascript": "function maximumSum(arr) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int maximumSum(vector<int>& arr) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Delete Negative",
         "input": {
+          "arr": [
+            1,
+            -2,
+            0,
+            3
+          ],
+          "nums": [
+            1,
+            -2,
+            0,
+            3
+          ]
+        },
+        "expected": 4,
+        "isHidden": false
+      },
+      {
+        "id": "case-2",
+        "label": "Two Negatives",
+        "input": {
+          "arr": [
+            1,
+            -2,
+            -2,
+            3
+          ],
+          "nums": [
+            1,
+            -2,
+            -2,
+            3
+          ]
+        },
+        "expected": 3,
+        "isHidden": false
+      },
+      {
+        "id": "case-3",
+        "label": "All Negatives",
+        "input": {
+          "arr": [
+            -1,
+            -1,
+            -1,
+            -1
+          ],
+          "nums": [
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "expected": -1,
+        "isHidden": false
+      },
+      {
+        "id": "case-4",
+        "label": "All Positives",
+        "input": {
+          "arr": [
+            1,
+            2,
+            3,
+            4,
+            5
+          ],
           "nums": [
             1,
             2,
@@ -10025,51 +10106,16 @@
             5
           ]
         },
-        "expected": 15
-      },
-      {
-        "id": "case-2",
-        "label": "Single Element",
-        "input": {
-          "nums": [
-            42
-          ]
-        },
-        "expected": 42
-      },
-      {
-        "id": "case-3",
-        "label": "Negative Numbers",
-        "input": {
-          "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
-            4
-          ]
-        },
-        "expected": 6
-      },
-      {
-        "id": "case-4",
-        "label": "Empty Array",
-        "input": {
-          "nums": []
-        },
-        "expected": 0
+        "expected": 15,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "maximumSubarraySumWithOneDeletion",
+      "fnName": "maximumSum",
       "executionMode": "function",
       "params": [
         {
-          "name": "nums",
+          "name": "arr",
           "type": "number[]"
         }
       ],
@@ -10078,7 +10124,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function maximumSum(arr) {\n  const n = arr.length;\n  if (n === 1) return arr[0];\n  let noDel = arr[0];\n  let oneDel = -Infinity;\n  let maxVal = arr[0];\n  for (let i = 1; i < n; i++) {\n    oneDel = Math.max(oneDel + arr[i], noDel);\n    noDel = Math.max(noDel + arr[i], arr[i]);\n    maxVal = Math.max(maxVal, noDel, oneDel);\n  }\n  return maxVal;\n}\nconst solve = maximumSum;\nconst maximumSubarraySumWithOneDeletion = maximumSum;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10113,19 +10160,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 61,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  const arr = input.arr || input.nums;\n  return fn(arr);\n}\nreturn __driver(maximumSum, __input);"
   },
   {
     "questionNumber": 62,
@@ -10165,64 +10214,70 @@
       }
     },
     "starterCode": {
-      "typescript": "function maximumAbsoluteSumOfAnySubarray(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function maximumAbsoluteSumOfAnySubarray(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int maximumAbsoluteSumOfAnySubarray(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function maxAbsoluteSum(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function maxAbsoluteSum(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int maxAbsoluteSum(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Positive Dominant",
+        "input": {
+          "nums": [
+            1,
+            -3,
+            2,
+            3,
+            -4
+          ]
+        },
+        "expected": 5,
+        "isHidden": false
+      },
+      {
+        "id": "case-2",
+        "label": "Negative Dominant",
+        "input": {
+          "nums": [
+            2,
+            -5,
+            1,
+            -4,
+            3,
+            -2
+          ]
+        },
+        "expected": 8,
+        "isHidden": false
+      },
+      {
+        "id": "case-3",
+        "label": "Single Element",
+        "input": {
+          "nums": [
+            -7
+          ]
+        },
+        "expected": 7,
+        "isHidden": false
+      },
+      {
+        "id": "case-4",
+        "label": "All Positive",
         "input": {
           "nums": [
             1,
             2,
             3,
-            4,
-            5
-          ]
-        },
-        "expected": 15
-      },
-      {
-        "id": "case-2",
-        "label": "Single Element",
-        "input": {
-          "nums": [
-            42
-          ]
-        },
-        "expected": 42
-      },
-      {
-        "id": "case-3",
-        "label": "Negative Numbers",
-        "input": {
-          "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
             4
           ]
         },
-        "expected": 6
-      },
-      {
-        "id": "case-4",
-        "label": "Empty Array",
-        "input": {
-          "nums": []
-        },
-        "expected": 0
+        "expected": 10,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "maximumAbsoluteSumOfAnySubarray",
+      "fnName": "maxAbsoluteSum",
       "executionMode": "function",
       "params": [
         {
@@ -10235,7 +10290,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function maxAbsoluteSum(nums) {\n  let maxPrefix = 0;\n  let minPrefix = 0;\n  let prefix = 0;\n  for (let i = 0; i < nums.length; i++) {\n    prefix += nums[i];\n    if (prefix > maxPrefix) maxPrefix = prefix;\n    if (prefix < minPrefix) minPrefix = prefix;\n  }\n  return maxPrefix - minPrefix;\n}\nconst solve = maxAbsoluteSum;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10270,19 +10326,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 62,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(maxAbsoluteSum, __input);"
   },
   {
     "questionNumber": 63,
@@ -10322,64 +10380,68 @@
       }
     },
     "starterCode": {
-      "typescript": "function maximumSumCircularSubarray(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function maximumSumCircularSubarray(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int maximumSumCircularSubarray(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function maxSubarraySumCircular(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function maxSubarraySumCircular(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int maxSubarraySumCircular(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Non-wrapping Maximum",
         "input": {
           "nums": [
             1,
-            2,
+            -2,
             3,
-            4,
-            5
+            -2
           ]
         },
-        "expected": 15
+        "expected": 3,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "Wrapping Maximum",
         "input": {
           "nums": [
-            42
+            5,
+            -3,
+            5
           ]
         },
-        "expected": 42
+        "expected": 10,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "All Negative Numbers",
         "input": {
           "nums": [
-            -2,
-            1,
             -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
-            4
+            -2,
+            -3
           ]
         },
-        "expected": 6
+        "expected": -2,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Mixed Circular",
         "input": {
-          "nums": []
+          "nums": [
+            3,
+            -1,
+            2,
+            -1
+          ]
         },
-        "expected": 0
+        "expected": 4,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "maximumSumCircularSubarray",
+      "fnName": "maxSubarraySumCircular",
       "executionMode": "function",
       "params": [
         {
@@ -10392,7 +10454,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function maxSubarraySumCircular(nums) {\n  let total = 0;\n  let maxKadane = nums[0], currMax = 0;\n  let minKadane = nums[0], currMin = 0;\n  for (let i = 0; i < nums.length; i++) {\n    const x = nums[i];\n    total += x;\n    currMax = Math.max(x, currMax + x);\n    maxKadane = Math.max(maxKadane, currMax);\n    currMin = Math.min(x, currMin + x);\n    minKadane = Math.min(minKadane, currMin);\n  }\n  return maxKadane < 0 ? maxKadane : Math.max(maxKadane, total - minKadane);\n}\nconst solve = maxSubarraySumCircular;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10427,19 +10490,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 63,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(maxSubarraySumCircular, __input);"
   },
   {
     "questionNumber": 64,
@@ -10479,69 +10544,77 @@
       }
     },
     "starterCode": {
-      "typescript": "function subarraySumEqualsK(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function subarraySumEqualsK(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int subarraySumEqualsK(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function subarraySum(nums: number[], k: number): number {\n  return 0;\n}",
+      "javascript": "function subarraySum(nums, k) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int subarraySum(vector<int>& nums, int k) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Multiple Match",
         "input": {
           "nums": [
             1,
-            2,
-            3,
-            4,
-            5
-          ]
+            1,
+            1
+          ],
+          "k": 2
         },
-        "expected": 15
+        "expected": 2,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "Overlapping Matches",
         "input": {
           "nums": [
-            42
-          ]
+            1,
+            2,
+            3
+          ],
+          "k": 3
         },
-        "expected": 42
+        "expected": 2,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Zero Sum Target",
         "input": {
           "nums": [
-            -2,
             1,
-            -3,
-            4,
             -1,
-            2,
-            1,
-            -5,
-            4
-          ]
+            0
+          ],
+          "k": 0
         },
-        "expected": 6
+        "expected": 3,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Single Match",
         "input": {
-          "nums": []
+          "nums": [
+            3
+          ],
+          "k": 3
         },
-        "expected": 0
+        "expected": 1,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "subarraySumEqualsK",
+      "fnName": "subarraySum",
       "executionMode": "function",
       "params": [
         {
           "name": "nums",
           "type": "number[]"
+        },
+        {
+          "name": "k",
+          "type": "number"
         }
       ],
       "returnContract": {
@@ -10549,7 +10622,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function subarraySum(nums, k) {\n  const map = new Map();\n  map.set(0, 1);\n  let count = 0;\n  let sum = 0;\n  for (let i = 0; i < nums.length; i++) {\n    sum += nums[i];\n    if (map.has(sum - k)) {\n      count += map.get(sum - k);\n    }\n    map.set(sum, (map.get(sum) || 0) + 1);\n  }\n  return count;\n}\nconst solve = subarraySum;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10584,19 +10658,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 64,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums, input.k);\n}\nreturn __driver(subarraySum, __input);"
   },
   {
     "questionNumber": 65,
@@ -10636,64 +10712,67 @@
       }
     },
     "starterCode": {
-      "typescript": "function findPivotIndex(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function findPivotIndex(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int findPivotIndex(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function pivotIndex(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function pivotIndex(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int pivotIndex(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Middle Pivot",
         "input": {
           "nums": [
             1,
-            2,
+            7,
             3,
-            4,
-            5
+            6,
+            5,
+            6
           ]
         },
-        "expected": 15
+        "expected": 3,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "No Pivot Exists",
         "input": {
           "nums": [
-            42
+            1,
+            2,
+            3
           ]
         },
-        "expected": 42
+        "expected": -1,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "First Element Pivot",
         "input": {
           "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
             2,
             1,
-            -5,
-            4
+            -1
           ]
         },
-        "expected": 6
+        "expected": 0,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Single Zero Element",
         "input": {
-          "nums": []
+          "nums": [
+            0
+          ]
         },
-        "expected": 0
+        "expected": 0,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "findPivotIndex",
+      "fnName": "pivotIndex",
       "executionMode": "function",
       "params": [
         {
@@ -10706,7 +10785,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function pivotIndex(nums) {\n  let total = 0;\n  for (let i = 0; i < nums.length; i++) total += nums[i];\n  let leftSum = 0;\n  for (let i = 0; i < nums.length; i++) {\n    if (leftSum === total - leftSum - nums[i]) return i;\n    leftSum += nums[i];\n  }\n  return -1;\n}\nconst solve = pivotIndex;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10741,19 +10821,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 65,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(pivotIndex, __input);"
   },
   {
     "questionNumber": 66,
@@ -10793,69 +10875,80 @@
       }
     },
     "starterCode": {
-      "typescript": "function subarraySumsDivisibleByK(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function subarraySumsDivisibleByK(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int subarraySumsDivisibleByK(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function subarraysDivByK(nums: number[], k: number): number {\n  return 0;\n}",
+      "javascript": "function subarraysDivByK(nums, k) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int subarraysDivByK(vector<int>& nums, int k) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Mixed Modulo",
         "input": {
           "nums": [
-            1,
-            2,
-            3,
             4,
-            5
-          ]
+            5,
+            0,
+            -2,
+            -3,
+            1
+          ],
+          "k": 5
         },
-        "expected": 15
+        "expected": 7,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "No Divisible Subarray",
         "input": {
           "nums": [
-            42
-          ]
+            5
+          ],
+          "k": 9
         },
-        "expected": 42
+        "expected": 0,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Negative Numbers Modulo",
         "input": {
           "nums": [
-            -2,
-            1,
-            -3,
-            4,
             -1,
             2,
-            1,
-            -5,
-            4
-          ]
+            9
+          ],
+          "k": 2
         },
-        "expected": 6
+        "expected": 2,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "All Zeros",
         "input": {
-          "nums": []
+          "nums": [
+            0,
+            0,
+            0
+          ],
+          "k": 1
         },
-        "expected": 0
+        "expected": 6,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "subarraySumsDivisibleByK",
+      "fnName": "subarraysDivByK",
       "executionMode": "function",
       "params": [
         {
           "name": "nums",
           "type": "number[]"
+        },
+        {
+          "name": "k",
+          "type": "number"
         }
       ],
       "returnContract": {
@@ -10863,7 +10956,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function subarraysDivByK(nums, k) {\n  const map = new Map();\n  map.set(0, 1);\n  let count = 0;\n  let sum = 0;\n  for (let i = 0; i < nums.length; i++) {\n    sum += nums[i];\n    let mod = ((sum % k) + k) % k;\n    if (map.has(mod)) {\n      count += map.get(mod);\n    }\n    map.set(mod, (map.get(mod) || 0) + 1);\n  }\n  return count;\n}\nconst solve = subarraysDivByK;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -10898,19 +10992,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 66,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums, input.k);\n}\nreturn __driver(subarraysDivByK, __input);"
   },
   {
     "questionNumber": 67,
@@ -10950,64 +11046,70 @@
       }
     },
     "starterCode": {
-      "typescript": "function contiguousArray(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function contiguousArray(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int contiguousArray(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function findMaxLength(nums: number[]): number {\n  return 0;\n}",
+      "javascript": "function findMaxLength(nums) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int findMaxLength(vector<int>& nums) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Two Elements",
         "input": {
           "nums": [
-            1,
-            2,
-            3,
-            4,
-            5
+            0,
+            1
           ]
         },
-        "expected": 15
+        "expected": 2,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "Three Elements",
         "input": {
           "nums": [
-            42
+            0,
+            1,
+            0
           ]
         },
-        "expected": 42
+        "expected": 2,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Long Balanced Array",
         "input": {
           "nums": [
-            -2,
+            0,
+            0,
             1,
-            -3,
-            4,
-            -1,
-            2,
+            0,
+            0,
+            0,
             1,
-            -5,
-            4
+            1
           ]
         },
-        "expected": 6
+        "expected": 6,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "No Balanced Subarray",
         "input": {
-          "nums": []
+          "nums": [
+            0,
+            0,
+            0
+          ]
         },
-        "expected": 0
+        "expected": 0,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "contiguousArray",
+      "fnName": "findMaxLength",
       "executionMode": "function",
       "params": [
         {
@@ -11020,7 +11122,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function findMaxLength(nums) {\n  const map = new Map();\n  map.set(0, -1);\n  let maxLen = 0;\n  let count = 0;\n  for (let i = 0; i < nums.length; i++) {\n    count += nums[i] === 1 ? 1 : -1;\n    if (map.has(count)) {\n      maxLen = Math.max(maxLen, i - map.get(count));\n    }\n    else {\n      map.set(count, i);\n    }\n  }\n  return maxLen;\n}\nconst solve = findMaxLength;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -11055,19 +11158,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 67,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums);\n}\nreturn __driver(findMaxLength, __input);"
   },
   {
     "questionNumber": 68,
@@ -11107,69 +11212,78 @@
       }
     },
     "starterCode": {
-      "typescript": "function shortestSubarrayWithSumAtLeastK(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function shortestSubarrayWithSumAtLeastK(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int shortestSubarrayWithSumAtLeastK(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function shortestSubarray(nums: number[], k: number): number {\n  return 0;\n}",
+      "javascript": "function shortestSubarray(nums, k) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int shortestSubarray(vector<int>& nums, int k) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
+        "label": "Single Element Match",
         "input": {
           "nums": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ]
+            1
+          ],
+          "k": 1
         },
-        "expected": 15
+        "expected": 1,
+        "isHidden": false
       },
       {
         "id": "case-2",
-        "label": "Single Element",
+        "label": "No Subarray Meets K",
         "input": {
           "nums": [
-            42
-          ]
+            1,
+            2
+          ],
+          "k": 4
         },
-        "expected": 42
+        "expected": -1,
+        "isHidden": false
       },
       {
         "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Negative Numbers Included",
         "input": {
           "nums": [
-            -2,
-            1,
-            -3,
-            4,
-            -1,
             2,
-            1,
-            -5,
-            4
-          ]
+            -1,
+            2
+          ],
+          "k": 3
         },
-        "expected": 6
+        "expected": 3,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Multi-element Subarray",
         "input": {
-          "nums": []
+          "nums": [
+            84,
+            -37,
+            32,
+            40,
+            95
+          ],
+          "k": 167
         },
-        "expected": 0
+        "expected": 3,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "shortestSubarrayWithSumAtLeastK",
+      "fnName": "shortestSubarray",
       "executionMode": "function",
       "params": [
         {
           "name": "nums",
           "type": "number[]"
+        },
+        {
+          "name": "k",
+          "type": "number"
         }
       ],
       "returnContract": {
@@ -11177,7 +11291,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function shortestSubarray(nums, k) {\n  const n = nums.length;\n  const prefix = new Array(n + 1).fill(0);\n  for (let i = 0; i < n; i++) {\n    prefix[i + 1] = prefix[i] + nums[i];\n  }\n  let minLen = Infinity;\n  const deque = [];\n  for (let i = 0; i <= n; i++) {\n    while (deque.length > 0 && prefix[i] - prefix[deque[0]] >= k) {\n      minLen = Math.min(minLen, i - deque.shift());\n    }\n    while (deque.length > 0 && prefix[i] <= prefix[deque[deque.length - 1]]) {\n      deque.pop();\n    }\n    deque.push(i);\n  }\n  return minLen === Infinity ? -1 : minLen;\n}\nconst solve = shortestSubarray;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -11212,19 +11327,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 68,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums, input.k);\n}\nreturn __driver(shortestSubarray, __input);"
   },
   {
     "questionNumber": 69,
@@ -11264,69 +11381,83 @@
       }
     },
     "starterCode": {
-      "typescript": "function countOfRangeSum(nums: number[]): number {\n  // Implementation\n  return 0;\n}",
-      "javascript": "function countOfRangeSum(nums) {\n  // Implementation\n  return 0;\n}",
-      "cpp": "class Solution {\npublic:\n  int countOfRangeSum(vector<int>& nums) {\n    return 0;\n  }\n};"
+      "typescript": "function countRangeSum(nums: number[], lower: number, upper: number): number {\n  return 0;\n}",
+      "javascript": "function countRangeSum(nums, lower, upper) {\n  return 0;\n}",
+      "cpp": "class Solution {\npublic:\n  int countRangeSum(vector<int>& nums, int lower, int upper) {\n    return 0;\n  }\n};"
     },
     "testCases": [
       {
         "id": "case-1",
-        "label": "Standard Array",
-        "input": {
-          "nums": [
-            1,
-            2,
-            3,
-            4,
-            5
-          ]
-        },
-        "expected": 15
-      },
-      {
-        "id": "case-2",
-        "label": "Single Element",
-        "input": {
-          "nums": [
-            42
-          ]
-        },
-        "expected": 42
-      },
-      {
-        "id": "case-3",
-        "label": "Negative Numbers",
+        "label": "Mixed Range",
         "input": {
           "nums": [
             -2,
-            1,
-            -3,
-            4,
-            -1,
-            2,
-            1,
-            -5,
-            4
-          ]
+            5,
+            -1
+          ],
+          "lower": -2,
+          "upper": 2
         },
-        "expected": 6
+        "expected": 3,
+        "isHidden": false
+      },
+      {
+        "id": "case-2",
+        "label": "Single Zero",
+        "input": {
+          "nums": [
+            0
+          ],
+          "lower": 0,
+          "upper": 0
+        },
+        "expected": 1,
+        "isHidden": false
+      },
+      {
+        "id": "case-3",
+        "label": "Multiple Zeros",
+        "input": {
+          "nums": [
+            0,
+            0
+          ],
+          "lower": 0,
+          "upper": 0
+        },
+        "expected": 3,
+        "isHidden": false
       },
       {
         "id": "case-4",
-        "label": "Empty Array",
+        "label": "Zero Sum Elements",
         "input": {
-          "nums": []
+          "nums": [
+            -1,
+            1
+          ],
+          "lower": 0,
+          "upper": 0
         },
-        "expected": 0
+        "expected": 1,
+        "isHidden": false
       }
     ],
     "engineConfig": {
-      "fnName": "countOfRangeSum",
+      "fnName": "countRangeSum",
       "executionMode": "function",
       "params": [
         {
           "name": "nums",
           "type": "number[]"
+        },
+        {
+          "name": "lower",
+          "type": "number"
+        },
+        {
+          "name": "upper",
+          "type": "number"
         }
       ],
       "returnContract": {
@@ -11334,7 +11465,8 @@
         "comparator": "strict-deep-equal",
         "resultFormatter": "standard"
       },
-      "oracleSolverCode": "function solve(nums, target) { return target !== undefined ? [0, 1] : 0; }"
+      "oracleSolverCode": "function countRangeSum(nums, lower, upper) {\n  const n = nums.length;\n  const prefix = new Array(n + 1).fill(0);\n  for (let i = 0; i < n; i++) {\n    prefix[i + 1] = prefix[i] + nums[i];\n  }\n  function countWhileMergeSort(sums, start, end) {\n    if (end - start <= 1) return 0;\n    const mid = Math.floor((start + end) / 2);\n    let count = countWhileMergeSort(sums, start, mid) + countWhileMergeSort(sums, mid, end);\n    let j = mid, k = mid, t = mid;\n    const cache = [];\n    let r = 0;\n    for (let i = start; i < mid; i++) {\n      while (k < end && sums[k] - sums[i] < lower) k++;\n      while (j < end && sums[j] - sums[i] <= upper) j++;\n      while (t < end && sums[t] < sums[i]) cache[r++] = sums[t++];\n      cache[r++] = sums[i];\n      count += j - k;\n    }\n    while (t < end) cache[r++] = sums[t++];\n    for (let i = 0; i < cache.length; i++) {\n      sums[start + i] = cache[i];\n    }\n    return count;\n  }\n  return countWhileMergeSort(prefix, 0, n + 1);\n}\nconst solve = countRangeSum;",
+      "paramTypes": []
     },
     "trackerConfig": {
       "maxFrames": 1000,
@@ -11369,19 +11501,21 @@
       }
     },
     "visualizerConfig": {
-      "type": "array-1d",
-      "maxVisualizedNodes": 20,
+      "type": "code-only",
+      "maxVisualizedNodes": 0,
       "layoutInstruction": {
         "algorithm": "contiguous-tape",
-        "nodeSpacingPx": 120,
-        "renderNullTerminals": true,
-        "renderOrphanedZone": true,
-        "renderOutOfBoundsCells": true
+        "nodeSpacingPx": 0,
+        "renderNullTerminals": false,
+        "renderOrphanedZone": false,
+        "renderOutOfBoundsCells": false
       },
       "edgeMappings": []
     },
     "order": 69,
-    "isImplemented": false
+    "isImplemented": true,
+    "isVisualizable": false,
+    "driverCode": "function __driver(fn, input) {\n  return fn(input.nums, input.lower, input.upper);\n}\nreturn __driver(countRangeSum, __input);"
   },
   {
     "questionNumber": 70,

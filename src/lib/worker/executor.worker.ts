@@ -446,6 +446,7 @@ export async function executeRunMode(
 
   // Step 2: Build pure JS runner function
   let runner: Function;
+  const detectedUserFn = extractEntryFunctionName(code);
   try {
     runner = new Function(
       "__inputs",
@@ -458,6 +459,10 @@ var setInterval = function() { throw new Error('Async timer APIs (setTimeout/set
 ${runnableCode}
 if (typeof ${targetFnName} === 'function') {
   return ${targetFnName}(...__inputs);
+}
+${detectedUserFn && detectedUserFn !== targetFnName ? `if (typeof ${detectedUserFn} === 'function') {\n  return ${detectedUserFn}(...__inputs);\n}` : ""}
+if (typeof solve === 'function') {
+  return solve(...__inputs);
 }
 throw new Error("Function '${targetFnName}' was not defined. Make sure your solution defines '${targetFnName}'.");`,
     );
@@ -938,6 +943,16 @@ export async function executeSandbox(
         problemDef.visualizerType === "mutation" ||
         (tcInput && tcInput.type === "explicit" && tcInput.head !== undefined);
 
+      const isImplicitProblem =
+        tcInput &&
+        tcInput.type === "implicit" &&
+        (problemDef.visualizerType === "implicit-graph" ||
+          problemDef.visualizerType === "implicit-array" ||
+          problemDef.category === "Implicit Linked Lists" ||
+          problemDef.id === "find-the-duplicate-number" ||
+          problemDef.id === "happy-number" ||
+          (problemDef.trackerConfig?.implicitGraph?.enabled ?? false));
+
       if (tcInput && tcInput.type === "explicit" && isLinkedListProblem) {
         const rawHead = tcInput.head;
         const initialNodes = buildInitialNodesMap(rawHead);
@@ -960,7 +975,7 @@ export async function executeSandbox(
         ) {
           tcOutput = proxiedHead;
         }
-      } else if (tcInput && tcInput.type === "implicit") {
+      } else if (isImplicitProblem) {
         if (Array.isArray(tcInput.initialValue)) {
           tracker.initImplicitArray(tcInput.initialValue);
           const isReadOnly =

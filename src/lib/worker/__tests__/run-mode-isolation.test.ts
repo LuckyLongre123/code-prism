@@ -116,9 +116,9 @@ describe("Run Mode Engine Isolation & Zero UI State Bleeding", () => {
     expect(response.frames).toEqual([]);
     expect(response.batchValidation?.totalCount).toBe(problem.testCases.length);
     expect(response.batchValidation?.results[0].passed).toBe(true);
-    expect(response.batchValidation?.results[0].actual).toBe(15);
+    expect(response.batchValidation?.results[0].actual).toBe(4);
     expect(response.batchValidation?.results[1].passed).toBe(true);
-    expect(response.batchValidation?.results[1].actual).toBe(42);
+    expect(response.batchValidation?.results[1].actual).toBe(3);
   });
 
   it("captures user stdout during Run mode without creating frames", async () => {
