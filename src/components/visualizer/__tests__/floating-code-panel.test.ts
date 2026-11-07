@@ -85,7 +85,7 @@ describe('Floating Code Panel & Top-Right Toggles UX (Desktop)', () => {
 
   it('guarantees canvas corner controls order: Code toggle first, Full Screen toggle second', () => {
     const cornerControls = [
-      { id: 'code-toggle', label: 'Code', icon: 'Code2' },
+      { id: 'code-toggle', label: 'Code', icon: 'Code' },
       { id: 'fullscreen-toggle', label: 'Full Screen', icon: 'Maximize' },
     ];
 
