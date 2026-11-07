@@ -442,8 +442,26 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
 }
 
 /* =========================================================================
-   Monaco Editor Interactive Breakpoint Glyph
+   Monaco Editor Interactive Breakpoint Glyph & Mobile Touch Support
    ========================================================================= */
+.monaco-editor .margin,
+.monaco-editor .glyph-margin {
+  touch-action: pan-y !important;
+}
+
+@media (max-width: 768px) {
+  .monaco-editor .glyph-margin {
+    width: 22px !important;
+  }
+  .algo-breakpoint-glyph,
+  .monaco-editor .algo-breakpoint-glyph {
+    width: 12px !important;
+    height: 12px !important;
+    margin-left: 4px !important;
+    margin-top: 4px !important;
+  }
+}
+
 .algo-breakpoint-glyph,
 .monaco-editor .algo-breakpoint-glyph {
   background-color: #ef4444 !important;

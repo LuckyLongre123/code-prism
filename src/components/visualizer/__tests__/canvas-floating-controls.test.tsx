@@ -70,6 +70,7 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     // Canvas floating buttons MUST exist
     expect(html).toContain('id="canvas-toggle-code-btn"');
     expect(html).toContain('id="canvas-toggle-stack-btn"');
+    expect(html).toContain('id="canvas-toggle-vars-btn"');
     expect(html).toContain('id="enter-fullscreen-btn"');
 
     // Container theme: sleek semi-transparent design
@@ -99,6 +100,7 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     // Fullscreen floating buttons MUST exist
     expect(html).toContain('id="fullscreen-toggle-code-btn"');
     expect(html).toContain('id="fullscreen-toggle-stack-btn"');
+    expect(html).toContain('id="fullscreen-toggle-vars-btn"');
     expect(html).toContain('id="exit-fullscreen-btn"');
 
     // Container theme: sleek semi-transparent design
@@ -162,5 +164,17 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     expect(activeHtml).toContain("text-easy");
     expect(activeHtml).toContain("border-easy/50");
     expect(activeHtml).toContain("shadow-[0_0_8px_rgba(0,184,163,0.3)]");
+  });
+
+  it("resets floating variables panel on stopDebugging and reset", () => {
+    useExecutionStore.getState().setIsFloatingVariablesOpen(true);
+    expect(useExecutionStore.getState().isFloatingVariablesOpen).toBe(true);
+
+    useExecutionStore.getState().stopDebugging();
+    expect(useExecutionStore.getState().isFloatingVariablesOpen).toBe(false);
+
+    useExecutionStore.getState().setIsFloatingVariablesOpen(true);
+    useExecutionStore.getState().reset();
+    expect(useExecutionStore.getState().isFloatingVariablesOpen).toBe(false);
   });
 });

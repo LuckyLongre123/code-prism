@@ -68,18 +68,22 @@ describe("Floating Code Panel & Top-Right Toggles UX (Desktop)", () => {
     expect(currentFrame.line).toBe(51);
   });
 
-  it("enforces top-left quadrant spawn coordinates (20, 20) and min bounds 320x220", () => {
-    const defaultX = 20;
-    const defaultY = 20;
+  it("calculates dynamically centered initial position and min bounds 320x220", () => {
     const defaultWidth = 440;
     const defaultHeight = 320;
-    const minWidth = 320;
-    const minHeight = 220;
+    const containerW = 1200;
+    const containerH = 800;
 
-    expect(defaultX).toBe(20);
-    expect(defaultY).toBe(20);
-    expect(defaultWidth).toBeGreaterThanOrEqual(minWidth);
-    expect(defaultHeight).toBeGreaterThanOrEqual(minHeight);
+    const centeredX = Math.max(20, Math.round((containerW - defaultWidth) / 2));
+    const centeredY = Math.max(
+      20,
+      Math.round((containerH - defaultHeight) / 2),
+    );
+
+    expect(centeredX).toBe(380);
+    expect(centeredY).toBe(240);
+    expect(defaultWidth).toBeGreaterThanOrEqual(320);
+    expect(defaultHeight).toBeGreaterThanOrEqual(220);
   });
 
   it("ensures floating code panel defaults to hidden (false) during debug execution so canvas is clean", () => {

@@ -889,6 +889,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
           (targetType as any) === 4;
 
         if (isGlyphGutter) {
+          // Strictly lock breakpoints during debug mode
+          if (useExecutionStore.getState().isDebugMode) {
+            return;
+          }
           const line =
             e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
           if (line) {
@@ -901,6 +905,50 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
           }
         }
       });
+
+      // Mobile touch support for Monaco glyph margin breakpoint toggling
+      const domNode = editor.getDomNode();
+      const marginNode = domNode?.querySelector(
+        ".margin",
+      ) as HTMLElement | null;
+      if (marginNode) {
+        let touchStartPos: { x: number; y: number } | null = null;
+        const handleTouchStart = (e: TouchEvent) => {
+          if (e.touches.length === 1) {
+            touchStartPos = {
+              x: e.touches[0].clientX,
+              y: e.touches[0].clientY,
+            };
+          }
+        };
+        const handleTouchEnd = (e: TouchEvent) => {
+          if (!touchStartPos) return;
+          const touch = e.changedTouches[0];
+          if (!touch) return;
+          const dx = Math.abs(touch.clientX - touchStartPos.x);
+          const dy = Math.abs(touch.clientY - touchStartPos.y);
+          touchStartPos = null;
+          // Tap threshold: less than 14px movement
+          if (dx < 14 && dy < 14) {
+            if (useExecutionStore.getState().isDebugMode) return;
+            const target = editor.getTargetAtClientPoint(
+              touch.clientX,
+              touch.clientY,
+            );
+            const line =
+              target?.position?.lineNumber ?? target?.range?.startLineNumber;
+            if (line) {
+              useExecutionStore.getState().toggleBreakpoint(line);
+            }
+          }
+        };
+        marginNode.addEventListener("touchstart", handleTouchStart, {
+          passive: true,
+        });
+        marginNode.addEventListener("touchend", handleTouchEnd, {
+          passive: true,
+        });
+      }
 
       // Apply active execution line highlight and breakpoints immediately on mount
       if (typeof editor.createDecorationsCollection === "function") {

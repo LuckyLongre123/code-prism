@@ -20,6 +20,7 @@ import {
   Play,
   PanelLeftOpen,
   PanelLeftClose,
+  Variable,
 } from "lucide-react";
 import { ProblemDef, TestCase } from "@/types";
 import {
@@ -33,6 +34,7 @@ import { ExecutionResultCard } from "./ExecutionResultCard";
 import { TestResultSkeleton } from "./TestResultSkeleton";
 import { FloatingCodePanel } from "./FloatingCodePanel";
 import { CallStackPanel } from "@/components/workspace/CallStackPanel";
+import { FloatingVariablesPanel } from "./FloatingVariablesPanel";
 import { TimeTravelPlayer } from "@/components/player/TimeTravelPlayer";
 import { FullScreenTestCaseSelector } from "./FullScreenTestCaseSelector";
 
@@ -332,10 +334,40 @@ export function StandardExecutionPanel({
   const isCallStackOpen = controlledIsCallStackOpen ?? storeIsCallStackOpen;
   const toggleCallStack = useExecutionStore((state) => state.toggleCallStack);
 
+  const isFloatingVariablesOpen = useExecutionStore(
+    (state) => state.isFloatingVariablesOpen,
+  );
+  const toggleFloatingVariables = useExecutionStore(
+    (state) => state.toggleFloatingVariables,
+  );
+  const setIsFloatingCodeOpen = useExecutionStore(
+    (state) => state.setIsFloatingCodeOpen,
+  );
+  const setIsCallStackOpen = useExecutionStore(
+    (state) => state.setIsCallStackOpen,
+  );
+
   const breakpoints = useExecutionStore((state) => state.breakpoints);
   const isNonVisualizable = isProblemNonVisualizable(problem);
   const canDebug =
     !isNonVisualizable || (breakpoints && breakpoints.length > 0);
+
+  // Default layout for non-visualizable problems: automatically open Floating Code and Call Stack panels on entering debug
+  const prevDebugModeRef = useRef(isDebugMode);
+  useEffect(() => {
+    if (!prevDebugModeRef.current && isDebugMode) {
+      if (isNonVisualizable) {
+        setIsFloatingCodeOpen(true);
+        setIsCallStackOpen(true);
+      }
+    }
+    prevDebugModeRef.current = isDebugMode;
+  }, [
+    isDebugMode,
+    isNonVisualizable,
+    setIsFloatingCodeOpen,
+    setIsCallStackOpen,
+  ]);
 
   const [breakpointToastMessage, setBreakpointToastMessage] = useState<
     string | null
@@ -967,6 +999,26 @@ export function StandardExecutionPanel({
                         <Layers className="h-3.5 w-3.5" />
                         <span className="hidden sm:inline">Stack</span>
                       </button>
+
+                      <button
+                        type="button"
+                        id="fullscreen-toggle-vars-btn"
+                        onClick={toggleFloatingVariables}
+                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
+                          isFloatingVariablesOpen
+                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
+                        }`}
+                        title={
+                          isFloatingVariablesOpen
+                            ? "Hide Variables Panel"
+                            : "Show Variables Panel"
+                        }
+                        aria-label="Toggle Variables Panel"
+                      >
+                        <Variable className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">Vars</span>
+                      </button>
                     </div>
                   )}
 
@@ -1028,6 +1080,26 @@ export function StandardExecutionPanel({
                     >
                       <Layers className="h-3.5 w-3.5" />
                       <span className="hidden sm:inline">Stack</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      id="canvas-toggle-vars-btn"
+                      onClick={toggleFloatingVariables}
+                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
+                        isFloatingVariablesOpen
+                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
+                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
+                      }`}
+                      title={
+                        isFloatingVariablesOpen
+                          ? "Hide Variables Panel"
+                          : "Show Variables Panel"
+                      }
+                      aria-label="Toggle Variables Panel"
+                    >
+                      <Variable className="h-3.5 w-3.5" />
+                      <span className="hidden sm:inline">Vars</span>
                     </button>
                   </div>
 
@@ -1342,6 +1414,12 @@ export function StandardExecutionPanel({
       {isDebugMode && !hideFloatingDocks && (
         <CallStackPanel
           problem={problem}
+          containerRef={containerRef}
+          isDebugMode={isDebugMode}
+        />
+      )}
+      {isDebugMode && !hideFloatingDocks && (
+        <FloatingVariablesPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
         />

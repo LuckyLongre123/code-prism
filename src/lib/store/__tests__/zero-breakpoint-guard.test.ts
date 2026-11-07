@@ -22,6 +22,9 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
     order: 58,
     starterCode: "function maxSubArray(nums) { return 0; }",
     isVisualizable: false,
+    engineConfig: {
+      fnName: "maxSubArray",
+    },
     visualizerConfig: {
       type: "code-only",
       isVisualizable: false,
@@ -120,9 +123,14 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
   });
 
   it("permits triggerDebug on non-visualizable problem when at least one breakpoint exists", () => {
+    const origRunDebug = useExecutionStore.getState().runDebug;
+    let runDebugCalled = false;
     useExecutionStore.setState({
       currentProblem: codeOnlyProblem,
       breakpoints: [10],
+      runDebug: (async () => {
+        runDebugCalled = true;
+      }) as any,
     });
 
     let eventDispatched = false;
@@ -138,12 +146,20 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
 
     expect(eventDispatched).toBe(false);
     expect(useExecutionStore.getState().isExecuting).toBe(true);
+    expect(runDebugCalled).toBe(true);
+
+    useExecutionStore.setState({ runDebug: origRunDebug });
   });
 
   it("permits triggerDebug on visualizable problems even when breakpoints are empty", () => {
+    const origRunDebug = useExecutionStore.getState().runDebug;
+    let runDebugCalled = false;
     useExecutionStore.setState({
       currentProblem: visualizableProblem,
       breakpoints: [],
+      runDebug: (async () => {
+        runDebugCalled = true;
+      }) as any,
     });
 
     let eventDispatched = false;
@@ -159,5 +175,24 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
 
     expect(eventDispatched).toBe(false);
     expect(useExecutionStore.getState().isExecuting).toBe(true);
+    expect(runDebugCalled).toBe(true);
+
+    useExecutionStore.setState({ runDebug: origRunDebug });
+  });
+
+  it("automatically enables floating code panel and call stack panel on non-visualizable debug layout", async () => {
+    useExecutionStore.setState({
+      breakpoints: [1],
+      isFloatingCodeOpen: false,
+      isCallStackOpen: false,
+    });
+
+    const solution = "function maxSubArray(nums) { return 6; }";
+    await useExecutionStore.getState().runDebug(codeOnlyProblem, solution);
+
+    const state = useExecutionStore.getState();
+    expect(state.isDebugMode).toBe(true);
+    expect(state.isFloatingCodeOpen).toBe(true);
+    expect(state.isCallStackOpen).toBe(true);
   });
 });

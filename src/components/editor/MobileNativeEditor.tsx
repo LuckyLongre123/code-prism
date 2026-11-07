@@ -580,14 +580,39 @@ export function MobileNativeEditor({
                 <button
                   key={lineNum}
                   type="button"
-                  onClick={() => toggleBreakpoint(lineNum)}
+                  onClick={() => {
+                    if (
+                      !readOnly &&
+                      !useExecutionStore.getState().isDebugMode
+                    ) {
+                      toggleBreakpoint(lineNum);
+                    }
+                  }}
+                  onTouchEnd={(e) => {
+                    e.preventDefault();
+                    if (
+                      !readOnly &&
+                      !useExecutionStore.getState().isDebugMode
+                    ) {
+                      toggleBreakpoint(lineNum);
+                    }
+                  }}
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    toggleBreakpoint(lineNum);
+                    if (
+                      !readOnly &&
+                      !useExecutionStore.getState().isDebugMode
+                    ) {
+                      toggleBreakpoint(lineNum);
+                    }
                   }}
                   title={title}
                   aria-label={ariaLabel}
-                  style={{ height: "20px", lineHeight: "20px" }}
+                  style={{
+                    height: "20px",
+                    lineHeight: "20px",
+                    touchAction: "manipulation",
+                  }}
                   className={`group relative flex w-full items-center justify-between px-1 font-mono text-[12px] cursor-pointer select-none transition-colors hover:bg-[#262626] active:bg-[#303030] ${
                     isErr
                       ? "text-red-400 font-bold bg-red-500/20"

@@ -209,6 +209,16 @@ export function useKeyboardShortcuts() {
         state.toggleCallStack();
         return;
       }
+
+      // 'v' or 'V': Toggle Floating Variables Panel when in Debug Mode or Fullscreen
+      if (
+        (e.key === "v" || e.key === "V") &&
+        (state.visualizerFullscreen || state.isDebugMode)
+      ) {
+        e.preventDefault();
+        state.toggleFloatingVariables();
+        return;
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);

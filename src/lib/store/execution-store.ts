@@ -131,6 +131,9 @@ export interface ExecutionStore {
   isCallStackOpen: boolean;
   setIsCallStackOpen: (open: boolean) => void;
   toggleCallStack: () => void;
+  isFloatingVariablesOpen: boolean;
+  setIsFloatingVariablesOpen: (open: boolean) => void;
+  toggleFloatingVariables: () => void;
 
   // Node & Pointer Inspector & Canvas Focus
   focusedNodeId: string | null;
@@ -365,18 +368,28 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   visualizerFullscreen: false,
   isFullScreen: false,
   setVisualizerFullscreen: (fullscreen) =>
-    set({ visualizerFullscreen: fullscreen, isFullScreen: fullscreen }),
+    set({
+      visualizerFullscreen: fullscreen,
+      isFullScreen: fullscreen,
+      ...(!fullscreen ? { isFloatingVariablesOpen: false } : {}),
+    }),
   toggleVisualizerFullscreen: () =>
     set((state) => ({
       visualizerFullscreen: !state.visualizerFullscreen,
       isFullScreen: !state.visualizerFullscreen,
+      ...(state.visualizerFullscreen ? { isFloatingVariablesOpen: false } : {}),
     })),
   setIsFullScreen: (fullscreen) =>
-    set({ visualizerFullscreen: fullscreen, isFullScreen: fullscreen }),
+    set({
+      visualizerFullscreen: fullscreen,
+      isFullScreen: fullscreen,
+      ...(!fullscreen ? { isFloatingVariablesOpen: false } : {}),
+    }),
   toggleFullScreen: () =>
     set((state) => ({
       visualizerFullscreen: !state.visualizerFullscreen,
       isFullScreen: !state.visualizerFullscreen,
+      ...(state.visualizerFullscreen ? { isFloatingVariablesOpen: false } : {}),
     })),
   layoutMode: "dynamic-hierarchical",
   setLayoutMode: (mode) => set({ layoutMode: mode }),
@@ -1100,6 +1113,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
 
       // ONLY automatically enter Debug Mode if execution completes successfully WITH valid execution frames (no errors)
+      const isNonVis = isProblemNonVisualizable(activeProblem);
       set({
         frames: caseFrames,
         framesMap: response.framesMap ?? {},
@@ -1114,8 +1128,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isPlayerOpen: true,
         isTrackerOpen: true,
         isDebugMode: true,
-        isFloatingCodeOpen: false,
-        isCallStackOpen: false,
+        isFloatingCodeOpen: isNonVis ? true : false,
+        isCallStackOpen: isNonVis ? true : false,
+        isFloatingVariablesOpen: false,
         currentStep: 0,
         runMessage: null,
       });
@@ -1235,6 +1250,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isPlayerOpen: false,
       isFloatingCodeOpen: false,
       isCallStackOpen: false,
+      isFloatingVariablesOpen: false,
       visualizerFullscreen: false,
       isFullScreen: false,
       inspectedNodeId: null,
@@ -1307,6 +1323,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleCallStack: () =>
     set((state) => ({ isCallStackOpen: !state.isCallStackOpen })),
 
+  isFloatingVariablesOpen: false,
+  setIsFloatingVariablesOpen: (open: boolean) =>
+    set({ isFloatingVariablesOpen: open }),
+  toggleFloatingVariables: () =>
+    set((state) => ({
+      isFloatingVariablesOpen: !state.isFloatingVariablesOpen,
+    })),
+
   focusedNodeId: null,
   setFocusedNodeId: (id: string | null) => set({ focusedNodeId: id }),
   inspectedNodeId: null,
@@ -1346,6 +1370,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFullScreen: false,
       isFloatingCodeOpen: false,
       isCallStackOpen: false,
+      isFloatingVariablesOpen: false,
       activeEditor: null,
       focusedNodeId: null,
       inspectedNodeId: null,

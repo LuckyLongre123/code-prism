@@ -2,9 +2,9 @@
 gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
-status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete + 110 Quick Tasks)
-stopped_at: Quick Task 110 complete - Fix AST Tracker handling of anonymous callbacks in array methods (564 tests passing, 0 TS errors)
-last_updated: "2026-11-07T17:15:00+05:30"
+status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete + 111 Quick Tasks)
+stopped_at: Quick Task 111 complete - Global Debugger UX Polish, Locked Breakpoints, Floating Variables Panel & Mobile Touch Fix (566 tests passing, 0 TS errors)
+last_updated: "2026-11-07T18:05:00+05:30"
 resume_file: .planning/.continue-here.md
 ---
 
@@ -167,6 +167,7 @@ Resume file: none
 | 108 | Real-time Sidebar Problem List cache sync on active problem load and background SWR with 5-min TTL                                                          | 2026-11-07 | e81fca4                        | Complete | .planning/quick/261107-sidebar-cache-sync-swr                               |
 | 109 | Debugger line mapping on comments, filter compiler variables, and zero-breakpoint guard                                                                     | 2026-11-07 | 559d060                        | Complete | .planning/quick/261107-debugger-line-mapping-compiler-vars-breakpoints       |
 | 110 | Fix AST Tracker handling of anonymous callback functions in array methods to prevent line 1 freezing                                                        | 2026-11-07 | 80b1c9c                        | Complete | .planning/quick/261107-ast-tracker-anonymous-callbacks                      |
+| 111 | Global Debugger UX Polish, Locked Breakpoints, Floating Variables Panel & Mobile Touch Fix                                                                  | 2026-11-07 | pending                        | Complete | .planning/quick/261107-global-debugger-ux-mobile-floating-panels             |
 
 ---
 

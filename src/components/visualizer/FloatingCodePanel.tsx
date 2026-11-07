@@ -39,7 +39,6 @@ export function FloatingCodePanel({
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const breakpoints = useExecutionStore((state) => state.breakpoints);
-  const toggleBreakpoint = useExecutionStore((state) => state.toggleBreakpoint);
   const [activeTab, setActiveTab] = React.useState<"code" | "variables">(
     "code",
   );
@@ -366,7 +365,7 @@ export function FloatingCodePanel({
       inlineEvalCollectionRef.current = editor.createDecorationsCollection([]);
     }
 
-    // Allow toggling breakpoints directly from floating panel gutter
+    // Lock breakpoints in floating read-only code panel during active debug mode
     editor.onMouseDown((e: monacoType.editor.IEditorMouseEvent) => {
       const targetType = e.target.type;
       const isGlyphGutter =
@@ -378,11 +377,8 @@ export function FloatingCodePanel({
         (targetType as any) === 4;
 
       if (isGlyphGutter) {
-        const line =
-          e.target.position?.lineNumber ?? e.target.range?.startLineNumber;
-        if (line) {
-          toggleBreakpoint(line);
-        }
+        // Strictly ignore glyph margin clicks in read-only debug mode
+        return;
       }
     });
 
@@ -424,8 +420,16 @@ export function FloatingCodePanel({
 
   const defaultWidth = 440;
   const defaultHeight = 320;
-  const defaultX = 20;
-  const defaultY = 20;
+
+  const containerW =
+    containerRef?.current?.clientWidth ??
+    (typeof window !== "undefined" ? window.innerWidth : 800);
+  const containerH =
+    containerRef?.current?.clientHeight ??
+    (typeof window !== "undefined" ? window.innerHeight : 600);
+
+  const defaultX = Math.max(20, Math.round((containerW - defaultWidth) / 2));
+  const defaultY = Math.max(20, Math.round((containerH - defaultHeight) / 2));
 
   const {
     size,
