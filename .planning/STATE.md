@@ -158,7 +158,7 @@ Resume file: none
 | 100 | Eliminate false-positive cycle badges and compute topological cycle edges purely from sequence transitions | 2026-11-06 | 11ff581 | Complete | .planning/quick/261106-topological-cycle-edges |
 | 101 | Adapt node inspector and pointer badge popover dynamically based on visualizerConfig.type | 2026-11-06 | 2439219 | Complete | .planning/quick/261106-adapt-node-inspector-visualizer-type |
 | 102 | Remove duplicate header buttons, fix Code icon typo, and apply premium theming to floating controls | 2026-11-07 | 6c1eeb4 | Complete | .planning/quick/261107-floating-controls-theming-cleanup |
-| 103 | Redesign problem catalog with minimalist LeetCode aesthetic, row cleanup, and advanced filter popover | 2026-11-07 | pending | Complete | .planning/quick/261107-redesign-problem-catalog-leetcode-aesthetic |
+| 103 | Redesign problem catalog with minimalist LeetCode aesthetic, row cleanup, and advanced filter popover | 2026-11-07 | f3b2402 | Complete | .planning/quick/261107-redesign-problem-catalog-leetcode-aesthetic |
 
 ---
 *Initialized: 2026-10-09*
