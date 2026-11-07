@@ -56,3 +56,4 @@ Resolve execution frame freezing on Line 1 caused by anonymous callbacks inside 
 3. Add test case for multi-line / non-simple callbacks:
    - Verify they capture proper line numbers and `callback(...)` names in call stack instead of `<anonymous>` or line 1.
 4. Run full test suite (`bun test`) and TypeScript check (`tsc --noEmit`).
+
