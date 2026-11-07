@@ -24,6 +24,11 @@ import {
 } from 'lucide-react';
 import { Category, Difficulty } from '@/types';
 import { DSA_PILLARS, DsaPillar } from '@/lib/constants/dsa-pillars';
+import {
+  CustomSelect,
+  CustomSelectOption,
+  CustomSelectGroup,
+} from '@/components/ui/CustomSelect';
 
 export type CategoryFilterType = 'All Problems' | Category;
 
@@ -156,6 +161,41 @@ export function CategoryFilter({
     if (selectedCategory !== 'All') count++;
     return count;
   }, [selectedStatus, selectedDifficulty, selectedCategory]);
+
+  const statusItems: CustomSelectOption[] = useMemo(
+    () => [
+      { value: 'All', label: 'All Status' },
+      { value: 'Solved', label: 'Solved' },
+      { value: 'Unsolved', label: 'Unsolved' },
+    ],
+    []
+  );
+
+  const difficultyItems: CustomSelectOption[] = useMemo(
+    () => [
+      { value: 'All', label: `All (${difficultyCounts.All ?? 0})` },
+      { value: 'Easy', label: `Easy (${difficultyCounts.Easy ?? 0})` },
+      { value: 'Medium', label: `Medium (${difficultyCounts.Medium ?? 0})` },
+      { value: 'Hard', label: `Hard (${difficultyCounts.Hard ?? 0})` },
+    ],
+    [difficultyCounts]
+  );
+
+  const topicItems: (CustomSelectOption | CustomSelectGroup)[] = useMemo(() => {
+    const groups: (CustomSelectOption | CustomSelectGroup)[] = [
+      { value: 'All', label: 'All Topics' },
+    ];
+    for (const pillar of DSA_PILLARS.filter((p) => p.id !== 'all')) {
+      groups.push({
+        group: pillar.label,
+        options: pillar.categories.map((cat) => ({
+          value: cat,
+          label: cat,
+        })),
+      });
+    }
+    return groups;
+  }, []);
 
   return (
     <div className={`flex flex-col gap-2 sm:gap-2.5 w-full relative ${isFilterOpen ? 'z-40' : 'z-20'}`}>
@@ -365,7 +405,7 @@ export function CategoryFilter({
                   id="catalog-filter-popover"
                   role="dialog"
                   aria-label="Filter Options"
-                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-50 rounded-xl border border-zinc-700 bg-zinc-900/98 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl sm:w-88 max-w-full text-foreground"
+                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-[100] rounded-xl border border-zinc-700/80 bg-zinc-900 p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none w-auto sm:w-[380px] max-w-full text-foreground ring-1 ring-white/10"
                 >
                   {/* Popover Header */}
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
@@ -399,58 +439,50 @@ export function CategoryFilter({
                     </div>
                   </div>
 
-                  {/* Clean Row-Based Tabular Layout */}
-                  <div className="space-y-1 py-1">
-                    {/* Row 1: [Icon] Status -> Dropdown [All/Solved/Unsolved] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                  {/* Clean Row-Based Flexbox Grid Layout */}
+                  <div className="divide-y divide-zinc-800/60 py-1">
+                    {/* Row 1: Status */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
                         <span>Status</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="filter-status-select"
                         value={selectedStatus}
-                        onChange={(e) => onSelectStatus(e.target.value as 'All' | 'Solved' | 'Unsolved')}
-                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
-                        aria-label="Filter by Status"
-                      >
-                        <option value="All">All Status</option>
-                        <option value="Solved">Solved</option>
-                        <option value="Unsolved">Unsolved</option>
-                      </select>
+                        onChange={(val) => onSelectStatus(val as 'All' | 'Solved' | 'Unsolved')}
+                        items={statusItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Status"
+                      />
                     </div>
 
-                    {/* Row 2: [Icon] Difficulty -> Dropdown [All/Easy/Medium/Hard] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                    {/* Row 2: Difficulty */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <BarChart2 className="h-4 w-4 text-medium shrink-0" />
                         <span>Difficulty</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="filter-difficulty-select"
                         value={selectedDifficulty}
-                        onChange={(e) => onSelectDifficulty(e.target.value as 'All' | Difficulty)}
-                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
-                        aria-label="Filter by Difficulty"
-                      >
-                        <option value="All">All ({difficultyCounts.All ?? 0})</option>
-                        <option value="Easy">Easy ({difficultyCounts.Easy ?? 0})</option>
-                        <option value="Medium">Medium ({difficultyCounts.Medium ?? 0})</option>
-                        <option value="Hard">Hard ({difficultyCounts.Hard ?? 0})</option>
-                      </select>
+                        onChange={(val) => onSelectDifficulty(val as 'All' | Difficulty)}
+                        items={difficultyItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Difficulty"
+                      />
                     </div>
 
-                    {/* Row 3: [Icon] Topics -> Dropdown [Select Topic...] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                    {/* Row 3: Topics */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <Tag className="h-4 w-4 text-accent shrink-0" />
                         <span>Topics</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="filter-topic-select"
                         value={selectedCategory}
-                        onChange={(e) => {
-                          const cat = e.target.value;
+                        onChange={(cat) => {
                           onSelectCategory(cat);
                           if (cat !== 'All') {
                             const matchedPillar = DSA_PILLARS.find((p) => p.categories.includes(cat));
@@ -459,30 +491,20 @@ export function CategoryFilter({
                             }
                           }
                         }}
-                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer truncate"
-                        aria-label="Filter by Topic"
-                      >
-                        <option value="All">All Topics</option>
-                        {DSA_PILLARS.filter((p) => p.id !== 'all').map((pillar) => (
-                          <optgroup key={pillar.id} label={pillar.label}>
-                            {pillar.categories.map((cat) => (
-                              <option key={cat} value={cat}>
-                                {cat}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
+                        items={topicItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Topic"
+                      />
                     </div>
 
                     {/* Row 4: Ready to Visualize Toggle */}
                     {onToggleReadyToVisualize && (
-                      <div className="flex items-center justify-between gap-3 pt-2.5 pb-1 border-t border-border/60">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-4 py-2.5">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
-                          <div className="flex flex-col">
-                            <span className="text-xs font-medium text-foreground">Ready to Visualize</span>
-                            <span className="text-[10px] text-muted leading-tight">Interactive canvas visualizers</span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Visualize</span>
+                            <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Interactive canvas visualizers</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -519,12 +541,12 @@ export function CategoryFilter({
 
                     {/* Row 5: Ready to Run Toggle (revealed when Ready to Visualize is OFF) */}
                     {onToggleReadyToRun && !isVisualizeActive && (
-                      <div className="flex items-center justify-between gap-3 pt-2 pb-1 border-t border-border/40 animate-in fade-in duration-200">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-4 py-2.5 animate-in fade-in duration-200">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
-                          <div className="flex flex-col">
-                            <span className="text-xs font-medium text-foreground">Ready to Run</span>
-                            <span className="text-[10px] text-muted leading-tight">Execution &amp; debugger ready</span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Run</span>
+                            <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Execution &amp; debugger ready</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">

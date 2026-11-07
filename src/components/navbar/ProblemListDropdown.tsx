@@ -22,6 +22,11 @@ import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '
 import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
 import { Difficulty } from '@/types';
 import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
+import {
+  CustomSelect,
+  CustomSelectOption,
+  CustomSelectGroup,
+} from '@/components/ui/CustomSelect';
 
 interface ProblemListDropdownProps {
   isOpen: boolean;
@@ -151,6 +156,41 @@ export function ProblemListDropdown({
     setReadyToRunOnly(true);
     setSearchQuery('');
   };
+
+  const statusItems: CustomSelectOption[] = useMemo(
+    () => [
+      { value: 'all', label: 'All Status' },
+      { value: 'solved', label: 'Solved' },
+      { value: 'unsolved', label: 'Unsolved' },
+    ],
+    []
+  );
+
+  const difficultyItems: CustomSelectOption[] = useMemo(
+    () => [
+      { value: 'all', label: `All (${difficultyCounts.all ?? 0})` },
+      { value: 'easy', label: `Easy (${difficultyCounts.easy ?? 0})` },
+      { value: 'medium', label: `Medium (${difficultyCounts.medium ?? 0})` },
+      { value: 'hard', label: `Hard (${difficultyCounts.hard ?? 0})` },
+    ],
+    [difficultyCounts]
+  );
+
+  const topicItems: (CustomSelectOption | CustomSelectGroup)[] = useMemo(() => {
+    const groups: (CustomSelectOption | CustomSelectGroup)[] = [
+      { value: 'all', label: 'All Topics' },
+    ];
+    for (const pillar of DSA_PILLARS.filter((p) => p.id !== 'all')) {
+      groups.push({
+        group: pillar.label,
+        options: pillar.categories.map((cat) => ({
+          value: cat,
+          label: cat,
+        })),
+      });
+    }
+    return groups;
+  }, []);
 
   // Focus search input when opened
   useEffect(() => {
@@ -407,10 +447,10 @@ export function ProblemListDropdown({
                   id="sidebar-filter-popover"
                   role="dialog"
                   aria-label="Filter Options"
-                  className="absolute right-0 top-full mt-2 w-[310px] max-w-[calc(100vw-2rem)] z-50 rounded-xl border border-zinc-700 bg-zinc-900/98 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl text-foreground"
+                  className="absolute right-0 top-full mt-2 w-auto sm:w-[360px] max-w-[calc(100vw-2rem)] z-[100] rounded-xl border border-zinc-700/80 bg-zinc-900 p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
                 >
                   {/* Popover Header */}
-                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-border/70">
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
                     <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
                       <Filter className="h-4 w-4 text-accent" />
                       <span>Filter Options</span>
@@ -437,80 +477,63 @@ export function ProblemListDropdown({
                     </div>
                   </div>
 
-                  {/* Clean Row-Based Tabular Layout */}
-                  <div className="space-y-1 py-1">
-                    {/* Row 1: [Icon] Status -> Dropdown [All/Solved/Unsolved] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                  {/* Clean Row-Based Flexbox Grid Layout */}
+                  <div className="divide-y divide-zinc-800/60 py-1">
+                    {/* Row 1: Status */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
                         <span>Status</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="sidebar-filter-status-select"
                         value={selectedStatus.toLowerCase()}
-                        onChange={(e) => setSelectedStatus(e.target.value as any)}
-                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
-                        aria-label="Filter by Status"
-                      >
-                        <option value="all">All Status</option>
-                        <option value="solved">Solved</option>
-                        <option value="unsolved">Unsolved</option>
-                      </select>
+                        onChange={(val) => setSelectedStatus(val as any)}
+                        items={statusItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Status"
+                      />
                     </div>
 
-                    {/* Row 2: [Icon] Difficulty -> Dropdown [All/Easy/Medium/Hard] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                    {/* Row 2: Difficulty */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <BarChart2 className="h-4 w-4 text-medium shrink-0" />
                         <span>Difficulty</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="sidebar-filter-difficulty-select"
                         value={selectedDifficulty.toLowerCase()}
-                        onChange={(e) => setSelectedDifficulty(e.target.value)}
-                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
-                        aria-label="Filter by Difficulty"
-                      >
-                        <option value="all">All ({difficultyCounts.all ?? 0})</option>
-                        <option value="easy">Easy ({difficultyCounts.easy ?? 0})</option>
-                        <option value="medium">Medium ({difficultyCounts.medium ?? 0})</option>
-                        <option value="hard">Hard ({difficultyCounts.hard ?? 0})</option>
-                      </select>
+                        onChange={(val) => setSelectedDifficulty(val)}
+                        items={difficultyItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Difficulty"
+                      />
                     </div>
 
-                    {/* Row 3: [Icon] Topics -> Dropdown [Select Topic...] */}
-                    <div className="flex items-center justify-between gap-3 py-1.5">
+                    {/* Row 3: Topics */}
+                    <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <Tag className="h-4 w-4 text-accent shrink-0" />
                         <span>Topics</span>
                       </div>
-                      <select
+                      <CustomSelect
                         id="sidebar-filter-topic-select"
                         value={selectedTopic}
-                        onChange={(e) => setSelectedTopic(e.target.value)}
-                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer truncate"
-                        aria-label="Filter by Topic"
-                      >
-                        <option value="all">All Topics</option>
-                        {DSA_PILLARS.filter((p) => p.id !== 'all').map((pillar) => (
-                          <optgroup key={pillar.id} label={pillar.label}>
-                            {pillar.categories.map((cat) => (
-                              <option key={cat} value={cat}>
-                                {cat}
-                              </option>
-                            ))}
-                          </optgroup>
-                        ))}
-                      </select>
+                        onChange={(val) => setSelectedTopic(val)}
+                        items={topicItems}
+                        className="w-44 shrink-0"
+                        ariaLabel="Filter by Topic"
+                      />
                     </div>
 
                     {/* Row 4: Ready to Visualize Toggle */}
-                    <div className="flex items-center justify-between gap-3 pt-2.5 pb-1 border-t border-border/60">
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center justify-between gap-4 py-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium text-foreground">Ready to Visualize</span>
-                          <span className="text-[10px] text-muted leading-tight">Interactive canvas visualizers</span>
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Visualize</span>
+                          <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Interactive canvas visualizers</span>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
@@ -546,12 +569,12 @@ export function ProblemListDropdown({
 
                     {/* Row 5: Ready to Run Toggle (revealed when Ready to Visualize is OFF) */}
                     {!readyToVisualizeOnly && (
-                      <div className="flex items-center justify-between gap-3 pt-2 pb-1 border-t border-border/40 animate-in fade-in duration-200">
-                        <div className="flex items-center gap-2">
+                      <div className="flex items-center justify-between gap-4 py-2.5 animate-in fade-in duration-200">
+                        <div className="flex items-center gap-2.5 min-w-0">
                           <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
-                          <div className="flex flex-col">
-                            <span className="text-xs font-medium text-foreground">Ready to Run</span>
-                            <span className="text-[10px] text-muted leading-tight">Execution &amp; debugger ready</span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-xs font-medium text-foreground whitespace-nowrap">Ready to Run</span>
+                            <span className="text-[10px] text-muted whitespace-nowrap leading-tight">Execution &amp; debugger ready</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
@@ -692,28 +715,6 @@ export function ProblemListDropdown({
                             >
                               {prob.title}
                             </span>
-                            {isProblemReadyToRun(prob) ? (
-                              <div className="flex items-center gap-1 shrink-0">
-                                <span className="inline-flex items-center gap-0.5 rounded bg-emerald-500/15 text-emerald-400 px-1 py-0.2 text-[9px] font-medium">
-                                  <Play className="h-2 w-2 fill-emerald-400" />
-                                  <span>Run</span>
-                                </span>
-                                {isProblemReadyToVisualize(prob) ? (
-                                  <span className="inline-flex items-center gap-0.5 rounded bg-purple-500/15 text-purple-400 px-1 py-0.2 text-[9px] font-medium shadow-[0_0_8px_rgba(168,85,247,0.18)]">
-                                    <Eye className="h-2 w-2" />
-                                    <span>Visualize</span>
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/15 text-sky-400 px-1 py-0.2 text-[8px] font-medium">
-                                    <span>Debugger</span>
-                                  </span>
-                                )}
-                              </div>
-                            ) : (
-                              <span className="shrink-0 inline-flex items-center gap-0.5 rounded bg-panel-border text-muted px-1 py-0.2 text-[8px] font-medium">
-                                <span>Pending</span>
-                              </span>
-                            )}
                           </div>
                           {prob.category && (
                             <div className="text-[10px] text-muted/70 truncate mt-0.5">

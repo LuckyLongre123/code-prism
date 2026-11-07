@@ -104,6 +104,9 @@ describe('Filter Popover z-index Stacking & Global Sidebar Sync Contract', () =>
       expect(html).not.toContain('capitalize transition-colors cursor-pointer');
       expect(html).not.toContain('Reset (');
 
+      // 'Pending' pill tags MUST NOT be present in problem rows
+      expect(html).not.toContain('<span>Pending</span>');
+
       // The search input must be present
       expect(html).toContain('Search problems, topics...');
     });
@@ -123,3 +126,4 @@ describe('Filter Popover z-index Stacking & Global Sidebar Sync Contract', () =>
     });
   });
 });
+
