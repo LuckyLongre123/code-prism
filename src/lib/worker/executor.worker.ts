@@ -54,7 +54,7 @@ if (isWebWorker) {
             `Security Exception: ${api} is disabled in this sandbox.`,
           );
         },
-        configurable: false,
+        configurable: true,
         enumerable: false,
       };
       Object.defineProperty(self, api, override);

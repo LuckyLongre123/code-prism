@@ -11,13 +11,13 @@ describe("Problem List Full Dataset & DOM Virtualization Contract", () => {
     });
   });
 
-  it("guarantees the problem catalogue provides the FULL list of problems without arbitrary 100 limit", () => {
+  it("guarantees the problem catalogue provides the FULL list of problems without arbitrary 100 limit", async () => {
     const allProblems = getAllProblems();
     expect(allProblems.length).toBeGreaterThanOrEqual(300);
     expect(allProblems.length).toBe(303);
 
     // Initial cache population must receive all 303 problems
-    useProblemStore.getState().initProblemCache();
+    await useProblemStore.getState().initProblemCache();
     const cached = useProblemStore.getState().cachedProblems;
     expect(cached.length).toBe(303);
   });

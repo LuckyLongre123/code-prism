@@ -174,4 +174,49 @@ describe("useProblemFetch Hook & Lifecycle Contract", () => {
     expect(useProblemStore.getState().isLoading).toBe(false);
     expect(useProblemStore.getState().activeProblem).toBeNull();
   });
+
+  it("injects fresh problem metadata into cachedProblems when active problem is loaded", () => {
+    // Set cachedProblems with stale metadata (isImplemented: false)
+    useProblemStore.setState({
+      cachedProblems: [
+        {
+          id: "maximum-subarray",
+          slug: "maximum-subarray",
+          title: "Maximum Subarray",
+          questionNumber: 58,
+          difficulty: "Medium",
+          category: "Array / String",
+          topic: "Kadane's Algo & Prefix Sum",
+          isImplemented: false,
+        },
+      ],
+    });
+
+    const freshProblem = {
+      slug: "maximum-subarray",
+      title: "Maximum Subarray Sum",
+      difficulty: "Medium",
+      category: "Kadane's Algo & Prefix Sum",
+      isImplemented: true,
+      starterCode: {
+        typescript: "function maxSubArray(nums: number[]): number {}",
+        javascript: "function maxSubArray(nums) {}",
+        cpp: "class Solution {};",
+      },
+      testCases: [{ input: { nums: [1] }, expected: 1 }],
+      engineConfig: {
+        fnName: "maxSubArray",
+      },
+    };
+
+    const adapted = convertFallbackToProblemDef(freshProblem);
+    expect(adapted).not.toBeNull();
+
+    // Trigger updateCachedProblem as useProblemFetch does on successful fetch
+    useProblemStore.getState().updateCachedProblem(adapted!);
+
+    const cached = useProblemStore.getState().cachedProblems;
+    expect(cached[0].isImplemented).toBe(true);
+    expect(cached[0].title).toBe("Maximum Subarray Sum");
+  });
 });

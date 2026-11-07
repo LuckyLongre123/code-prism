@@ -31,6 +31,9 @@ export function useProblemFetch(
   const resetActiveProblem = useProblemStore(
     (state) => state.resetActiveProblem,
   );
+  const updateCachedProblem = useProblemStore(
+    (state) => state.updateCachedProblem,
+  );
   const setCurrentProblem = useExecutionStore(
     (state) => state.setCurrentProblem,
   );
@@ -53,6 +56,7 @@ export function useProblemFetch(
       if (adapted && !isCancelled) {
         setActiveProblem(adapted);
         setCurrentProblem(adapted);
+        updateCachedProblem(adapted);
       }
     } else {
       // Local registry fallback for zero-latency instant hydration
@@ -60,6 +64,7 @@ export function useProblemFetch(
       if (local && !isCancelled) {
         setActiveProblem(local);
         setCurrentProblem(local);
+        updateCachedProblem(local);
       }
     }
 
@@ -79,6 +84,7 @@ export function useProblemFetch(
             const adapted = convertFallbackToProblemDef(json.data);
             setActiveProblem(adapted);
             setCurrentProblem(adapted);
+            updateCachedProblem(adapted);
             return;
           }
         }

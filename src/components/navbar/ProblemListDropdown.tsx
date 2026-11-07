@@ -62,12 +62,22 @@ export function ProblemListDropdown({
   // Read problems from persisted cache store
   const cachedProblems = useProblemStore((state) => state.cachedProblems);
   const initProblemCache = useProblemStore((state) => state.initProblemCache);
+  const revalidateProblemCache = useProblemStore(
+    (state) => state.revalidateProblemCache,
+  );
   const isSolved = useProblemStore((state) => state.isSolved);
 
-  // Initialize DB problem cache on mount (only fetches from DB once)
+  // Initialize DB problem cache on mount
   useEffect(() => {
     initProblemCache();
   }, [initProblemCache]);
+
+  // Background SWR: Silently revalidate problem list when sidebar opens if cache is older than 5 mins
+  useEffect(() => {
+    if (isOpen) {
+      revalidateProblemCache();
+    }
+  }, [isOpen, revalidateProblemCache]);
 
   const problems: CachedProblemItem[] = useMemo(() => {
     if (cachedProblems && cachedProblems.length >= 300) {
