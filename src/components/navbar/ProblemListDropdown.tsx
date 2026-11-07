@@ -10,7 +10,9 @@ import {
   Circle,
   ListFilter,
   ArrowRight,
-  SlidersHorizontal,
+  Filter,
+  BarChart2,
+  Tag,
   RotateCcw,
   Sparkles,
   Play,
@@ -19,6 +21,7 @@ import {
 import { getAllProblems, isProblemReadyToRun, isProblemReadyToVisualize } from '@/problems/registry';
 import { useProblemStore, CachedProblemItem } from '@/lib/store/problem-store';
 import { Difficulty } from '@/types';
+import { DSA_PILLARS } from '@/lib/constants/dsa-pillars';
 
 interface ProblemListDropdownProps {
   isOpen: boolean;
@@ -104,12 +107,37 @@ export function ProblemListDropdown({
     return list;
   }, [problems]);
 
+  // Dynamic difficulty counts within active scope
+  const difficultyCounts = useMemo(() => {
+    let base = problems;
+    if (readyToVisualizeOnly) {
+      base = base.filter(isProblemReadyToVisualize);
+    } else if (readyToRunOnly) {
+      base = base.filter((p) => p.isImplemented || isProblemReadyToRun(p));
+    }
+    return {
+      all: base.length,
+      easy: base.filter((p) => p.difficulty?.toLowerCase() === 'easy').length,
+      medium: base.filter((p) => p.difficulty?.toLowerCase() === 'medium').length,
+      hard: base.filter((p) => p.difficulty?.toLowerCase() === 'hard').length,
+    };
+  }, [problems, readyToVisualizeOnly, readyToRunOnly]);
+
+  const readyToVisualizeCount = useMemo(
+    () => problems.filter(isProblemReadyToVisualize).length,
+    [problems]
+  );
+  const readyToRunCount = useMemo(
+    () => problems.filter((p) => p.isImplemented || isProblemReadyToRun(p)).length,
+    [problems]
+  );
+
   // Count active filters (checking against progressive disclosure defaults: readyToVisualizeOnly = true, readyToRunOnly = true)
   const activeFilterCount = useMemo(() => {
     let count = 0;
-    if (selectedDifficulty !== 'all') count++;
-    if (selectedStatus !== 'all') count++;
-    if (selectedTopic !== 'all') count++;
+    if (selectedDifficulty.toLowerCase() !== 'all') count++;
+    if (selectedStatus.toLowerCase() !== 'all') count++;
+    if (selectedTopic.toLowerCase() !== 'all') count++;
     if (!readyToVisualizeOnly) count++;
     if (!readyToRunOnly) count++;
     return count;
@@ -203,21 +231,21 @@ export function ProblemListDropdown({
       }
 
       // 2. Difficulty
-      if (selectedDifficulty !== 'all') {
+      if (selectedDifficulty.toLowerCase() !== 'all') {
         if (problem.difficulty.toLowerCase() !== selectedDifficulty.toLowerCase()) {
           return false;
         }
       }
 
       // 3. Status
-      if (selectedStatus !== 'all') {
+      if (selectedStatus.toLowerCase() !== 'all') {
         const solved = isSolved(problem.id);
-        if (selectedStatus === 'solved' && !solved) return false;
-        if (selectedStatus === 'unsolved' && solved) return false;
+        if (selectedStatus.toLowerCase() === 'solved' && !solved) return false;
+        if (selectedStatus.toLowerCase() === 'unsolved' && solved) return false;
       }
 
       // 4. Topic
-      if (selectedTopic !== 'all') {
+      if (selectedTopic.toLowerCase() !== 'all') {
         const pTopic = (problem.topic || problem.category || '').toLowerCase();
         if (!pTopic.includes(selectedTopic.toLowerCase())) {
           return false;
@@ -324,7 +352,7 @@ export function ProblemListDropdown({
         </div>
 
         {/* Search & Filter Header with LeetCode Popover Filter */}
-        <div className="relative border-b border-border p-3 space-y-2 bg-panel">
+        <div className={`relative border-b border-border p-3 bg-panel ${isFilterOpen ? 'z-40' : 'z-20'}`}>
           <div className="flex items-center gap-2">
             {/* Search Input */}
             <div className="relative flex-1 flex items-center">
@@ -349,12 +377,13 @@ export function ProblemListDropdown({
             </div>
 
             {/* LeetCode-style Filter Popover Trigger Button */}
-            <div className="relative">
+            <div className={`relative ${isFilterOpen ? 'z-50' : ''}`}>
               <button
                 ref={filterBtnRef}
                 type="button"
+                id="sidebar-filter-btn"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
-                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-all shrink-0 cursor-pointer ${
+                className={`flex items-center gap-1.5 h-8 px-2.5 rounded-lg border text-xs font-medium transition-all shrink-0 cursor-pointer ${
                   activeFilterCount > 0 || isFilterOpen
                     ? 'border-accent/60 bg-accent/15 text-accent shadow-xs'
                     : 'border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover'
@@ -362,7 +391,7 @@ export function ProblemListDropdown({
                 aria-expanded={isFilterOpen}
                 title="Filter Options"
               >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <Filter className="h-3.5 w-3.5" />
                 <span className="hidden xs:inline">Filter</span>
                 {activeFilterCount > 0 && (
                   <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-white px-1">
@@ -375,248 +404,219 @@ export function ProblemListDropdown({
               {isFilterOpen && (
                 <div
                   ref={filterPopoverRef}
-                  className="absolute right-0 top-full mt-2 w-[310px] max-w-[calc(100vw-2rem)] z-50 rounded-xl border border-border/80 bg-panel/95 p-3 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl"
+                  id="sidebar-filter-popover"
+                  role="dialog"
+                  aria-label="Filter Options"
+                  className="absolute right-0 top-full mt-2 w-[310px] max-w-[calc(100vw-2rem)] z-50 rounded-xl border border-zinc-700 bg-zinc-900/98 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl text-foreground"
                 >
                   {/* Popover Header */}
-                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/80">
-                    <div className="flex items-center gap-1.5 font-semibold text-foreground">
-                      <SlidersHorizontal className="h-3.5 w-3.5 text-accent" />
+                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-border/70">
+                    <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
+                      <Filter className="h-4 w-4 text-accent" />
                       <span>Filter Options</span>
                     </div>
-                    <button
-                      type="button"
-                      onClick={handleResetFilters}
-                      className="flex items-center gap-1 text-[11px] font-medium text-muted hover:text-foreground transition-colors cursor-pointer"
-                      title="Reset all filters"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      <span>Reset</span>
-                    </button>
-                  </div>
-
-                  {/* Status Section */}
-                  <div className="mb-2.5">
-                    <div className="text-[10px] uppercase font-mono tracking-wider text-muted mb-1">
-                      Status
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {[
-                        { id: 'all', label: 'All', icon: null },
-                        {
-                          id: 'solved',
-                          label: 'Solved',
-                          icon: <CheckCircle2 className="h-3 w-3 text-easy" />,
-                        },
-                        {
-                          id: 'unsolved',
-                          label: 'Unsolved',
-                          icon: <Circle className="h-3 w-3 text-muted/50" />,
-                        },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedStatus(item.id as any)}
-                          className={`flex items-center justify-center gap-1 py-1 px-1.5 rounded-md font-medium text-[11px] transition-colors cursor-pointer border ${
-                            selectedStatus === item.id
-                              ? 'border-accent/40 bg-accent/20 text-accent font-semibold shadow-xs'
-                              : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
-                          }`}
-                        >
-                          {item.icon}
-                          <span>{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Difficulty Section */}
-                  <div className="mb-2.5">
-                    <div className="text-[10px] uppercase font-mono tracking-wider text-muted mb-1">
-                      Difficulty
-                    </div>
-                    <div className="grid grid-cols-4 gap-1">
-                      {[
-                        { id: 'all', label: 'All', color: 'text-foreground' },
-                        { id: 'easy', label: 'Easy', color: 'text-easy' },
-                        { id: 'medium', label: 'Medium', color: 'text-medium' },
-                        { id: 'hard', label: 'Hard', color: 'text-hard' },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedDifficulty(item.id)}
-                          className={`flex items-center justify-center py-1 px-1 rounded-md font-medium text-[11px] transition-colors cursor-pointer border ${
-                            selectedDifficulty === item.id
-                              ? 'border-accent/40 bg-accent/20 text-foreground font-semibold shadow-xs'
-                              : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
-                          }`}
-                        >
-                          <span className={item.color}>{item.label}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Topic / Category Section */}
-                  <div className="mb-2.5">
-                    <div className="flex items-center justify-between text-[10px] uppercase font-mono tracking-wider text-muted mb-1">
-                      <span>Topic</span>
-                      {selectedTopic !== 'all' && (
+                    <div className="flex items-center gap-2">
+                      {activeFilterCount > 0 && (
                         <button
                           type="button"
-                          onClick={() => setSelectedTopic('all')}
-                          className="text-[10px] text-accent hover:underline lowercase font-sans cursor-pointer"
+                          onClick={handleResetFilters}
+                          className="flex items-center gap-1 text-[11px] font-medium text-accent hover:underline cursor-pointer"
                         >
-                          clear
+                          <RotateCcw className="h-3 w-3" />
+                          <span>Clear</span>
                         </button>
                       )}
-                    </div>
-                    <div className="max-h-24 overflow-y-auto flex flex-wrap gap-1 pr-1 custom-scrollbar">
                       <button
                         type="button"
-                        onClick={() => setSelectedTopic('all')}
-                        className={`py-0.5 px-1.5 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
-                          selectedTopic === 'all'
-                            ? 'border-accent/40 bg-accent/20 text-accent font-semibold'
-                            : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
-                        }`}
+                        onClick={() => setIsFilterOpen(false)}
+                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer"
+                        aria-label="Close filter popover"
                       >
-                        All
+                        <X className="h-4 w-4" />
                       </button>
-                      {availableTopics.slice(0, 16).map((topic) => (
+                    </div>
+                  </div>
+
+                  {/* Clean Row-Based Tabular Layout */}
+                  <div className="space-y-1 py-1">
+                    {/* Row 1: [Icon] Status -> Dropdown [All/Solved/Unsolved] */}
+                    <div className="flex items-center justify-between gap-3 py-1.5">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
+                        <span>Status</span>
+                      </div>
+                      <select
+                        id="sidebar-filter-status-select"
+                        value={selectedStatus.toLowerCase()}
+                        onChange={(e) => setSelectedStatus(e.target.value as any)}
+                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
+                        aria-label="Filter by Status"
+                      >
+                        <option value="all">All Status</option>
+                        <option value="solved">Solved</option>
+                        <option value="unsolved">Unsolved</option>
+                      </select>
+                    </div>
+
+                    {/* Row 2: [Icon] Difficulty -> Dropdown [All/Easy/Medium/Hard] */}
+                    <div className="flex items-center justify-between gap-3 py-1.5">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <BarChart2 className="h-4 w-4 text-medium shrink-0" />
+                        <span>Difficulty</span>
+                      </div>
+                      <select
+                        id="sidebar-filter-difficulty-select"
+                        value={selectedDifficulty.toLowerCase()}
+                        onChange={(e) => setSelectedDifficulty(e.target.value)}
+                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
+                        aria-label="Filter by Difficulty"
+                      >
+                        <option value="all">All ({difficultyCounts.all ?? 0})</option>
+                        <option value="easy">Easy ({difficultyCounts.easy ?? 0})</option>
+                        <option value="medium">Medium ({difficultyCounts.medium ?? 0})</option>
+                        <option value="hard">Hard ({difficultyCounts.hard ?? 0})</option>
+                      </select>
+                    </div>
+
+                    {/* Row 3: [Icon] Topics -> Dropdown [Select Topic...] */}
+                    <div className="flex items-center justify-between gap-3 py-1.5">
+                      <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
+                        <Tag className="h-4 w-4 text-accent shrink-0" />
+                        <span>Topics</span>
+                      </div>
+                      <select
+                        id="sidebar-filter-topic-select"
+                        value={selectedTopic}
+                        onChange={(e) => setSelectedTopic(e.target.value)}
+                        className="h-8 w-36 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer truncate"
+                        aria-label="Filter by Topic"
+                      >
+                        <option value="all">All Topics</option>
+                        {DSA_PILLARS.filter((p) => p.id !== 'all').map((pillar) => (
+                          <optgroup key={pillar.id} label={pillar.label}>
+                            {pillar.categories.map((cat) => (
+                              <option key={cat} value={cat}>
+                                {cat}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* Row 4: Ready to Visualize Toggle */}
+                    <div className="flex items-center justify-between gap-3 pt-2.5 pb-1 border-t border-border/60">
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
+                        <div className="flex flex-col">
+                          <span className="text-xs font-medium text-foreground">Ready to Visualize</span>
+                          <span className="text-[10px] text-muted leading-tight">Interactive canvas visualizers</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                          readyToVisualizeOnly ? 'bg-purple-500/25 text-purple-300' : 'bg-panel-border/80 text-muted'
+                        }`}>
+                          {readyToVisualizeCount}
+                        </span>
                         <button
-                          key={topic}
                           type="button"
-                          onClick={() =>
-                            setSelectedTopic(selectedTopic === topic ? 'all' : topic)
-                          }
-                          className={`py-0.5 px-1.5 rounded text-[10px] font-medium border cursor-pointer transition-colors ${
-                            selectedTopic === topic
-                              ? 'border-accent/40 bg-accent/20 text-accent font-semibold'
-                              : 'border-border/60 bg-background/50 text-muted hover:text-foreground hover:bg-panel-hover'
+                          role="switch"
+                          id="sidebar-toggle-ready-to-visualize"
+                          aria-checked={readyToVisualizeOnly}
+                          onClick={() => {
+                            const next = !readyToVisualizeOnly;
+                            setReadyToVisualizeOnly(next);
+                            if (!next) {
+                              setReadyToRunOnly(true);
+                            }
+                          }}
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                            readyToVisualizeOnly ? 'bg-purple-500' : 'bg-muted/30'
                           }`}
                         >
-                          {topic}
+                          <span
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                              readyToVisualizeOnly ? 'translate-x-4' : 'translate-x-0'
+                            }`}
+                          />
                         </button>
-                      ))}
+                      </div>
                     </div>
+
+                    {/* Row 5: Ready to Run Toggle (revealed when Ready to Visualize is OFF) */}
+                    {!readyToVisualizeOnly && (
+                      <div className="flex items-center justify-between gap-3 pt-2 pb-1 border-t border-border/40 animate-in fade-in duration-200">
+                        <div className="flex items-center gap-2">
+                          <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
+                          <div className="flex flex-col">
+                            <span className="text-xs font-medium text-foreground">Ready to Run</span>
+                            <span className="text-[10px] text-muted leading-tight">Execution &amp; debugger ready</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                            readyToRunOnly ? 'bg-emerald-500/25 text-emerald-300' : 'bg-panel-border/80 text-muted'
+                          }`}>
+                            {readyToRunCount}
+                          </span>
+                          <button
+                            type="button"
+                            role="switch"
+                            id="sidebar-toggle-ready-to-run"
+                            aria-checked={readyToRunOnly}
+                            onClick={() => setReadyToRunOnly(!readyToRunOnly)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              readyToRunOnly ? 'bg-emerald-500' : 'bg-muted/30'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                                readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
-                  {/* 1. Primary Toggle: Ready to Visualize */}
-                  <div className="pt-2 border-t border-border/80 flex items-center justify-between">
-                    <div className="flex flex-col">
-                      <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                        <Sparkles className="h-3 w-3 text-purple-400 fill-purple-400/20" />
-                        <span>Ready to Visualize</span>
-                      </span>
-                      <span className="text-[10px] text-muted">
-                        Canvas visualizer available
-                      </span>
-                    </div>
+                  {/* Popover Footer with Reset & Done */}
+                  <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-border/70">
                     <button
                       type="button"
-                      role="switch"
-                      aria-checked={readyToVisualizeOnly}
+                      id="sidebar-filter-reset-btn"
                       onClick={() => {
-                        const next = !readyToVisualizeOnly;
-                        setReadyToVisualizeOnly(next);
-                        if (!next) {
-                          setReadyToRunOnly(true);
-                        }
+                        handleResetFilters();
+                        setIsFilterOpen(false);
                       }}
-                      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                        readyToVisualizeOnly ? 'bg-purple-500' : 'bg-border'
-                      }`}
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-panel-hover transition-colors cursor-pointer"
                     >
-                      <span
-                        className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          readyToVisualizeOnly ? 'translate-x-4' : 'translate-x-0'
-                        }`}
-                      />
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Reset All</span>
                     </button>
-                  </div>
-
-                  {/* 2. Secondary Toggle: Ready to Run (Conditionally revealed when Ready to Visualize is OFF) */}
-                  <div
-                    className={`transition-all duration-300 ease-in-out ${
-                      !readyToVisualizeOnly
-                        ? 'opacity-100 max-h-16 pt-2 border-t border-border/80'
-                        : 'opacity-0 max-h-0 overflow-hidden pointer-events-none'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
-                          <Play className="h-3 w-3 text-emerald-400 fill-emerald-400" />
-                          <span>Ready to Run</span>
-                        </span>
-                        <span className="text-[10px] text-muted">
-                          Execution & debugger ready
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={readyToRunOnly}
-                        onClick={() => setReadyToRunOnly(!readyToRunOnly)}
-                        className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          readyToRunOnly ? 'bg-emerald-500' : 'bg-border'
-                        }`}
-                      >
-                        <span
-                          className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                            readyToRunOnly ? 'translate-x-4' : 'translate-x-0'
-                          }`}
-                        />
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setIsFilterOpen(false)}
+                      className="px-3.5 py-1 text-xs font-semibold rounded-md bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
+                    >
+                      Done
+                    </button>
                   </div>
                 </div>
               )}
             </div>
-          </div>
-
-          {/* Quick Filter Pills (All, Easy, Medium, Hard) */}
-          <div className="flex items-center justify-between text-[11px]">
-            <div className="flex items-center gap-1">
-              {['all', 'easy', 'medium', 'hard'].map((diff) => (
-                <button
-                  key={diff}
-                  type="button"
-                  onClick={() => setSelectedDifficulty(diff)}
-                  className={`rounded px-2 py-0.5 font-medium capitalize transition-colors cursor-pointer ${
-                    selectedDifficulty === diff
-                      ? 'bg-panel-border text-foreground font-semibold shadow-2xs'
-                      : 'text-muted hover:text-foreground hover:bg-panel-hover'
-                  }`}
-                >
-                  {diff}
-                </button>
-              ))}
-            </div>
-
-            {activeFilterCount > 0 && (
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="flex items-center gap-1 text-[11px] text-muted hover:text-accent transition-colors cursor-pointer"
-              >
-                <RotateCcw className="h-2.5 w-2.5" />
-                <span>Reset ({activeFilterCount})</span>
-              </button>
-            )}
           </div>
         </div>
 
         {/* Problem List Items (DOM Virtualized) */}
         <div
           ref={listContainerRef}
-          className="flex-1 overflow-y-auto select-none relative"
+          className="flex-1 overflow-y-auto select-none relative z-10"
         >
           {filteredProblems.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
-              <SlidersHorizontal className="h-8 w-8 text-muted/50 mb-2" />
+              <Filter className="h-8 w-8 text-muted/50 mb-2" />
               <p className="text-xs font-medium text-foreground">No problems found</p>
               <p className="text-[11px] text-muted mt-0.5">
                 Try adjusting your search query or filter options.

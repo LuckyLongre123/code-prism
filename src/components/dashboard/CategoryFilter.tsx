@@ -158,7 +158,7 @@ export function CategoryFilter({
   }, [selectedStatus, selectedDifficulty, selectedCategory]);
 
   return (
-    <div className="flex flex-col gap-2 sm:gap-2.5 w-full">
+    <div className={`flex flex-col gap-2 sm:gap-2.5 w-full relative ${isFilterOpen ? 'z-40' : 'z-20'}`}>
       {/* 1. Main DSA Pillars Segmented Bar (Smooth Edge-to-Edge Touch Scrolling on Mobile) */}
       <div className="relative w-full">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none pb-1.5 -mx-3 px-3 sm:mx-0 sm:px-0 scroll-smooth touch-pan-x overscroll-x-contain">
@@ -200,7 +200,7 @@ export function CategoryFilter({
       </div>
 
       {/* 2. Secondary Filter Controls & Search (LeetCode Style Clean Action Bar) */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs">
+      <div className={`flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between p-2 sm:p-2.5 rounded-xl border border-border bg-panel/75 backdrop-blur-xs relative ${isFilterOpen ? 'z-50' : 'z-20'}`}>
         {/* Search Input */}
         <div className="relative flex-1 sm:max-w-md">
           <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-muted">
@@ -326,7 +326,7 @@ export function CategoryFilter({
           </div>
 
           {/* 3. Sleek Advanced Filter Button with Funnel Icon & Dropdown Popover */}
-          <div className="relative">
+          <div className={`relative ${isFilterOpen ? 'z-50' : ''}`}>
             <button
               ref={filterBtnRef}
               type="button"
@@ -365,7 +365,7 @@ export function CategoryFilter({
                   id="catalog-filter-popover"
                   role="dialog"
                   aria-label="Filter Options"
-                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-50 rounded-xl border border-zinc-700 bg-zinc-900/95 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl sm:w-84 max-w-full text-foreground"
+                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-50 rounded-xl border border-zinc-700 bg-zinc-900/98 p-3.5 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none backdrop-blur-xl sm:w-88 max-w-full text-foreground"
                 >
                   {/* Popover Header */}
                   <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
@@ -400,9 +400,9 @@ export function CategoryFilter({
                   </div>
 
                   {/* Clean Row-Based Tabular Layout */}
-                  <div className="divide-y divide-border/40 py-1">
+                  <div className="space-y-1 py-1">
                     {/* Row 1: [Icon] Status -> Dropdown [All/Solved/Unsolved] */}
-                    <div className="flex items-center justify-between gap-3 py-2">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <CheckCircle2 className="h-4 w-4 text-easy shrink-0" />
                         <span>Status</span>
@@ -411,7 +411,7 @@ export function CategoryFilter({
                         id="filter-status-select"
                         value={selectedStatus}
                         onChange={(e) => onSelectStatus(e.target.value as 'All' | 'Solved' | 'Unsolved')}
-                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer min-w-[130px]"
+                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
                         aria-label="Filter by Status"
                       >
                         <option value="All">All Status</option>
@@ -421,7 +421,7 @@ export function CategoryFilter({
                     </div>
 
                     {/* Row 2: [Icon] Difficulty -> Dropdown [All/Easy/Medium/Hard] */}
-                    <div className="flex items-center justify-between gap-3 py-2">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <BarChart2 className="h-4 w-4 text-medium shrink-0" />
                         <span>Difficulty</span>
@@ -430,7 +430,7 @@ export function CategoryFilter({
                         id="filter-difficulty-select"
                         value={selectedDifficulty}
                         onChange={(e) => onSelectDifficulty(e.target.value as 'All' | Difficulty)}
-                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer min-w-[130px]"
+                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer"
                         aria-label="Filter by Difficulty"
                       >
                         <option value="All">All ({difficultyCounts.All ?? 0})</option>
@@ -441,7 +441,7 @@ export function CategoryFilter({
                     </div>
 
                     {/* Row 3: [Icon] Topics -> Dropdown [Select Topic...] */}
-                    <div className="flex items-center justify-between gap-3 py-2">
+                    <div className="flex items-center justify-between gap-3 py-1.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0">
                         <Tag className="h-4 w-4 text-accent shrink-0" />
                         <span>Topics</span>
@@ -459,7 +459,7 @@ export function CategoryFilter({
                             }
                           }
                         }}
-                        className="h-8 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer max-w-[160px] truncate"
+                        className="h-8 w-40 sm:w-44 rounded-lg border border-border/80 bg-background px-2.5 text-xs text-foreground focus:outline-none focus:border-accent cursor-pointer truncate"
                         aria-label="Filter by Topic"
                       >
                         <option value="All">All Topics</option>
@@ -474,10 +474,94 @@ export function CategoryFilter({
                         ))}
                       </select>
                     </div>
+
+                    {/* Row 4: Ready to Visualize Toggle */}
+                    {onToggleReadyToVisualize && (
+                      <div className="flex items-center justify-between gap-3 pt-2.5 pb-1 border-t border-border/60">
+                        <div className="flex items-center gap-2">
+                          <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
+                          <div className="flex flex-col">
+                            <span className="text-xs font-medium text-foreground">Ready to Visualize</span>
+                            <span className="text-[10px] text-muted leading-tight">Interactive canvas visualizers</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {readyToVisualizeCount !== undefined && (
+                            <span
+                              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                                isVisualizeActive
+                                  ? 'bg-purple-500/25 text-purple-300'
+                                  : 'bg-panel-border/80 text-muted'
+                              }`}
+                            >
+                              {readyToVisualizeCount}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            role="switch"
+                            id="popover-toggle-ready-to-visualize"
+                            aria-checked={isVisualizeActive}
+                            onClick={() => handleToggleVisualize(!isVisualizeActive)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              isVisualizeActive ? 'bg-purple-500' : 'bg-muted/30'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                                isVisualizeActive ? 'translate-x-4' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Row 5: Ready to Run Toggle (revealed when Ready to Visualize is OFF) */}
+                    {onToggleReadyToRun && !isVisualizeActive && (
+                      <div className="flex items-center justify-between gap-3 pt-2 pb-1 border-t border-border/40 animate-in fade-in duration-200">
+                        <div className="flex items-center gap-2">
+                          <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
+                          <div className="flex flex-col">
+                            <span className="text-xs font-medium text-foreground">Ready to Run</span>
+                            <span className="text-[10px] text-muted leading-tight">Execution &amp; debugger ready</span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {activeCount !== undefined && (
+                            <span
+                              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
+                                isReadyActive
+                                  ? 'bg-emerald-500/25 text-emerald-300'
+                                  : 'bg-panel-border/80 text-muted'
+                              }`}
+                            >
+                              {activeCount}
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            role="switch"
+                            id="popover-toggle-ready-to-run"
+                            aria-checked={isReadyActive}
+                            onClick={() => handleToggle(!isReadyActive)}
+                            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                              isReadyActive ? 'bg-emerald-500' : 'bg-muted/30'
+                            }`}
+                          >
+                            <span
+                              className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                                isReadyActive ? 'translate-x-4' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
                   {/* Popover Footer with Reset & Done */}
-                  <div className="flex items-center justify-between pt-2.5 mt-1 border-t border-border/70">
+                  <div className="flex items-center justify-between pt-2.5 mt-2 border-t border-border/70">
                     <button
                       type="button"
                       id="filter-reset-btn"
