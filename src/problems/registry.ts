@@ -188,6 +188,7 @@ export function convertFallbackToProblemDef(item: any): ProblemDef {
     engineConfig: item.engineConfig,
     trackerConfig: item.trackerConfig,
     visualizerConfig: item.visualizerConfig,
+    driverCode: item.driverCode,
     paramTypes: item.engineConfig?.paramTypes,
     returnType: item.engineConfig?.returnType,
     fnName:

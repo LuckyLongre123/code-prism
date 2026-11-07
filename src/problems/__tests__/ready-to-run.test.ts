@@ -134,7 +134,7 @@ describe("Ready to Run Problem Filter & Criteria Contract", () => {
     const all = getAllProblems();
     expect(all.length).toBe(303);
     const readyProblems = all.filter(isProblemReadyToRun);
-    expect(readyProblems.length).toBe(9);
+    expect(readyProblems.length).toBe(10);
 
     const readySlugs = readyProblems.map((p) => p.slug || p.id).sort();
     expect(readySlugs).toEqual([
@@ -143,6 +143,7 @@ describe("Ready to Run Problem Filter & Criteria Contract", () => {
       "happy-number",
       "linked-list-cycle",
       "linked-list-cycle-ii",
+      "maximum-subarray",
       "middle-of-the-linked-list",
       "palindrome-linked-list",
       "reorder-list",

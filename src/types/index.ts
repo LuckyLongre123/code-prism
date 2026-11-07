@@ -314,6 +314,8 @@ export interface ProblemDef<TInput = any, TExpected = any> {
   rules?: any;
   /** Whether the problem is fully implemented with curated starter code & test cases */
   isImplemented?: boolean;
+  /** Hidden driver code for Web Worker execution wrapping */
+  driverCode?: string;
 }
 
 /**
