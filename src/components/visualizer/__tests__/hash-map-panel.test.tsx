@@ -50,6 +50,35 @@ describe("FloatingHashMapPanel and PanelsDropdown Components", () => {
     expect(html).toContain("[num]");
     expect(html).toContain("5");
     expect(html).toContain("12");
+    // Subtle badges for types
+    expect(html).toContain("bg-zinc-800 text-zinc-400");
+    // Top-left quadrant position (top: 60px, left: 20px)
+    expect(html).toContain("top:60px");
+    expect(html).toContain("left:20px");
+  });
+
+  it("renders sleek 'Map is empty' placeholder when active map has zero entries", () => {
+    const emptyFrame: Frame = {
+      step: 0,
+      line: 1,
+      event: "init",
+      nodes: {},
+      pointers: {},
+      variables: {},
+      _maps: {
+        myMap: [],
+      },
+    };
+
+    const rawHtml = renderToString(
+      <FloatingHashMapPanel
+        isDebugMode={true}
+        isOpen={true}
+        frames={[emptyFrame]}
+      />,
+    );
+    expect(rawHtml).toContain("Map is empty");
+    expect(rawHtml).toContain("No entries recorded in this execution step");
   });
 
   it("renders PanelsDropdown trigger button with active panel count badge", () => {

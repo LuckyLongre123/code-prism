@@ -24,3 +24,4 @@
 4. **Mobile & All-Screen Responsiveness (< 768px)**:
    - **Decision**: Single active bottom-sheet. On screens `< 768px`, floating panels dock as bottom-sheets (`width: 100%`, restricted height `max-h-[45vh]`) with drag disabled. Opening or selecting a panel closes previously open panels to avoid cluttering the small screen.
    - Bottom `TimeTravelPlayer` and visualizer canvas remain completely intact and unobstructed with strict z-index layering (`TimeTravelPlayer`: `z-[60]`, bottom-sheets: `z-[55]`, header dropdown: `z-[70]`).
+

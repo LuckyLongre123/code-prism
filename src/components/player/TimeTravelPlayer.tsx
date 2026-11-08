@@ -45,6 +45,33 @@ export function TimeTravelPlayer({
     return window.innerWidth < 768;
   });
 
+  const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const prevDebugModeRef = React.useRef(isDebugMode);
+  const [resetCount, setResetCount] = useState(0);
+
+  useEffect(() => {
+    if (!prevDebugModeRef.current && isDebugMode) {
+      setResetCount((c) => c + 1);
+    }
+    prevDebugModeRef.current = isDebugMode;
+  }, [isDebugMode]);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+      setResetCount((c) => c + 1);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setResetCount((c) => c + 1);
+    }, 150);
+    return () => clearTimeout(timer);
+  }, []);
+
   const {
     size,
     handleResizeRight,
@@ -58,14 +85,6 @@ export function TimeTravelPlayer({
     maxWidth: 960,
     maxHeight: 280,
   });
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
 
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = propFrames ?? storeFrames;
@@ -274,7 +293,7 @@ export function TimeTravelPlayer({
       {!isMinimized && (
         <>
           {/* Middle Row: Timeline Scrubber (D-10, D-11) */}
-          <TimelineScrubber />
+          <TimelineScrubber frames={frames} />
 
           {/* Bottom Row: Transport Controls (D-05) */}
           <div className="flex flex-col sm:flex-row items-center justify-between pt-1.5 gap-2 text-xs">
@@ -489,9 +508,22 @@ export function TimeTravelPlayer({
     );
   }
 
+  const containerW =
+    containerRef?.current?.clientWidth ??
+    (typeof window !== "undefined" ? window.innerWidth : 800);
+  const containerH =
+    containerRef?.current?.clientHeight ??
+    (typeof window !== "undefined" ? window.innerHeight : 600);
+
+  const defaultWidth = Math.min(size.width, Math.max(320, containerW - 32));
+  const defaultHeight = isMinimized ? 44 : size.height;
+  const defaultX = Math.max(16, Math.round((containerW - defaultWidth) / 2));
+  const defaultY = Math.max(16, Math.round(containerH - defaultHeight - 16));
+
   return (
     <motion.div
-      key="time-travel-player"
+      key={`time-travel-player-${resetCount}`}
+      initial={false}
       drag
       dragControls={dragControls}
       dragListener={false}
@@ -500,11 +532,9 @@ export function TimeTravelPlayer({
       dragElastic={0}
       className="nodrag absolute z-[60] pointer-events-auto select-none shadow-2xl"
       style={{
-        bottom: 16,
-        left: 0,
-        right: 0,
-        margin: "0 auto",
-        width: size.width,
+        top: defaultY,
+        left: defaultX,
+        width: defaultWidth,
         maxWidth: "calc(100% - 32px)",
       }}
     >

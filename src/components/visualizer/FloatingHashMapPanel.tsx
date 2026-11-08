@@ -19,6 +19,7 @@ export interface FloatingHashMapPanelProps {
   isDebugMode?: boolean;
   isOpen?: boolean;
   frames?: Frame[];
+  onClose?: () => void;
 }
 
 export function FloatingHashMapPanel({
@@ -26,6 +27,7 @@ export function FloatingHashMapPanel({
   isDebugMode = true,
   isOpen: propIsOpen,
   frames: propFrames,
+  onClose,
 }: FloatingHashMapPanelProps) {
   const dragControls = useDragControls();
   const [isMinimized, setIsMinimized] = useState(false);
@@ -85,9 +87,9 @@ export function FloatingHashMapPanel({
     containerRef?.current?.clientWidth ??
     (typeof window !== "undefined" ? window.innerWidth : 1200);
 
-  // Position on desktop (bottom-right / side area)
-  const defaultX = Math.max(20, containerW - defaultWidth - 24);
-  const defaultY = 70;
+  // Position on desktop (top-left quadrant, avoiding the centered Code Panel)
+  const defaultX = 20;
+  const defaultY = 60;
 
   const {
     size,
@@ -169,6 +171,7 @@ export function FloatingHashMapPanel({
           onClick={(e) => {
             e.stopPropagation();
             setIsFloatingHashMapOpen(false);
+            onClose?.();
           }}
           className="rounded p-1 text-muted hover:bg-hard/20 hover:text-hard transition-colors cursor-pointer"
           title="Close HashMap Panel"
@@ -205,12 +208,13 @@ export function FloatingHashMapPanel({
       {/* Entries table */}
       <div className="flex-1 overflow-y-auto p-2">
         {activeEntries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full py-6 text-center text-muted select-none">
-            <Layers className="h-5 w-5 mb-1.5 opacity-40 text-amber-400" />
-            <p className="text-[11px]">
-              {mapNames.length > 0
-                ? "Map is currently empty"
-                : "No active Maps detected"}
+          <div className="flex flex-col items-center justify-center h-full min-h-[120px] py-6 text-center select-none">
+            <div className="h-9 w-9 rounded-full bg-zinc-800/80 border border-zinc-700/60 flex items-center justify-center mb-2 text-zinc-400">
+              <Database className="h-4 w-4" />
+            </div>
+            <p className="text-xs font-medium text-zinc-300">Map is empty</p>
+            <p className="text-[11px] text-zinc-500 mt-0.5">
+              No entries recorded in this execution step
             </p>
           </div>
         ) : (
@@ -231,7 +235,7 @@ export function FloatingHashMapPanel({
                   >
                     {entry.key}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground/70 shrink-0">
+                  <span className="bg-zinc-800 text-zinc-400 text-xs px-1 rounded font-mono shrink-0 select-none border border-zinc-700/50">
                     [{entry.keyType}]
                   </span>
                 </div>
@@ -242,7 +246,7 @@ export function FloatingHashMapPanel({
                   >
                     {formatValString(entry.val)}
                   </span>
-                  <span className="text-[10px] font-mono text-muted-foreground/70 shrink-0">
+                  <span className="bg-zinc-800 text-zinc-400 text-xs px-1 rounded font-mono shrink-0 select-none border border-zinc-700/50">
                     [{entry.valType}]
                   </span>
                 </div>

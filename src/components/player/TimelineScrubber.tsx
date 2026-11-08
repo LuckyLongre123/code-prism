@@ -12,8 +12,13 @@ interface MilestoneTick {
   label: string;
 }
 
-export function TimelineScrubber() {
-  const frames = useExecutionStore((state) => state.frames);
+export function TimelineScrubber({
+  frames: propFrames,
+}: {
+  frames?: Frame[];
+} = {}) {
+  const storeFrames = useExecutionStore((state) => state.frames);
+  const frames = propFrames ?? storeFrames;
   const currentStep = useExecutionStore((state) => state.currentStep);
   const setCurrentStep = useExecutionStore((state) => state.setCurrentStep);
   const breakpoints = useExecutionStore((state) => state.breakpoints);
@@ -86,7 +91,7 @@ export function TimelineScrubber() {
 
   return (
     <div className="relative flex w-full flex-col select-none py-1.5">
-      <div className="relative flex w-full items-center">
+      <div className="relative flex w-full items-center h-4">
         {/* Color-coded milestone event ticks overlaid on scrubber track (D-11) */}
         {milestoneTicks.map((tick) => (
           <button
@@ -94,8 +99,12 @@ export function TimelineScrubber() {
             type="button"
             onClick={() => setCurrentStep(tick.step)}
             title={`Step ${tick.step}: ${tick.event} — ${tick.label}`}
-            className="group absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 flex h-3 w-3 items-center justify-center cursor-pointer focus:outline-none"
-            style={{ left: `${tick.percent}%` }}
+            className="group absolute z-10 flex h-3 w-3 items-center justify-center cursor-pointer focus:outline-none pointer-events-auto"
+            style={{
+              left: `${tick.percent}%`,
+              top: "50%",
+              transform: "translate(-50%, -50%)",
+            }}
           >
             <span
               className="h-2 w-2 rounded-full transition-transform group-hover:scale-150 shadow-xs"
@@ -115,8 +124,12 @@ export function TimelineScrubber() {
             type="button"
             onClick={() => setCurrentStep(bp.step)}
             title={`Breakpoint at Line ${bp.line} (Step ${bp.step} of ${maxStep})`}
-            className="group absolute top-1/2 -translate-y-1/2 -translate-x-1/2 z-20 flex h-3.5 w-3.5 items-center justify-center cursor-pointer focus:outline-none"
-            style={{ left: `${bp.percent}%` }}
+            className="group absolute z-20 flex h-3.5 w-3.5 items-center justify-center cursor-pointer focus:outline-none pointer-events-auto"
+            style={{
+              left: `${bp.percent}%`,
+              top: "50%",
+              transform: "translate(-50%, -50%)",
+            }}
           >
             <span
               className="h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-panel transition-transform group-hover:scale-150 shadow-md"
@@ -140,7 +153,7 @@ export function TimelineScrubber() {
           aria-valuemin={0}
           aria-valuemax={maxStep}
           aria-valuenow={currentStep}
-          className={`h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 transition-all focus:outline-none ${
+          className={`m-0 p-0 block h-1.5 w-full cursor-pointer appearance-none rounded-lg bg-panel-border/80 transition-all focus:outline-none ${
             isErrorStep ? "accent-red-500" : "accent-easy"
           }`}
         />

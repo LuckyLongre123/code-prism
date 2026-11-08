@@ -1,6 +1,5 @@
 "use client";
 
-import { LocalVariablesPanel } from "@/components/player/LocalVariablesPanel";
 import { PanelResizeGrip, usePanelResize } from "@/lib/hooks/usePanelResize";
 import { setupMonaco } from "@/lib/monaco/setup";
 import { useExecutionStore } from "@/lib/store/execution-store";
@@ -22,11 +21,13 @@ import React, { useCallback, useEffect, useRef } from "react";
 interface FloatingCodePanelProps {
   problem: ProblemDef;
   containerRef?: React.RefObject<HTMLDivElement | null>;
+  onClose?: () => void;
 }
 
 export function FloatingCodePanel({
   problem,
   containerRef,
+  onClose,
 }: FloatingCodePanelProps) {
   const isFullscreen = useExecutionStore((state) => state.visualizerFullscreen);
   const isFloatingCodeOpen = useExecutionStore(
@@ -40,9 +41,6 @@ export function FloatingCodePanel({
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const breakpoints = useExecutionStore((state) => state.breakpoints);
-  const [activeTab, setActiveTab] = React.useState<"code" | "variables">(
-    "code",
-  );
 
   const [isMobile, setIsMobile] = React.useState(() => {
     if (typeof window === "undefined") return false;
@@ -544,39 +542,10 @@ export function FloatingCodePanel({
         {!isMobile && (
           <GripHorizontal className="h-4 w-4 text-muted shrink-0 pointer-events-none" />
         )}
-        {isMobile ? (
-          <div className="flex items-center gap-1 bg-black/20 dark:bg-black/40 p-0.5 rounded-lg border border-border/60 pointer-events-auto">
-            <button
-              type="button"
-              onClick={() => setActiveTab("code")}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                activeTab === "code"
-                  ? "bg-panel text-foreground shadow-sm font-semibold"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              <Code2 className="h-3 w-3 text-easy" />
-              <span>Code</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab("variables")}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
-                activeTab === "variables"
-                  ? "bg-panel text-foreground shadow-sm font-semibold"
-                  : "text-muted hover:text-foreground"
-              }`}
-            >
-              <Variable className="h-3 w-3 text-medium" />
-              <span>Variables</span>
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-panel border border-border/80 text-easy font-mono text-xs font-semibold shadow-xs select-none pointer-events-none">
-            <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
-            <span>{functionSignature}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-panel border border-border/80 text-easy font-mono text-xs font-semibold shadow-xs select-none pointer-events-none">
+          <Code2 className="h-3.5 w-3.5 text-easy shrink-0" />
+          <span>{functionSignature}</span>
+        </div>
         <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-black/20 dark:bg-black/40 text-muted border border-border/60 shrink-0 pointer-events-none">
           {activeLanguage}
         </span>
@@ -596,7 +565,10 @@ export function FloatingCodePanel({
 
       <button
         type="button"
-        onClick={() => setIsFloatingCodeOpen(false)}
+        onClick={() => {
+          setIsFloatingCodeOpen(false);
+          onClose?.();
+        }}
         className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer shrink-0 pointer-events-auto"
         title="Close floating code panel"
         aria-label="Close floating code panel"
@@ -645,21 +617,12 @@ export function FloatingCodePanel({
     </div>
   );
 
-  const panelContent =
-    isMobile && activeTab === "variables" ? (
-      <div className="flex-1 min-h-0 w-full h-full overflow-y-auto bg-background/50">
-        <LocalVariablesPanel />
-      </div>
-    ) : (
-      editorCanvas
-    );
-
-  // Mobile layout: Fixed top sheet overlay across the screen
+  // Mobile layout: Fixed top sheet overlay across the screen (full width, fixed height, drag/resize disabled)
   if (isMobile) {
     return (
-      <div className="fixed inset-x-2 top-13 z-[45] flex flex-col h-60 max-h-[45vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2 pointer-events-auto">
+      <div className="fixed inset-x-2 top-2 z-[50] flex flex-col h-64 max-h-[42vh] rounded-xl border border-border/80 bg-panel/95 backdrop-blur-md shadow-2xl overflow-hidden select-none animate-in fade-in slide-in-from-top-2 pointer-events-auto">
         {panelHeader}
-        {panelContent}
+        {editorCanvas}
       </div>
     );
   }
@@ -686,7 +649,7 @@ export function FloatingCodePanel({
       }}
     >
       {panelHeader}
-      {panelContent}
+      {editorCanvas}
       <PanelResizeGrip
         onResizeBottomRight={handleResizeBottomRight}
         onResizeRight={handleResizeRight}

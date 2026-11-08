@@ -21,6 +21,7 @@ import {
   PanelLeftOpen,
   PanelLeftClose,
   Variable,
+  X,
 } from "lucide-react";
 import { ProblemDef, TestCase } from "@/types";
 import {
@@ -254,6 +255,8 @@ export interface StandardExecutionPanelProps {
   isFullScreen?: boolean;
   isFloatingCodeOpen?: boolean;
   isCallStackOpen?: boolean;
+  isTrackerOpen?: boolean;
+  isPlayerOpen?: boolean;
   frames?: any[];
 }
 
@@ -275,6 +278,8 @@ export function StandardExecutionPanel({
   isFullScreen: controlledIsFullScreen,
   isFloatingCodeOpen: controlledIsFloatingCodeOpen,
   isCallStackOpen: controlledIsCallStackOpen,
+  isTrackerOpen: controlledIsTrackerOpen,
+  isPlayerOpen: controlledIsPlayerOpen,
   frames: controlledFrames,
 }: StandardExecutionPanelProps) {
   useKeyboardShortcuts();
@@ -315,8 +320,10 @@ export function StandardExecutionPanel({
   const isFullScreen = controlledIsFullScreen ?? storeIsFullScreen;
   const setIsFullScreen = useExecutionStore((state) => state.setIsFullScreen);
   const toggleFullScreen = useExecutionStore((state) => state.toggleFullScreen);
-  const isTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
-  const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const storeIsTrackerOpen = useExecutionStore((state) => state.isTrackerOpen);
+  const isTrackerOpen = controlledIsTrackerOpen ?? storeIsTrackerOpen;
+  const storeIsPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
+  const isPlayerOpen = controlledIsPlayerOpen ?? storeIsPlayerOpen;
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = controlledIsDebugMode ?? storeIsDebugMode;
@@ -434,6 +441,20 @@ export function StandardExecutionPanel({
     isVisualizerMaximized,
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
+
+  const [isMobile, setIsMobile] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.innerWidth < 768;
+  });
+  const [isMobileBannerDismissed, setIsMobileBannerDismissed] = useState(false);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   // Escape key listener to exit visualizer fullscreen (desktop only during debug mode)
   useEffect(() => {
@@ -966,6 +987,28 @@ export function StandardExecutionPanel({
           {/* TAB 1: Visualizer */}
           {activeTab === "visualizer" && (
             <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
+              {/* Mobile Informational Banner */}
+              {isMobile && isDebugMode && !isMobileBannerDismissed && (
+                <div className="absolute top-0 left-0 right-0 z-40 flex items-center justify-between gap-2 px-3 py-1.5 bg-zinc-900/95 border-b border-border/80 text-xs text-zinc-300 shadow-md backdrop-blur select-none animate-in fade-in slide-in-from-top-1">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <AlertCircle className="h-3.5 w-3.5 text-easy shrink-0" />
+                    <span className="text-[11px] truncate font-medium">
+                      Note: Advanced debugging panels are disabled on mobile for
+                      an optimal experience.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsMobileBannerDismissed(true)}
+                    className="p-1 rounded text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer shrink-0"
+                    title="Dismiss notice"
+                    aria-label="Dismiss notice"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
               {/* Full Size Mode: Top-Right Floating Controls (Testcase Selector, Sleek Toggles & Exit Button) */}
               {isFullScreen && (
                 <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-2 select-none max-w-[calc(100%-1.5rem)]">
@@ -973,18 +1016,20 @@ export function StandardExecutionPanel({
                     <FullScreenTestCaseSelector testCases={allTestCases} />
                   )}
 
-                  {isDebugMode && (
-                    <PanelsDropdown
-                      isFloatingCodeOpen={isFloatingCodeOpen}
-                      toggleFloatingCode={toggleFloatingCode}
-                      isCallStackOpen={isCallStackOpen}
-                      toggleCallStack={toggleCallStack}
-                      isFloatingVariablesOpen={isFloatingVariablesOpen}
-                      toggleFloatingVariables={toggleFloatingVariables}
-                      isFloatingHashMapOpen={isFloatingHashMapOpen}
-                      toggleFloatingHashMap={toggleFloatingHashMap}
-                      hasMaps={hasMaps}
-                    />
+                  {isDebugMode && !isMobile && (
+                    <div className="hidden md:inline-block">
+                      <PanelsDropdown
+                        isFloatingCodeOpen={isFloatingCodeOpen}
+                        toggleFloatingCode={toggleFloatingCode}
+                        isCallStackOpen={isCallStackOpen}
+                        toggleCallStack={toggleCallStack}
+                        isFloatingVariablesOpen={isFloatingVariablesOpen}
+                        toggleFloatingVariables={toggleFloatingVariables}
+                        isFloatingHashMapOpen={isFloatingHashMapOpen}
+                        toggleFloatingHashMap={toggleFloatingHashMap}
+                        hasMaps={hasMaps}
+                      />
+                    </div>
                   )}
 
                   <div className="h-5 w-px bg-zinc-700/80 shrink-0 mx-0.5" />
@@ -1006,17 +1051,21 @@ export function StandardExecutionPanel({
               {/* Max Size Mode: Top-Right Floating Controls (Panels Dropdown & Full Screen Button) */}
               {isDebugMode && !isFullScreen && (
                 <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-2 select-none">
-                  <PanelsDropdown
-                    isFloatingCodeOpen={isFloatingCodeOpen}
-                    toggleFloatingCode={toggleFloatingCode}
-                    isCallStackOpen={isCallStackOpen}
-                    toggleCallStack={toggleCallStack}
-                    isFloatingVariablesOpen={isFloatingVariablesOpen}
-                    toggleFloatingVariables={toggleFloatingVariables}
-                    isFloatingHashMapOpen={isFloatingHashMapOpen}
-                    toggleFloatingHashMap={toggleFloatingHashMap}
-                    hasMaps={hasMaps}
-                  />
+                  {!isMobile && (
+                    <div className="hidden md:inline-block">
+                      <PanelsDropdown
+                        isFloatingCodeOpen={isFloatingCodeOpen}
+                        toggleFloatingCode={toggleFloatingCode}
+                        isCallStackOpen={isCallStackOpen}
+                        toggleCallStack={toggleCallStack}
+                        isFloatingVariablesOpen={isFloatingVariablesOpen}
+                        toggleFloatingVariables={toggleFloatingVariables}
+                        isFloatingHashMapOpen={isFloatingHashMapOpen}
+                        toggleFloatingHashMap={toggleFloatingHashMap}
+                        hasMaps={hasMaps}
+                      />
+                    </div>
+                  )}
 
                   <button
                     id="enter-fullscreen-btn"
@@ -1324,46 +1373,50 @@ export function StandardExecutionPanel({
 
       {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
       {isDebugMode && !hideFloatingDocks && (
-        <FloatingCodePanel problem={problem} containerRef={containerRef} />
+        <FloatingCodePanel
+          problem={problem}
+          containerRef={containerRef}
+          onClose={() =>
+            useExecutionStore.getState().setIsFloatingCodeOpen(false)
+          }
+        />
       )}
-      {isDebugMode && !hideFloatingDocks && (
+      {!isMobile && isDebugMode && !hideFloatingDocks && (
         <CallStackPanel
           problem={problem}
           containerRef={containerRef}
           isDebugMode={isDebugMode}
           isCallStackOpen={isCallStackOpen}
+          onClose={() => useExecutionStore.getState().setIsCallStackOpen(false)}
         />
       )}
-      {isDebugMode && !hideFloatingDocks && (
+      {!isMobile && isDebugMode && !hideFloatingDocks && (
         <FloatingVariablesPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
+          isOpen={isFloatingVariablesOpen}
+          onClose={() =>
+            useExecutionStore.getState().setIsFloatingVariablesOpen(false)
+          }
         />
       )}
-      {isDebugMode && !hideFloatingDocks && (
+      {!isMobile && isDebugMode && !hideFloatingDocks && (
         <FloatingHashMapPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
           isOpen={isFloatingHashMapOpen}
           frames={frames}
+          onClose={() =>
+            useExecutionStore.getState().setIsFloatingHashMapOpen(false)
+          }
         />
       )}
       {extraDocks?.(containerRef)}
       {(isDebugMode || frames.length > 0) &&
-        (frames.length > 0 ||
-          isTrackerOpen ||
-          isPlayerOpen ||
-          isDebugMode ||
-          Boolean(controlledIsDebugMode)) && (
+        (isTrackerOpen || isPlayerOpen) && (
           <TimeTravelPlayer
             containerRef={containerRef}
-            isOpen={
-              isTrackerOpen ||
-              isPlayerOpen ||
-              isDebugMode ||
-              Boolean(controlledIsDebugMode) ||
-              frames.length > 0
-            }
+            isOpen={isTrackerOpen || isPlayerOpen}
             frames={frames}
           />
         )}
@@ -1377,7 +1430,7 @@ export function StandardExecutionPanel({
       />
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
-      {isDebugMode && frames.length > 0 && !isTrackerOpen && !isPlayerOpen && (
+      {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"

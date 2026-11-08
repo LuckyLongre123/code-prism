@@ -43,3 +43,4 @@
 - Add unit tests for `FloatingHashMapPanel` and `Panels` dropdown.
 - Run `bun test` across the full test suite.
 - Run `tsc --noEmit`, `npx eslint src --fix`, and `npx prettier --write .`.
+

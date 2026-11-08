@@ -19,6 +19,7 @@ export interface CallStackPanelProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
   isDebugMode?: boolean;
   isCallStackOpen?: boolean;
+  onClose?: () => void;
 }
 
 export interface CollapsedParentFrame {
@@ -32,6 +33,7 @@ export function CallStackPanel({
   containerRef,
   isDebugMode: propIsDebugMode,
   isCallStackOpen: propIsCallStackOpen,
+  onClose,
 }: CallStackPanelProps) {
   const storeIsCallStackOpen = useExecutionStore(
     (state) => state.isCallStackOpen,
@@ -241,6 +243,7 @@ export function CallStackPanel({
               onClick={(e) => {
                 e.stopPropagation();
                 setIsCallStackOpen(false);
+                onClose?.();
               }}
               className="rounded p-1 text-muted hover:bg-hard/20 hover:text-hard transition-colors cursor-pointer"
               title="Close Call Stack (S)"

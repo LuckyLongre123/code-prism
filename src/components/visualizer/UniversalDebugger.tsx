@@ -24,6 +24,8 @@ export interface UniversalDebuggerProps {
   frames?: any[];
   isCallStackOpen?: boolean;
   isFloatingCodeOpen?: boolean;
+  isTrackerOpen?: boolean;
+  isPlayerOpen?: boolean;
 }
 
 function GlobalDebuggerFlowCanvas({
@@ -114,6 +116,8 @@ export function UniversalDebugger({
   frames: propFrames,
   isCallStackOpen: propIsCallStackOpen,
   isFloatingCodeOpen: propIsFloatingCodeOpen,
+  isTrackerOpen: propIsTrackerOpen,
+  isPlayerOpen: propIsPlayerOpen,
 }: UniversalDebuggerProps) {
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
@@ -123,24 +127,8 @@ export function UniversalDebugger({
   const executionResult = propExecutionResult ?? storeExecutionResult;
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = propFrames ?? storeFrames;
-  const storeIsCallStackOpen = useExecutionStore(
-    (state) => state.isCallStackOpen,
-  );
-  const isCallStackOpen =
-    propIsCallStackOpen !== undefined
-      ? propIsCallStackOpen
-      : isDebugMode
-        ? true
-        : storeIsCallStackOpen;
-  const storeIsFloatingCodeOpen = useExecutionStore(
-    (state) => state.isFloatingCodeOpen,
-  );
-  const isFloatingCodeOpen =
-    propIsFloatingCodeOpen !== undefined
-      ? propIsFloatingCodeOpen
-      : isDebugMode
-        ? true
-        : storeIsFloatingCodeOpen;
+
+  const isSSR = typeof window === "undefined";
 
   return (
     <StandardExecutionPanel
@@ -149,8 +137,10 @@ export function UniversalDebugger({
       activeTab={activeTab}
       isDebugMode={isDebugMode}
       frames={frames}
-      isCallStackOpen={isCallStackOpen}
-      isFloatingCodeOpen={isFloatingCodeOpen}
+      isCallStackOpen={propIsCallStackOpen ?? (isSSR ? true : undefined)}
+      isFloatingCodeOpen={propIsFloatingCodeOpen ?? (isSSR ? true : undefined)}
+      isTrackerOpen={propIsTrackerOpen ?? (isSSR ? true : undefined)}
+      isPlayerOpen={propIsPlayerOpen ?? (isSSR ? true : undefined)}
     >
       {({ activeTestCase, allTestCases }) => (
         <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">

@@ -10,15 +10,21 @@ import { VariablesTabContent } from "@/components/workspace/VariablesTabContent"
 export interface FloatingVariablesPanelProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
   isDebugMode?: boolean;
+  isOpen?: boolean;
+  onClose?: () => void;
 }
 
 export function FloatingVariablesPanel({
   containerRef,
   isDebugMode: propIsDebugMode,
+  isOpen: propIsOpen,
+  onClose,
 }: FloatingVariablesPanelProps) {
-  const isFloatingVariablesOpen = useExecutionStore(
+  const storeIsOpen = useExecutionStore(
     (state) => state.isFloatingVariablesOpen,
   );
+  const isFloatingVariablesOpen =
+    propIsOpen !== undefined ? propIsOpen : storeIsOpen;
   const setIsFloatingVariablesOpen = useExecutionStore(
     (state) => state.setIsFloatingVariablesOpen,
   );
@@ -97,7 +103,10 @@ export function FloatingVariablesPanel({
           </div>
           <button
             type="button"
-            onClick={() => setIsFloatingVariablesOpen(false)}
+            onClick={() => {
+              setIsFloatingVariablesOpen(false);
+              onClose?.();
+            }}
             className="p-1 rounded text-muted hover:text-foreground hover:bg-panel transition-colors cursor-pointer"
             title="Close variables panel"
             aria-label="Close variables panel"
@@ -180,6 +189,7 @@ export function FloatingVariablesPanel({
               onClick={(e) => {
                 e.stopPropagation();
                 setIsFloatingVariablesOpen(false);
+                onClose?.();
               }}
               className="rounded p-1 text-muted hover:bg-hard/20 hover:text-hard transition-colors cursor-pointer"
               title="Close Variables Panel"

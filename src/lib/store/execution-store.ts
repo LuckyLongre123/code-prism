@@ -611,6 +611,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       focusedNodeId: crashNodeId,
       activeTab: "visualizer",
       isPlayerOpen: true,
+      isTrackerOpen: true,
       isDebugMode: true,
     });
   },
@@ -1291,38 +1292,19 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
   isFloatingCodeOpen: false,
-  setIsFloatingCodeOpen: (open: boolean) => {
-    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
-      set({
-        isFloatingCodeOpen: true,
-        isCallStackOpen: false,
-        isFloatingVariablesOpen: false,
-        isFloatingHashMapOpen: false,
-      });
-      return;
-    }
-    set({ isFloatingCodeOpen: open });
-  },
+  setIsFloatingCodeOpen: (open: boolean) => set({ isFloatingCodeOpen: open }),
   toggleFloatingCode: () =>
-    set((state) => {
-      const next = !state.isFloatingCodeOpen;
-      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
-        return {
-          isFloatingCodeOpen: true,
-          isCallStackOpen: false,
-          isFloatingVariablesOpen: false,
-          isFloatingHashMapOpen: false,
-        };
-      }
-      return { isFloatingCodeOpen: next };
-    }),
+    set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
 
   isCallStackOpen: false,
   setIsCallStackOpen: (open: boolean) => {
-    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+    const isMedium =
+      typeof window !== "undefined" &&
+      window.innerWidth >= 768 &&
+      window.innerWidth <= 1024;
+    if (isMedium && open) {
       set({
         isCallStackOpen: true,
-        isFloatingCodeOpen: false,
         isFloatingVariablesOpen: false,
         isFloatingHashMapOpen: false,
       });
@@ -1333,10 +1315,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleCallStack: () =>
     set((state) => {
       const next = !state.isCallStackOpen;
-      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+      const isMedium =
+        typeof window !== "undefined" &&
+        window.innerWidth >= 768 &&
+        window.innerWidth <= 1024;
+      if (isMedium && next) {
         return {
           isCallStackOpen: true,
-          isFloatingCodeOpen: false,
           isFloatingVariablesOpen: false,
           isFloatingHashMapOpen: false,
         };
@@ -1346,10 +1331,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   isFloatingVariablesOpen: false,
   setIsFloatingVariablesOpen: (open: boolean) => {
-    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+    const isMedium =
+      typeof window !== "undefined" &&
+      window.innerWidth >= 768 &&
+      window.innerWidth <= 1024;
+    if (isMedium && open) {
       set({
         isFloatingVariablesOpen: true,
-        isFloatingCodeOpen: false,
         isCallStackOpen: false,
         isFloatingHashMapOpen: false,
       });
@@ -1360,10 +1348,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleFloatingVariables: () =>
     set((state) => {
       const next = !state.isFloatingVariablesOpen;
-      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+      const isMedium =
+        typeof window !== "undefined" &&
+        window.innerWidth >= 768 &&
+        window.innerWidth <= 1024;
+      if (isMedium && next) {
         return {
           isFloatingVariablesOpen: true,
-          isFloatingCodeOpen: false,
           isCallStackOpen: false,
           isFloatingHashMapOpen: false,
         };
@@ -1373,10 +1364,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
   isFloatingHashMapOpen: false,
   setIsFloatingHashMapOpen: (open: boolean) => {
-    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+    const isMedium =
+      typeof window !== "undefined" &&
+      window.innerWidth >= 768 &&
+      window.innerWidth <= 1024;
+    if (isMedium && open) {
       set({
         isFloatingHashMapOpen: true,
-        isFloatingCodeOpen: false,
         isCallStackOpen: false,
         isFloatingVariablesOpen: false,
       });
@@ -1387,10 +1381,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   toggleFloatingHashMap: () =>
     set((state) => {
       const next = !state.isFloatingHashMapOpen;
-      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+      const isMedium =
+        typeof window !== "undefined" &&
+        window.innerWidth >= 768 &&
+        window.innerWidth <= 1024;
+      if (isMedium && next) {
         return {
           isFloatingHashMapOpen: true,
-          isFloatingCodeOpen: false,
           isCallStackOpen: false,
           isFloatingVariablesOpen: false,
         };
