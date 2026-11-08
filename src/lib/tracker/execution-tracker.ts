@@ -71,7 +71,7 @@ export class ExecutionTracker implements NodeTracker {
   private readonly ARRAY_INDEX_POINTER_REGEX =
     /^(i|j|k|left|right|low|high|mid|start|end|windowStart|windowEnd|slow|fast|idx|index)$/i;
 
-  private breakpoints: number[] = [];
+  private breakpoints?: number[];
   private pendingStdout: string[] = [];
   private pendingInlineEvaluation?: {
     isCondition: boolean;
@@ -81,12 +81,12 @@ export class ExecutionTracker implements NodeTracker {
     getters: [string, () => any][];
   };
 
-  constructor(breakpoints: number[] = []) {
-    this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
+  constructor(breakpoints?: number[]) {
+    this.breakpoints = breakpoints;
   }
 
-  public setBreakpoints(breakpoints: number[]): void {
-    this.breakpoints = Array.isArray(breakpoints) ? breakpoints : [];
+  public setBreakpoints(breakpoints?: number[]): void {
+    this.breakpoints = breakpoints;
   }
 
   public appendStdout(line: string): void {
@@ -110,7 +110,7 @@ export class ExecutionTracker implements NodeTracker {
         if (!last.inlineEvaluation) {
           const resolved = this.resolveInlineEvaluation(
             last.line,
-            this.breakpoints.includes(last.line),
+            Boolean(this.breakpoints?.includes(last.line)),
           );
           if (resolved) {
             last.inlineEvaluation = resolved;
@@ -451,16 +451,20 @@ export class ExecutionTracker implements NodeTracker {
         }
 
         let formattedText = "";
+        const isOverflow = formattedPairs.length > 3;
+        const displayPairs = formattedPairs.slice(0, 3);
+        const suffix = isOverflow ? ", ...]" : "]";
+
         if (pending.isCondition) {
           const boolText = pending.conditionResult ? "True" : "False";
-          if (formattedPairs.length > 0) {
-            formattedText = `[${boolText} : ${formattedPairs.join(", ")}]`;
+          if (displayPairs.length > 0) {
+            formattedText = `[${boolText} : ${displayPairs.join(", ")}${suffix}`;
           } else {
             formattedText = `[${boolText}]`;
           }
         } else {
-          if (formattedPairs.length > 0) {
-            formattedText = `[${formattedPairs.join(", ")}]`;
+          if (displayPairs.length > 0) {
+            formattedText = `[${displayPairs.join(", ")}${suffix}`;
           }
         }
 
@@ -513,9 +517,12 @@ export class ExecutionTracker implements NodeTracker {
           }
         }
         if (pairs.length > 0) {
+          const isOverflow = pairs.length > 3;
+          const displayPairs = pairs.slice(0, 3);
+          const suffix = isOverflow ? ", ...]" : "]";
           return {
             variables: varMap,
-            formattedText: `[${pairs.slice(0, 5).join(", ")}]`,
+            formattedText: `[${displayPairs.join(", ")}${suffix}`,
           };
         }
       }
@@ -540,27 +547,41 @@ export class ExecutionTracker implements NodeTracker {
     changedVarName?: string,
     changedVarValue?: unknown,
   ): boolean {
+    const isBreakpointMode = Array.isArray(this.breakpoints);
+    const hasBreakpoints = isBreakpointMode && this.breakpoints!.length > 0;
     const isAtBreakpoint =
-      this.breakpoints.length > 0 && this.breakpoints.includes(lineNum);
+      hasBreakpoints && this.breakpoints!.includes(lineNum);
+    const isAutoStep = isBreakpointMode && this.breakpoints!.length === 0;
 
-    // When breakpoints are specified, strictly only yield frames for lines matching active breakpoints (plus fatal errors)
-    if (this.breakpoints.length > 0 && !isAtBreakpoint && event !== "error") {
+    // Mode A: When breakpoints are specified, strictly only yield frames for lines matching active breakpoints (plus fatal errors)
+    if (hasBreakpoints && !isAtBreakpoint && event !== "error") {
       return false;
     }
 
-    // If a breakpoint line frame was just emitted by line(), upgrade it with this statement's variable assignment/update
+    // If a statement line frame was just emitted by line() at this line number, and this call is a variable
+    // assignment/update or pointer/mutation on the same line, upgrade the line frame in place!
+    const isVariableOrPointerUpdate =
+      changedVarName !== undefined ||
+      event === "pointer" ||
+      event === "mutation";
+
     if (
+      isVariableOrPointerUpdate &&
       this.frames.length > 0 &&
       this.frames[this.frames.length - 1].line === lineNum &&
-      this.frames[this.frames.length - 1].message?.startsWith(
+      (this.frames[this.frames.length - 1].message?.startsWith(
         "Breakpoint hit at line",
-      )
+      ) ||
+        this.frames[this.frames.length - 1].message?.startsWith("Step at line"))
     ) {
       const last = this.frames[this.frames.length - 1];
       last.variables = this.snapshotVariables();
       last.pointers = this.snapshotPointers();
       last.nodes = this.snapshotNodes();
       last.heapArrays = this.snapshotHeapArrays();
+      if (event === "pointer" || event === "mutation") {
+        last.event = event;
+      }
       if (message) last.message = message;
       try {
         const resolved = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
@@ -571,13 +592,14 @@ export class ExecutionTracker implements NodeTracker {
       return true;
     }
 
-    // Initial, return, error frames, and any line matching user breakpoints are ALWAYS preserved
+    // Initial, return, error frames, user breakpoints, and auto-step statement line frames are ALWAYS preserved
     if (
       this.frames.length === 0 ||
       event === "init" ||
       event === "return" ||
       event === "error" ||
-      isAtBreakpoint
+      isAtBreakpoint ||
+      (isAutoStep && event === "line" && changedVarName === undefined)
     ) {
       this.stepCount++;
       let inlineEvaluation: InlineEvaluation | undefined = undefined;
@@ -1133,12 +1155,13 @@ export class ExecutionTracker implements NodeTracker {
         const lastFrame = this.frames[this.frames.length - 1];
         const resolved = this.resolveInlineEvaluation(
           lineNum,
-          this.breakpoints.includes(lineNum),
+          Boolean(this.breakpoints?.includes(lineNum)),
         );
         if (resolved) {
           lastFrame.inlineEvaluation = resolved;
         }
       } else if (
+        Array.isArray(this.breakpoints) &&
         this.breakpoints.length > 0 &&
         this.breakpoints.includes(lineNum)
       ) {
@@ -1158,15 +1181,38 @@ export class ExecutionTracker implements NodeTracker {
   /**
    * Records a line execution step.
    * If lineNum is an active user breakpoint, guarantees frame emission.
+   * If zero breakpoints are active (Auto-Step mode), yields a frame for the statement.
    */
-  public line(lineNum: number): boolean {
+  public line(lineNum: number, getters?: [string, () => any][]): boolean {
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
 
-    if (this.breakpoints.length > 0 && this.breakpoints.includes(lineNum)) {
-      this.maybePushFrame("line", lineNum, `Breakpoint hit at line ${lineNum}`);
+    if (getters && getters.length > 0) {
+      this.pendingInlineEvaluation = {
+        isCondition: false,
+        line: lineNum,
+        getters,
+      };
     }
+
+    if (Array.isArray(this.breakpoints)) {
+      if (this.breakpoints.length > 0) {
+        // Mode A: Breakpoints Exist - ONLY yield frames for lines matching active breakpoints
+        if (this.breakpoints.includes(lineNum)) {
+          this.maybePushFrame(
+            "line",
+            lineNum,
+            `Breakpoint hit at line ${lineNum}`,
+          );
+        }
+      } else {
+        // Mode B: Zero Breakpoints - Auto-Step Mode
+        // Automatically yield a frame for every significant statement!
+        this.maybePushFrame("line", lineNum, `Step at line ${lineNum}`);
+      }
+    }
+    // Normal mode (this.breakpoints === undefined): do not emit statement line frames.
     return true;
   }
 
@@ -1467,10 +1513,22 @@ export class ExecutionTracker implements NodeTracker {
   /**
    * Records a return value step.
    */
-  public returnVal(value: unknown, lineNum: number): unknown {
+  public returnVal(
+    value: unknown,
+    lineNum: number,
+    getters?: [string, () => any][],
+  ): unknown {
     this.currentLine = lineNum;
     this.totalExecutionSteps++;
     this.checkStepLimit();
+
+    if (getters && getters.length > 0) {
+      this.pendingInlineEvaluation = {
+        isCondition: false,
+        line: lineNum,
+        getters,
+      };
+    }
 
     const valStr = this.formatValueForMessage(value);
 
@@ -1495,4 +1553,30 @@ export class ExecutionTracker implements NodeTracker {
       stack,
     });
   }
+}
+
+/**
+ * Truncates inline evaluation variable display for UI rendering.
+ * If variables object contains > 3 variables, displays the first 3 and appends ", ...]".
+ */
+export function formatInlineEvaluationDisplay(
+  inlineEval?: InlineEvaluation | null,
+): string {
+  if (!inlineEval) return "";
+  const vars = inlineEval.variables;
+  if (!vars) return inlineEval.formattedText || "";
+
+  const entries = Object.entries(vars);
+  if (entries.length === 0) return inlineEval.formattedText || "";
+
+  const isCondition = inlineEval.conditionResult !== undefined;
+  const prefix = isCondition
+    ? `[${inlineEval.conditionResult ? "True" : "False"} : `
+    : "[";
+
+  const pairs = entries.map(([k, v]) => `${k} = ${v}`);
+  if (pairs.length > 3) {
+    return `${prefix}${pairs.slice(0, 3).join(", ")}, ...]`;
+  }
+  return `${prefix}${pairs.join(", ")}]`;
 }

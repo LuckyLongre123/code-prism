@@ -94,17 +94,20 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
     expect(isProblemNonVisualizable(null)).toBe(false);
   });
 
-  it("aborts triggerDebug and dispatches toast event when breakpoints are 0 on non-visualizable problem", () => {
+  it("permits triggerDebug on non-visualizable problem even when breakpoints are 0 (Smart Auto-Step fallback)", () => {
+    const origRunDebug = useExecutionStore.getState().runDebug;
+    let runDebugCalled = false;
     useExecutionStore.setState({
       currentProblem: codeOnlyProblem,
       breakpoints: [],
+      runDebug: (async () => {
+        runDebugCalled = true;
+      }) as any,
     });
 
     let eventDispatched = false;
-    let eventMessage = "";
-    const listener = (e: any) => {
+    const listener = () => {
       eventDispatched = true;
-      eventMessage = e.detail?.message;
     };
 
     window.addEventListener("algotrace:breakpoint-warning", listener);
@@ -113,13 +116,12 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
 
     window.removeEventListener("algotrace:breakpoint-warning", listener);
 
-    expect(eventDispatched).toBe(true);
-    expect(eventMessage).toBe(
-      "Please apply at least one breakpoint to debug this code.",
-    );
-    // Execution must NOT have been dispatched
-    expect(useExecutionStore.getState().isExecuting).toBe(false);
-    expect(useExecutionStore.getState().isDebugMode).toBe(false);
+    // No warning toast should be dispatched; execution should be permitted directly
+    expect(eventDispatched).toBe(false);
+    expect(useExecutionStore.getState().isExecuting).toBe(true);
+    expect(runDebugCalled).toBe(true);
+
+    useExecutionStore.setState({ runDebug: origRunDebug });
   });
 
   it("permits triggerDebug on non-visualizable problem when at least one breakpoint exists", () => {
@@ -180,9 +182,9 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
     useExecutionStore.setState({ runDebug: origRunDebug });
   });
 
-  it("automatically enables floating code panel and call stack panel on non-visualizable debug layout", async () => {
+  it("automatically enables floating code panel and call stack panel on non-visualizable debug layout in Auto-Step mode", async () => {
     useExecutionStore.setState({
-      breakpoints: [1],
+      breakpoints: [],
       isFloatingCodeOpen: false,
       isCallStackOpen: false,
     });
@@ -194,5 +196,6 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
     expect(state.isDebugMode).toBe(true);
     expect(state.isFloatingCodeOpen).toBe(true);
     expect(state.isCallStackOpen).toBe(true);
+    expect(state.frames.length).toBeGreaterThan(0);
   });
 });

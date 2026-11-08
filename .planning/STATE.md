@@ -168,6 +168,7 @@ Resume file: none
 | 109 | Debugger line mapping on comments, filter compiler variables, and zero-breakpoint guard                                                                     | 2026-11-07 | 559d060                        | Complete | .planning/quick/261107-debugger-line-mapping-compiler-vars-breakpoints       |
 | 110 | Fix AST Tracker handling of anonymous callback functions in array methods to prevent line 1 freezing                                                        | 2026-11-07 | 80b1c9c                        | Complete | .planning/quick/261107-ast-tracker-anonymous-callbacks                      |
 | 111 | Global Debugger UX Polish, Locked Breakpoints, Floating Variables Panel & Mobile Touch Fix                                                                  | 2026-11-07 | 7f8b72a                        | Complete | .planning/quick/261107-global-debugger-ux-mobile-floating-panels             |
+| 112 | Capture MemberExpressions, Truncate Inline Display to 3 Variables & Implement Smart Auto-Stepping                                                            | 2026-11-08 | pending                        | Complete | .planning/quick/261108-debugger-enhancements-member-expressions-autostep     |
 
 ---
 

@@ -8,6 +8,7 @@ import {
   saveProblemCode,
 } from "@/lib/storage/safe-storage";
 import { RateLimitError, useExecutionStore } from "@/lib/store/execution-store";
+import { formatInlineEvaluationDisplay } from "@/lib/tracker/execution-tracker";
 import { useSettingsStore } from "@/lib/store/settings-store";
 import { ProblemDef } from "@/types";
 import Editor, { BeforeMount, Monaco, OnMount } from "@monaco-editor/react";
@@ -472,15 +473,16 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     }
 
     const inlineEval = currentFrame.inlineEvaluation;
-    if (!inlineEval || !inlineEval.formattedText) {
+    const displayText = formatInlineEvaluationDisplay(inlineEval);
+    if (!displayText) {
       clearInlineDecorations();
       return;
     }
 
     let inlineClass = "algo-inline-eval-badge algo-inline-eval-muted";
-    if (inlineEval.conditionResult === true) {
+    if (inlineEval?.conditionResult === true) {
       inlineClass = "algo-inline-eval-badge algo-inline-eval-true";
-    } else if (inlineEval.conditionResult === false) {
+    } else if (inlineEval?.conditionResult === false) {
       inlineClass = "algo-inline-eval-badge algo-inline-eval-false";
     }
 
@@ -494,7 +496,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         showIfCollapsed: true,
         stickiness: 1, // TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         after: {
-          content: inlineEval.formattedText,
+          content: displayText,
           inlineClassName: inlineClass,
         },
       },

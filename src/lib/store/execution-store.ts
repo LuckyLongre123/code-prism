@@ -305,24 +305,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       return;
     }
 
-    // Enforce Breakpoint Rule: For non-visualizable problems, require at least one active breakpoint
-    if (
-      isProblemNonVisualizable(state.currentProblem) &&
-      (!state.breakpoints || state.breakpoints.length === 0)
-    ) {
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("algotrace:breakpoint-warning", {
-            detail: {
-              message:
-                "Please apply at least one breakpoint to debug this code.",
-            },
-          }),
-        );
-      }
-      return;
-    }
-
     const now = Date.now();
     const valid = state.runTimestamps.filter((t) => now - t < 5000);
     if (valid.length >= 2) {
@@ -917,24 +899,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) return;
-
-    // Enforce Breakpoint Rule: For non-visualizable problems, require at least one active breakpoint
-    if (
-      isProblemNonVisualizable(activeProblem) &&
-      (!state.breakpoints || state.breakpoints.length === 0)
-    ) {
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("algotrace:breakpoint-warning", {
-            detail: {
-              message:
-                "Please apply at least one breakpoint to debug this code.",
-            },
-          }),
-        );
-      }
-      return;
-    }
 
     // Strictly resolve freshest code directly from Monaco activeEditor if available
     let activeCode = code;

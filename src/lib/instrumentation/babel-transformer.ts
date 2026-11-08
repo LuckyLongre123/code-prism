@@ -34,6 +34,7 @@ function isTraceCall(node: any): boolean {
 function createAlgoTracePlugin(
   targetFunctionName?: string,
   onDetectFunction?: (name: string) => void,
+  isAutoStep?: boolean,
 ) {
   return function ({ types: t }: { types: any }) {
     const targetNames = new Set<string>();
@@ -248,21 +249,34 @@ function createAlgoTracePlugin(
         }
         return node.name;
       }
-      if (
-        t.isMemberExpression(node) &&
-        !node.computed &&
-        t.isIdentifier(node.property)
-      ) {
-        const propName = node.property.name;
-        if (
-          propName.startsWith("_") ||
-          ["__proto__", "prototype", "constructor"].includes(propName)
-        ) {
-          return null;
-        }
+      if (t.isMemberExpression(node)) {
         const objChain = resolveMemberChain(node.object);
         if (!objChain) return null;
-        return `${objChain}.${propName}`;
+
+        if (!node.computed && t.isIdentifier(node.property)) {
+          const propName = node.property.name;
+          if (
+            propName.startsWith("_") ||
+            ["__proto__", "prototype", "constructor"].includes(propName)
+          ) {
+            return null;
+          }
+          return `${objChain}.${propName}`;
+        }
+
+        if (node.computed) {
+          if (t.isIdentifier(node.property)) {
+            const propName = node.property.name;
+            if (propName.startsWith("_")) return null;
+            return `${objChain}[${propName}]`;
+          }
+          if (t.isNumericLiteral(node.property)) {
+            return `${objChain}[${node.property.value}]`;
+          }
+          if (t.isStringLiteral(node.property)) {
+            return `${objChain}["${node.property.value}"]`;
+          }
+        }
       }
       return null;
     }
@@ -286,9 +300,55 @@ function createAlgoTracePlugin(
           walk(n.argument);
           return;
         }
+        if (t.isConditionalExpression(n)) {
+          walk(n.test);
+          walk(n.consequent);
+          walk(n.alternate);
+          return;
+        }
+        if (t.isSequenceExpression(n)) {
+          for (const expr of n.expressions) {
+            walk(expr);
+          }
+          return;
+        }
+        if (t.isCallExpression(n)) {
+          // Walk function call arguments (e.g. Math.max(nums[i], currSum + nums[i]))
+          for (const arg of n.arguments) {
+            walk(arg);
+          }
+          // Also walk callee object if it's a non-Math member expression
+          if (
+            t.isMemberExpression(n.callee) &&
+            !(
+              t.isIdentifier(n.callee.object) && n.callee.object.name === "Math"
+            )
+          ) {
+            walk(n.callee.object);
+          }
+          return;
+        }
+        if (t.isArrayExpression(n)) {
+          for (const el of n.elements) {
+            walk(el);
+          }
+          return;
+        }
+        if (t.isAssignmentExpression(n)) {
+          walk(n.left);
+          walk(n.right);
+          return;
+        }
+
         const chain = resolveMemberChain(n);
         if (chain && !targets.includes(chain)) {
           targets.push(chain);
+        }
+
+        // If computed member expression (e.g. nums[i]), also walk the index property
+        // so the indexing variable (e.g. i) is captured as well
+        if (t.isMemberExpression(n) && n.computed) {
+          walk(n.property);
         }
       }
 
@@ -297,10 +357,36 @@ function createAlgoTracePlugin(
     }
 
     function chainToAst(chain: string) {
-      const parts = chain.split(".");
-      let expr: any = t.identifier(parts[0]);
-      for (let i = 1; i < parts.length; i++) {
-        expr = t.memberExpression(expr, t.identifier(parts[i]));
+      // Parse base identifier and any subsequent dot (.prop) or bracket ([prop] / [123] / ["prop"]) accessors
+      const baseMatch = chain.match(/^([a-zA-Z_$][a-zA-Z0-9_$]*)(.*)$/);
+      if (!baseMatch) {
+        return t.identifier(chain);
+      }
+      let expr: any = t.identifier(baseMatch[1]);
+      const rest = baseMatch[2];
+      if (!rest) return expr;
+
+      const accessorRegex =
+        /\.(?:([a-zA-Z_$][a-zA-Z0-9_$]*))|\[(?:([a-zA-Z_$][a-zA-Z0-9_$]*)|(\d+)|"([^"]+)")\]/g;
+      let accMatch: RegExpExecArray | null;
+      while ((accMatch = accessorRegex.exec(rest)) !== null) {
+        if (accMatch[1]) {
+          // .property
+          expr = t.memberExpression(expr, t.identifier(accMatch[1]), false);
+        } else if (accMatch[2]) {
+          // [identifier] (e.g. [i], [left])
+          expr = t.memberExpression(expr, t.identifier(accMatch[2]), true);
+        } else if (accMatch[3]) {
+          // [number] (e.g. [0])
+          expr = t.memberExpression(
+            expr,
+            t.numericLiteral(Number(accMatch[3])),
+            true,
+          );
+        } else if (accMatch[4]) {
+          // ["string"]
+          expr = t.memberExpression(expr, t.stringLiteral(accMatch[4]), true);
+        }
       }
       return expr;
     }
@@ -666,6 +752,18 @@ function createAlgoTracePlugin(
 
           // Safe function name resolution with explicit !computed checks (Patch 1 & Requirement 3)
           const fnName = getFunctionName(path);
+
+          if (isAutoStep) {
+            if (targetNames.size === 0) {
+              targetNames.add(fnName);
+              if (onDetectFunction) onDetectFunction(fnName);
+            } else if (!targetNames.has(fnName)) {
+              // Function Call Step-Over: In Auto-Step mode, DO NOT instrument or step inside
+              // secondary function calls or external callbacks. Treat function calls as single expressions.
+              path.node.__algoTraceSkipped = true;
+              return;
+            }
+          }
 
           // Determine the first actual statement line in the body (strictly avoiding leading JSDoc/comments on FunctionDeclaration)
           const bodyStatements = path.node.body?.body || [];
@@ -1074,7 +1172,7 @@ function createAlgoTracePlugin(
           }
         },
 
-        // Track return statements: return __trace.returnVal(arg, line)
+        // Track return statements: return __trace.returnVal(arg, line, getters)
         ReturnStatement(path: any) {
           if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
             return;
@@ -1088,12 +1186,15 @@ function createAlgoTracePlugin(
             line = path.node.argument.loc.start.line;
           }
           const arg = path.node.argument ?? t.identifier("undefined");
+          const targets = extractWatchTargets(path.node.argument);
+          const gettersAst = buildGettersArrayAst(targets);
+
           path.node.argument = t.callExpression(
             t.memberExpression(
               t.identifier("__trace"),
               t.identifier("returnVal"),
             ),
-            [arg, t.numericLiteral(line)],
+            [arg, t.numericLiteral(line), gettersAst],
           );
         },
 
@@ -1152,13 +1253,16 @@ function createAlgoTracePlugin(
               continue;
             }
 
+            const targets = extractWatchTargets(stmt);
+            const gettersAst = buildGettersArrayAst(targets);
+
             const lineStmt = t.expressionStatement(
               t.callExpression(
                 t.memberExpression(
                   t.identifier("__trace"),
                   t.identifier("line"),
                 ),
-                [t.numericLiteral(line)],
+                [t.numericLiteral(line), gettersAst],
               ),
             );
             lineStmt.__algoTraceLine = true;
@@ -1179,20 +1283,27 @@ function createAlgoTracePlugin(
  * @param sourceCode Raw user code string
  * @param functionName Optional explicit entry function name to call with inputs
  * @param language Optional target language ('typescript' | 'javascript')
+ * @param breakpoints Optional active breakpoint lines (empty array indicates auto-step mode)
  * @returns Executable sandboxed JavaScript function string
  */
 export function transformUserCode(
   sourceCode: string,
   functionName?: string,
   language?: "typescript" | "javascript" | "cpp",
+  breakpoints?: number[],
 ): string {
   let detectedName = functionName;
+  const isAutoStep = Array.isArray(breakpoints) && breakpoints.length === 0;
 
-  const plugin = createAlgoTracePlugin(functionName, (name) => {
-    if (!detectedName) {
-      detectedName = name;
-    }
-  });
+  const plugin = createAlgoTracePlugin(
+    functionName,
+    (name) => {
+      if (!detectedName) {
+        detectedName = name;
+      }
+    },
+    isAutoStep,
+  );
 
   let transformedCode = "";
 

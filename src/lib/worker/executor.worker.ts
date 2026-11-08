@@ -808,7 +808,12 @@ export async function executeSandbox(
 
   let instrumentedCode = "";
   try {
-    instrumentedCode = transformUserCode(code, targetFnName, targetLanguage);
+    instrumentedCode = transformUserCode(
+      code,
+      targetFnName,
+      targetLanguage,
+      request.breakpoints,
+    );
   } catch (err) {
     const translated = translateRuntimeError(err);
     return {

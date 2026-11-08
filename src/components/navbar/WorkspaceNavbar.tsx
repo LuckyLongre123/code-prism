@@ -25,11 +25,7 @@ import {
   Square,
 } from "lucide-react";
 import { useThemeStore } from "@/lib/store/theme-store";
-import {
-  useExecutionStore,
-  RateLimitError,
-  isProblemNonVisualizable,
-} from "@/lib/store/execution-store";
+import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
 import { getAllProblems } from "@/problems/registry";
 import { ProblemListDropdown } from "./ProblemListDropdown";
 import { Toast } from "@/components/ui/Toast";
@@ -256,18 +252,6 @@ export function WorkspaceNavbar() {
 
   const handleDebugClick = () => {
     if (isBusy || cooldown > 0) return;
-
-    const activeProblem = useExecutionStore.getState().currentProblem;
-    if (
-      isProblemNonVisualizable(activeProblem) &&
-      (!useExecutionStore.getState().breakpoints ||
-        useExecutionStore.getState().breakpoints.length === 0)
-    ) {
-      setBreakpointToastMessage(
-        "Please apply at least one breakpoint to debug this code.",
-      );
-      return;
-    }
 
     try {
       const activeEditor = useExecutionStore.getState().activeEditor;

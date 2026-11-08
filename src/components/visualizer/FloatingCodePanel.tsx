@@ -4,6 +4,7 @@ import { LocalVariablesPanel } from "@/components/player/LocalVariablesPanel";
 import { PanelResizeGrip, usePanelResize } from "@/lib/hooks/usePanelResize";
 import { setupMonaco } from "@/lib/monaco/setup";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { formatInlineEvaluationDisplay } from "@/lib/tracker/execution-tracker";
 import { ProblemDef } from "@/types";
 import Editor, { BeforeMount, Monaco, OnMount } from "@monaco-editor/react";
 import { motion, useDragControls } from "framer-motion";
@@ -202,15 +203,16 @@ export function FloatingCodePanel({
     }
 
     const inlineEval = currentFrame.inlineEvaluation;
-    if (!inlineEval || !inlineEval.formattedText) {
+    const displayText = formatInlineEvaluationDisplay(inlineEval);
+    if (!displayText) {
       clearInlineDecorations();
       return;
     }
 
     let inlineClass = "algo-inline-eval-badge algo-inline-eval-muted";
-    if (inlineEval.conditionResult === true) {
+    if (inlineEval?.conditionResult === true) {
       inlineClass = "algo-inline-eval-badge algo-inline-eval-true";
-    } else if (inlineEval.conditionResult === false) {
+    } else if (inlineEval?.conditionResult === false) {
       inlineClass = "algo-inline-eval-badge algo-inline-eval-false";
     }
 
@@ -224,7 +226,7 @@ export function FloatingCodePanel({
         showIfCollapsed: true,
         stickiness: 1, // TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         after: {
-          content: inlineEval.formattedText,
+          content: displayText,
           inlineClassName: inlineClass,
         },
       },
