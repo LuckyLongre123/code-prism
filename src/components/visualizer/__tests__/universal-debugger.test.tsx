@@ -181,4 +181,56 @@ describe("Global Universal Debugger (Restored Full-Canvas Layout & Absolute Floa
     expect(html).toContain("Execution encountered an error at step 0");
     expect(html).toContain("Jump to Crash Frame");
   });
+
+  it("strictly renders TimeTravelPlayer in Global Debugger for isVisualizable: false problems with zero breakpoints", () => {
+    const nonVisualizableProblem: ProblemDef = {
+      ...mockProblem,
+      id: "subarray-sum-equals-k",
+      title: "Subarray Sum Equals K",
+      slug: "subarray-sum-equals-k",
+      isVisualizable: false,
+    };
+
+    const mockFrames: Frame[] = [
+      {
+        step: 0,
+        line: 1,
+        event: "init",
+        nodes: {},
+        pointers: {},
+        variables: {},
+      },
+      {
+        step: 1,
+        line: 2,
+        event: "line",
+        nodes: {},
+        pointers: {},
+        variables: { sum: 0 },
+        message: "Step at line 2",
+      },
+    ];
+
+    useExecutionStore.setState({
+      isDebugMode: true,
+      breakpoints: [], // Zero breakpoints set by user!
+      frames: mockFrames,
+      currentStep: 0,
+      isPlayerOpen: true,
+      isTrackerOpen: true,
+    });
+
+    const html = renderToString(
+      <UniversalDebugger
+        problem={nonVisualizableProblem}
+        activeTab="visualizer"
+        isDebugMode={true}
+        frames={mockFrames}
+      />,
+    );
+
+    // Timeline player MUST be rendered even though isVisualizable is false and breakpoints.length === 0
+    expect(html).toContain("Time-travel execution player");
+    expect(html).toContain("Step <!-- -->0<!-- --> / <!-- -->1");
+  });
 });

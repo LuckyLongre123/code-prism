@@ -347,10 +347,7 @@ export function StandardExecutionPanel({
     (state) => state.setIsCallStackOpen,
   );
 
-  const breakpoints = useExecutionStore((state) => state.breakpoints);
   const isNonVisualizable = isProblemNonVisualizable(problem);
-  const canDebug =
-    !isNonVisualizable || (breakpoints && breakpoints.length > 0);
 
   // Default layout for non-visualizable problems: automatically open Floating Code and Call Stack panels on entering debug
   const prevDebugModeRef = useRef(isDebugMode);
@@ -1425,16 +1422,20 @@ export function StandardExecutionPanel({
         />
       )}
       {extraDocks?.(containerRef)}
-      {isDebugMode &&
-        canDebug &&
+      {(isDebugMode || frames.length > 0) &&
         (frames.length > 0 ||
           isTrackerOpen ||
           isPlayerOpen ||
+          isDebugMode ||
           Boolean(controlledIsDebugMode)) && (
           <TimeTravelPlayer
             containerRef={containerRef}
             isOpen={
-              isTrackerOpen || isPlayerOpen || Boolean(controlledIsDebugMode)
+              isTrackerOpen ||
+              isPlayerOpen ||
+              isDebugMode ||
+              Boolean(controlledIsDebugMode) ||
+              frames.length > 0
             }
             frames={frames}
           />
