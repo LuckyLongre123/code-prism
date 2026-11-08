@@ -491,6 +491,7 @@ export function TimeTravelPlayer({
 
   return (
     <motion.div
+      key="time-travel-player"
       drag
       dragControls={dragControls}
       dragListener={false}
@@ -500,8 +501,8 @@ export function TimeTravelPlayer({
       className="nodrag absolute z-[60] pointer-events-auto select-none shadow-2xl"
       style={{
         bottom: 16,
-        left: 16,
-        right: 16,
+        left: 0,
+        right: 0,
         margin: "0 auto",
         width: size.width,
         maxWidth: "calc(100% - 32px)",

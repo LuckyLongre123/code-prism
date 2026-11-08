@@ -134,6 +134,9 @@ export interface ExecutionStore {
   isFloatingVariablesOpen: boolean;
   setIsFloatingVariablesOpen: (open: boolean) => void;
   toggleFloatingVariables: () => void;
+  isFloatingHashMapOpen: boolean;
+  setIsFloatingHashMapOpen: (open: boolean) => void;
+  toggleFloatingHashMap: () => void;
 
   // Node & Pointer Inspector & Canvas Focus
   focusedNodeId: string | null;
@@ -1078,6 +1081,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       // ONLY automatically enter Debug Mode if execution completes successfully WITH valid execution frames (no errors)
       const isNonVis = isProblemNonVisualizable(activeProblem);
+      const hasMapsInFrames = caseFrames.some(
+        (f) =>
+          f._maps &&
+          Object.keys(f._maps).length > 0 &&
+          Object.values(f._maps).some(
+            (entries) => entries && entries.length > 0,
+          ),
+      );
       set({
         frames: caseFrames,
         framesMap: response.framesMap ?? {},
@@ -1095,6 +1106,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isFloatingCodeOpen: isNonVis ? true : false,
         isCallStackOpen: isNonVis ? true : false,
         isFloatingVariablesOpen: false,
+        isFloatingHashMapOpen: hasMapsInFrames,
         currentStep: 0,
         runMessage: null,
       });
@@ -1215,6 +1227,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFloatingCodeOpen: false,
       isCallStackOpen: false,
       isFloatingVariablesOpen: false,
+      isFloatingHashMapOpen: false,
       visualizerFullscreen: false,
       isFullScreen: false,
       inspectedNodeId: null,
@@ -1278,22 +1291,112 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
   },
   isFloatingCodeOpen: false,
-  setIsFloatingCodeOpen: (open: boolean) => set({ isFloatingCodeOpen: open }),
+  setIsFloatingCodeOpen: (open: boolean) => {
+    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+      set({
+        isFloatingCodeOpen: true,
+        isCallStackOpen: false,
+        isFloatingVariablesOpen: false,
+        isFloatingHashMapOpen: false,
+      });
+      return;
+    }
+    set({ isFloatingCodeOpen: open });
+  },
   toggleFloatingCode: () =>
-    set((state) => ({ isFloatingCodeOpen: !state.isFloatingCodeOpen })),
+    set((state) => {
+      const next = !state.isFloatingCodeOpen;
+      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+        return {
+          isFloatingCodeOpen: true,
+          isCallStackOpen: false,
+          isFloatingVariablesOpen: false,
+          isFloatingHashMapOpen: false,
+        };
+      }
+      return { isFloatingCodeOpen: next };
+    }),
 
   isCallStackOpen: false,
-  setIsCallStackOpen: (open: boolean) => set({ isCallStackOpen: open }),
+  setIsCallStackOpen: (open: boolean) => {
+    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+      set({
+        isCallStackOpen: true,
+        isFloatingCodeOpen: false,
+        isFloatingVariablesOpen: false,
+        isFloatingHashMapOpen: false,
+      });
+      return;
+    }
+    set({ isCallStackOpen: open });
+  },
   toggleCallStack: () =>
-    set((state) => ({ isCallStackOpen: !state.isCallStackOpen })),
+    set((state) => {
+      const next = !state.isCallStackOpen;
+      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+        return {
+          isCallStackOpen: true,
+          isFloatingCodeOpen: false,
+          isFloatingVariablesOpen: false,
+          isFloatingHashMapOpen: false,
+        };
+      }
+      return { isCallStackOpen: next };
+    }),
 
   isFloatingVariablesOpen: false,
-  setIsFloatingVariablesOpen: (open: boolean) =>
-    set({ isFloatingVariablesOpen: open }),
+  setIsFloatingVariablesOpen: (open: boolean) => {
+    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+      set({
+        isFloatingVariablesOpen: true,
+        isFloatingCodeOpen: false,
+        isCallStackOpen: false,
+        isFloatingHashMapOpen: false,
+      });
+      return;
+    }
+    set({ isFloatingVariablesOpen: open });
+  },
   toggleFloatingVariables: () =>
-    set((state) => ({
-      isFloatingVariablesOpen: !state.isFloatingVariablesOpen,
-    })),
+    set((state) => {
+      const next = !state.isFloatingVariablesOpen;
+      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+        return {
+          isFloatingVariablesOpen: true,
+          isFloatingCodeOpen: false,
+          isCallStackOpen: false,
+          isFloatingHashMapOpen: false,
+        };
+      }
+      return { isFloatingVariablesOpen: next };
+    }),
+
+  isFloatingHashMapOpen: false,
+  setIsFloatingHashMapOpen: (open: boolean) => {
+    if (typeof window !== "undefined" && window.innerWidth < 768 && open) {
+      set({
+        isFloatingHashMapOpen: true,
+        isFloatingCodeOpen: false,
+        isCallStackOpen: false,
+        isFloatingVariablesOpen: false,
+      });
+      return;
+    }
+    set({ isFloatingHashMapOpen: open });
+  },
+  toggleFloatingHashMap: () =>
+    set((state) => {
+      const next = !state.isFloatingHashMapOpen;
+      if (typeof window !== "undefined" && window.innerWidth < 768 && next) {
+        return {
+          isFloatingHashMapOpen: true,
+          isFloatingCodeOpen: false,
+          isCallStackOpen: false,
+          isFloatingVariablesOpen: false,
+        };
+      }
+      return { isFloatingHashMapOpen: next };
+    }),
 
   focusedNodeId: null,
   setFocusedNodeId: (id: string | null) => set({ focusedNodeId: id }),
@@ -1335,6 +1438,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFloatingCodeOpen: false,
       isCallStackOpen: false,
       isFloatingVariablesOpen: false,
+      isFloatingHashMapOpen: false,
       activeEditor: null,
       focusedNodeId: null,
       inspectedNodeId: null,

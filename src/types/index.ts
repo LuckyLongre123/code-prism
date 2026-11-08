@@ -83,6 +83,13 @@ export interface InlineEvaluation {
   formattedText: string;
 }
 
+export interface SerializedMapEntry {
+  key: string;
+  keyType: string;
+  val: unknown;
+  valType: string;
+}
+
 export interface Frame {
   step: number;
   line: number;
@@ -125,6 +132,8 @@ export interface Frame {
   stdout?: string[];
   /** Inline variable & condition evaluation for debugger annotations */
   inlineEvaluation?: InlineEvaluation;
+  /** Serialized Map objects for HashMap inspector: { mapName: [{ key, keyType, val, valType }] } */
+  _maps?: Record<string, SerializedMapEntry[]>;
 }
 
 /**

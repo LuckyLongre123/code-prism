@@ -1209,6 +1209,30 @@ export function safeSanitizePayload<T>(payload: T): T {
       return "[Circular]";
     }
 
+    if (val instanceof Map || (val as any)?.__rawMap instanceof Map) {
+      const mapObj = (val as any)?.__rawMap ?? val;
+      const entries: Array<{
+        key: string;
+        keyType: string;
+        val: unknown;
+        valType: string;
+      }> = [];
+      mapObj.forEach((v: unknown, k: unknown) => {
+        entries.push({
+          key:
+            typeof k === "object" && k !== null ? JSON.stringify(k) : String(k),
+          keyType: typeof k,
+          val: sanitize(v),
+          valType: typeof v,
+        });
+      });
+      return {
+        __type: "Map",
+        size: mapObj.size,
+        entries,
+      };
+    }
+
     // Check if it is a ListNode or Proxy with val / next
     if ("val" in (val as any) && "next" in (val as any)) {
       const values: number[] = [];

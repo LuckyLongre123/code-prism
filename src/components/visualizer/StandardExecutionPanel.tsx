@@ -35,6 +35,8 @@ import { TestResultSkeleton } from "./TestResultSkeleton";
 import { FloatingCodePanel } from "./FloatingCodePanel";
 import { CallStackPanel } from "@/components/workspace/CallStackPanel";
 import { FloatingVariablesPanel } from "./FloatingVariablesPanel";
+import { FloatingHashMapPanel } from "./FloatingHashMapPanel";
+import { PanelsDropdown } from "./PanelsDropdown";
 import { TimeTravelPlayer } from "@/components/player/TimeTravelPlayer";
 import { FullScreenTestCaseSelector } from "./FullScreenTestCaseSelector";
 
@@ -339,6 +341,22 @@ export function StandardExecutionPanel({
   );
   const toggleFloatingVariables = useExecutionStore(
     (state) => state.toggleFloatingVariables,
+  );
+  const isFloatingHashMapOpen = useExecutionStore(
+    (state) => state.isFloatingHashMapOpen,
+  );
+  const toggleFloatingHashMap = useExecutionStore(
+    (state) => state.toggleFloatingHashMap,
+  );
+  const currentStep = useExecutionStore((state) => state.currentStep);
+  const activeFrame =
+    frames && frames.length > 0 ? frames[currentStep] : undefined;
+  const hasMaps = Boolean(
+    activeFrame?._maps &&
+    Object.keys(activeFrame._maps).length > 0 &&
+    Object.values(activeFrame._maps).some(
+      (entries: any) => entries && Array.isArray(entries) && entries.length > 0,
+    ),
   );
   const setIsFloatingCodeOpen = useExecutionStore(
     (state) => state.setIsFloatingCodeOpen,
@@ -956,67 +974,17 @@ export function StandardExecutionPanel({
                   )}
 
                   {isDebugMode && (
-                    <div className="flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800/80 backdrop-blur p-0.5 shadow-md select-none shrink-0">
-                      <button
-                        type="button"
-                        id="fullscreen-toggle-code-btn"
-                        onClick={toggleFloatingCode}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                          isFloatingCodeOpen
-                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                        }`}
-                        title={
-                          isFloatingCodeOpen
-                            ? "Hide Code Panel (C)"
-                            : "Show Code Panel (C)"
-                        }
-                        aria-label="Toggle Code Panel"
-                      >
-                        <Code className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Code</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        id="fullscreen-toggle-stack-btn"
-                        onClick={toggleCallStack}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                          isCallStackOpen
-                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                        }`}
-                        title={
-                          isCallStackOpen
-                            ? "Hide Call Stack (S)"
-                            : "Show Call Stack (S)"
-                        }
-                        aria-label="Toggle Call Stack"
-                      >
-                        <Layers className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Stack</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        id="fullscreen-toggle-vars-btn"
-                        onClick={toggleFloatingVariables}
-                        className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                          isFloatingVariablesOpen
-                            ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                            : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                        }`}
-                        title={
-                          isFloatingVariablesOpen
-                            ? "Hide Variables Panel"
-                            : "Show Variables Panel"
-                        }
-                        aria-label="Toggle Variables Panel"
-                      >
-                        <Variable className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Vars</span>
-                      </button>
-                    </div>
+                    <PanelsDropdown
+                      isFloatingCodeOpen={isFloatingCodeOpen}
+                      toggleFloatingCode={toggleFloatingCode}
+                      isCallStackOpen={isCallStackOpen}
+                      toggleCallStack={toggleCallStack}
+                      isFloatingVariablesOpen={isFloatingVariablesOpen}
+                      toggleFloatingVariables={toggleFloatingVariables}
+                      isFloatingHashMapOpen={isFloatingHashMapOpen}
+                      toggleFloatingHashMap={toggleFloatingHashMap}
+                      hasMaps={hasMaps}
+                    />
                   )}
 
                   <div className="h-5 w-px bg-zinc-700/80 shrink-0 mx-0.5" />
@@ -1035,70 +1003,20 @@ export function StandardExecutionPanel({
                 </div>
               )}
 
-              {/* Max Size Mode: Top-Right Floating Controls (Sleek Toggles & Full Screen Button) */}
+              {/* Max Size Mode: Top-Right Floating Controls (Panels Dropdown & Full Screen Button) */}
               {isDebugMode && !isFullScreen && (
                 <div className="absolute top-2.5 right-2.5 z-30 flex items-center gap-2 select-none">
-                  <div className="flex items-center gap-1 rounded-md border border-zinc-700 bg-zinc-800/80 backdrop-blur p-0.5 shadow-md select-none shrink-0">
-                    <button
-                      type="button"
-                      id="canvas-toggle-code-btn"
-                      onClick={toggleFloatingCode}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                        isFloatingCodeOpen
-                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                      }`}
-                      title={
-                        isFloatingCodeOpen
-                          ? "Hide Code Panel (C)"
-                          : "Show Code Panel (C)"
-                      }
-                      aria-label="Toggle Code Panel"
-                    >
-                      <Code className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Code</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      id="canvas-toggle-stack-btn"
-                      onClick={toggleCallStack}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                        isCallStackOpen
-                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                      }`}
-                      title={
-                        isCallStackOpen
-                          ? "Hide Call Stack (S)"
-                          : "Show Call Stack (S)"
-                      }
-                      aria-label="Toggle Call Stack"
-                    >
-                      <Layers className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Stack</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      id="canvas-toggle-vars-btn"
-                      onClick={toggleFloatingVariables}
-                      className={`flex items-center gap-1.5 px-2 py-1 rounded text-xs font-mono font-medium transition-all duration-150 active:scale-95 cursor-pointer ${
-                        isFloatingVariablesOpen
-                          ? "bg-easy/20 text-easy font-semibold border border-easy/50 shadow-[0_0_8px_rgba(0,184,163,0.3)]"
-                          : "text-zinc-400 hover:text-zinc-100 hover:bg-zinc-700/50 border border-transparent"
-                      }`}
-                      title={
-                        isFloatingVariablesOpen
-                          ? "Hide Variables Panel"
-                          : "Show Variables Panel"
-                      }
-                      aria-label="Toggle Variables Panel"
-                    >
-                      <Variable className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">Vars</span>
-                    </button>
-                  </div>
+                  <PanelsDropdown
+                    isFloatingCodeOpen={isFloatingCodeOpen}
+                    toggleFloatingCode={toggleFloatingCode}
+                    isCallStackOpen={isCallStackOpen}
+                    toggleCallStack={toggleCallStack}
+                    isFloatingVariablesOpen={isFloatingVariablesOpen}
+                    toggleFloatingVariables={toggleFloatingVariables}
+                    isFloatingHashMapOpen={isFloatingHashMapOpen}
+                    toggleFloatingHashMap={toggleFloatingHashMap}
+                    hasMaps={hasMaps}
+                  />
 
                   <button
                     id="enter-fullscreen-btn"
@@ -1413,12 +1331,21 @@ export function StandardExecutionPanel({
           problem={problem}
           containerRef={containerRef}
           isDebugMode={isDebugMode}
+          isCallStackOpen={isCallStackOpen}
         />
       )}
       {isDebugMode && !hideFloatingDocks && (
         <FloatingVariablesPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
+        />
+      )}
+      {isDebugMode && !hideFloatingDocks && (
+        <FloatingHashMapPanel
+          containerRef={containerRef}
+          isDebugMode={isDebugMode}
+          isOpen={isFloatingHashMapOpen}
+          frames={frames}
         />
       )}
       {extraDocks?.(containerRef)}

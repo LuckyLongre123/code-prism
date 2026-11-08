@@ -30,3 +30,4 @@
   - `tsc --noEmit`: 0 errors.
   - `eslint`: 0 errors.
   - `prettier`: Formatted cleanly.
+

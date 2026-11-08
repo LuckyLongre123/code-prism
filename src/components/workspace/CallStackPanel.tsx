@@ -18,6 +18,7 @@ export interface CallStackPanelProps {
   problem?: ProblemDef;
   containerRef?: React.RefObject<HTMLDivElement | null>;
   isDebugMode?: boolean;
+  isCallStackOpen?: boolean;
 }
 
 export interface CollapsedParentFrame {
@@ -30,8 +31,15 @@ export function CallStackPanel({
   problem,
   containerRef,
   isDebugMode: propIsDebugMode,
+  isCallStackOpen: propIsCallStackOpen,
 }: CallStackPanelProps) {
-  const isCallStackOpen = useExecutionStore((state) => state.isCallStackOpen);
+  const storeIsCallStackOpen = useExecutionStore(
+    (state) => state.isCallStackOpen,
+  );
+  const isCallStackOpen =
+    propIsCallStackOpen !== undefined
+      ? propIsCallStackOpen
+      : storeIsCallStackOpen;
   const setIsCallStackOpen = useExecutionStore(
     (state) => state.setIsCallStackOpen,
   );

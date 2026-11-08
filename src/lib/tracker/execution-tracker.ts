@@ -1,4 +1,10 @@
-import { CallStackFrame, Frame, InlineEvaluation, NodeData } from "@/types";
+import {
+  CallStackFrame,
+  Frame,
+  InlineEvaluation,
+  NodeData,
+  SerializedMapEntry,
+} from "@/types";
 import {
   isProxyNode,
   isListNodeLike,
@@ -73,6 +79,7 @@ export class ExecutionTracker implements NodeTracker {
 
   private breakpoints?: number[];
   private pendingStdout: string[] = [];
+  private trackedMaps: Map<string, Map<any, any>> = new Map();
   private pendingInlineEvaluation?: {
     isCondition: boolean;
     conditionResult?: boolean;
@@ -289,6 +296,109 @@ export class ExecutionTracker implements NodeTracker {
     return copy;
   }
 
+  public snapshotMaps(): Record<string, SerializedMapEntry[]> {
+    const res: Record<string, SerializedMapEntry[]> = {};
+    for (const [name, map] of this.trackedMaps.entries()) {
+      const entries: SerializedMapEntry[] = [];
+      try {
+        for (const [k, v] of map.entries()) {
+          const keyType =
+            typeof k === "string"
+              ? "str"
+              : typeof k === "number"
+                ? "num"
+                : typeof k === "boolean"
+                  ? "bool"
+                  : "obj";
+          const valType =
+            typeof v === "string"
+              ? "str"
+              : typeof v === "number"
+                ? "num"
+                : typeof v === "boolean"
+                  ? "bool"
+                  : "obj";
+          entries.push({
+            key:
+              typeof k === "object" && k !== null
+                ? JSON.stringify(k)
+                : String(k),
+            keyType,
+            val: v,
+            valType,
+          });
+        }
+      } catch {
+        // Safe failover
+      }
+      res[name] = entries;
+    }
+    return res;
+  }
+
+  public createMapProxy(mapName: string, rawMap: Map<any, any>): Map<any, any> {
+    const tracker = this;
+    return new Proxy(rawMap, {
+      get(target, prop, receiver) {
+        if (prop === "__isMapProxy") return true;
+        if (prop === "__rawMap") return target;
+        if (prop === "__mapName") return mapName;
+        const val = Reflect.get(target, prop, receiver);
+        if (typeof val === "function") {
+          if (prop === "set") {
+            return function (key: any, value: any) {
+              const res = target.set(key, value);
+              tracker.recordMapMutation(mapName, "set", key, value);
+              return receiver;
+            };
+          }
+          if (prop === "delete") {
+            return function (key: any) {
+              const res = target.delete(key);
+              tracker.recordMapMutation(mapName, "delete", key);
+              return res;
+            };
+          }
+          if (prop === "clear") {
+            return function () {
+              const res = target.clear();
+              tracker.recordMapMutation(mapName, "clear");
+              return res;
+            };
+          }
+          return val.bind(target);
+        }
+        return val;
+      },
+    });
+  }
+
+  public recordMapMutation(
+    mapName: string,
+    action: "set" | "delete" | "clear",
+    key?: any,
+    val?: any,
+  ): void {
+    this.totalExecutionSteps++;
+    this.checkStepLimit();
+    const keyStr = typeof key === "string" ? JSON.stringify(key) : String(key);
+    const valStr = typeof val === "string" ? JSON.stringify(val) : String(val);
+    const msg =
+      action === "set"
+        ? `Map ${mapName}.set(${keyStr}, ${valStr})`
+        : action === "delete"
+          ? `Map ${mapName}.delete(${keyStr})`
+          : `Map ${mapName}.clear()`;
+    this.maybePushFrame(
+      "mutation",
+      this.currentLine,
+      msg,
+      undefined,
+      mapName,
+      val,
+    );
+  }
+
   /**
    * Compares the visual graph state (nodes structure, values, next pointers and tracked pointers)
    * between the previous snapshot and current tracker state.
@@ -373,6 +483,10 @@ export class ExecutionTracker implements NodeTracker {
       return JSON.stringify(
         value.length > 25 ? value.slice(0, 25) + "..." : value,
       );
+    }
+    if (value instanceof Map || (value as any)?.__isMapProxy) {
+      const raw = (value as any)?.__rawMap ?? value;
+      return `Map(${raw.size})`;
     }
     if (
       isProxyNode(value) ||
@@ -579,6 +693,7 @@ export class ExecutionTracker implements NodeTracker {
       last.pointers = this.snapshotPointers();
       last.nodes = this.snapshotNodes();
       last.heapArrays = this.snapshotHeapArrays();
+      last._maps = this.snapshotMaps();
       if (event === "pointer" || event === "mutation") {
         last.event = event;
       }
@@ -619,6 +734,7 @@ export class ExecutionTracker implements NodeTracker {
         nodes: this.snapshotNodes(),
         pointers: this.snapshotPointers(),
         variables: this.snapshotVariables(),
+        _maps: this.snapshotMaps(),
         message,
         error,
         mutatedEdge: this.lastMutatedEdge
@@ -676,6 +792,7 @@ export class ExecutionTracker implements NodeTracker {
       nodes: currentNodesSnapshot,
       pointers: this.snapshotPointers(),
       variables: this.snapshotVariables(),
+      _maps: this.snapshotMaps(),
       message,
       error,
       mutatedEdge: this.lastMutatedEdge
@@ -800,6 +917,11 @@ export class ExecutionTracker implements NodeTracker {
       if (isProxyNode(v) || isListNodeLike(v) || isTreeNodeLike(v)) {
         continue;
       }
+      if (v instanceof Map || (v as any)?.__isMapProxy) {
+        const raw = (v as any)?.__rawMap ?? v;
+        copy[k] = `Map(${raw.size})`;
+        continue;
+      }
       try {
         copy[k] =
           typeof v === "object" && v !== null
@@ -851,6 +973,7 @@ export class ExecutionTracker implements NodeTracker {
     this.implicitGetNext = undefined;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
+    this.trackedMaps = new Map();
 
     this.currentNodes = {};
     for (const [id, node] of Object.entries(initialNodes)) {
@@ -899,6 +1022,7 @@ export class ExecutionTracker implements NodeTracker {
     this.implicitGetNext = getNext;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
+    this.trackedMaps = new Map();
 
     this.currentNodes = {};
     this.currentPointers = {};
@@ -946,6 +1070,7 @@ export class ExecutionTracker implements NodeTracker {
     this.implicitGetNext = undefined;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
+    this.trackedMaps = new Map();
 
     this.currentNodes = {};
     this.currentPointers = {};
@@ -1345,6 +1470,11 @@ export class ExecutionTracker implements NodeTracker {
     } else {
       delete targetScope.pointers[name];
       delete this.allActivePointers[name];
+      if (value instanceof Map || (value as any)?.__isMapProxy) {
+        const rawMap = (value as any)?.__rawMap ?? value;
+        value = this.createMapProxy(name, rawMap);
+        this.trackedMaps.set(name, rawMap);
+      }
       targetScope.variables[name] = value;
     }
 
@@ -1384,6 +1514,10 @@ export class ExecutionTracker implements NodeTracker {
     }
     if (typeof value === "number" || typeof value === "boolean") {
       return String(value);
+    }
+    if (value instanceof Map || (value as any)?.__isMapProxy) {
+      const raw = (value as any)?.__rawMap ?? value;
+      return `Map(${raw.size})`;
     }
     if (
       isListNodeLike(value) ||

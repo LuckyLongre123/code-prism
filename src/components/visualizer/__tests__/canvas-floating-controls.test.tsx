@@ -54,7 +54,7 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     expect(html).not.toContain('id="header-toggle-stack-btn"');
   });
 
-  it("renders sleek floating toggle controls inside canvas area in Max Size Mode", () => {
+  it("renders sleek consolidated Panels dropdown inside canvas area in Max Size Mode", () => {
     useExecutionStore.setState({ isFullScreen: false, isDebugMode: true });
 
     const html = renderToString(
@@ -67,10 +67,9 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
       </StandardExecutionPanel>,
     );
 
-    // Canvas floating buttons MUST exist
-    expect(html).toContain('id="canvas-toggle-code-btn"');
-    expect(html).toContain('id="canvas-toggle-stack-btn"');
-    expect(html).toContain('id="canvas-toggle-vars-btn"');
+    // Canvas floating controls MUST exist
+    expect(html).toContain('id="panels-dropdown-btn"');
+    expect(html).toContain("Panels");
     expect(html).toContain('id="enter-fullscreen-btn"');
 
     // Container theme: sleek semi-transparent design
@@ -79,7 +78,7 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     expect(html).toContain("border-zinc-700");
   });
 
-  it("renders sleek floating toggle controls inside canvas area in Full Size Mode", () => {
+  it("renders sleek consolidated Panels dropdown inside canvas area in Full Size Mode", () => {
     useExecutionStore.setState({
       isFullScreen: true,
       visualizerFullscreen: true,
@@ -97,10 +96,9 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
       </StandardExecutionPanel>,
     );
 
-    // Fullscreen floating buttons MUST exist
-    expect(html).toContain('id="fullscreen-toggle-code-btn"');
-    expect(html).toContain('id="fullscreen-toggle-stack-btn"');
-    expect(html).toContain('id="fullscreen-toggle-vars-btn"');
+    // Fullscreen floating controls MUST exist
+    expect(html).toContain('id="panels-dropdown-btn"');
+    expect(html).toContain("Panels");
     expect(html).toContain('id="exit-fullscreen-btn"');
 
     // Container theme: sleek semi-transparent design
@@ -109,7 +107,7 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
     expect(html).toContain("border-zinc-700");
   });
 
-  it('fixes icon typo: displays single clean Code icon and text "Code" without duplicated "</> </>"', () => {
+  it("renders Panels dropdown button with sleek layout grid icon", () => {
     const html = renderToString(
       <StandardExecutionPanel
         problem={mockProblem}
@@ -120,15 +118,14 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
       </StandardExecutionPanel>,
     );
 
-    // The text should cleanly be "Code"
-    expect(html).toContain("Code</span>");
-    // Must NOT contain the duplicated literal "</> Code" or "</>"
-    expect(html).not.toContain("&lt;/&gt; Code");
-    expect(html).not.toContain("&lt;/&gt;");
+    // Displays Panels label and layout-grid icon
+    expect(html).toContain('id="panels-dropdown-btn"');
+    expect(html).toContain("Panels");
+    expect(html).toContain("lucide-layout-grid");
   });
 
-  it("applies inactive vs active AlgoTrace teal/cyan theme styling to floating toggle buttons", () => {
-    // 1. Inactive State (both closed)
+  it("displays active count pill on Panels dropdown when floating panels are active", () => {
+    // 1. Inactive State (0 open)
     const inactiveHtml = renderToString(
       <StandardExecutionPanel
         problem={mockProblem}
@@ -142,10 +139,10 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
       </StandardExecutionPanel>,
     );
 
-    expect(inactiveHtml).toContain("text-zinc-400");
-    expect(inactiveHtml).toContain("hover:text-zinc-100");
+    // Active pill should not appear when count is 0
+    expect(inactiveHtml).not.toContain("rounded-full bg-easy/20");
 
-    // 2. Active State (both toggled open)
+    // 2. Active State (2 open)
     const activeHtml = renderToString(
       <StandardExecutionPanel
         problem={mockProblem}
@@ -159,11 +156,9 @@ describe("Canvas Floating Controls & Header Redundancy Removal (UI/UX Refactor)"
       </StandardExecutionPanel>,
     );
 
-    // Active state uses AlgoTrace teal/cyan accent (bg-easy/20, text-easy, glowing border)
-    expect(activeHtml).toContain("bg-easy/20");
-    expect(activeHtml).toContain("text-easy");
-    expect(activeHtml).toContain("border-easy/50");
-    expect(activeHtml).toContain("shadow-[0_0_8px_rgba(0,184,163,0.3)]");
+    // Active pill with count 2
+    expect(activeHtml).toContain("rounded-full bg-easy/20");
+    expect(activeHtml).toContain(">2<");
   });
 
   it("resets floating variables panel on stopDebugging and reset", () => {

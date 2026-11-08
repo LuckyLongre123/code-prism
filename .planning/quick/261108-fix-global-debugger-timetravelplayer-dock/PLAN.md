@@ -12,3 +12,4 @@
    - Ensure `isOpen` is true when debugging or frames are available (`isTrackerOpen || isPlayerOpen || isDebugMode || Boolean(controlledIsDebugMode) || frames.length > 0`).
    - Upgrade z-index of `TimeTravelPlayer` to `z-[60]` (both desktop and mobile) so it is never obscured by the background or canvas layers.
    - Add unit test in `universal-debugger.test.tsx` verifying that `TimeTravelPlayer` renders for `isVisualizable: false` problems with zero breakpoints.
+

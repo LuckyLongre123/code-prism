@@ -22,6 +22,8 @@ export interface UniversalDebuggerProps {
   isDebugMode?: boolean;
   executionResult?: any;
   frames?: any[];
+  isCallStackOpen?: boolean;
+  isFloatingCodeOpen?: boolean;
 }
 
 function GlobalDebuggerFlowCanvas({
@@ -110,6 +112,8 @@ export function UniversalDebugger({
   isDebugMode: propIsDebugMode,
   executionResult: propExecutionResult,
   frames: propFrames,
+  isCallStackOpen: propIsCallStackOpen,
+  isFloatingCodeOpen: propIsFloatingCodeOpen,
 }: UniversalDebuggerProps) {
   const storeIsDebugMode = useExecutionStore((state) => state.isDebugMode);
   const isDebugMode = propIsDebugMode ?? storeIsDebugMode;
@@ -119,6 +123,24 @@ export function UniversalDebugger({
   const executionResult = propExecutionResult ?? storeExecutionResult;
   const storeFrames = useExecutionStore((state) => state.frames);
   const frames = propFrames ?? storeFrames;
+  const storeIsCallStackOpen = useExecutionStore(
+    (state) => state.isCallStackOpen,
+  );
+  const isCallStackOpen =
+    propIsCallStackOpen !== undefined
+      ? propIsCallStackOpen
+      : isDebugMode
+        ? true
+        : storeIsCallStackOpen;
+  const storeIsFloatingCodeOpen = useExecutionStore(
+    (state) => state.isFloatingCodeOpen,
+  );
+  const isFloatingCodeOpen =
+    propIsFloatingCodeOpen !== undefined
+      ? propIsFloatingCodeOpen
+      : isDebugMode
+        ? true
+        : storeIsFloatingCodeOpen;
 
   return (
     <StandardExecutionPanel
@@ -127,6 +149,8 @@ export function UniversalDebugger({
       activeTab={activeTab}
       isDebugMode={isDebugMode}
       frames={frames}
+      isCallStackOpen={isCallStackOpen}
+      isFloatingCodeOpen={isFloatingCodeOpen}
     >
       {({ activeTestCase, allTestCases }) => (
         <div className="relative flex-1 min-h-0 h-full w-full overflow-hidden flex flex-col">
