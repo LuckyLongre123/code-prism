@@ -293,11 +293,15 @@ export async function fetchAllProblemsFromDb(): Promise<
         }));
       }
     }
-  } catch (err) {
-    console.warn(
-      "MongoDB query failed, falling back to built-in problems:",
-      err,
-    );
+  } catch (err: any) {
+    if (err?.message?.includes("DB_CIRCUIT_BREAKER_ACTIVE")) {
+      // Circuit breaker is active: silently drop to built-in fallback without log spam
+    } else {
+      console.warn(
+        "MongoDB query failed, falling back to built-in problems:",
+        err?.message || err,
+      );
+    }
   }
 
   // Graceful fallback to built-in problems
@@ -342,11 +346,15 @@ export async function fetchProblemBySlugFromDb(
         };
       }
     }
-  } catch (err) {
-    console.warn(
-      `MongoDB query for slug "${slug}" failed, falling back to local:`,
-      err,
-    );
+  } catch (err: any) {
+    if (err?.message?.includes("DB_CIRCUIT_BREAKER_ACTIVE")) {
+      // Circuit breaker is active: silently drop to local built-in fallback
+    } else {
+      console.warn(
+        `MongoDB query for slug "${slug}" failed, falling back to local:`,
+        err?.message || err,
+      );
+    }
   }
 
   // Fallback to seeded fallback JSON or local registry
