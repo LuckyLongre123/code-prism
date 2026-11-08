@@ -1,6 +1,8 @@
 "use client";
 
+import { PanelResizeGrip, usePanelResize } from "@/lib/hooks/usePanelResize";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { motion, useDragControls } from "framer-motion";
 import {
   Check,
   ChevronDown,
@@ -19,8 +21,6 @@ import {
   X,
 } from "lucide-react";
 import React, { useEffect, useState } from "react";
-import { motion, useDragControls } from "framer-motion";
-import { usePanelResize, PanelResizeGrip } from "@/lib/hooks/usePanelResize";
 import { TimelineScrubber } from "./TimelineScrubber";
 import { usePlaybackEngine } from "./usePlaybackEngine";
 
@@ -220,11 +220,10 @@ export function TimeTravelPlayer({
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${
-        isMobile
+      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile
           ? "rounded-t-2xl rounded-b-none border-x-0 border-b-0"
           : "rounded-2xl"
-      }`}
+        }`}
     >
       {/* Top Header: Action Subtitle & Window Controls (D-06, D-03) */}
       <div
@@ -313,11 +312,10 @@ export function TimeTravelPlayer({
                 type="button"
                 onClick={jumpToPreviousBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  breakpoints.length > 0
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
                     ? "text-muted-foreground hover:text-red-400 hover:bg-panel-border"
                     : "text-muted-foreground/30 cursor-not-allowed"
-                }`}
+                  }`}
                 title={
                   breakpoints.length > 0
                     ? "Previous Breakpoint"
@@ -328,11 +326,10 @@ export function TimeTravelPlayer({
                 <div className="flex items-center -space-x-1">
                   <ChevronLeft className="h-3.5 w-3.5" />
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      breakpoints.length > 0
+                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0
                         ? "bg-red-500"
                         : "bg-muted-foreground/30"
-                    }`}
+                      }`}
                   />
                 </div>
               </button>
@@ -379,11 +376,10 @@ export function TimeTravelPlayer({
                 type="button"
                 onClick={jumpToNextBreakpoint}
                 disabled={breakpoints.length === 0}
-                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${
-                  breakpoints.length > 0
+                className={`flex items-center justify-center p-1.5 rounded-lg transition-colors cursor-pointer ${breakpoints.length > 0
                     ? "text-muted-foreground hover:text-red-400 hover:bg-panel-border"
                     : "text-muted-foreground/30 cursor-not-allowed"
-                }`}
+                  }`}
                 title={
                   breakpoints.length > 0
                     ? "Next Breakpoint"
@@ -393,11 +389,10 @@ export function TimeTravelPlayer({
               >
                 <div className="flex items-center -space-x-1">
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${
-                      breakpoints.length > 0
+                    className={`h-1.5 w-1.5 rounded-full ${breakpoints.length > 0
                         ? "bg-red-500"
                         : "bg-muted-foreground/30"
-                    }`}
+                      }`}
                   />
                   <ChevronRight className="h-3.5 w-3.5" />
                 </div>
@@ -452,11 +447,10 @@ export function TimeTravelPlayer({
                             setPlaybackSpeed(s);
                             setIsSpeedMenuOpen(false);
                           }}
-                          className={`flex items-center justify-between px-2 py-1 text-[11px] font-mono font-medium rounded transition-colors cursor-pointer ${
-                            playbackSpeed === s
+                          className={`flex items-center justify-between px-2 py-1 text-[11px] font-mono font-medium rounded transition-colors cursor-pointer ${playbackSpeed === s
                               ? "bg-easy/15 text-easy font-bold"
                               : "text-foreground hover:bg-panel-hover"
-                          }`}
+                            }`}
                         >
                           <span>{s}x</span>
                           {playbackSpeed === s && (
@@ -471,11 +465,10 @@ export function TimeTravelPlayer({
                 <button
                   type="button"
                   onClick={toggleAutoFollow}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    autoFollow
+                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${autoFollow
                       ? "text-easy bg-easy/10 border border-easy/30"
                       : "text-muted-foreground hover:text-foreground hover:bg-panel-border border border-transparent"
-                  }`}
+                    }`}
                   title={
                     autoFollow
                       ? "Auto-follow camera: ON"
@@ -534,8 +527,7 @@ export function TimeTravelPlayer({
       style={{
         top: defaultY,
         left: defaultX,
-        width: defaultWidth,
-        maxWidth: "calc(100% - 32px)",
+        width: defaultWidth, maxWidth: "calc(100% - 32px)",
       }}
     >
       {innerContent}
