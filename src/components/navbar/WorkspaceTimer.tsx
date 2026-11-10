@@ -14,6 +14,7 @@ interface TimerDigitalReadoutProps {
   modeOverride?: TimerMode;
   statusOverride?: TimerStatus;
   initialSecondsOverride?: number;
+  className?: string;
 }
 
 /**
@@ -25,6 +26,7 @@ const TimerDigitalReadout = React.memo(function TimerDigitalReadout({
   modeOverride,
   statusOverride,
   initialSecondsOverride,
+  className = "font-mono text-xs font-semibold tabular-nums tracking-tight whitespace-nowrap",
 }: TimerDigitalReadoutProps) {
   const storeMode = useTimerStore((s) => s.mode);
   const storeStatus = useTimerStore((s) => s.status);
@@ -118,9 +120,7 @@ const TimerDigitalReadout = React.memo(function TimerDigitalReadout({
   ]);
 
   return (
-    <span className="font-mono text-xs font-semibold tabular-nums tracking-tight">
-      {formatSecondsHHMMSS(displaySeconds)}
-    </span>
+    <span className={className}>{formatSecondsHHMMSS(displaySeconds)}</span>
   );
 });
 
@@ -318,9 +318,10 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
       {/* Popover Controls Card */}
       {isPopoverOpen && (
         <div
+          id="workspace-timer-popover"
           role="dialog"
           aria-label="Stopwatch and Timer Controls"
-          className="absolute right-0 top-full mt-2 z-[120] w-72 sm:w-80 max-w-[calc(100vw-1rem)] rounded-xl border border-border bg-panel p-3.5 shadow-2xl animate-in fade-in zoom-in-95 duration-100 select-none"
+          className="fixed left-1/2 -translate-x-1/2 top-12 mt-4 w-[calc(100vw-2rem)] max-w-sm sm:absolute sm:right-0 sm:left-auto sm:translate-x-0 sm:top-full sm:mt-2 sm:w-80 sm:max-w-[calc(100vw-1rem)] z-[120] rounded-xl border border-border bg-panel p-4 shadow-2xl animate-in fade-in zoom-in-95 duration-100 select-none"
         >
           {/* Tab Switcher: Stopwatch | Timer */}
           <div
@@ -378,12 +379,13 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                   <span className="text-[11px] font-medium uppercase tracking-wider text-muted mb-1">
                     Elapsed Time
                   </span>
-                  <div className="text-2xl font-mono font-bold tabular-nums text-foreground tracking-wide">
+                  <div className="text-3xl sm:text-4xl font-mono font-bold tabular-nums text-foreground tracking-wide whitespace-nowrap">
                     {isActive && mode === "stopwatch" ? (
                       <TimerDigitalReadout
                         modeOverride={modeOverride}
                         statusOverride={statusOverride}
                         initialSecondsOverride={displaySecondsOverride}
+                        className="font-mono text-3xl sm:text-4xl font-bold tabular-nums tracking-wide whitespace-nowrap"
                       />
                     ) : (
                       "00:00:00"
@@ -420,7 +422,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
             {activeTab === "timer" && (
               <div className="flex flex-col gap-3 py-1">
                 <div className="flex items-center justify-center gap-2 rounded-lg border border-border/70 bg-background/70 px-3 py-3">
-                  <div className="flex flex-col items-center gap-1 flex-1">
+                  <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
                     <label
                       htmlFor="timer-hours-input"
                       className="text-[10px] font-semibold uppercase tracking-wider text-muted"
@@ -438,7 +440,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                         setTimerHours(Number.isNaN(parsed) ? 0 : parsed);
                       }}
                       aria-label="Hours"
-                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full min-w-0 rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
 
@@ -446,7 +448,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                     :
                   </span>
 
-                  <div className="flex flex-col items-center gap-1 flex-1">
+                  <div className="flex flex-col items-center gap-1 flex-1 min-w-0">
                     <label
                       htmlFor="timer-minutes-input"
                       className="text-[10px] font-semibold uppercase tracking-wider text-muted"
@@ -464,7 +466,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                         setTimerMinutes(Number.isNaN(parsed) ? 0 : parsed);
                       }}
                       aria-label="Minutes"
-                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      className="w-full min-w-0 rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
                 </div>

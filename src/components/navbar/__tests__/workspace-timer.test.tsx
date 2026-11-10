@@ -175,4 +175,29 @@ describe("WorkspaceTimer & Global Timer Store", () => {
     expect(timerPopoverHtml).toContain('id="start-timer-btn"');
     expect(timerPopoverHtml).toContain("Start Timer");
   });
+
+  it("centers popover cleanly on mobile screens, anchors on sm+, scales clock typography, and enforces z-[120]", () => {
+    const mobilePopoverHtml = renderToString(
+      <WorkspaceTimer
+        isOpenOverride={true}
+        activeTabOverride="stopwatch"
+        statusOverride="running"
+        modeOverride="stopwatch"
+        displaySecondsOverride={65}
+      />,
+    );
+
+    expect(mobilePopoverHtml).toContain('id="workspace-timer-popover"');
+    expect(mobilePopoverHtml).toContain("fixed left-1/2 -translate-x-1/2");
+    expect(mobilePopoverHtml).toContain("w-[calc(100vw-2rem)] max-w-sm");
+    expect(mobilePopoverHtml).toContain(
+      "sm:absolute sm:right-0 sm:left-auto sm:translate-x-0",
+    );
+    expect(mobilePopoverHtml).toContain("sm:w-80");
+    expect(mobilePopoverHtml).toContain("z-[120]");
+    expect(mobilePopoverHtml).toContain("p-4");
+    expect(mobilePopoverHtml).toContain("text-3xl sm:text-4xl");
+    expect(mobilePopoverHtml).toContain("whitespace-nowrap");
+    expect(mobilePopoverHtml).toContain("00:01:05");
+  });
 });
