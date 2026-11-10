@@ -45,6 +45,7 @@ export interface UniversalProblemItem {
   visualizerConfig?: VisualizerConfig;
   order?: number;
   isImplemented?: boolean;
+  updatedAt?: Date | string;
 }
 
 /**
@@ -290,6 +291,7 @@ export async function fetchAllProblemsFromDb(): Promise<
           visualizerConfig: doc.visualizerConfig,
           order: doc.order || doc.questionNumber || 0,
           isImplemented: doc.isImplemented ?? false,
+          updatedAt: doc.updatedAt,
         }));
       }
     }
@@ -343,6 +345,7 @@ export async function fetchProblemBySlugFromDb(
           visualizerConfig: (doc as any).visualizerConfig,
           order: doc.order || (doc as any).questionNumber || 0,
           isImplemented: (doc as any).isImplemented ?? false,
+          updatedAt: (doc as any).updatedAt,
         };
       }
     }
