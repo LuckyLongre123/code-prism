@@ -19,7 +19,7 @@ export const DEFAULT_CURSOR_STYLE: CursorStyle = "default";
 export const DEFAULT_CURSOR_COLOR = "#00B8A3";
 
 export const PRESET_CLICK_EFFECT_COLORS: ColorPreset[] = [
-  { name: "AlgoTrace Teal", hex: "#00B8A3" },
+  { name: "CodePrism Teal", hex: "#00B8A3" },
   { name: "Electric Blue", hex: "#3B82F6" },
   { name: "Neon Purple", hex: "#A855F7" },
   { name: "Amber Gold", hex: "#F59E0B" },
@@ -116,7 +116,7 @@ export const useSettingsStore = create<SettingsState>()(
         }),
     }),
     {
-      name: "algotrace-settings-store",
+      name: "codeprism-settings-store",
       storage: createJSONStorage(() => safeLocalStorage),
     },
   ),

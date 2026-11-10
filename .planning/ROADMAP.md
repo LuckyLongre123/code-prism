@@ -1,4 +1,4 @@
-# Roadmap: AlgoTrace
+# Roadmap: CodePrism
 
 **Milestone:** v1.0 — Interactive Linked List Visualizer & Debugger
 **Mode:** Vertical MVP — each phase delivers an end-to-end user capability

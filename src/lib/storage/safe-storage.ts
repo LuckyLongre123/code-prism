@@ -59,7 +59,7 @@ export type SupportedLanguage = "typescript" | "javascript" | "cpp";
 export type StoredLanguageCode = Partial<Record<SupportedLanguage, string>>;
 
 export function getProblemStorageKey(problemId: string): string {
-  return `algotrace_code_${problemId}`;
+  return `codeprism_code_${problemId}`;
 }
 
 export function loadProblemCode(problemId: string): StoredLanguageCode {

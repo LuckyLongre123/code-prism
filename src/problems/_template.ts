@@ -13,11 +13,11 @@ import {
 
 /**
  * ============================================================================
- * AlgoTrace Problem Definition Template
+ * CodePrism Problem Definition Template
  * ============================================================================
  *
  * This template serves as the canonical blueprint for creating new linked-list
- * or custom data structure problems in AlgoTrace.
+ * or custom data structure problems in CodePrism.
  *
  * Instructions:
  * 1. Replace placeholder IDs, titles, descriptions, examples, and constraints.

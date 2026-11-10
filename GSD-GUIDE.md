@@ -1,4 +1,4 @@
-# GSD Mastery Guide — AlgoTrace Edition
+# GSD Mastery Guide — CodePrism Edition
 
 > **Get Shit Done (GSD)** is the AI workflow system installed in this project.
 > This guide explains how to use it to its full potential — from daily session flow
@@ -102,7 +102,7 @@ the better the PLAN.md will be. Don't rush to "Create CONTEXT.md".
 
 **What it produces:** `.planning/2-UI-SPEC.md`
 
-Best practice for AlgoTrace: Use before Phase 1 (problem grid), Phase 2 (workspace shell), and Phase 6 (polish). Skip for Phase 3 (execution engine — pure logic).
+Best practice for CodePrism: Use before Phase 1 (problem grid), Phase 2 (workspace shell), and Phase 6 (polish). Skip for Phase 3 (execution engine — pure logic).
 
 ---
 
@@ -172,7 +172,7 @@ it auto-generates fix plans. Run `/gsd-execute-phase N --gaps-only` to apply the
 /gsd-code-review 3 --fix --all      # Fix Info findings too
 ```
 
-Best practice for AlgoTrace: Always run `--depth=deep` on Phase 3
+Best practice for CodePrism: Always run `--depth=deep` on Phase 3
 (execution engine) — security matters when running user code.
 
 ---
@@ -451,7 +451,7 @@ GSD analyzes your intent, picks the right command, confirms with you, hands off.
 
 ---
 
-## 5. AlgoTrace-Specific Workflow Sequence
+## 5. CodePrism-Specific Workflow Sequence
 
 ```
 # SESSION START
@@ -612,4 +612,4 @@ Don't try to plan in the same context where you're chatting.
 
 ---
 
-_Last updated: 2026-10-09 | AlgoTrace Phase 1 — ready to build_
+_Last updated: 2026-10-09 | CodePrism Phase 1 — ready to build_

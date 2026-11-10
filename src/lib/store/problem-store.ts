@@ -270,7 +270,7 @@ export const useProblemStore = create<ProblemStore>()(
       },
     }),
     {
-      name: "algotrace-problem-store",
+      name: "codeprism-problem-store",
       storage: createJSONStorage(() => safeLocalStorage),
       partialize: (state) => ({
         solvedProblemIds: state.solvedProblemIds,

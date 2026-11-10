@@ -1,6 +1,6 @@
-# AlgoTrace — Complete Application Features & Behavior Specification
+# CodePrism — Complete Application Features & Behavior Specification
 
-This document provides an exhaustive, granular inventory of every feature, capability, subsystem, and micro-interaction in **AlgoTrace**, accompanied by the exact logic of how each feature operates and reacts to user inputs, system events, and state transitions.
+This document provides an exhaustive, granular inventory of every feature, capability, subsystem, and micro-interaction in **CodePrism**, accompanied by the exact logic of how each feature operates and reacts to user inputs, system events, and state transitions.
 
 ---
 
@@ -86,7 +86,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **Source:** [`src/lib/store/theme-store.ts`](file:///d:/DEV/mode-trace/src/lib/store/theme-store.ts)
 - **What it does:** Provides app-wide dark and light mode synchronization. Supports `'dark'`, `'light'`, or `'system'` detection.
 - **How it reacts:**
-  - **On Initial Load:** Reads `localStorage.getItem('algotrace:theme')`. If missing or set to `'system'`, queries `window.matchMedia('(prefers-color-scheme: dark)')` to determine current OS preference.
+  - **On Initial Load:** Reads `localStorage.getItem('codeprism:theme')`. If missing or set to `'system'`, queries `window.matchMedia('(prefers-color-scheme: dark)')` to determine current OS preference.
   - **On Toggle (`toggleTheme()`):** Flips between `'dark'` and `'light'`. Toggles the CSS `.dark` class on `document.documentElement` immediately, setting `data-theme` attribute to match.
   - **Cross-Tab Synchronization:** Attaches a `window.addEventListener('storage', ...)` listener. If the user changes theme in another browser tab, the active page updates instantly without a page refresh.
   - **UI Transition:** All theme transitions execute with smooth 200ms CSS transitions on background and text colors.
@@ -102,7 +102,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - `custom`: User-uploaded image.
 - **How it reacts:**
   - **DOM Ingestion:** Dynamically updates `--cursor-default` and `--cursor-pointer` CSS variables on `document.documentElement`.
-  - **Monaco Editor Override:** Standard Monaco code editors resist global cursor changes by managing their own canvas styles. The engine injects a dynamic `<style id="algotrace-monaco-cursor">` into `<head>` that overrides `.monaco-editor, .monaco-editor .view-lines, .monaco-editor .cursors-layer` with `!important` cursors.
+  - **Monaco Editor Override:** Standard Monaco code editors resist global cursor changes by managing their own canvas styles. The engine injects a dynamic `<style id="codeprism-monaco-cursor">` into `<head>` that overrides `.monaco-editor, .monaco-editor .view-lines, .monaco-editor .cursors-layer` with `!important` cursors.
   - **Custom Image Upload:** When a user uploads a `.png`, `.jpg`, or `.svg` in Settings:
     - Reads file as dataURL via `FileReader`.
     - Spawns an offscreen HTML5 `HTMLCanvasElement` (32x32px).
@@ -145,9 +145,9 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Private Browsing / Quota Exceeded:** In incognito modes or when storage quotas are exceeded, standard `localStorage.setItem` throws exceptions. `safeLocalStorage` catches these silently, falls back to a memory `Map<string, string>`, and logs a debug notice.
   - **SSR Safety:** Returns fallback defaults when evaluated during Next.js server-side rendering without `window` present.
   - **Scoped Keys:** Standardizes application keys:
-    - `algotrace:code:${problemId}:${language}` — user's code per problem and language.
-    - `algotrace:solved:${problemId}` — problem solved state boolean.
-    - `algotrace:settings` — user preferences (cursor, ripple, font size).
+    - `codeprism:code:${problemId}:${language}` — user's code per problem and language.
+    - `codeprism:solved:${problemId}` — problem solved state boolean.
+    - `codeprism:settings` — user preferences (cursor, ripple, font size).
     - `workspace_crash_count` — crash recovery counter.
 
 ### 1.6 Workspace Error Boundary & Crash Protection
@@ -169,7 +169,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **Source:** [`src/components/navbar/MainNavbar.tsx`](file:///d:/DEV/mode-trace/src/components/navbar/MainNavbar.tsx)
 - **What it does:** Primary top header across marketing and library pages (`/`, `/about`, `/contact`, `/settings`).
 - **How it reacts:**
-  - **Branding Link:** Displays the AlgoTrace logo with connected linked-list node icons. Clicking navigates to `/`.
+  - **Branding Link:** Displays the CodePrism logo with connected linked-list node icons. Clicking navigates to `/`.
   - **Active Route Highlighting:** Links to _Problems_, _About_, _Contact_, and _Settings_ apply accent colors and bottom indicator borders when matching the current path.
   - **Theme Toggle Pill:** Clicking the Moon/Sun icon toggles between dark and light themes with an icon rotation animation.
   - **GitHub Repository Link:** External link with GitHub octocat icon; opens in a secure new tab (`rel="noreferrer"`).
@@ -210,7 +210,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **What it does:** Marketing footer rendered on library and documentation pages.
 - **How it reacts:**
   - **Workspace Detection:** Uses `usePathname()`. If path starts with `/workspace/`, returns `null` to ensure maximum vertical screen space for the IDE and visualizer.
-  - **Content:** Displays AlgoTrace mission, engineering stack tags (Next.js, Web Workers, Monaco, React Flow, Zustand), and quick links to documentation and contact.
+  - **Content:** Displays CodePrism mission, engineering stack tags (Next.js, Web Workers, Monaco, React Flow, Zustand), and quick links to documentation and contact.
 
 ---
 
@@ -219,7 +219,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ### 3.1 Hero Banner & Quick Launch
 
 - **Source:** [`src/app/page.tsx`](file:///d:/DEV/mode-trace/src/app/page.tsx)
-- **What it does:** High-impact introduction highlighting AlgoTrace's time-travel debugging value proposition.
+- **What it does:** High-impact introduction highlighting CodePrism's time-travel debugging value proposition.
 - **How it reacts:**
   - **Metrics Counter:** Displays total number of curated Linked List problems and current solved count based on `localStorage`.
   - **Quick Start CTA:** High-contrast button _"Start Tracing (Reverse Linked List)"_ navigating directly to `/workspace/reverse-linked-list`.
@@ -249,7 +249,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **What it does:** Tracks problem completion status across sessions.
 - **How it reacts:**
   - When all testcases pass during a Run execution, marks `problem-store.setSolved(problemId, true)`.
-  - Writes to `localStorage` under key `algotrace:solved:${problemId}`.
+  - Writes to `localStorage` under key `codeprism:solved:${problemId}`.
   - Updates problem cards on the home page with a green checkmark and updates the header counter.
 
 ---
@@ -259,9 +259,9 @@ This document provides an exhaustive, granular inventory of every feature, capab
 ### 4.1 About Page (`/about`)
 
 - **Source:** [`src/app/about/page.tsx`](file:///d:/DEV/mode-trace/src/app/about/page.tsx)
-- **What it does:** In-depth explanation of AlgoTrace's mental model and engineering architecture.
+- **What it does:** In-depth explanation of CodePrism's mental model and engineering architecture.
 - **How it reacts:**
-  - **Side-by-Side Comparison:** Interactive comparison between traditional "Blind Debugging" (null pointer guesswork, terminal log spam, browser freezing) and AlgoTrace "Visual Clarity" (real-time pointer tracking, line-by-line rewind, visual cycle paths).
+  - **Side-by-Side Comparison:** Interactive comparison between traditional "Blind Debugging" (null pointer guesswork, terminal log spam, browser freezing) and CodePrism "Visual Clarity" (real-time pointer tracking, line-by-line rewind, visual cycle paths).
   - **Engineering Pillars:** Explains the 4 core pillars: Live Graph Canvas, Isolated Web Worker, Time-Travel Snapshots, and Interview Pattern Mastery.
   - **Direct Sandbox Demo CTA:** Direct link to test the visualizer on _Middle of the Linked List_.
 
@@ -274,7 +274,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
   - **Live Character Counter:** Displays character count `X / 1000` under the message area. Textarea enforces `maxLength={1000}`.
   - **Form Validation & Submission:** Verifies name, email format, and message presence. Displays a spinner (`Loader2`) on submit button for 500ms, then transitions to an animated success card _"Message Sent!"_.
   - **Reset Action:** Success card features a _"Send another message"_ button that resets the form fields.
-  - **Direct Links:** Sidebar links for GitHub Issues and direct email `support@algotrace.dev`.
+  - **Direct Links:** Sidebar links for GitHub Issues and direct email `support@codeprism.dev`.
 
 ### 4.3 Settings Page (`/settings`)
 
@@ -402,7 +402,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **Source:** [`src/components/editor/CodeEditor.tsx`](file:///d:/DEV/mode-trace/src/components/editor/CodeEditor.tsx)
 - **What it does:** Persists code continuously without risking data loss.
 - **How it reacts:**
-  - **Debounced Auto-Save:** Keystrokes are debounced at 500ms. Once typing pauses, writes to `safeLocalStorage` under `algotrace:code:${problemId}:${language}`.
+  - **Debounced Auto-Save:** Keystrokes are debounced at 500ms. Once typing pauses, writes to `safeLocalStorage` under `codeprism:code:${problemId}:${language}`.
   - **Manual Save Interception (`Ctrl+S` / `Cmd+S`):** Intercepts standard browser save dialog, immediately commits code to storage, flashes the toolbar indicator, and spawns a brief green toast _"Code saved locally"_.
 
 ### 6.6 Code Reset Modal
@@ -464,7 +464,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **How it reacts:**
   - Enforces a maximum of 2 execution runs within any 5000ms sliding window.
   - If a 3rd run is attempted, rejects the request immediately before dispatching to the worker.
-  - Dispatches `algotrace:rate-limit` window event, displays the warning toast, and starts the countdown timer on the navbar Run button.
+  - Dispatches `codeprism:rate-limit` window event, displays the warning toast, and starts the countdown timer on the navbar Run button.
 
 ### 7.4 C++ Pre-Execution Interception
 
@@ -472,7 +472,7 @@ This document provides an exhaustive, granular inventory of every feature, capab
 - **What it does:** Intercepts C++ runs gracefully while client-side WASM compilation is under active development.
 - **How it reacts:**
   - If the user selects C++ and clicks Run or Debug, execution is intercepted before invoking the worker.
-  - Dispatches `algotrace:cpp-notice` event, displays a compilation status note in the test result tab, and toasts a friendly notice that full C++ WASM compilation is scheduled for v2.
+  - Dispatches `codeprism:cpp-notice` event, displays a compilation status note in the test result tab, and toasts a friendly notice that full C++ WASM compilation is scheduled for v2.
 
 ### 7.5 Payload Sanitization & Circular Reference Stripping
 
@@ -732,4 +732,4 @@ This document provides an exhaustive, granular inventory of every feature, capab
 
 ---
 
-_Catalog verified against the complete AlgoTrace codebase._
+_Catalog verified against the complete CodePrism codebase._

@@ -298,10 +298,10 @@ export function WorkspacePanelProvider({
       maximizeVisualizer();
     };
 
-    window.addEventListener("algotrace:maximize-bottom-panel", handleMaximize);
+    window.addEventListener("codeprism:maximize-bottom-panel", handleMaximize);
     return () =>
       window.removeEventListener(
-        "algotrace:maximize-bottom-panel",
+        "codeprism:maximize-bottom-panel",
         handleMaximize,
       );
   }, [maximizeVisualizer]);
@@ -503,10 +503,10 @@ export function WorkspacePanelProvider({
     const handleReset = () => {
       resetWorkspaceLayout();
     };
-    window.addEventListener("algotrace:reset-workspace-layout", handleReset);
+    window.addEventListener("codeprism:reset-workspace-layout", handleReset);
     return () =>
       window.removeEventListener(
-        "algotrace:reset-workspace-layout",
+        "codeprism:reset-workspace-layout",
         handleReset,
       );
   }, [resetWorkspaceLayout]);
@@ -516,10 +516,10 @@ export function WorkspacePanelProvider({
     const handleDebug = () => {
       setDebugHorizontalSplit();
     };
-    window.addEventListener("algotrace:debug-workspace-layout", handleDebug);
+    window.addEventListener("codeprism:debug-workspace-layout", handleDebug);
     return () =>
       window.removeEventListener(
-        "algotrace:debug-workspace-layout",
+        "codeprism:debug-workspace-layout",
         handleDebug,
       );
   }, [setDebugHorizontalSplit]);

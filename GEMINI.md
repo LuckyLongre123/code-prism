@@ -1,8 +1,8 @@
-# AlgoTrace — Project Instruction File (GEMINI.md)
+# CodePrism — Project Instruction File (GEMINI.md)
 
 ## Project
 
-**AlgoTrace** — Web-based interactive Linked List visualizer and time-travel debugger.
+**CodePrism** — Web-based interactive Linked List visualizer and time-travel debugger.
 
 See `.planning/PROJECT.md` for full context.
 See `.planning/ROADMAP.md` for phase structure.

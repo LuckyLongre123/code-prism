@@ -1,8 +1,8 @@
-# AlgoTrace
+# CodePrism
 
 ## What This Is
 
-AlgoTrace is a web-based, interactive Data Structures & Algorithms visualization and time-travel debugging platform focused exclusively on Linked List problems. Users write only the solution function body in a Monaco editor; the platform safely executes the code in a Web Worker, intercepts every pointer movement and node mutation via JS Proxies and Babel AST instrumentation, and produces a frame-by-frame visual history rendered with React Flow which users step through with a time-travel slider.
+CodePrism is a web-based, interactive Data Structures & Algorithms visualization and time-travel debugging platform focused exclusively on Linked List problems. Users write only the solution function body in a Monaco editor; the platform safely executes the code in a Web Worker, intercepts every pointer movement and node mutation via JS Proxies and Babel AST instrumentation, and produces a frame-by-frame visual history rendered with React Flow which users step through with a time-travel slider.
 
 ## Core Value
 

@@ -250,7 +250,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       });
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("algotrace:cpp-notice", {
+          new CustomEvent("codeprism:cpp-notice", {
             detail: {
               message:
                 "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
@@ -300,7 +300,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       });
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("algotrace:cpp-notice", {
+          new CustomEvent("codeprism:cpp-notice", {
             detail: {
               message:
                 "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
@@ -342,7 +342,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
 
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("algotrace:maximize-bottom-panel"));
+      window.dispatchEvent(new CustomEvent("codeprism:maximize-bottom-panel"));
     }
 
     get().runDebug(state.currentProblem ?? undefined, latestCode);
@@ -614,7 +614,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
     // Auto-expand bottom visualizer panel if collapsed on mobile/desktop
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
+      window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
       if (window.innerWidth < 1024) {
         setTimeout(() => {
           const bottomPanel = document.getElementById("mobile-bottom-panel");
@@ -668,7 +668,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       });
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("algotrace:cpp-notice", {
+          new CustomEvent("codeprism:cpp-notice", {
             detail: {
               message:
                 "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
@@ -707,7 +707,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     const activeProblem = problemDef ?? state.currentProblem;
     if (!activeProblem) {
       console.warn(
-        "[AlgoTrace Execution]: No problem definition found for execution.",
+        "[CodePrism Execution]: No problem definition found for execution.",
       );
       set({ isRunning: false, isExecuting: false });
       return;
@@ -884,7 +884,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       });
 
       console.log(
-        "[AlgoTrace Execution Run]:",
+        "[CodePrism Execution Run]:",
         response.batchValidation?.passedCount,
         "/",
         response.batchValidation?.totalCount,
@@ -1135,7 +1135,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         runMessage: null,
       });
 
-      console.log("[AlgoTrace Debug Execution Frames]:", caseFrames);
+      console.log("[CodePrism Debug Execution Frames]:", caseFrames);
     } catch (err: unknown) {
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {

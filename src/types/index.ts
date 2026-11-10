@@ -1,5 +1,5 @@
 /**
- * Core AlgoTrace Data Models & Generic Type System
+ * Core CodePrism Data Models & Generic Type System
  * Designed for multi-data structure scalability (Linked Lists, Trees, Graphs, Arrays, DP, Strings)
  */
 

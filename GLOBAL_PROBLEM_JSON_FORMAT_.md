@@ -3,7 +3,7 @@ Below is the declarative JSON schema designed for src/lib/db/models/Problem.ts. 
 
 {
 "$schema": "http://json-schema.org/draft-07/schema#",
-"title": "AlgoTraceUniversalProblem",
+"title": "CodePrismUniversalProblem",
 "type": "object",
 "required": [
 "questionNumber",

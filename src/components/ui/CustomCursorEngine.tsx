@@ -38,11 +38,11 @@ export function CustomCursorEngine() {
 
     // Dynamic style element to strictly force custom cursor across all Monaco editor elements
     let styleEl = document.getElementById(
-      "algotrace-monaco-cursor",
+      "codeprism-monaco-cursor",
     ) as HTMLStyleElement | null;
     if (!styleEl) {
       styleEl = document.createElement("style");
-      styleEl.id = "algotrace-monaco-cursor";
+      styleEl.id = "codeprism-monaco-cursor";
       document.head.appendChild(styleEl);
     }
     styleEl.textContent = `

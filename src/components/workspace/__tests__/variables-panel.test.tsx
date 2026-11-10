@@ -41,7 +41,7 @@ describe("Left Panel Variables Tab (VARS-01, D-01, D-02, D-03, D-04)", () => {
       variables: {
         count: 42,
         isValid: true,
-        name: "AlgoTrace",
+        name: "CodePrism",
       },
     };
 

@@ -136,7 +136,7 @@ export default function AboutPage() {
               <div className="flex items-center gap-2.5 pb-2 border-b border-easy/20 text-easy">
                 <Zap className="h-5 w-5" />
                 <h3 className="text-base font-bold">
-                  Debugging with AlgoTrace
+                  Debugging with CodePrism
                 </h3>
               </div>
 
@@ -163,7 +163,7 @@ export default function AboutPage() {
         <section className="mt-16 sm:mt-24">
           <div className="text-center mb-8 sm:mb-12">
             <h2 className="text-xl sm:text-2xl font-bold text-foreground">
-              How AlgoTrace Works Under the Hood
+              How CodePrism Works Under the Hood
             </h2>
             <p className="text-xs sm:text-sm text-muted mt-1">
               Built on web workers, AST instrumentation, and deterministic proxy

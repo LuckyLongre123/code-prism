@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- * AlgoTrace Problem Generator CLI
+ * CodePrism Problem Generator CLI
  *
  * Quickly scaffold new LeetCode problem definitions from src/problems/_template.ts
  *
@@ -20,7 +20,7 @@ const REGISTRY_PATH = path.join(PROBLEMS_DIR, "registry.ts");
 
 function printUsage() {
   console.log(`
-\x1b[36mAlgoTrace Problem Generator\x1b[0m
+\x1b[36mCodePrism Problem Generator\x1b[0m
 ────────────────────────────────────────────────────────
 Usage:
   node scripts/add-problem.js <problem-slug> [options]

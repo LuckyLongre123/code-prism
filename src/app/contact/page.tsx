@@ -57,7 +57,7 @@ export default function ContactPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-muted leading-relaxed">
-            Found a bug or have an idea? Let&apos;s make AlgoTrace better
+            Found a bug or have an idea? Let&apos;s make CodePrism better
             together.
           </p>
         </div>
@@ -268,7 +268,7 @@ export default function ContactPage() {
                       Direct Email
                     </div>
                     <div className="text-[11px] text-muted truncate">
-                      support@algotrace.dev
+                      support@codeprism.dev
                     </div>
                   </div>
                 </div>

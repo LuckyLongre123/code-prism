@@ -130,9 +130,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     const handleRunMobile = () => {
       setIsVisualizerCollapsed(false);
     };
-    window.addEventListener("algotrace:run-mobile", handleRunMobile);
+    window.addEventListener("codeprism:run-mobile", handleRunMobile);
     return () =>
-      window.removeEventListener("algotrace:run-mobile", handleRunMobile);
+      window.removeEventListener("codeprism:run-mobile", handleRunMobile);
   }, [setIsVisualizerCollapsed]);
 
   // Mobile & Tablet (< lg): Vertical Split / Stack

@@ -1,6 +1,6 @@
 /**
  * Master Sync Script: Ensure 100% of 303 problems have rich, dark-mode-ready HTML descriptions
- * conforming to AlgoTrace's LeetCode format.
+ * conforming to CodePrism's LeetCode format.
  */
 
 import "@/lib/db/polyfill-v8.js";

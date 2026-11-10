@@ -76,7 +76,7 @@ export function MainNavbar({
   // Synchronize across browser tabs via storage events
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "algotrace-theme-store" && e.newValue) {
+      if (e.key === "codeprism-theme-store" && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.state?.theme) {
@@ -131,17 +131,17 @@ export function MainNavbar({
         ref={headerRef}
         className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-white/10 bg-black/50 backdrop-blur-xl shadow-2xl transition-all duration-300"
       >
-        {/* Left: AlgoTrace Logo & Icon */}
+        {/* Left: CodePrism Logo & Icon */}
         <Link
           href="/"
-          aria-label="AlgoTrace Home"
+          aria-label="CodePrism Home"
           className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-full"
         >
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-accent border border-white/10 shadow-2xs">
             <GitFork className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
           </div>
           <span className="font-extrabold tracking-tight text-white select-none text-sm sm:text-base">
-            Algo<span className="text-accent">Trace</span>
+            Code<span className="text-accent">Prism</span>
           </span>
         </Link>
 
@@ -189,7 +189,7 @@ export function MainNavbar({
             href="https://github.com"
             target="_blank"
             rel="noreferrer"
-            aria-label="AlgoTrace GitHub Repository"
+            aria-label="CodePrism GitHub Repository"
             title="GitHub"
             className="hidden md:inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >

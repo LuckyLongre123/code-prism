@@ -11,7 +11,7 @@ export interface MarkdownRendererProps {
 /**
  * Rich Content Renderer tailored for LeetCode-style problem descriptions.
  * Uses ProblemDescriptionRenderer to transform raw HTML and Markdown into
- * AlgoTrace dark-mode pill code, example cards, and responsive images.
+ * CodePrism dark-mode pill code, example cards, and responsive images.
  */
 export function MarkdownRenderer({
   content,

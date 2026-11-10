@@ -262,7 +262,7 @@ export interface StandardExecutionPanelProps {
 
 /**
  * StandardExecutionPanel
- * Standardized execution panel UI across ALL problems in AlgoTrace.
+ * Standardized execution panel UI across ALL problems in CodePrism.
  * Provides the clean LeetCode tabbed design ('Visualizer', 'Testcase', 'Result')
  * with full custom case management, inline validation, and execution results.
  */
@@ -412,12 +412,12 @@ export function StandardExecutionPanel({
       );
     };
     window.addEventListener(
-      "algotrace:breakpoint-warning",
+      "codeprism:breakpoint-warning",
       handleBreakpointNotice,
     );
     return () =>
       window.removeEventListener(
-        "algotrace:breakpoint-warning",
+        "codeprism:breakpoint-warning",
         handleBreakpointNotice,
       );
   }, []);

@@ -53,7 +53,7 @@ describe("MainNavbar Floating Glassmorphism Pill Redesign", () => {
     expect(closedHtml).toContain("font-extrabold tracking-tight text-white");
     expect(closedHtml).toContain("hover:bg-white/10");
     expect(closedHtml).toContain('aria-label="Toggle color theme"');
-    expect(closedHtml).toContain('aria-label="AlgoTrace GitHub Repository"');
+    expect(closedHtml).toContain('aria-label="CodePrism GitHub Repository"');
 
     // Center nav hidden on < 768px (hidden md:flex)
     expect(closedHtml).toContain("hidden md:flex items-center gap-1");

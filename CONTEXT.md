@@ -1,8 +1,8 @@
-# AlgoTrace Problem Engine — Database Schema Specification (`CONTEXT.md`)
+# CodePrism Problem Engine — Database Schema Specification (`CONTEXT.md`)
 
-This document serves as the **authoritative reference contract** for the MongoDB JSON document schema used by the AlgoTrace Problem Execution & Visualization Engine.
+This document serves as the **authoritative reference contract** for the MongoDB JSON document schema used by the CodePrism Problem Execution & Visualization Engine.
 
-When generating or seeding problems into AlgoTrace, all problem documents **must strictly adhere** to the schema and formatting rules defined below.
+When generating or seeding problems into CodePrism, all problem documents **must strictly adhere** to the schema and formatting rules defined below.
 
 ---
 

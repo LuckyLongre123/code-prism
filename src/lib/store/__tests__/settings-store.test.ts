@@ -100,7 +100,7 @@ describe("SettingsStore & Visual Personalization", () => {
     expect(PRESET_CLICK_EFFECT_COLORS.length).toBeGreaterThanOrEqual(6);
     const teal = PRESET_CLICK_EFFECT_COLORS.find((p) => p.hex === "#00B8A3");
     expect(teal).toBeDefined();
-    expect(teal?.name).toBe("AlgoTrace Teal");
+    expect(teal?.name).toBe("CodePrism Teal");
   });
 
   it("supports storage wipe in Danger Zone by wiping safeLocalStorage", () => {

@@ -35,13 +35,13 @@ export function Footer() {
             <Link
               href="/"
               className="inline-flex items-center gap-2 group transition-opacity hover:opacity-90"
-              aria-label="AlgoTrace Home"
+              aria-label="CodePrism Home"
             >
               <div className="flex h-6 w-6 items-center justify-center rounded-md bg-panel text-accent border border-border shadow-2xs">
                 <GitFork className="h-3 w-3 rotate-90" />
               </div>
-              <span className="text-sm font-bold tracking-tight text-foreground select-none">
-                Algo<span className="text-accent">Trace</span>
+              <span className="text-sm font-extrabold tracking-tight text-foreground select-none">
+                Code<span className="text-accent">Prism</span>
               </span>
             </Link>
             <p className="text-xs text-muted leading-relaxed">
@@ -88,7 +88,7 @@ export function Footer() {
                 href="https://github.com"
                 target="_blank"
                 rel="noreferrer"
-                aria-label="AlgoTrace GitHub Repository"
+                aria-label="CodePrism GitHub Repository"
                 className="text-muted hover:text-foreground transition-colors p-1"
                 title="GitHub"
               >
@@ -119,7 +119,7 @@ export function Footer() {
         {/* Bottom Bar: Copyright & Attribution */}
         <div className="mt-8 border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-muted w-full">
           <p>
-            © {currentYear} AlgoTrace. Built for developers mastering
+            © {currentYear} CodePrism. Built for developers mastering
             algorithms.
           </p>
           <p className="flex items-center gap-1">

@@ -14,10 +14,10 @@ describe("Per-Problem Per-Language Code Persistence (safeLocalStorage)", () => {
 
   it("generates unique cache key per problem", () => {
     expect(getProblemStorageKey("linked-list-cycle")).toBe(
-      "algotrace_code_linked-list-cycle",
+      "codeprism_code_linked-list-cycle",
     );
     expect(getProblemStorageKey("middle-of-the-linked-list")).toBe(
-      "algotrace_code_middle-of-the-linked-list",
+      "codeprism_code_middle-of-the-linked-list",
     );
   });
 

@@ -23,7 +23,7 @@ describe("Problem Generator CLI Script", () => {
     } catch (error: any) {
       expect(error.status).toBe(1);
       const stdout = error.stdout.toString();
-      expect(stdout).toContain("AlgoTrace Problem Generator");
+      expect(stdout).toContain("CodePrism Problem Generator");
       expect(stdout).toContain("Usage:");
     }
   });

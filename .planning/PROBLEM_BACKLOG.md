@@ -1,6 +1,6 @@
-# AlgoTrace — Problem Backlog & Reference Catalog
+# CodePrism — Problem Backlog & Reference Catalog
 
-This backlog catalogs all Linked List and Fast/Slow pointer problems curated for AlgoTrace. It provides platform tags, canonical identifiers, difficulty ratings, URLs, visualizer categories, and rollout status to guide future ProblemDef implementations (especially for Phase 5: Full Problem Library & Implicit Lists).
+This backlog catalogs all Linked List and Fast/Slow pointer problems curated for CodePrism. It provides platform tags, canonical identifiers, difficulty ratings, URLs, visualizer categories, and rollout status to guide future ProblemDef implementations (especially for Phase 5: Full Problem Library & Implicit Lists).
 
 ---
 

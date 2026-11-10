@@ -27,7 +27,7 @@ export function VisualizerEmptyState({
       return;
     }
     if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("algotrace:maximize-bottom-panel"));
+      window.dispatchEvent(new CustomEvent("codeprism:maximize-bottom-panel"));
     }
     try {
       triggerDebug();
@@ -36,7 +36,7 @@ export function VisualizerEmptyState({
         const remaining = err.secondsRemaining ?? 3;
         if (typeof window !== "undefined") {
           window.dispatchEvent(
-            new CustomEvent("algotrace:rate-limit", {
+            new CustomEvent("codeprism:rate-limit", {
               detail: { secondsRemaining: remaining },
             }),
           );

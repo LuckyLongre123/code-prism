@@ -5,7 +5,7 @@ You are acting as a Senior Full-Stack Engineer and System Architect. Your task i
 
 ## 1. PROJECT OVERVIEW
 
-**Project Name:** AlgoTracer
+**Project Name:** CodePrism
 **Core Concept:** A web-based interactive Linked List visualizer and time-travel debugger.
 **Objective:** The user selects a Linked List problem, writes _only_ the solution function in a code editor, and the platform safely executes the code. It records every pointer movement and node mutation, generating a frame-by-frame visualization that the user can play, pause, and step through using a time-travel slider.
 
@@ -288,7 +288,7 @@ interface Frame {
 
 **Architecture Specifications:**
 
-- **Full Snapshots for v1:** For v1 reliability, AlgoTrace stores FULL snapshots per frame (no delta reconstruction) to ensure 100% deterministic time-travel rendering and eliminate scrubbing desynchronization bugs.
+- **Full Snapshots for v1:** For v1 reliability, CodePrism stores FULL snapshots per frame (no delta reconstruction) to ensure 100% deterministic time-travel rendering and eliminate scrubbing desynchronization bugs.
 - **Event type:** Enables filtering (e.g., only show mutations).
 - **Variables:** Show all local variables in a side panel.
 - **Message:** Explain what happened (e.g., “fast moved to node_4”).
@@ -454,6 +454,6 @@ Real debugging requires edge cases. It also lets users see how the same code beh
 
 ## Conclusion
 
-AlgoTrace is no longer just a visualizer—it is a **time-travel debugger for pointer-based algorithms**. By combining Babel instrumentation, Proxy-based mutation tracking, implicit linked-list abstraction, and a cycle-aware React Flow visualizer, it becomes a powerful learning tool that is also extensible, secure, and pleasant to use.
+CodePrism is no longer just a visualizer—it is a **time-travel debugger for pointer-based algorithms**. By combining Babel instrumentation, Proxy-based mutation tracking, implicit linked-list abstraction, and a cycle-aware React Flow visualizer, it becomes a powerful learning tool that is also extensible, secure, and pleasant to use.
 
 The revised roadmap lets you build incrementally, validate each phase, and ship a polished MVP before expanding to other data structures and AI-assisted debugging.

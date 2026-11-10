@@ -72,7 +72,7 @@ export function parseExampleBlock(rawText: string): ParsedExample | null {
  * Dynamic Problem Description Transformer
  *
  * Takes raw HTML (e.g. fetched from LeetCode DB) or Markdown and transforms it into
- * AlgoTrace's modern, dark-mode styling:
+ * CodePrism's modern, dark-mode styling:
  * 1. Inline Code & Variables: Teal pill styling (`bg-zinc-800/50 text-teal-400 px-1.5 py-0.5 rounded-md font-mono text-[13px]`)
  * 2. Examples Formatting: Transforms Example pre blocks into distinct dark cards
  *    (`bg-zinc-900 border border-zinc-800 rounded-lg p-4 my-4`) with subtle gray labels and white mono values
@@ -266,7 +266,7 @@ export function ProblemDescriptionRenderer({
 
     return (
       <div
-        className={`algotrace-description-content text-foreground/90 leading-relaxed select-text ${className}`}
+        className={`codeprism-description-content text-foreground/90 leading-relaxed select-text ${className}`}
       >
         {parse(content, options)}
       </div>

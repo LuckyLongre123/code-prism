@@ -1,6 +1,6 @@
-# AlgoTrace — Master Database Problem Backlog (300+ Problems)
+# CodePrism — Master Database Problem Backlog (300+ Problems)
 
-This backlog catalogs the complete expanded library of Data Structures & Algorithms problems for AlgoTrace's universal visualizer engine.
+This backlog catalogs the complete expanded library of Data Structures & Algorithms problems for CodePrism's universal visualizer engine.
 
 ## Overview Summary
 

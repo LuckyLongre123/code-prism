@@ -26,7 +26,7 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
 
   useEffect(() => {
     // Log error to console for debugging
-    console.error("[AlgoTrace Workspace Error Boundary]:", error);
+    console.error("[CodePrism Workspace Error Boundary]:", error);
 
     try {
       if (typeof window === "undefined") return;

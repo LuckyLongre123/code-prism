@@ -31,7 +31,7 @@ function isTraceCall(node: any): boolean {
  * Creates the Babel plugin that instruments user code with line numbers,
  * variable assignments, condition evaluation, and return value tracking.
  */
-function createAlgoTracePlugin(
+function createCodePrismPlugin(
   targetFunctionName?: string,
   onDetectFunction?: (name: string) => void,
   isAutoStep?: boolean,
@@ -173,7 +173,7 @@ function createAlgoTracePlugin(
     function isInsideSkippedFunction(path: any): boolean {
       let curr = path.parentPath;
       while (curr) {
-        if (curr.node && curr.node.__algoTraceSkipped) return true;
+        if (curr.node && curr.node.__codePrismSkipped) return true;
         curr = curr.parentPath;
       }
       return false;
@@ -393,30 +393,30 @@ function createAlgoTracePlugin(
 
     function buildGetterThunk(chain: string) {
       const exprAst = chainToAst(chain);
-      (exprAst as any).__algoTraceVisited = true;
+      (exprAst as any).__codePrismVisited = true;
 
       const retStmt = t.returnStatement(exprAst);
-      (retStmt as any).__algoTraceVisited = true;
-      (retStmt as any).__algoTraceLine = true;
+      (retStmt as any).__codePrismVisited = true;
+      (retStmt as any).__codePrismLine = true;
 
       const catchRet = t.returnStatement(t.identifier("undefined"));
-      (catchRet as any).__algoTraceVisited = true;
-      (catchRet as any).__algoTraceLine = true;
+      (catchRet as any).__codePrismVisited = true;
+      (catchRet as any).__codePrismLine = true;
 
       const tryStmt = t.tryStatement(
         t.blockStatement([retStmt]),
         t.catchClause(t.identifier("_"), t.blockStatement([catchRet])),
       );
-      (tryStmt as any).__algoTraceVisited = true;
-      (tryStmt as any).__algoTraceBlock = true;
+      (tryStmt as any).__codePrismVisited = true;
+      (tryStmt as any).__codePrismBlock = true;
 
       const bodyBlock = t.blockStatement([tryStmt]);
-      (bodyBlock as any).__algoTraceVisited = true;
-      (bodyBlock as any).__algoTraceBlock = true;
+      (bodyBlock as any).__codePrismVisited = true;
+      (bodyBlock as any).__codePrismBlock = true;
 
       const fn = t.arrowFunctionExpression([], bodyBlock);
-      (fn as any).__algoTraceVisited = true;
-      (fn as any).__algoTraceFnVisited = true;
+      (fn as any).__codePrismVisited = true;
+      (fn as any).__codePrismFnVisited = true;
       return fn;
     }
 
@@ -433,14 +433,14 @@ function createAlgoTracePlugin(
         t.identifier("__opCount"),
         true,
       );
-      (updateExpr as any).__algoTraceVisited = true;
+      (updateExpr as any).__codePrismVisited = true;
 
       const binExpr = t.binaryExpression(
         ">",
         updateExpr,
         t.numericLiteral(10000000),
       );
-      (binExpr as any).__algoTraceVisited = true;
+      (binExpr as any).__codePrismVisited = true;
 
       const guard = t.ifStatement(
         binExpr,
@@ -452,8 +452,8 @@ function createAlgoTracePlugin(
           ]),
         ),
       );
-      (guard as any).__algoTraceVisited = true;
-      (guard as any).__algoTraceOpGuard = true;
+      (guard as any).__codePrismVisited = true;
+      (guard as any).__codePrismOpGuard = true;
       return guard;
     }
 
@@ -551,9 +551,9 @@ function createAlgoTracePlugin(
 
         // Instrument while loops: inject __trace.line(line) and evalCond into condition test via sequence expression
         WhileStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
@@ -591,9 +591,9 @@ function createAlgoTracePlugin(
 
         // Instrument do-while loops
         DoWhileStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
@@ -631,9 +631,9 @@ function createAlgoTracePlugin(
 
         // Instrument for loops
         ForStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
@@ -673,9 +673,9 @@ function createAlgoTracePlugin(
 
         // Instrument for..in and for..of loops
         ForInStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
@@ -684,9 +684,9 @@ function createAlgoTracePlugin(
         },
 
         ForOfStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
             path.node.body = t.blockStatement([path.node.body]);
@@ -704,10 +704,10 @@ function createAlgoTracePlugin(
 
         // Recursively instrument ALL function bodies (FunctionDeclaration, FunctionExpression, ArrowFunctionExpression)
         Function(path: any) {
-          if (path.node.__algoTraceFnVisited || path.node.__algoTraceVisited)
+          if (path.node.__codePrismFnVisited || path.node.__codePrismVisited)
             return;
           if (isInsideSkippedFunction(path)) {
-            path.node.__algoTraceSkipped = true;
+            path.node.__codePrismSkipped = true;
             return;
           }
 
@@ -720,11 +720,11 @@ function createAlgoTracePlugin(
             isAnonymousFunction(path) &&
             isSimpleCallback(path)
           ) {
-            path.node.__algoTraceSkipped = true;
+            path.node.__codePrismSkipped = true;
             return;
           }
 
-          path.node.__algoTraceFnVisited = true;
+          path.node.__codePrismFnVisited = true;
 
           const fnLine = getLine(path.node);
 
@@ -760,7 +760,7 @@ function createAlgoTracePlugin(
             } else if (!targetNames.has(fnName)) {
               // Function Call Step-Over: In Auto-Step mode, DO NOT instrument or step inside
               // secondary function calls or external callbacks. Treat function calls as single expressions.
-              path.node.__algoTraceSkipped = true;
+              path.node.__codePrismSkipped = true;
               return;
             }
           }
@@ -773,11 +773,11 @@ function createAlgoTracePlugin(
               s.loc &&
               s.loc.start &&
               typeof s.loc.start.line === "number" &&
-              !s.__algoTraceLine,
+              !s.__codePrismLine,
           );
           const firstStmtLine = firstStmt ? firstStmt.loc.start.line : null;
           if (firstStmt) {
-            firstStmt.__algoTraceLineTraceAdded = true;
+            firstStmt.__codePrismLineTraceAdded = true;
           }
 
           // Parameter tracing: dynamically bind user parameter names
@@ -808,7 +808,7 @@ function createAlgoTracePlugin(
                     ],
                   ),
                 );
-                stmt.__algoTraceLine = true;
+                stmt.__codePrismLine = true;
                 paramStmts.push(stmt);
               }
             }
@@ -826,7 +826,7 @@ function createAlgoTracePlugin(
                 [t.numericLiteral(firstStmtLine)],
               ),
             );
-            entryLineStmt.__algoTraceLine = true;
+            entryLineStmt.__codePrismLine = true;
           }
 
           const pushScopeStmt = t.expressionStatement(
@@ -849,7 +849,7 @@ function createAlgoTracePlugin(
               ),
             ),
           );
-          pushScopeStmt.__algoTraceLine = true;
+          pushScopeStmt.__codePrismLine = true;
 
           const pushFrameStmt = t.expressionStatement(
             t.logicalExpression(
@@ -871,7 +871,7 @@ function createAlgoTracePlugin(
               ),
             ),
           );
-          pushFrameStmt.__algoTraceLine = true;
+          pushFrameStmt.__codePrismLine = true;
 
           const popScopeStmt = t.expressionStatement(
             t.logicalExpression(
@@ -893,7 +893,7 @@ function createAlgoTracePlugin(
               ),
             ),
           );
-          popScopeStmt.__algoTraceLine = true;
+          popScopeStmt.__codePrismLine = true;
 
           const popFrameStmt = t.expressionStatement(
             t.logicalExpression(
@@ -915,7 +915,7 @@ function createAlgoTracePlugin(
               ),
             ),
           );
-          popFrameStmt.__algoTraceLine = true;
+          popFrameStmt.__codePrismLine = true;
 
           // Error Unwinding Catch Clause (Requirement 1): snapshot stack at point of failure
           const catchBlock = t.blockStatement([
@@ -941,11 +941,11 @@ function createAlgoTracePlugin(
             ),
             t.throwStatement(t.identifier("__err")),
           ]);
-          catchBlock.__algoTraceBlock = true;
+          catchBlock.__codePrismBlock = true;
           const catchClause = t.catchClause(t.identifier("__err"), catchBlock);
 
           const finallyBlock = t.blockStatement([popScopeStmt, popFrameStmt]);
-          finallyBlock.__algoTraceBlock = true;
+          finallyBlock.__codePrismBlock = true;
 
           const tryFinally = t.tryStatement(
             t.blockStatement([
@@ -956,7 +956,7 @@ function createAlgoTracePlugin(
             catchClause,
             finallyBlock,
           );
-          (tryFinally as any).__algoTraceOpGuard = true;
+          (tryFinally as any).__codePrismOpGuard = true;
 
           path.node.body.body = [
             createOpGuard(),
@@ -968,9 +968,9 @@ function createAlgoTracePlugin(
 
         // Instrument if statements
         IfStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.consequent)) {
             path.node.consequent = t.blockStatement([path.node.consequent]);
@@ -1010,9 +1010,9 @@ function createAlgoTracePlugin(
 
         // Track variable declarations: let slow = __trace.setVar('slow', head, line, true, getters)
         VariableDeclarator(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           // Functions assigned to variables (e.g. var isPalindrome = function(head)...)
           // must not be tracked as variables or wrapped in __trace.setVar
@@ -1056,9 +1056,9 @@ function createAlgoTracePlugin(
         // Also tracks compound assignments like count += 1 while preserving assignment expression behavior
         // Skip member assignments like curr.next = prev (handled by Proxy)
         AssignmentExpression(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           // Functions assigned in expressions must not be tracked as variables
           if (
@@ -1117,9 +1117,9 @@ function createAlgoTracePlugin(
 
         // Track increment/decrement: ++x, --x, x++, x--
         UpdateExpression(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           if (t.isIdentifier(path.node.argument)) {
             const varName = path.node.argument.name;
@@ -1174,9 +1174,9 @@ function createAlgoTracePlugin(
 
         // Track return statements: return __trace.returnVal(arg, line, getters)
         ReturnStatement(path: any) {
-          if (path.node.__algoTraceVisited || isInsideSkippedFunction(path))
+          if (path.node.__codePrismVisited || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceVisited = true;
+          path.node.__codePrismVisited = true;
 
           let line = getLine(path.node);
           if (
@@ -1200,16 +1200,16 @@ function createAlgoTracePlugin(
 
         // Statement line tracking inside block statements
         BlockStatement(path: any) {
-          if (path.node.__algoTraceBlock || isInsideSkippedFunction(path))
+          if (path.node.__codePrismBlock || isInsideSkippedFunction(path))
             return;
-          path.node.__algoTraceBlock = true;
+          path.node.__codePrismBlock = true;
 
           const newBody: any[] = [];
           for (const stmt of path.node.body) {
             if (
-              stmt.__algoTraceLine ||
-              stmt.__algoTraceOpGuard ||
-              stmt.__algoTraceLineTraceAdded
+              stmt.__codePrismLine ||
+              stmt.__codePrismOpGuard ||
+              stmt.__codePrismLineTraceAdded
             ) {
               newBody.push(stmt);
               continue;
@@ -1265,7 +1265,7 @@ function createAlgoTracePlugin(
                 [t.numericLiteral(line), gettersAst],
               ),
             );
-            lineStmt.__algoTraceLine = true;
+            lineStmt.__codePrismLine = true;
             newBody.push(lineStmt);
             newBody.push(stmt);
           }
@@ -1295,7 +1295,7 @@ export function transformUserCode(
   let detectedName = functionName;
   const isAutoStep = Array.isArray(breakpoints) && breakpoints.length === 0;
 
-  const plugin = createAlgoTracePlugin(
+  const plugin = createCodePrismPlugin(
     functionName,
     (name) => {
       if (!detectedName) {

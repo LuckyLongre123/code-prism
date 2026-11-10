@@ -23,7 +23,7 @@ export const useThemeStore = create<ThemeStore>()(
       },
     }),
     {
-      name: "algotrace-theme-store",
+      name: "codeprism-theme-store",
       storage: createJSONStorage(() => safeLocalStorage),
     },
   ),

@@ -759,7 +759,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
           const remaining = err.secondsRemaining ?? 3;
           if (typeof window !== "undefined") {
             window.dispatchEvent(
-              new CustomEvent("algotrace:rate-limit", {
+              new CustomEvent("codeprism:rate-limit", {
                 detail: { secondsRemaining: remaining },
               }),
             );
@@ -772,7 +772,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
 
     // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
     if (typeof window !== "undefined" && window.innerWidth < 1024) {
-      window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
+      window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
       setTimeout(() => {
         const bottomPanel = document.getElementById("mobile-bottom-panel");
         if (bottomPanel) {
@@ -1000,7 +1000,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
               const remaining = err.secondsRemaining ?? 3;
               if (typeof window !== "undefined") {
                 window.dispatchEvent(
-                  new CustomEvent("algotrace:rate-limit", {
+                  new CustomEvent("codeprism:rate-limit", {
                     detail: { secondsRemaining: remaining },
                   }),
                 );
@@ -1028,7 +1028,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
                 const remaining = err.secondsRemaining ?? 3;
                 if (typeof window !== "undefined") {
                   window.dispatchEvent(
-                    new CustomEvent("algotrace:rate-limit", {
+                    new CustomEvent("codeprism:rate-limit", {
                       detail: { secondsRemaining: remaining },
                     }),
                   );

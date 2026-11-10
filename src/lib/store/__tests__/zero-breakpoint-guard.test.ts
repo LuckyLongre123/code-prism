@@ -110,11 +110,11 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
       eventDispatched = true;
     };
 
-    window.addEventListener("algotrace:breakpoint-warning", listener);
+    window.addEventListener("codeprism:breakpoint-warning", listener);
 
     useExecutionStore.getState().triggerDebug();
 
-    window.removeEventListener("algotrace:breakpoint-warning", listener);
+    window.removeEventListener("codeprism:breakpoint-warning", listener);
 
     // No warning toast should be dispatched; execution should be permitted directly
     expect(eventDispatched).toBe(false);
@@ -140,11 +140,11 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
       eventDispatched = true;
     };
 
-    window.addEventListener("algotrace:breakpoint-warning", listener);
+    window.addEventListener("codeprism:breakpoint-warning", listener);
 
     useExecutionStore.getState().triggerDebug();
 
-    window.removeEventListener("algotrace:breakpoint-warning", listener);
+    window.removeEventListener("codeprism:breakpoint-warning", listener);
 
     expect(eventDispatched).toBe(false);
     expect(useExecutionStore.getState().isExecuting).toBe(true);
@@ -169,11 +169,11 @@ describe("Zero-Breakpoint Guard for Non-Visualizable Problems", () => {
       eventDispatched = true;
     };
 
-    window.addEventListener("algotrace:breakpoint-warning", listener);
+    window.addEventListener("codeprism:breakpoint-warning", listener);
 
     useExecutionStore.getState().triggerDebug();
 
-    window.removeEventListener("algotrace:breakpoint-warning", listener);
+    window.removeEventListener("codeprism:breakpoint-warning", listener);
 
     expect(eventDispatched).toBe(false);
     expect(useExecutionStore.getState().isExecuting).toBe(true);

@@ -755,7 +755,7 @@ export function setupCppSupport(monaco: Monaco): void {
             word.endColumn,
           ),
           contents: [
-            { value: "**struct ListNode** (AlgoTrace definition)" },
+            { value: "**struct ListNode** (CodePrism definition)" },
             {
               value: [
                 "```cpp",

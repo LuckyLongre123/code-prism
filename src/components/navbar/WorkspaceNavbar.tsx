@@ -102,9 +102,9 @@ export function WorkspaceNavbar() {
       setCooldown(remaining);
       setShowWarningToast(true);
     };
-    window.addEventListener("algotrace:rate-limit", handleRateLimitEvent);
+    window.addEventListener("codeprism:rate-limit", handleRateLimitEvent);
     return () =>
-      window.removeEventListener("algotrace:rate-limit", handleRateLimitEvent);
+      window.removeEventListener("codeprism:rate-limit", handleRateLimitEvent);
   }, []);
 
   // Listen for C++ notice event
@@ -116,9 +116,9 @@ export function WorkspaceNavbar() {
           "C++ execution requires WebAssembly and is coming in v2. Editor and auto-save are fully active.",
       );
     };
-    window.addEventListener("algotrace:cpp-notice", handleCppNotice);
+    window.addEventListener("codeprism:cpp-notice", handleCppNotice);
     return () =>
-      window.removeEventListener("algotrace:cpp-notice", handleCppNotice);
+      window.removeEventListener("codeprism:cpp-notice", handleCppNotice);
   }, []);
 
   // Listen for Breakpoint notice event
@@ -131,12 +131,12 @@ export function WorkspaceNavbar() {
       );
     };
     window.addEventListener(
-      "algotrace:breakpoint-warning",
+      "codeprism:breakpoint-warning",
       handleBreakpointNotice,
     );
     return () =>
       window.removeEventListener(
-        "algotrace:breakpoint-warning",
+        "codeprism:breakpoint-warning",
         handleBreakpointNotice,
       );
   }, []);
@@ -163,7 +163,7 @@ export function WorkspaceNavbar() {
   // Synchronize across browser tabs via storage events
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (e.key === "algotrace-theme-store" && e.newValue) {
+      if (e.key === "codeprism-theme-store" && e.newValue) {
         try {
           const parsed = JSON.parse(e.newValue);
           if (parsed?.state?.theme) {
@@ -228,14 +228,14 @@ export function WorkspaceNavbar() {
       useExecutionStore.getState().setVisualizerFullscreen(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("algotrace:maximize-bottom-panel"),
+          new CustomEvent("codeprism:maximize-bottom-panel"),
         );
       }
       triggerRun();
 
       // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
       if (typeof window !== "undefined" && window.innerWidth < 1024) {
-        window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
+        window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
         setTimeout(() => {
           const bottomPanel = document.getElementById("mobile-bottom-panel");
           if (bottomPanel) {
@@ -273,14 +273,14 @@ export function WorkspaceNavbar() {
       useExecutionStore.getState().setIsFocusMode(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
-          new CustomEvent("algotrace:maximize-bottom-panel"),
+          new CustomEvent("codeprism:maximize-bottom-panel"),
         );
       }
       triggerDebug();
 
       // Auto-scroll on small screens (<1024px) to the Visualizer bottom panel
       if (typeof window !== "undefined" && window.innerWidth < 1024) {
-        window.dispatchEvent(new CustomEvent("algotrace:run-mobile"));
+        window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
         setTimeout(() => {
           const bottomPanel = document.getElementById("mobile-bottom-panel");
           if (bottomPanel) {
@@ -304,14 +304,14 @@ export function WorkspaceNavbar() {
         <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
           <Link
             href="/"
-            aria-label="AlgoTrace Home"
+            aria-label="CodePrism Home"
             className="group flex items-center gap-1.5 sm:gap-2 transition-opacity hover:opacity-90 shrink-0"
           >
             <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
               <GitFork className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 rotate-90" />
             </div>
-            <span className="hidden sm:inline text-sm font-semibold tracking-tight text-foreground select-none">
-              Algo<span className="text-accent">Trace</span>
+            <span className="hidden sm:inline text-sm font-extrabold tracking-tight text-foreground select-none">
+              Code<span className="text-accent">Prism</span>
             </span>
           </Link>
 

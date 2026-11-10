@@ -14,7 +14,7 @@ describe("Global Application Footer", () => {
     mockPathname = "/";
     const html = renderToString(<Footer />);
 
-    expect(html).toContain("AlgoTrace");
+    expect(html).toContain("CodePrism");
     expect(html).toContain("Problems");
     expect(html).toContain("About");
     expect(html).toContain("Contact");
@@ -24,13 +24,13 @@ describe("Global Application Footer", () => {
 
   it("renders footer on /about, /contact, and /settings routes", () => {
     mockPathname = "/about";
-    expect(renderToString(<Footer />)).toContain("AlgoTrace");
+    expect(renderToString(<Footer />)).toContain("CodePrism");
 
     mockPathname = "/contact";
-    expect(renderToString(<Footer />)).toContain("AlgoTrace");
+    expect(renderToString(<Footer />)).toContain("CodePrism");
 
     mockPathname = "/settings";
-    expect(renderToString(<Footer />)).toContain("AlgoTrace");
+    expect(renderToString(<Footer />)).toContain("CodePrism");
   });
 
   it("strictly returns null and does NOT render on /workspace/[id] routes", () => {

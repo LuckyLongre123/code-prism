@@ -476,11 +476,11 @@ export function FloatingCodePanel({
       }
     };
 
-    window.addEventListener("algotrace:reset-workspace-layout", handleReset);
+    window.addEventListener("codeprism:reset-workspace-layout", handleReset);
     window.addEventListener("resize", handleWindowResize);
     return () => {
       window.removeEventListener(
-        "algotrace:reset-workspace-layout",
+        "codeprism:reset-workspace-layout",
         handleReset,
       );
       window.removeEventListener("resize", handleWindowResize);

@@ -1276,7 +1276,7 @@ export function safeSanitizePayload<T>(payload: T): T {
     return sanitize(payload) as T;
   } catch (err) {
     console.warn(
-      "[AlgoTrace Worker] Failed deep payload sanitization, fallback to basic clone:",
+      "[CodePrism Worker] Failed deep payload sanitization, fallback to basic clone:",
       err,
     );
     return payload;

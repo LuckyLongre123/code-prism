@@ -571,7 +571,7 @@ export default function SettingsPage() {
               {/* Preset Color Swatches */}
               <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                 {[
-                  { name: "AlgoTrace Teal", hex: "#00B8A3" },
+                  { name: "CodePrism Teal", hex: "#00B8A3" },
                   { name: "Electric Blue", hex: "#3B82F6" },
                   { name: "Amber Orange", hex: "#FFA116" },
                   { name: "Snow White", hex: "#EFF1F6" },
@@ -947,7 +947,7 @@ export default function SettingsPage() {
                     Clear all local data?
                   </h3>
                   <p className="text-xs text-red-500 dark:text-red-400 font-medium">
-                    Resets AlgoTrace to fresh defaults.
+                    Resets CodePrism to fresh defaults.
                   </p>
                 </div>
               </div>

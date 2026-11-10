@@ -39,7 +39,7 @@ export function translateRuntimeError(
 
   const rawStack = error instanceof Error ? error.stack : undefined;
 
-  // Prioritize lastExecutedLine (from AlgoTrace tracker) over native test host error.line
+  // Prioritize lastExecutedLine (from CodePrism tracker) over native test host error.line
   let line = lastExecutedLine ?? (error as any)?.line;
   if (line === undefined && rawStack) {
     const stackLineMatch = rawStack.match(/<anonymous>:(\d+):\d+/);

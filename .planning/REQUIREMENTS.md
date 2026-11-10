@@ -1,4 +1,4 @@
-# Requirements: AlgoTrace
+# Requirements: CodePrism
 
 **Defined:** 2026-10-09
 **Core Value:** A student can write any linked-list algorithm and immediately see exactly what their pointers are doing, step by step, without adding a single console.log.
