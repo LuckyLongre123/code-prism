@@ -387,6 +387,9 @@ export function WorkspaceNavbar() {
             </span>
           )}
 
+          {/* Timer / Stopwatch Module (Left of Run Button) */}
+          <WorkspaceTimer />
+
           {/* Run Button */}
           <button
             type="button"
@@ -478,9 +481,6 @@ export function WorkspaceNavbar() {
               )}
             </button>
           )}
-
-          {/* Timer / Stopwatch Module (Right Side) */}
-          <WorkspaceTimer />
 
           {/* Theme Toggle (Visible on all viewports, mobile and desktop) */}
           <button

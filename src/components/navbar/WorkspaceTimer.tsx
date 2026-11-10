@@ -224,13 +224,13 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
           aria-expanded={isPopoverOpen}
           aria-label="Open Timer and Stopwatch"
           title="Timer & Stopwatch"
-          className={`flex h-8 w-8 sm:h-7 sm:w-7 items-center justify-center rounded-md border transition-all active:scale-95 shadow-2xs cursor-pointer ${
+          className={`flex h-8 w-8 items-center justify-center rounded-md border transition-all active:scale-95 shadow-2xs cursor-pointer ${
             isPopoverOpen
               ? "border-accent/50 bg-panel-hover text-foreground"
               : "border-border bg-background text-muted hover:bg-panel-hover hover:text-foreground"
           }`}
         >
-          <Timer className="h-4 w-4 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <Timer className="h-5 w-5" aria-hidden="true" />
         </button>
       ) : (
         /* Active State UI: Live Digital Clock + Inline Pause/Resume + Reset */
@@ -438,7 +438,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                         setTimerHours(Number.isNaN(parsed) ? 0 : parsed);
                       }}
                       aria-label="Hours"
-                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none"
+                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
 
@@ -464,7 +464,7 @@ export const WorkspaceTimer = React.memo(function WorkspaceTimer({
                         setTimerMinutes(Number.isNaN(parsed) ? 0 : parsed);
                       }}
                       aria-label="Minutes"
-                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none"
+                      className="w-full rounded-md border border-border bg-panel px-2 py-1.5 text-center font-mono text-lg font-bold tabular-nums text-foreground focus:border-accent focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     />
                   </div>
                 </div>

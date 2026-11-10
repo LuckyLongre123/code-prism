@@ -7,6 +7,7 @@ import {
   useTimerStore,
 } from "@/lib/store/timer-store";
 import { WorkspaceTimer } from "../WorkspaceTimer";
+import { WorkspaceNavbar } from "../WorkspaceNavbar";
 
 describe("WorkspaceTimer & Global Timer Store", () => {
   beforeEach(() => {
@@ -105,7 +106,16 @@ describe("WorkspaceTimer & Global Timer Store", () => {
   it("renders Timer icon button when OFF and live clock pill with pause/reset controls when active", () => {
     const idleHtml = renderToString(<WorkspaceTimer statusOverride="idle" />);
     expect(idleHtml).toContain('id="workspace-timer-btn"');
+    expect(idleHtml).toContain("h-5 w-5");
     expect(idleHtml).not.toContain('id="workspace-timer-active-pill"');
+
+    // Verify WorkspaceNavbar places Timer toggle strictly to the left of Run button
+    const navbarHtml = renderToString(<WorkspaceNavbar />);
+    const timerBtnIdx = navbarHtml.indexOf('id="workspace-timer-btn"');
+    const runBtnIdx = navbarHtml.indexOf('aria-label="Run Code');
+    expect(timerBtnIdx).toBeGreaterThan(-1);
+    expect(runBtnIdx).toBeGreaterThan(-1);
+    expect(timerBtnIdx).toBeLessThan(runBtnIdx);
 
     const activeRunningHtml = renderToString(
       <WorkspaceTimer
@@ -155,6 +165,13 @@ describe("WorkspaceTimer & Global Timer Store", () => {
     );
     expect(timerPopoverHtml).toContain('id="timer-hours-input"');
     expect(timerPopoverHtml).toContain('id="timer-minutes-input"');
+    expect(timerPopoverHtml).toContain("[appearance:textfield]");
+    expect(timerPopoverHtml).toContain(
+      "[&amp;::-webkit-outer-spin-button]:appearance-none",
+    );
+    expect(timerPopoverHtml).toContain(
+      "[&amp;::-webkit-inner-spin-button]:appearance-none",
+    );
     expect(timerPopoverHtml).toContain('id="start-timer-btn"');
     expect(timerPopoverHtml).toContain("Start Timer");
   });

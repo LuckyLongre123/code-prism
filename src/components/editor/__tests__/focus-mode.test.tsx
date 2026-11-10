@@ -80,6 +80,12 @@ describe("Focus Mode & Monaco Editor Integration", () => {
     expect(inactiveHtml).toContain('id="editor-focus-mode-btn"');
     expect(inactiveHtml).toContain("Focus");
     expect(inactiveHtml).toContain('aria-pressed="false"');
+    expect(inactiveHtml).not.toContain("Desktop Mode");
+    expect(inactiveHtml).not.toContain("Editor Mode");
+    // Focus toggle sits cleanly to the left of formatting actions (Format)
+    expect(inactiveHtml.indexOf('id="editor-focus-mode-btn"')).toBeLessThan(
+      inactiveHtml.indexOf("Format Code"),
+    );
 
     const activeHtml = renderToString(
       <EditorToolbar

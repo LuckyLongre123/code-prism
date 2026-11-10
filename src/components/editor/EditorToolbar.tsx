@@ -1,21 +1,17 @@
 "use client";
 
 import {
-  Check,
   ChevronDown,
   Code2,
   Expand,
-  Laptop,
   Maximize2,
   Minimize2,
   Minus,
   Plus,
   RotateCcw,
   Shrink,
-  Smartphone,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useSettingsStore } from "@/lib/store/settings-store";
 import { ResetConfirmModal } from "./ResetConfirmModal";
 
 export type EditorLanguage = "typescript" | "javascript" | "cpp";
@@ -64,13 +60,6 @@ export function EditorToolbar({
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const editorBehavior = useSettingsStore((state) => state.editorBehavior);
-  const setEditorBehavior = useSettingsStore(
-    (state) => state.setEditorBehavior,
-  );
-  const [modeDropdownOpen, setModeDropdownOpen] = useState(false);
-  const modeDropdownRef = useRef<HTMLDivElement>(null);
-
   // Close dropdown on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -79,12 +68,6 @@ export function EditorToolbar({
         !dropdownRef.current.contains(e.target as Node)
       ) {
         setDropdownOpen(false);
-      }
-      if (
-        modeDropdownRef.current &&
-        !modeDropdownRef.current.contains(e.target as Node)
-      ) {
-        setModeDropdownOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -199,164 +182,8 @@ export function EditorToolbar({
           )}
         </div>
 
-        {/* Right: Format, Reset, and Mode Controls */}
+        {/* Right: Focus, Format, Reset, and Full Screen Controls */}
         <div className="flex items-center gap-1 sm:gap-1.5 xl:gap-2">
-          {/* Desktop-only Quick Toggle for Editor Mode (Visible on xl+ screens) */}
-          <div className="relative z-50 hidden xl:block" ref={modeDropdownRef}>
-            <button
-              type="button"
-              onClick={() => setModeDropdownOpen((prev) => !prev)}
-              aria-haspopup="listbox"
-              aria-expanded={modeDropdownOpen}
-              title="Editor Mode"
-              className="flex items-center gap-1.5 rounded border border-border bg-background px-2.5 py-1 text-xs text-muted hover:text-foreground hover:bg-panel-hover active:scale-95 transition-all cursor-pointer shadow-2xs"
-            >
-              {editorBehavior === "phone" ? (
-                <Smartphone className="h-3.5 w-3.5 text-accent" />
-              ) : (
-                <Laptop className="h-3.5 w-3.5 text-easy" />
-              )}
-              <span className="text-xs font-medium">
-                {editorBehavior === "phone"
-                  ? "Phone Mode"
-                  : editorBehavior === "desktop"
-                    ? "Desktop Mode"
-                    : "Auto Mode"}
-              </span>
-              <ChevronDown
-                className={`h-3 w-3 text-muted transition-transform duration-150 ${
-                  modeDropdownOpen ? "rotate-180" : ""
-                }`}
-              />
-            </button>
-
-            {modeDropdownOpen && (
-              <div
-                role="listbox"
-                className="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-border bg-panel p-1.5 shadow-2xl animate-in fade-in zoom-in-95 duration-100 divide-y divide-border/40"
-              >
-                <div className="pb-1 px-2 pt-1 text-[11px] font-semibold text-muted uppercase tracking-wider">
-                  Editor Mode
-                </div>
-                <div className="py-1 space-y-0.5">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={editorBehavior === "desktop"}
-                    onClick={() => {
-                      setEditorBehavior("desktop");
-                      setModeDropdownOpen(false);
-                    }}
-                    className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === "desktop"
-                        ? "bg-easy/10 text-foreground"
-                        : "hover:bg-panel-hover text-muted hover:text-foreground"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2">
-                        <Laptop className="h-3.5 w-3.5 text-easy" />
-                        <span className="text-xs font-medium text-foreground">
-                          Desktop Mode (Advanced)
-                        </span>
-                      </div>
-                      {editorBehavior === "desktop" && (
-                        <Check className="h-3.5 w-3.5 text-easy" />
-                      )}
-                    </div>
-                    <span className="text-[10px] text-muted pl-5.5 mt-0.5">
-                      Full features (Hover, Context Menu).
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={editorBehavior === "phone"}
-                    onClick={() => {
-                      setEditorBehavior("phone");
-                      setModeDropdownOpen(false);
-                    }}
-                    className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === "phone"
-                        ? "bg-accent/10 text-foreground"
-                        : "hover:bg-panel-hover text-muted hover:text-foreground"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2">
-                        <Smartphone className="h-3.5 w-3.5 text-accent" />
-                        <span className="text-xs font-medium text-foreground">
-                          Phone Mode (Native Textarea)
-                        </span>
-                      </div>
-                      {editorBehavior === "phone" && (
-                        <Check className="h-3.5 w-3.5 text-accent" />
-                      )}
-                    </div>
-                    <span className="text-[10px] text-muted pl-5.5 mt-0.5 leading-tight">
-                      Native touch typing &amp; smooth scrolling.
-                    </span>
-                  </button>
-
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={editorBehavior === "auto"}
-                    onClick={() => {
-                      setEditorBehavior("auto");
-                      setModeDropdownOpen(false);
-                    }}
-                    className={`flex flex-col w-full rounded-md px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
-                      editorBehavior === "auto"
-                        ? "bg-muted/10 text-foreground"
-                        : "hover:bg-panel-hover text-muted hover:text-foreground"
-                    }`}
-                  >
-                    <div className="flex items-center justify-between w-full">
-                      <div className="flex items-center gap-2">
-                        <span className="h-3.5 w-3.5 flex items-center justify-center text-[10px] font-bold text-muted-fg">
-                          A
-                        </span>
-                        <span className="text-xs font-medium text-foreground">
-                          Auto (Screen Adaptive)
-                        </span>
-                      </div>
-                      {editorBehavior === "auto" && (
-                        <Check className="h-3.5 w-3.5 text-foreground" />
-                      )}
-                    </div>
-                    <span className="text-[10px] text-muted pl-5.5 mt-0.5">
-                      Adapts to screen size (Phone mode &lt; 768px).
-                    </span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            onClick={onFormat}
-            title="Format Code (Alt+Shift+F)"
-            aria-label="Format Code"
-            className="flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
-          >
-            <Code2 className="h-4 w-4 text-easy shrink-0" />
-            <span className="hidden xl:inline-block">Format</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setResetModalOpen(true)}
-            title="Reset Code Template"
-            aria-label="Reset Code Template"
-            className="flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
-          >
-            <RotateCcw className="h-4 w-4 text-muted-fg shrink-0" />
-            <span className="hidden xl:inline-block">Reset</span>
-          </button>
-
           {onToggleFocusMode && (
             <button
               id="editor-focus-mode-btn"
@@ -389,6 +216,28 @@ export function EditorToolbar({
               <span className="hidden sm:inline-block">Focus</span>
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={onFormat}
+            title="Format Code (Alt+Shift+F)"
+            aria-label="Format Code"
+            className="flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
+          >
+            <Code2 className="h-4 w-4 text-easy shrink-0" />
+            <span className="hidden xl:inline-block">Format</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setResetModalOpen(true)}
+            title="Reset Code Template"
+            aria-label="Reset Code Template"
+            className="flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
+          >
+            <RotateCcw className="h-4 w-4 text-muted-fg shrink-0" />
+            <span className="hidden xl:inline-block">Reset</span>
+          </button>
 
           {onToggleFullscreen && (
             <button
