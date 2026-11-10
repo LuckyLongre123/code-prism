@@ -2,9 +2,11 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
+@theme inline {
   --font-sans:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", monospace;
 
   /* Semantic Theme Variables mapped to CSS custom properties */
   --color-background: var(--background);
@@ -351,7 +353,8 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
 .monaco-editor .view-line span.algo-inline-eval-badge {
   display: inline-block !important;
   font-style: italic !important;
-  font-family: "JetBrains Mono", monospace !important;
+  font-family:
+    var(--font-jetbrains-mono), "JetBrains Mono", monospace !important;
   font-size: 11.5px !important;
   line-height: normal !important;
   color: #a9b1d6 !important;

@@ -1,6 +1,19 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
+});
 import { ClickEffect } from "@/components/ui/ClickEffect";
 import { CustomCursorEngine } from "@/components/ui/CustomCursorEngine";
 import { Footer } from "@/components/footer/Footer";
@@ -86,7 +99,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className="dark h-full antialiased font-sans"
+      className={`dark h-full antialiased font-sans ${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-full w-full max-w-full overflow-x-hidden flex flex-col bg-background text-foreground font-sans">

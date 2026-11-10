@@ -15,10 +15,18 @@ describe("Global Application Footer", () => {
     const html = renderToString(<Footer />);
 
     expect(html).toContain("CodePrism");
+    expect(html).toContain('href="/problems"');
     expect(html).toContain("Problems");
     expect(html).toContain("About");
     expect(html).toContain("Contact");
     expect(html).toContain("Settings");
+    expect(html).toContain('aria-label="Legal Navigation"');
+    expect(html).toContain('href="/legal/terms"');
+    expect(html).toContain("Terms of Service");
+    expect(html).toContain('href="/legal/privacy"');
+    expect(html).toContain("Privacy Policy");
+    expect(html).toContain('href="/legal/dmca"');
+    expect(html).toContain("DMCA Policy");
     expect(html).toContain(String(new Date().getFullYear()));
   });
 

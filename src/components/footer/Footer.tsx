@@ -57,7 +57,7 @@ export function Footer() {
               aria-label="Footer Navigation"
             >
               <Link
-                href="/"
+                href="/problems"
                 className="text-muted hover:text-foreground transition-colors"
               >
                 Problems
@@ -116,15 +116,43 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright & Attribution */}
-        <div className="mt-8 border-t border-border pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left text-[11px] text-muted w-full">
+        {/* Bottom Bar: Copyright, Legal Links & Attribution */}
+        <div className="mt-8 border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left text-[11px] text-muted w-full">
           <p>
             © {currentYear} CodePrism. Built for developers mastering
             algorithms.
           </p>
+
+          <nav
+            aria-label="Legal Navigation"
+            className="flex flex-wrap items-center justify-center gap-4 sm:gap-5 font-medium"
+          >
+            <Link
+              href="/legal/terms"
+              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+            >
+              Terms of Service
+            </Link>
+            <Link
+              href="/legal/privacy"
+              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+            >
+              Privacy Policy
+            </Link>
+            <Link
+              href="/legal/dmca"
+              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+            >
+              DMCA Policy
+            </Link>
+          </nav>
+
           <p className="flex items-center gap-1">
             <span>Made with</span>
-            <Heart className="h-3 w-3 text-red-500 fill-red-500 inline" />
+            <Heart
+              className="h-3 w-3 text-red-500 fill-red-500 inline"
+              aria-hidden="true"
+            />
             <span>for visual learners</span>
           </p>
         </div>
