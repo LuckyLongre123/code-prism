@@ -66,9 +66,9 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-easy/10 text-easy ring-1 ring-easy/25 shadow-sm animate-pulse">
           <Loader2 className="h-7 w-7 animate-spin text-easy" />
         </div>
-        <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Recovering workspace...
-        </h2>
+        </h1>
         <p className="mt-2 text-xs text-muted sm:text-sm max-w-sm">
           Refreshing session to restore editor and visualizer state.
         </p>
@@ -82,9 +82,9 @@ export default function WorkspaceError({ error, reset }: WorkspaceErrorProps) {
         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-medium/10 text-medium ring-1 ring-medium/25 shadow-sm animate-pulse">
           <Loader2 className="h-7 w-7 animate-spin text-medium" />
         </div>
-        <h2 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+        <h1 className="mt-5 text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Redirecting to problems...
-        </h2>
+        </h1>
         <p className="mt-2 text-xs text-muted sm:text-sm max-w-sm">
           Multiple recovery attempts failed. Returning safely to the problem
           library.

@@ -26,7 +26,7 @@ import {
 const siteUrl = getSiteUrl();
 const defaultTitle = "CodePrism - The Premium Visual DSA Platform";
 const defaultDescription =
-  "CodePrism - The Premium Visual DSA Platform. Step through Data Structures & Algorithms visually with an interactive graph canvas, live pointer & HashMap tracking, call-stack timeline, and sandboxed Web Worker execution.";
+  "Interactive CodePrism DSA visualizer and time-travel debugger. Step through graphs, pointers, HashMaps, and call stacks live.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

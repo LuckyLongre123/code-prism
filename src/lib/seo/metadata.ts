@@ -35,7 +35,7 @@ export function getSiteUrl(): string {
       : `https://${trimmed}`;
     try {
       const parsed = new URL(withProtocol);
-      return `${parsed.protocol}//${parsed.host}`;
+      return `https://${parsed.host}`;
     } catch {
       // Ignore malformed candidate and try next fallback
     }
@@ -98,6 +98,25 @@ export function formatSlugToTitle(slug: string): string {
     .join(" ");
 }
 
+const TITLE_TEMPLATE_SUFFIX = " | CodePrism";
+const MAX_SEO_TITLE_LENGTH = 60;
+
+/**
+ * Truncates a title segment cleanly on a word boundary so rendered titles
+ * stay within the 60-character SERP display budget.
+ */
+export function clampSeoTitleSegment(text: string, maxLength: number): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLength) return normalized;
+  const sliced = normalized.slice(0, Math.max(1, maxLength - 3));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const bounded =
+    lastSpace > Math.floor(maxLength * 0.5)
+      ? sliced.slice(0, lastSpace)
+      : sliced;
+  return `${bounded.trimEnd()}...`;
+}
+
 /**
  * Builds Next.js `Metadata` for `/problems/[slug]` and `/workspace/[id]`.
  * Both routes canonicalize to `/problems/${slug}` to prevent duplicate indexing.
@@ -122,8 +141,12 @@ export function buildProblemMetadata({
   const canonicalUrl = `${siteUrl}/problems/${slug}`;
   const ogImageUrl = `${siteUrl}/problems/${slug}/opengraph-image`;
 
-  const fallbackSummary = `Interactive visual trace and time-travel debugger for ${displayTitle} (${difficulty} — ${category}). Step through pointers, variables, and call stacks live in CodePrism.`;
-  const description = buildSeoExcerpt(problem?.description, fallbackSummary);
+  const fallbackSummary = `Interactive DSA visualizer and debugger for ${displayTitle} (${difficulty} — ${category}). Step through pointers and call stacks live.`;
+  const description = buildSeoExcerpt(
+    problem?.description,
+    fallbackSummary,
+    158,
+  );
 
   const keywords = Array.from(
     new Set(
@@ -136,6 +159,7 @@ export function buildProblemMetadata({
         subTopic,
         difficulty,
         "DSA",
+        "DSA visualizer",
         "LeetCode visualizer",
         "algorithm tracker",
         "time-travel debugger",
@@ -144,10 +168,16 @@ export function buildProblemMetadata({
     ),
   );
 
-  const socialTitle = `${displayTitle} (${difficulty}) | CodePrism`;
+  const maxTemplateTopicLen =
+    MAX_SEO_TITLE_LENGTH - TITLE_TEMPLATE_SUFFIX.length;
+  const pageTitle = clampSeoTitleSegment(displayTitle, maxTemplateTopicLen);
+
+  const socialSuffix = ` (${difficulty})${TITLE_TEMPLATE_SUFFIX}`;
+  const maxSocialTopicLen = MAX_SEO_TITLE_LENGTH - socialSuffix.length;
+  const socialTitle = `${clampSeoTitleSegment(displayTitle, Math.max(12, maxSocialTopicLen))}${socialSuffix}`;
 
   return {
-    title: displayTitle,
+    title: pageTitle,
     description,
     keywords,
     alternates: {

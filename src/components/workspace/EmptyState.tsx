@@ -120,7 +120,7 @@ export function EmptyState({
         aria-hidden="true"
       />
       <div className="flex flex-col items-center gap-1">
-        <h3 className="text-base font-medium text-foreground">{heading}</h3>
+        <h2 className="text-base font-medium text-foreground">{heading}</h2>
         <p className="max-w-sm text-sm text-muted-foreground leading-relaxed">
           {subtext}
         </p>

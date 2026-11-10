@@ -99,9 +99,9 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-panel-border/80 text-muted shadow-xs">
           <FolderKanban className="h-6 w-6" />
         </div>
-        <h3 className="mt-4 text-base font-semibold text-foreground">
+        <h2 className="mt-4 text-base font-semibold text-foreground">
           No matching problems found
-        </h3>
+        </h2>
         <p className="mt-1.5 max-w-sm text-xs text-muted">
           Try selecting another category, adjusting your difficulty filters, or
           clearing your search term.

@@ -408,6 +408,7 @@ export function ProblemListDropdown({
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
                   className="absolute right-2.5 text-muted hover:text-foreground cursor-pointer"
                 >
                   <X className="h-3 w-3" />
@@ -427,6 +428,7 @@ export function ProblemListDropdown({
                     ? "border-accent/60 bg-accent/15 text-accent shadow-xs"
                     : "border-border bg-background text-muted hover:text-foreground hover:bg-panel-hover"
                 }`}
+                aria-label="Filter problems"
                 aria-expanded={isFilterOpen}
                 title="Filter Options"
               >
@@ -564,6 +566,7 @@ export function ProblemListDropdown({
                           role="switch"
                           id="sidebar-toggle-ready-to-visualize"
                           aria-checked={readyToVisualizeOnly}
+                          aria-label="Filter by Ready to Visualize"
                           onClick={() => {
                             const next = !readyToVisualizeOnly;
                             setReadyToVisualizeOnly(next);
@@ -617,6 +620,7 @@ export function ProblemListDropdown({
                             role="switch"
                             id="sidebar-toggle-ready-to-run"
                             aria-checked={readyToRunOnly}
+                            aria-label="Filter by Ready to Run"
                             onClick={() => setReadyToRunOnly(!readyToRunOnly)}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                               readyToRunOnly ? "bg-emerald-500" : "bg-muted/30"

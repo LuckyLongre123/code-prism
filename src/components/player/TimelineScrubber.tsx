@@ -98,6 +98,7 @@ export function TimelineScrubber({
             key={`tick-${tick.step}-${tick.event}`}
             type="button"
             onClick={() => setCurrentStep(tick.step)}
+            aria-label={`Jump to Step ${tick.step}: ${tick.event} — ${tick.label}`}
             title={`Step ${tick.step}: ${tick.event} — ${tick.label}`}
             className="group absolute z-10 flex h-3 w-3 items-center justify-center cursor-pointer focus:outline-none pointer-events-auto"
             style={{
@@ -123,6 +124,7 @@ export function TimelineScrubber({
             key={`bp-${bp.step}-${bp.line}`}
             type="button"
             onClick={() => setCurrentStep(bp.step)}
+            aria-label={`Jump to Breakpoint at Line ${bp.line} (Step ${bp.step} of ${maxStep})`}
             title={`Breakpoint at Line ${bp.line} (Step ${bp.step} of ${maxStep})`}
             className="group absolute z-20 flex h-3.5 w-3.5 items-center justify-center cursor-pointer focus:outline-none pointer-events-auto"
             style={{

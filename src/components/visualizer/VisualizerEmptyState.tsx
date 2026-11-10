@@ -55,9 +55,9 @@ export function VisualizerEmptyState({
       </div>
 
       <div className="space-y-1">
-        <h3 className="text-sm sm:text-base font-semibold text-foreground tracking-tight">
+        <h2 className="text-sm sm:text-base font-semibold text-foreground tracking-tight">
           No Active Debug Session
-        </h3>
+        </h2>
         <p className="text-xs text-muted max-w-xs sm:max-w-sm mx-auto leading-relaxed">
           Click <span className="font-semibold text-foreground">Debug</span> to
           visualize data structures step-by-step.

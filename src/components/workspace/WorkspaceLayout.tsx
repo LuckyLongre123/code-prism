@@ -221,9 +221,9 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-accent/10 border border-accent/20 text-accent mb-3 shadow-2xs">
                   <Code2 className="h-6 w-6" />
                 </div>
-                <h3 className="text-sm font-semibold text-foreground mb-1">
+                <h2 className="text-sm font-semibold text-foreground mb-1">
                   Code Editor
-                </h3>
+                </h2>
                 <p className="text-xs text-muted max-w-xs mb-4">
                   Open the fullscreen editor to code, test, and debug your
                   solution without scroll conflicts.

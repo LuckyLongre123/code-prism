@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import parse, {
   DOMNode,
   Element,
@@ -8,6 +9,46 @@ import parse, {
   domToReact,
 } from "html-react-parser";
 import ReactMarkdown from "react-markdown";
+
+const OPTIMIZABLE_IMAGE_HOSTS = new Set([
+  "assets.leetcode.com",
+  "s3-lc-upload.s3.amazonaws.com",
+  "upload.wikimedia.org",
+]);
+
+function parsePixelDimension(raw?: string): number | undefined {
+  if (!raw) return undefined;
+  const parsed = Number.parseInt(raw.replace(/px$/i, "").trim(), 10);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
+function resolveImageDimensions(
+  widthAttr?: string,
+  heightAttr?: string,
+  styleAttr?: string,
+): { width: number; height: number } {
+  const styleWidthMatch = styleAttr?.match(/width\s*:\s*(\d+)px/i);
+  const styleHeightMatch = styleAttr?.match(/height\s*:\s*(\d+)px/i);
+  const width =
+    parsePixelDimension(widthAttr) ??
+    parsePixelDimension(styleWidthMatch?.[1]) ??
+    600;
+  const height =
+    parsePixelDimension(heightAttr) ??
+    parsePixelDimension(styleHeightMatch?.[1]) ??
+    360;
+  return { width, height };
+}
+
+function shouldUnoptimizeImageSrc(src: string): boolean {
+  if (src.startsWith("/")) return false;
+  try {
+    const parsed = new URL(src);
+    return !OPTIMIZABLE_IMAGE_HOSTS.has(parsed.hostname);
+  } catch {
+    return true;
+  }
+}
 
 export interface ProblemDescriptionRendererProps {
   content: string;
@@ -156,18 +197,37 @@ export function ProblemDescriptionRenderer({
           );
         }
 
-        // 3. Images Handling: max-w-full rounded-md mt-3
+        // 3. Images Handling: max-w-full rounded-md mt-3 using next/image
         if (domNode.name === "img") {
-          const src = domNode.attribs?.src;
-          const alt = domNode.attribs?.alt || "Problem Illustration";
+          const src = domNode.attribs?.src?.trim();
+          if (!src) return null;
+          const alt =
+            domNode.attribs?.alt?.trim() || "Algorithm problem illustration";
+          const { width, height } = resolveImageDimensions(
+            domNode.attribs?.width,
+            domNode.attribs?.height,
+            domNode.attribs?.style,
+          );
           return (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={src}
               alt={alt}
+              width={width}
+              height={height}
+              sizes={`(max-width: 768px) 100vw, ${width}px`}
+              unoptimized={shouldUnoptimizeImageSrc(src)}
               className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
               style={{ maxWidth: "100%", height: "auto" }}
             />
+          );
+        }
+
+        // Prevent duplicate <h1> tags inside embedded HTML problem descriptions
+        if (domNode.name === "h1") {
+          return (
+            <h2 className="text-base sm:text-lg font-bold text-foreground mt-6 mb-2">
+              {domToReact(domNode.children as DOMNode[], options)}
+            </h2>
           );
         }
 
@@ -191,9 +251,9 @@ export function ProblemDescriptionRenderer({
           /^Constraints:?$/i.test(getNodeText(domNode).trim())
         ) {
           return (
-            <div className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted mt-8 mb-3">
+            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-muted mt-8 mb-3">
               Constraints
-            </div>
+            </h2>
           );
         }
 
@@ -280,6 +340,11 @@ export function ProblemDescriptionRenderer({
     >
       <ReactMarkdown
         components={{
+          h1: ({ children }) => (
+            <h2 className="text-base sm:text-lg font-bold text-foreground mt-6 mb-2">
+              {children}
+            </h2>
+          ),
           p: ({ children }) => (
             <p className="mb-3 leading-relaxed text-foreground/90 last:mb-0">
               {children}
@@ -307,16 +372,22 @@ export function ProblemDescriptionRenderer({
               </pre>
             );
           },
-          img: ({ src, alt, ...props }) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={src}
-              alt={alt || "Problem Diagram"}
-              className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
-              style={{ maxWidth: "100%", height: "auto" }}
-              {...props}
-            />
-          ),
+          img: ({ src, alt }) => {
+            if (typeof src !== "string" || !src.trim()) return null;
+            const cleanSrc = src.trim();
+            return (
+              <Image
+                src={cleanSrc}
+                alt={alt?.trim() || "Algorithm problem diagram"}
+                width={600}
+                height={360}
+                sizes="(max-width: 768px) 100vw, 600px"
+                unoptimized={shouldUnoptimizeImageSrc(cleanSrc)}
+                className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
+                style={{ maxWidth: "100%", height: "auto" }}
+              />
+            );
+          },
           ul: ({ children }) => (
             <ul className="space-y-2 my-2.5 pl-0 list-none">{children}</ul>
           ),

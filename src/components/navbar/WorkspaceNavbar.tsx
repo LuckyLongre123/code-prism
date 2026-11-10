@@ -343,38 +343,44 @@ export function WorkspaceNavbar() {
 
           {/* Navigation Arrows (< and >) - visible only on sm+ to prevent tight overflow */}
           <div className="hidden sm:flex items-center text-muted shrink-0">
-            <Link
-              href={prevProblem ? `/workspace/${prevProblem.id}` : "#"}
-              aria-label={
-                prevProblem
-                  ? `Previous Problem: ${prevProblem.title}`
-                  : "Previous Problem"
-              }
-              title={
-                prevProblem
-                  ? `Previous Problem: ${prevProblem.title}`
-                  : "Previous Problem"
-              }
-              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Link>
-            <Link
-              href={nextProblem ? `/workspace/${nextProblem.id}` : "#"}
-              aria-label={
-                nextProblem
-                  ? `Next Problem: ${nextProblem.title}`
-                  : "Next Problem"
-              }
-              title={
-                nextProblem
-                  ? `Next Problem: ${nextProblem.title}`
-                  : "Next Problem"
-              }
-              className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Link>
+            {prevProblem ? (
+              <Link
+                href={`/workspace/${prevProblem.id}`}
+                aria-label={`Previous Problem: ${prevProblem.title}`}
+                title={`Previous Problem: ${prevProblem.title}`}
+                className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-label="No previous problem"
+                className="flex h-7 w-7 items-center justify-center rounded-md opacity-40 cursor-not-allowed"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+            {nextProblem ? (
+              <Link
+                href={`/workspace/${nextProblem.id}`}
+                aria-label={`Next Problem: ${nextProblem.title}`}
+                title={`Next Problem: ${nextProblem.title}`}
+                className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <button
+                type="button"
+                disabled
+                aria-label="No next problem"
+                className="flex h-7 w-7 items-center justify-center rounded-md opacity-40 cursor-not-allowed"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
 

@@ -39,9 +39,9 @@ export function VariablesTabContent({
         <div className="h-12 w-12 rounded-full bg-panel-border/40 border border-border flex items-center justify-center mb-4 text-muted">
           <VariableIcon className="h-6 w-6 text-muted/60" />
         </div>
-        <h3 className="text-sm font-semibold text-foreground mb-1.5">
+        <h2 className="text-sm font-semibold text-foreground mb-1.5">
           No Execution Active
-        </h3>
+        </h2>
         <p className="text-xs text-muted max-w-[280px] leading-relaxed mb-6">
           Run your solution or start the debugger to inspect variables
           step-by-step.

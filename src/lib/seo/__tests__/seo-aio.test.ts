@@ -39,6 +39,10 @@ describe("Full-Stack SEO & AIO Metadata, JSON-LD, Sitemap & Robots", () => {
 
     delete process.env.VERCEL_URL;
     expect(getSiteUrl()).toBe("https://codeprism.dev");
+
+    // Enforces strict https:// protocol even if env var uses http://
+    process.env.NEXT_PUBLIC_APP_URL = "http://codeprism.dev";
+    expect(getSiteUrl()).toBe("https://codeprism.dev");
   });
 
   it("strips HTML tags cleanly and escapes '<' in JSON-LD to prevent XSS injection", () => {
@@ -123,6 +127,24 @@ describe("Full-Stack SEO & AIO Metadata, JSON-LD, Sitemap & Robots", () => {
     expect(metadata.alternates?.canonical).toBe(
       "https://codeprism.dev/problems/reverse-linked-list",
     );
+
+    // Enforces <= 60 char full rendered SERP title budget and <= 160 char description budget
+    const longMetadata = buildProblemMetadata({
+      slug: "maximum-number-of-vowels-in-a-substring-of-given-length",
+      problem: {
+        slug: "maximum-number-of-vowels-in-a-substring-of-given-length",
+        title: "Maximum Number of Vowels in a Substring of Given Length",
+        difficulty: "Medium",
+        category: "Sliding Window",
+        description: "<p>" + "x ".repeat(150) + "</p>",
+      },
+      siteUrl: "https://codeprism.dev",
+    });
+    expect(`${longMetadata.title} | CodePrism`.length).toBeLessThanOrEqual(60);
+    expect(
+      (longMetadata.openGraph?.title as string).length,
+    ).toBeLessThanOrEqual(60);
+    expect((longMetadata.description || "").length).toBeLessThanOrEqual(160);
   });
 
   it("builds LLM & Search-optimized TechArticle JSON-LD with difficulty and topics", () => {

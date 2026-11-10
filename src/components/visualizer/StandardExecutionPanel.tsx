@@ -722,9 +722,9 @@ export function StandardExecutionPanel({
           <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted">
             <Terminal className="h-6 w-6" />
           </div>
-          <h3 className="text-sm font-semibold text-foreground">
+          <h2 className="text-sm font-semibold text-foreground">
             No Test Cases Available
-          </h3>
+          </h2>
           <p className="mt-1 max-w-sm text-xs text-muted">
             This problem does not currently define any test cases to visualize.
           </p>
@@ -787,6 +787,7 @@ export function StandardExecutionPanel({
           <button
             type="button"
             onClick={() => setActiveTab("result")}
+            aria-label="Test Result"
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === "result" || activeTab === ("testresult" as any)
                 ? "border-easy text-foreground font-semibold"
@@ -1169,35 +1170,36 @@ export function StandardExecutionPanel({
                       return (
                         <div
                           key={tc.id ?? idx}
-                          className="relative group inline-flex items-center"
+                          className={`relative group inline-flex items-center rounded-lg text-sm font-medium transition-all ${
+                            isActive
+                              ? "bg-panel-border/90 dark:bg-[#323232] border border-border/80 dark:border-transparent text-foreground font-semibold shadow-xs"
+                              : "text-muted hover:text-foreground hover:bg-panel-hover border border-transparent"
+                          }`}
                         >
                           <button
                             type="button"
                             onClick={() => {
                               setActiveCaseIndex(idx);
                             }}
-                            className={`inline-flex items-center rounded-lg px-3 py-1.5 sm:px-3.5 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer ${
-                              isActive
-                                ? "bg-panel-border/90 dark:bg-[#323232] border border-border/80 dark:border-transparent text-foreground font-semibold shadow-xs"
-                                : "text-muted hover:text-foreground hover:bg-panel-hover border border-transparent"
+                            className={`inline-flex items-center py-1.5 sm:py-1.5 text-sm sm:text-sm active:scale-95 cursor-pointer ${
+                              isCustom
+                                ? "pl-3 pr-1 sm:pl-3.5 sm:pr-1.5"
+                                : "px-3 sm:px-3.5"
                             }`}
                           >
                             <span>{label}</span>
-                            {isCustom && (
-                              <span
-                                role="button"
-                                tabIndex={0}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  handleDeleteCustomCase(tc.id);
-                                }}
-                                className="ml-1.5 sm:ml-2 inline-flex h-4 w-4 sm:h-4 sm:w-4 items-center justify-center rounded-full hover:bg-hard/20 hover:text-hard text-muted text-xs leading-none transition-colors active:scale-90"
-                                title="Delete custom testcase"
-                              >
-                                ×
-                              </span>
-                            )}
                           </button>
+                          {isCustom && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomCase(tc.id)}
+                              aria-label={`Delete ${label}`}
+                              className="mr-2 sm:mr-2.5 inline-flex h-4 w-4 sm:h-4 sm:w-4 items-center justify-center rounded-full hover:bg-hard/20 hover:text-hard text-muted text-xs leading-none transition-colors active:scale-90 cursor-pointer"
+                              title="Delete custom testcase"
+                            >
+                              <span aria-hidden="true">×</span>
+                            </button>
+                          )}
                         </div>
                       );
                     })}
@@ -1205,6 +1207,7 @@ export function StandardExecutionPanel({
                     <button
                       type="button"
                       onClick={handleAddCase}
+                      aria-label="Add Custom Testcase"
                       className="rounded-lg px-3 py-1.5 sm:px-3 sm:py-1.5 text-sm sm:text-sm font-medium transition-all active:scale-95 cursor-pointer flex items-center justify-center text-muted hover:text-foreground hover:bg-panel-hover border border-transparent"
                       title="Add Custom Testcase (Duplicates active case)"
                     >
@@ -1337,9 +1340,9 @@ export function StandardExecutionPanel({
                   <div className="mb-3 rounded-full border border-border bg-background p-3 text-muted">
                     <Terminal className="h-6 w-6" />
                   </div>
-                  <h3 className="text-sm font-semibold text-foreground">
+                  <h2 className="text-sm font-semibold text-foreground">
                     No Execution Results Yet
-                  </h3>
+                  </h2>
                   <p className="mt-1 max-w-sm text-xs text-muted">
                     Click Run or press{" "}
                     <kbd className="rounded bg-background px-1.5 py-0.5 text-[10px] font-mono border border-border text-foreground">

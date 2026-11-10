@@ -327,6 +327,7 @@ export function CategoryFilter({
               type="button"
               role="switch"
               aria-checked={isVisualizeActive}
+              aria-label="Filter by Ready to Visualize"
               onClick={() => handleToggleVisualize(!isVisualizeActive)}
               className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
                 isVisualizeActive
@@ -385,6 +386,7 @@ export function CategoryFilter({
               type="button"
               role="switch"
               aria-checked={isReadyActive}
+              aria-label="Filter by Ready to Run"
               onClick={() => handleToggle(!isReadyActive)}
               className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none whitespace-nowrap ${
                 isReadyActive
@@ -611,6 +613,7 @@ export function CategoryFilter({
                             role="switch"
                             id="popover-toggle-ready-to-visualize"
                             aria-checked={isVisualizeActive}
+                            aria-label="Filter by Ready to Visualize"
                             onClick={() =>
                               handleToggleVisualize(!isVisualizeActive)
                             }
@@ -663,6 +666,7 @@ export function CategoryFilter({
                             role="switch"
                             id="popover-toggle-ready-to-run"
                             aria-checked={isReadyActive}
+                            aria-label="Filter by Ready to Run"
                             onClick={() => handleToggle(!isReadyActive)}
                             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
                               isReadyActive ? "bg-emerald-500" : "bg-muted/30"

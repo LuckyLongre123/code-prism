@@ -71,9 +71,9 @@ export default function ContactPage() {
                 <div className="flex h-14 w-14 items-center justify-center rounded-full bg-easy/10 text-easy border border-easy/25">
                   <CheckCircle2 className="h-7 w-7" />
                 </div>
-                <h3 className="text-xl font-bold text-foreground">
+                <h2 className="text-xl font-bold text-foreground">
                   Message Sent!
-                </h3>
+                </h2>
                 <p className="text-xs sm:text-sm text-muted max-w-md leading-relaxed">
                   Thanks for reaching out! We read every message and will get
                   back to you soon.
@@ -225,9 +225,9 @@ export default function ContactPage() {
           {/* Quick Channels Sidebar */}
           <div className="space-y-4">
             <div className="rounded-xl border border-border bg-panel p-5 space-y-4">
-              <h3 className="text-sm font-bold text-foreground">
+              <h2 className="text-sm font-bold text-foreground">
                 Other Channels
-              </h3>
+              </h2>
 
               <div className="space-y-3">
                 <a
