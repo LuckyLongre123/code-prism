@@ -318,6 +318,7 @@ export function WorkspacePanelProvider({
 
     // Reset execution store fullscreen states
     useExecutionStore.getState().setEditorFullscreen(false);
+    useExecutionStore.getState().setIsFocusMode(false);
     useExecutionStore.getState().setVisualizerFullscreen(false);
 
     const applyDefaultSizes = () => {

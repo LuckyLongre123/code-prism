@@ -55,6 +55,9 @@ export interface ExecutionStore {
   editorFullscreen: boolean;
   setEditorFullscreen: (fullscreen: boolean) => void;
   toggleEditorFullscreen: () => void;
+  isFocusMode: boolean;
+  setIsFocusMode: (focus: boolean) => void;
+  toggleFocusMode: () => void;
   visualizerFullscreen: boolean;
   setVisualizerFullscreen: (fullscreen: boolean) => void;
   toggleVisualizerFullscreen: () => void;
@@ -347,9 +350,27 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   runMessage: null,
   setRunMessage: (msg) => set({ runMessage: msg }),
   editorFullscreen: false,
-  setEditorFullscreen: (fullscreen) => set({ editorFullscreen: fullscreen }),
+  setEditorFullscreen: (fullscreen) =>
+    set({
+      editorFullscreen: fullscreen,
+      ...(fullscreen ? { isFocusMode: false } : {}),
+    }),
   toggleEditorFullscreen: () =>
-    set((state) => ({ editorFullscreen: !state.editorFullscreen })),
+    set((state) => ({
+      editorFullscreen: !state.editorFullscreen,
+      isFocusMode: false,
+    })),
+  isFocusMode: false,
+  setIsFocusMode: (focus) =>
+    set({
+      isFocusMode: focus,
+      editorFullscreen: false,
+    }),
+  toggleFocusMode: () =>
+    set((state) => ({
+      isFocusMode: !state.isFocusMode,
+      editorFullscreen: false,
+    })),
   visualizerFullscreen: false,
   isFullScreen: false,
   setVisualizerFullscreen: (fullscreen) =>
@@ -818,6 +839,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isExecuting: true,
       status: "running",
       editorFullscreen: false,
+      isFocusMode: false,
       visualizerFullscreen: false,
       isFullScreen: false,
       activeTab: "result",
@@ -1099,6 +1121,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isExecuting: false,
         activeTab: "visualizer",
         editorFullscreen: false,
+        isFocusMode: false,
         visualizerFullscreen: true,
         isFullScreen: true,
         isPlayerOpen: true,
@@ -1231,6 +1254,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isFloatingHashMapOpen: false,
       visualizerFullscreen: false,
       isFullScreen: false,
+      isFocusMode: false,
       inspectedNodeId: null,
       inspectedPointerName: null,
       frames: [],
@@ -1430,6 +1454,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isPlayerOpen: false,
       isTrackerOpen: false,
       autoFollow: true,
+      editorFullscreen: false,
+      isFocusMode: false,
       visualizerFullscreen: false,
       isFullScreen: false,
       isFloatingCodeOpen: false,

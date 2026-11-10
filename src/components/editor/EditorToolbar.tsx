@@ -4,12 +4,14 @@ import {
   Check,
   ChevronDown,
   Code2,
+  Expand,
   Laptop,
   Maximize2,
   Minimize2,
   Minus,
   Plus,
   RotateCcw,
+  Shrink,
   Smartphone,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -40,6 +42,8 @@ interface EditorToolbarProps {
   onZoomOut?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;
+  isFocusMode?: boolean;
+  onToggleFocusMode?: () => void;
   saveStatus?: SaveStatus;
 }
 
@@ -52,6 +56,8 @@ export function EditorToolbar({
   onZoomOut,
   isFullscreen,
   onToggleFullscreen,
+  isFocusMode = false,
+  onToggleFocusMode,
   saveStatus = "saved",
 }: EditorToolbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -350,6 +356,39 @@ export function EditorToolbar({
             <RotateCcw className="h-4 w-4 text-muted-fg shrink-0" />
             <span className="hidden xl:inline-block">Reset</span>
           </button>
+
+          {onToggleFocusMode && (
+            <button
+              id="editor-focus-mode-btn"
+              type="button"
+              onClick={onToggleFocusMode}
+              aria-pressed={Boolean(isFocusMode)}
+              title={
+                isFocusMode
+                  ? "Exit Focus Mode — Restore Layout & Suggestions (Esc)"
+                  : "Focus Mode — Expand Editor & Disable Suggestions"
+              }
+              aria-label="Focus Mode"
+              className={`flex items-center justify-center gap-1.5 rounded px-2 py-1 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer border ${
+                isFocusMode
+                  ? "bg-accent/15 text-accent border-accent/40 font-semibold shadow-2xs"
+                  : "border-transparent text-muted hover:bg-panel-hover hover:text-foreground"
+              }`}
+            >
+              {isFocusMode ? (
+                <Shrink
+                  className="h-4 w-4 text-accent shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <Expand
+                  className="h-4 w-4 text-muted-fg shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="hidden sm:inline-block">Focus</span>
+            </button>
+          )}
 
           {onToggleFullscreen && (
             <button

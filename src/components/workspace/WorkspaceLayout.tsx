@@ -40,6 +40,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
   const isFullScreen = useExecutionStore(
     (state) => state.isFullScreen ?? state.visualizerFullscreen,
   );
+  const isFocusMode = useExecutionStore((state) => state.isFocusMode);
   const prevDebugModeRef = useRef(isDebugMode);
   const prevFullScreenRef = useRef(isFullScreen);
 
@@ -52,7 +53,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
 
   // Toggle mobile-editor-open class on body to cleanly hide underlying resize sashes/ribbons
   useEffect(() => {
-    if (isEditorModalOpen) {
+    if (isEditorModalOpen || isFocusMode) {
       document.body.classList.add("mobile-editor-open");
     } else {
       document.body.classList.remove("mobile-editor-open");
@@ -60,7 +61,7 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
     return () => {
       document.body.classList.remove("mobile-editor-open");
     };
-  }, [isEditorModalOpen]);
+  }, [isEditorModalOpen, isFocusMode]);
 
   const handleOpenEditor = () => {
     setIsOpeningEditor(true);
@@ -275,10 +276,10 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
         {/* Fullscreen Editor Modal for Mobile & Tablet Devices */}
         <div
           role="dialog"
-          aria-modal={isEditorModalOpen}
+          aria-modal={isEditorModalOpen || isFocusMode}
           aria-label="Fullscreen Code Editor"
           className={`fixed inset-0 z-[55] bg-background pt-12 flex flex-col transition-opacity duration-150 ${
-            isEditorModalOpen
+            isEditorModalOpen || isFocusMode
               ? "opacity-100 pointer-events-auto visible"
               : "opacity-0 pointer-events-none invisible"
           }`}
@@ -292,7 +293,10 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
             <button
               id="mobile-close-editor-btn"
               type="button"
-              onClick={() => setIsEditorModalOpen(false)}
+              onClick={() => {
+                setIsEditorModalOpen(false);
+                useExecutionStore.getState().setIsFocusMode(false);
+              }}
               className="inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-semibold text-muted hover:text-foreground hover:bg-panel-hover active:scale-95 transition-all border border-border/60"
               aria-label="Collapse Editor"
             >
@@ -379,7 +383,11 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
           className={`h-full w-full overflow-hidden ${isFullScreen ? "hidden !p-0 !m-0 !w-0 !h-0 pointer-events-none" : ""}`}
         >
           <div
-            className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? "pr-1" : ""}`}
+            inert={isFocusMode || undefined}
+            aria-hidden={isFocusMode || undefined}
+            className={`h-full w-full flex flex-col ${!isDescriptionMaximized && !isFullScreen ? "pr-1" : ""} ${
+              isFocusMode ? "invisible pointer-events-none" : ""
+            }`}
           >
             <div className="h-full w-full rounded-lg border border-border bg-panel overflow-hidden shadow-xs flex flex-col">
               {leftPanel}
@@ -455,7 +463,11 @@ const WorkspaceLayoutInner = React.memo(function WorkspaceLayoutInner({
                 className="h-full w-full overflow-hidden"
               >
                 <div
-                  className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? "pt-1" : ""}`}
+                  inert={isFocusMode || undefined}
+                  aria-hidden={isFocusMode || undefined}
+                  className={`h-full w-full flex flex-col ${!isVisualizerMaximized && !isFullScreen ? "pt-1" : ""} ${
+                    isFocusMode ? "invisible pointer-events-none" : ""
+                  }`}
                 >
                   <div
                     className={`h-full w-full ${

@@ -1,6 +1,7 @@
 "use client";
 
 import { Toast } from "@/components/ui/Toast";
+import { getEditorFocusOptions } from "@/lib/monaco/focus-options";
 import { setupMonaco } from "@/lib/monaco/setup";
 import {
   loadProblemCode,
@@ -194,8 +195,11 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   const toggleFullscreen = useExecutionStore(
     (state) => state.toggleEditorFullscreen,
   );
+  const isFocusMode = useExecutionStore((state) => state.isFocusMode);
+  const toggleFocusMode = useExecutionStore((state) => state.toggleFocusMode);
+  const isExpanded = isFullscreen || isFocusMode;
 
-  // Relayout editor and notify listeners when fullscreen toggles
+  // Relayout editor and notify listeners when fullscreen or focus mode toggles
   useEffect(() => {
     const timer = setTimeout(() => {
       editorRef.current?.layout();
@@ -204,20 +208,21 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       }
     }, 50);
     return () => clearTimeout(timer);
-  }, [isFullscreen]);
+  }, [isFullscreen, isFocusMode]);
 
-  // Handle ESC key to exit desktop editor fullscreen
+  // Handle ESC key to exit desktop editor fullscreen / focus mode
   useEffect(() => {
-    if (!isFullscreen) return;
+    if (!isFullscreen && !isFocusMode) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         useExecutionStore.getState().setEditorFullscreen(false);
+        useExecutionStore.getState().setIsFocusMode(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isFullscreen]);
+  }, [isFullscreen, isFocusMode]);
   const runTrigger = useExecutionStore((state) => state.runTrigger);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const executionResult = useExecutionStore((state) => state.executionResult);
@@ -275,32 +280,12 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         dragAndDrop: !isPhoneBehavior,
         selectionClipboard: !isPhoneBehavior,
         links: !isPhoneBehavior,
-        hover: { enabled: isPhoneBehavior ? "off" : "on" },
         selectOnLineNumbers: true,
-        suggestOnTriggerCharacters: true,
-        quickSuggestions: {
-          other: true,
-          comments: false,
-          strings: false,
-        },
-        wordBasedSuggestions: "currentDocument",
-        acceptSuggestionOnCommitCharacter: true,
-        acceptSuggestionOnEnter: "on",
-        tabCompletion: "on",
-        suggest: {
-          snippetsPreventQuickSuggestions: false,
-          showWords: true,
-          showClasses: true,
-          showFunctions: true,
-          showVariables: true,
-          showProperties: true,
-          showKeywords: true,
-          showSnippets: true,
-        },
+        ...getEditorFocusOptions(isFocusMode, isPhoneBehavior),
         // Re-enable mouseWheelZoom in desktop mode for Ctrl + Mouse Wheel font zoom
         mouseWheelZoom: !isPhoneBehavior,
       }),
-      [isDebugMode, isPhoneBehavior],
+      [isDebugMode, isPhoneBehavior, isFocusMode],
     );
 
   useEffect(() => {
@@ -308,6 +293,18 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
       editorRef.current.updateOptions(monacoOptions);
     }
   }, [monacoOptions]);
+
+  // Explicitly sync Focus Mode options directly on the mounted Monaco editor instance
+  useEffect(() => {
+    if (editorRef.current) {
+      editorRef.current.updateOptions(
+        getEditorFocusOptions(isFocusMode, isPhoneBehavior),
+      );
+      if (isFocusMode) {
+        editorRef.current.focus();
+      }
+    }
+  }, [isFocusMode, isPhoneBehavior]);
 
   const editorRef = useRef<monacoType.editor.IStandaloneCodeEditor | null>(
     null,
@@ -754,6 +751,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     useExecutionStore.getState().setCurrentCode(currentVal);
     saveProblemCode(problem.id, languageRef.current, currentVal);
     useExecutionStore.getState().setEditorFullscreen(false);
+    useExecutionStore.getState().setIsFocusMode(false);
     useExecutionStore.getState().setVisualizerFullscreen(false);
     runExecution(problem, currentVal)
       .catch((err: any) => {
@@ -1213,7 +1211,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   return (
     <div
       className={`flex h-full flex-col transition-all ${
-        isFullscreen
+        isExpanded
           ? "fixed top-12 inset-x-0 bottom-0 z-[55] h-[calc(100dvh-3rem)] w-full bg-background shadow-2xl overflow-hidden flex flex-col"
           : "bg-panel"
       }`}
@@ -1228,6 +1226,8 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
         onZoomOut={handleZoomOut}
         isFullscreen={isFullscreen}
         onToggleFullscreen={toggleFullscreen}
+        isFocusMode={isFocusMode}
+        onToggleFocusMode={toggleFocusMode}
         saveStatus={saveStatus}
       />
 

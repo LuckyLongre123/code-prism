@@ -28,6 +28,7 @@ import { useThemeStore } from "@/lib/store/theme-store";
 import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
 import { getAllProblems } from "@/problems/registry";
 import { ProblemListDropdown } from "./ProblemListDropdown";
+import { WorkspaceTimer } from "./WorkspaceTimer";
 import { Toast } from "@/components/ui/Toast";
 
 const emptySubscribe = () => () => {};
@@ -223,6 +224,7 @@ export function WorkspaceNavbar() {
         useExecutionStore.getState().setCurrentCode(latestCode);
       }
       useExecutionStore.getState().setEditorFullscreen(false);
+      useExecutionStore.getState().setIsFocusMode(false);
       useExecutionStore.getState().setVisualizerFullscreen(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
@@ -268,6 +270,7 @@ export function WorkspaceNavbar() {
         useExecutionStore.getState().setCurrentCode(latestCode);
       }
       useExecutionStore.getState().setEditorFullscreen(false);
+      useExecutionStore.getState().setIsFocusMode(false);
       if (typeof window !== "undefined") {
         window.dispatchEvent(
           new CustomEvent("algotrace:maximize-bottom-panel"),
@@ -475,6 +478,9 @@ export function WorkspaceNavbar() {
               )}
             </button>
           )}
+
+          {/* Timer / Stopwatch Module (Right Side) */}
+          <WorkspaceTimer />
 
           {/* Theme Toggle (Visible on all viewports, mobile and desktop) */}
           <button
