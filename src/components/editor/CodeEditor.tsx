@@ -1135,11 +1135,18 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     }, 150);
   };
 
-  const handleFormat = () => {
-    if (editorRef.current) {
-      editorRef.current.getAction("editor.action.formatDocument")?.run();
+  const handleFormat = useCallback(async (): Promise<boolean> => {
+    const action = editorRef.current?.getAction("editor.action.formatDocument");
+    if (!action || !action.isSupported()) {
+      return false;
     }
-  };
+    try {
+      await action.run();
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   const handleReset = () => {
     isSwitchingRef.current = true;

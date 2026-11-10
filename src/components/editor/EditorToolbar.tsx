@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Check,
   ChevronDown,
   Code2,
   Expand,
@@ -32,7 +33,7 @@ export type SaveStatus = "saving" | "saved";
 interface EditorToolbarProps {
   language: EditorLanguage;
   onLanguageChange: (lang: EditorLanguage) => void;
-  onFormat: () => void;
+  onFormat: () => void | boolean | Promise<void | boolean>;
   onReset: () => void;
   onZoomIn?: () => void;
   onZoomOut?: () => void;
@@ -40,6 +41,7 @@ interface EditorToolbarProps {
   onToggleFullscreen?: () => void;
   isFocusMode?: boolean;
   onToggleFocusMode?: () => void;
+  isFormattedOverride?: boolean;
   saveStatus?: SaveStatus;
 }
 
@@ -54,13 +56,17 @@ export function EditorToolbar({
   onToggleFullscreen,
   isFocusMode = false,
   onToggleFocusMode,
+  isFormattedOverride,
   saveStatus = "saved",
 }: EditorToolbarProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [resetModalOpen, setResetModalOpen] = useState(false);
+  const [isFormatted, setIsFormatted] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const formatTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const effectiveIsFormatted = isFormattedOverride ?? isFormatted;
 
-  // Close dropdown on click outside
+  // Close dropdown on click outside & clean up format feedback timeout on unmount
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -71,8 +77,30 @@ export function EditorToolbar({
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      if (formatTimerRef.current) {
+        clearTimeout(formatTimerRef.current);
+      }
+    };
   }, []);
+
+  const handleFormatClick = async () => {
+    try {
+      const result = await onFormat();
+      if (result === false) return;
+      setIsFormatted(true);
+      if (formatTimerRef.current) {
+        clearTimeout(formatTimerRef.current);
+      }
+      formatTimerRef.current = setTimeout(() => {
+        setIsFormatted(false);
+        formatTimerRef.current = null;
+      }, 1500);
+    } catch {
+      // Ignore formatting error and preserve default button state
+    }
+  };
 
   const currentLang =
     SUPPORTED_LANGUAGES.find((l) => l.id === language) ??
@@ -121,11 +149,10 @@ export function EditorToolbar({
                       onLanguageChange(lang.id);
                       setDropdownOpen(false);
                     }}
-                    className={`w-full rounded px-2.5 py-1.5 text-left text-xs sm:text-sm transition-colors ${
-                      lang.id === language
+                    className={`w-full rounded px-2.5 py-1.5 text-left text-xs sm:text-sm transition-colors ${lang.id === language
                         ? "bg-easy/10 font-semibold text-easy"
                         : "text-foreground hover:bg-panel-hover"
-                    }`}
+                      }`}
                   >
                     {lang.label}
                   </button>
@@ -196,11 +223,10 @@ export function EditorToolbar({
                   : "Focus Mode — Expand Editor & Disable Suggestions"
               }
               aria-label="Focus Mode"
-              className={`flex items-center justify-center gap-1.5 rounded px-2 py-1 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer border ${
-                isFocusMode
+              className={`flex items-center justify-center gap-1.5 rounded px-2 py-1 text-xs sm:text-sm transition-all active:scale-95 cursor-pointer border ${isFocusMode
                   ? "bg-accent/15 text-accent border-accent/40 font-semibold shadow-2xs"
                   : "border-transparent text-muted hover:bg-panel-hover hover:text-foreground"
-              }`}
+                }`}
             >
               {isFocusMode ? (
                 <Shrink
@@ -218,14 +244,32 @@ export function EditorToolbar({
           )}
 
           <button
+            id="editor-format-btn"
             type="button"
-            onClick={onFormat}
+            onClick={handleFormatClick}
             title="Format Code (Alt+Shift+F)"
             aria-label="Format Code"
-            className="flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm text-muted transition-colors hover:bg-panel-hover hover:text-foreground active:scale-95 cursor-pointer"
+            className={`flex items-center justify-center gap-1.5 rounded p-1.5 xl:px-2.5 xl:py-1 text-xs sm:text-sm transition-all duration-200 active:scale-95 cursor-pointer border xl:min-w-[108px] ${effectiveIsFormatted
+                ? "bg-easy/15 text-easy border-easy/40 font-semibold shadow-2xs"
+                : "border-transparent text-muted hover:bg-panel-hover hover:text-foreground"
+              }`}
           >
-            <Code2 className="h-4 w-4 text-easy shrink-0" />
-            <span className="hidden xl:inline-block">Format</span>
+            {effectiveIsFormatted ? (
+              <>
+                <Check
+                  className="h-4 w-4 text-easy shrink-0 transition-transform duration-200 scale-105"
+                  aria-hidden="true"
+                />
+              </>
+            ) : (
+              <>
+                <Code2
+                  className="h-4 w-4 text-easy shrink-0 transition-transform duration-200"
+                  aria-hidden="true"
+                />
+                <span className="hidden xl:inline-block">Format</span>
+              </>
+            )}
           </button>
 
           <button
@@ -259,6 +303,11 @@ export function EditorToolbar({
           )}
         </div>
       </div>
+
+      {/* Live status announcement outside toolbar buttons for screen readers */}
+      <span className="sr-only" role="status" aria-live="polite">
+        {effectiveIsFormatted ? "Code formatted" : ""}
+      </span>
 
       {/* Reset Confirmation Modal */}
       <ResetConfirmModal
