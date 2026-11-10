@@ -1,29 +1,22 @@
 import React from "react";
+import { FloatingNavbarSkeleton } from "@/components/skeletons/PageSkeletons";
 
 /**
  * Root Loading UI for Next.js App Router
- * Renders an instant, theme-aware skeleton of the Problem Library page
- * to eliminate frozen UI states on slow 3G/4G connections.
+ * Renders an instant, theme-aware skeleton mirroring the floating pill navbar and Problem Library layout.
  */
 export default function RootLoading() {
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-foreground animate-pulse">
-      {/* Navbar Skeleton */}
-      <header className="h-11 sm:h-12 w-full border-b border-border bg-panel px-3 sm:px-6 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <div className="h-6 w-6 sm:h-7 sm:w-7 rounded-md bg-border" />
-          <div className="h-4 w-24 rounded bg-border/80" />
-        </div>
-        <div className="hidden sm:flex items-center gap-6">
-          <div className="h-3.5 w-12 rounded bg-border/60" />
-          <div className="h-3.5 w-12 rounded bg-border/60" />
-          <div className="h-3.5 w-14 rounded bg-border/60" />
-        </div>
-        <div className="h-7 w-7 rounded-md bg-border/60" />
-      </header>
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading page"
+      className="min-h-screen flex flex-col w-full max-w-full overflow-x-hidden bg-background text-foreground"
+    >
+      <FloatingNavbarSkeleton />
 
       {/* Main Content Area */}
-      <main className="mx-auto max-w-6xl px-3 py-6 sm:px-6 sm:py-10 space-y-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-3 sm:px-6 sm:py-5 space-y-6 animate-pulse motion-reduce:animate-none">
         {/* Header Skeleton */}
         <div className="space-y-2">
           <div className="h-8 w-64 rounded-md bg-border" />
