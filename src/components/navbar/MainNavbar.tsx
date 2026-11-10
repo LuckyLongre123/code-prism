@@ -1,26 +1,55 @@
 "use client";
 
-import React, { useEffect, useSyncExternalStore, useState } from "react";
+import React, {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Sun,
-  Moon,
   GitFork,
-  Menu,
-  X,
   Home,
   Info,
+  LayoutGrid,
   Mail,
+  Menu,
+  Moon,
   Settings,
+  Sun,
+  X,
 } from "lucide-react";
 import { useThemeStore } from "@/lib/store/theme-store";
 
 const emptySubscribe = () => () => {};
 
-export function MainNavbar() {
+export interface MainNavbarProps {
+  /** Optional pathname override for deterministic SSR testing */
+  pathnameOverride?: string;
+  /** Optional mobile drawer state override for SSR testing */
+  mobileMenuOpenOverride?: boolean;
+}
+
+const NAV_LINKS = [
+  { label: "Home", href: "/", icon: Home },
+  { label: "Problems", href: "/problems", icon: LayoutGrid },
+  { label: "About", href: "/about", icon: Info },
+  { label: "Contact", href: "/contact", icon: Mail },
+  { label: "Settings", href: "/settings", icon: Settings },
+] as const;
+
+export function MainNavbar({
+  pathnameOverride,
+  mobileMenuOpenOverride,
+}: MainNavbarProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pathname = usePathname();
+  const routePathname = usePathname();
+  const pathname = pathnameOverride ?? routePathname;
+  const isMobileOpen = mobileMenuOpenOverride ?? mobileMenuOpen;
+
+  const headerRef = useRef<HTMLElement>(null);
+  const mobileDrawerRef = useRef<HTMLDivElement>(null);
 
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
@@ -63,43 +92,75 @@ export function MainNavbar() {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  const navLinks = [
-    { label: "Home", href: "/", icon: Home },
-    { label: "About", href: "/about", icon: Info },
-    { label: "Contact", href: "/contact", icon: Mail },
-    { label: "Settings", href: "/settings", icon: Settings },
-  ];
+  // Dismiss mobile drawer on Escape key or click outside
+  useEffect(() => {
+    if (!isMobileOpen) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleMouseDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const inHeader = headerRef.current?.contains(target) ?? false;
+      const inDrawer = mobileDrawerRef.current?.contains(target) ?? false;
+      if (!inHeader && !inDrawer) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("mousedown", handleMouseDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("mousedown", handleMouseDown);
+    };
+  }, [isMobileOpen]);
+
+  const checkIsActive = (href: string) => {
+    if (!pathname) return false;
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
   return (
-    <header className="sticky top-0 z-40 h-11 sm:h-12 w-full max-w-full border-b border-border bg-background/95 backdrop-blur transition-colors duration-200">
-      <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-3 sm:px-6">
-        {/* Left Side: Brand Logo */}
+    <>
+      <header
+        ref={headerRef}
+        className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-white/10 bg-black/50 backdrop-blur-xl shadow-2xl transition-all duration-300"
+      >
+        {/* Left: AlgoTrace Logo & Icon */}
         <Link
           href="/"
           aria-label="AlgoTrace Home"
-          className="group flex items-center gap-2 transition-opacity hover:opacity-90 shrink-0"
+          className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-full"
         >
-          <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
-            <GitFork className="h-3 w-3 sm:h-3.5 sm:w-3.5 rotate-90" />
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-accent border border-white/10 shadow-2xs">
+            <GitFork className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
           </div>
-          <span className="text-sm font-semibold tracking-tight text-foreground select-none">
+          <span className="font-extrabold tracking-tight text-white select-none text-sm sm:text-base">
             Algo<span className="text-accent">Trace</span>
           </span>
         </Link>
 
-        {/* Center / Right Nav Links (Desktop >= sm) */}
+        {/* Center Navigation Links (Desktop >= 768px) */}
         <nav
-          className="hidden sm:flex items-center gap-5 md:gap-6"
+          className="hidden md:flex items-center gap-1"
           aria-label="Main Navigation"
         >
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href;
+          {NAV_LINKS.map((link) => {
+            const isActive = checkIsActive(link.href);
             return (
               <Link
                 key={link.label}
                 href={link.href}
-                className={`text-xs sm:text-sm font-medium transition-colors hover:text-foreground active:scale-95 ${
-                  isActive ? "text-accent font-semibold" : "text-muted"
+                aria-current={isActive ? "page" : undefined}
+                className={`whitespace-nowrap px-4 py-1.5 rounded-full transition-all duration-300 font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                  isActive
+                    ? "bg-white/10 text-white shadow-2xs"
+                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
                 }`}
               >
                 {link.label}
@@ -108,91 +169,120 @@ export function MainNavbar() {
           })}
         </nav>
 
-        {/* Right Side: Theme Toggle & Mobile Menu Button */}
-        <div className="flex items-center gap-2">
-          {/* Desktop Theme Toggle */}
+        {/* Right Actions: Theme Toggle, Desktop GitHub Action, Mobile Hamburger (< 768px) */}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Toggle color theme"
-            className="flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
+            title="Toggle theme"
+            className="inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
             {mounted && theme === "light" ? (
-              <Moon className="h-3.5 w-3.5 text-foreground" />
+              <Moon className="h-4 w-4 text-white" aria-hidden="true" />
             ) : (
-              <Sun className="h-3.5 w-3.5 text-accent" />
+              <Sun className="h-4 w-4 text-accent" aria-hidden="true" />
             )}
           </button>
 
-          {/* Mobile Hamburger Menu Button (< sm) */}
+          <a
+            href="https://github.com"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="AlgoTrace GitHub Repository"
+            title="GitHub"
+            className="hidden md:inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+          >
+            <svg
+              className="h-4 w-4 fill-current"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+              />
+            </svg>
+          </a>
+
+          {/* Mobile Hamburger Button (< 768px) */}
           <button
             type="button"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            aria-label={mobileMenuOpen ? "Close Menu" : "Open Menu"}
-            aria-expanded={mobileMenuOpen}
-            className="sm:hidden flex h-7 w-7 items-center justify-center rounded-md border border-border bg-background text-muted transition-all active:scale-95 hover:bg-panel-hover hover:text-foreground shadow-2xs cursor-pointer"
+            aria-label={isMobileOpen ? "Close Menu" : "Open Menu"}
+            aria-expanded={isMobileOpen}
+            aria-controls="mobile-floating-nav"
+            className="md:hidden inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
           >
-            {mobileMenuOpen ? (
-              <X className="h-3.5 w-3.5 text-foreground" />
+            {isMobileOpen ? (
+              <X className="h-5 w-5 text-white" aria-hidden="true" />
             ) : (
-              <Menu className="h-3.5 w-3.5" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             )}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Mobile Drawer Menu (< sm) */}
-      {mobileMenuOpen && (
+      {/* Mobile Floating Glass Drawer (< 768px) */}
+      {isMobileOpen && (
         <div
-          className="sm:hidden border-b border-border bg-panel px-4 py-3 shadow-xl animate-in slide-in-from-top duration-150"
-          onClick={() => setMobileMenuOpen(false)}
+          ref={mobileDrawerRef}
+          id="mobile-floating-nav"
+          className="md:hidden fixed top-[5.5rem] left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-md rounded-2xl border border-white/10 bg-black/80 backdrop-blur-xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
         >
           <nav
-            className="flex flex-col space-y-1"
+            className="flex flex-col gap-1"
             aria-label="Mobile Navigation"
+            onClick={() => setMobileMenuOpen(false)}
           >
-            {navLinks.map((link) => {
+            {NAV_LINKS.map((link) => {
               const Icon = link.icon;
-              const isActive = pathname === link.href;
+              const isActive = checkIsActive(link.href);
               return (
                 <Link
                   key={link.label}
                   href={link.href}
-                  className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium transition-colors ${
+                  aria-current={isActive ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
                     isActive
-                      ? "bg-panel-border/80 text-accent font-semibold"
-                      : "text-muted hover:text-foreground hover:bg-panel-hover"
+                      ? "bg-white/10 text-white font-semibold"
+                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>{link.label}</span>
                 </Link>
               );
             })}
-            <div className="pt-2 border-t border-border mt-1">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  toggleTheme();
-                }}
-                className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer w-full"
+
+            <div className="my-1 border-t border-white/10 pt-1">
+              <a
+                href="https://github.com"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
               >
-                {mounted && theme === "light" ? (
-                  <Moon className="h-4 w-4 text-foreground shrink-0" />
-                ) : (
-                  <Sun className="h-4 w-4 text-accent shrink-0" />
-                )}
-                <span>
-                  {mounted && theme === "light"
-                    ? "Switch to Dark Mode"
-                    : "Switch to Light Mode"}
-                </span>
-              </button>
+                <svg
+                  className="h-4 w-4 fill-current shrink-0"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    fillRule="evenodd"
+                    clipRule="evenodd"
+                    d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
+                  />
+                </svg>
+                <span>GitHub</span>
+              </a>
             </div>
           </nav>
         </div>
       )}
-    </header>
+
+      {/* Reserve vertical space beneath fixed floating pill so page content never sits underneath */}
+      <div className="h-24 shrink-0" aria-hidden="true" />
+    </>
   );
 }

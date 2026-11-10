@@ -11,7 +11,7 @@ export { MainNavbar } from "./MainNavbar";
 /**
  * Context-Aware Navbar
  * - On '/workspace/*' routes: Renders WorkspaceNavbar (Logo, Problem List, Run, Debug)
- * - On '/' and all other routes: Renders MainNavbar (Logo, Home, About, Contact, Theme Toggle)
+ * - On '/problems' and all other routes: Renders MainNavbar (Floating Glass Pill: Home, Problems, About, Contact, Settings)
  */
 export function Navbar() {
   const pathname = usePathname();
