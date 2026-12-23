@@ -30,6 +30,10 @@ import { getAllProblems } from "@/problems/registry";
 import { ProblemListDropdown } from "./ProblemListDropdown";
 import { WorkspaceTimer } from "./WorkspaceTimer";
 import { Toast } from "@/components/ui/Toast";
+import {
+  buildWorkspaceProblemHref,
+  extractWorkspaceProblemSlug,
+} from "@/lib/routing/workspace-route";
 
 const emptySubscribe = () => () => {};
 
@@ -42,15 +46,12 @@ export function WorkspaceNavbar() {
 
   const theme = useThemeStore((state) => state.theme);
   const toggleTheme = useThemeStore((state) => state.toggleTheme);
-  const triggerRun = useExecutionStore((state) => state.triggerRun);
-  const triggerDebug = useExecutionStore((state) => state.triggerDebug);
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
-  const stopDebugging = useExecutionStore((state) => state.stopDebugging);
   const runMessage = useExecutionStore((state) => state.runMessage);
   const isRunning = useExecutionStore((state) => state.isRunning);
   const isExecuting = useExecutionStore((state) => state.isExecuting);
   const isBusy = isRunning || isExecuting;
-  const currentCode = useExecutionStore((state) => state.currentCode);
+  const isDebugTracing = isBusy && Boolean(runMessage?.includes("Tracing"));
 
   // Countdown interval when cooldown is active
   const isCooldownActive = cooldown > 0;
@@ -179,11 +180,11 @@ export function WorkspaceNavbar() {
     return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
-  // Determine current active problem ID from URL pathname
-  const currentProblemId = useMemo(() => {
-    const match = pathname?.match(/\/workspace\/([^/]+)/);
-    return match ? match[1] : undefined;
-  }, [pathname]);
+  // Determine current active problem ID/slug from URL pathname (/workspace/[id] or /problems/[slug])
+  const currentProblemId = useMemo(
+    () => extractWorkspaceProblemSlug(pathname),
+    [pathname],
+  );
 
   const problems = useMemo(() => getAllProblems(), []);
 
@@ -195,7 +196,9 @@ export function WorkspaceNavbar() {
         nextProblem: problems[0],
       };
     }
-    const idx = problems.findIndex((p) => p.id === currentProblemId);
+    const idx = problems.findIndex(
+      (p) => p.id === currentProblemId || p.slug === currentProblemId,
+    );
     if (idx === -1) {
       return {
         prevProblem: problems[problems.length - 1],
@@ -208,41 +211,10 @@ export function WorkspaceNavbar() {
   }, [problems, currentProblemId]);
 
   const handleRunClick = () => {
-    if (isBusy || cooldown > 0) return;
+    const store = useExecutionStore.getState();
+    if (store.isRunning || store.isExecuting || cooldown > 0) return;
     try {
-      const activeEditor = useExecutionStore.getState().activeEditor;
-      let latestCode = currentCode;
-      if (activeEditor) {
-        try {
-          const val = activeEditor.getValue();
-          if (typeof val === "string" && val.length > 0) {
-            latestCode = val;
-          }
-        } catch {}
-      }
-      if (latestCode !== currentCode) {
-        useExecutionStore.getState().setCurrentCode(latestCode);
-      }
-      useExecutionStore.getState().setEditorFullscreen(false);
-      useExecutionStore.getState().setIsFocusMode(false);
-      useExecutionStore.getState().setVisualizerFullscreen(false);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("codeprism:maximize-bottom-panel"),
-        );
-      }
-      triggerRun();
-
-      // Auto-scroll on small screens (<1024px) to the Test Results bottom panel
-      if (typeof window !== "undefined" && window.innerWidth < 1024) {
-        window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
-        setTimeout(() => {
-          const bottomPanel = document.getElementById("mobile-bottom-panel");
-          if (bottomPanel) {
-            bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        }, 50);
-      }
+      store.requestRun();
     } catch (err: any) {
       if (err instanceof RateLimitError || err?.name === "RateLimitError") {
         const remaining = err.secondsRemaining ?? 3;
@@ -253,11 +225,12 @@ export function WorkspaceNavbar() {
   };
 
   const handleDebugClick = () => {
-    if (isBusy || cooldown > 0) return;
+    if (cooldown > 0) return;
 
     try {
-      const activeEditor = useExecutionStore.getState().activeEditor;
-      let latestCode = currentCode;
+      const store = useExecutionStore.getState();
+      const activeEditor = store.activeEditor;
+      let latestCode = store.currentCode;
       if (activeEditor) {
         try {
           const val = activeEditor.getValue();
@@ -266,17 +239,12 @@ export function WorkspaceNavbar() {
           }
         } catch {}
       }
-      if (latestCode !== currentCode) {
-        useExecutionStore.getState().setCurrentCode(latestCode);
+      if (latestCode !== store.currentCode) {
+        store.setCurrentCode(latestCode);
       }
-      useExecutionStore.getState().setEditorFullscreen(false);
-      useExecutionStore.getState().setIsFocusMode(false);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(
-          new CustomEvent("codeprism:maximize-bottom-panel"),
-        );
-      }
-      triggerDebug();
+      store.setEditorFullscreen(false);
+      store.setIsFocusMode(false);
+      store.triggerDebug();
 
       // Auto-scroll on small screens (<1024px) to the Visualizer bottom panel
       if (typeof window !== "undefined" && window.innerWidth < 1024) {
@@ -345,7 +313,10 @@ export function WorkspaceNavbar() {
           <div className="hidden sm:flex items-center text-muted shrink-0">
             {prevProblem ? (
               <Link
-                href={`/workspace/${prevProblem.id}`}
+                href={buildWorkspaceProblemHref(
+                  prevProblem.slug || prevProblem.id,
+                  pathname,
+                )}
                 aria-label={`Previous Problem: ${prevProblem.title}`}
                 title={`Previous Problem: ${prevProblem.title}`}
                 className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
@@ -364,7 +335,10 @@ export function WorkspaceNavbar() {
             )}
             {nextProblem ? (
               <Link
-                href={`/workspace/${nextProblem.id}`}
+                href={buildWorkspaceProblemHref(
+                  nextProblem.slug || nextProblem.id,
+                  pathname,
+                )}
                 aria-label={`Next Problem: ${nextProblem.title}`}
                 title={`Next Problem: ${nextProblem.title}`}
                 className="flex h-7 w-7 items-center justify-center rounded-md hover:bg-panel-hover hover:text-foreground transition-colors cursor-pointer"
@@ -443,7 +417,7 @@ export function WorkspaceNavbar() {
             <button
               id="stop-debugging-btn"
               type="button"
-              onClick={stopDebugging}
+              onClick={() => useExecutionStore.getState().stopDebugging()}
               aria-label="Stop Debugging and Exit Debug Mode"
               title="Stop Debugging and Exit Debug Mode"
               className="inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-rose-400 hover:text-rose-300 transition-all active:scale-95 shadow-2xs group cursor-pointer"
@@ -455,7 +429,7 @@ export function WorkspaceNavbar() {
             <button
               id="start-debugging-btn"
               type="button"
-              disabled={isBusy || cooldown > 0}
+              disabled={isDebugTracing || cooldown > 0}
               onClick={handleDebugClick}
               aria-label={
                 cooldown > 0
@@ -468,10 +442,10 @@ export function WorkspaceNavbar() {
                   : "Debug Code (Ctrl+Shift+Enter / ⌘+Shift+Enter)"
               }
               className={`inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-panel-border/80 hover:bg-panel-hover border border-border px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-foreground transition-all active:scale-95 shadow-2xs group cursor-pointer ${
-                isBusy || cooldown > 0 ? "opacity-75 cursor-not-allowed" : ""
+                isDebugTracing || cooldown > 0 ? "opacity-75 cursor-not-allowed" : ""
               }`}
             >
-              {isBusy && runMessage?.includes("Tracing") ? (
+              {isDebugTracing ? (
                 <>
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-medium" />
                   <span>Tracing...</span>

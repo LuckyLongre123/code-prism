@@ -8,3 +8,4 @@ import { fetchProblemBySlugFromDb } from "@/lib/db/repository";
 export const getCachedProblemBySlugForSeo = cache(async (slug: string) => {
   return fetchProblemBySlugFromDb(slug);
 });
+

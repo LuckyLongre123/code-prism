@@ -1,22 +1,21 @@
-import { describe, it, expect, mock } from "bun:test";
-import React from "react";
+import { describe, expect, it, mock } from "bun:test";
 import { renderToString } from "react-dom/server";
 
 mock.module("next/navigation", () => ({
   useRouter: () => ({
-    push: () => {},
-    replace: () => {},
-    prefetch: () => {},
-    back: () => {},
+    push: () => { },
+    replace: () => { },
+    prefetch: () => { },
+    back: () => { },
   }),
   usePathname: () => "/",
   useSearchParams: () => new URLSearchParams(),
 }));
 
-import ProblemLibraryPage from "@/app/page";
-import { ProblemTable } from "../ProblemTable";
-import { CategoryFilter } from "../CategoryFilter";
+import ProblemLibraryPage from "@/app/problems/page";
 import { ProblemDef } from "@/types";
+import { CategoryFilter } from "../CategoryFilter";
+import { ProblemTable } from "../ProblemTable";
 
 const mockProblems: ProblemDef[] = [
   {
@@ -96,18 +95,18 @@ describe("Problem Catalog UI/UX Overhaul (LeetCode Aesthetic)", () => {
       const html = renderToString(
         <CategoryFilter
           selectedCategory="All"
-          onSelectCategory={() => {}}
+          onSelectCategory={() => { }}
           selectedPillar="all"
-          onSelectPillar={() => {}}
+          onSelectPillar={() => { }}
           selectedDifficulty="All"
-          onSelectDifficulty={() => {}}
+          onSelectDifficulty={() => { }}
           selectedStatus="All"
-          onSelectStatus={() => {}}
+          onSelectStatus={() => { }}
           searchQuery=""
-          onSearchChange={() => {}}
+          onSearchChange={() => { }}
           pillarCounts={{ all: 303 }}
           difficultyCounts={{ All: 303, Easy: 100, Medium: 150, Hard: 53 }}
-          onResetFilters={() => {}}
+          onResetFilters={() => { }}
           hasActiveFilters={false}
           totalFilteredCount={303}
           totalCount={303}
@@ -126,18 +125,18 @@ describe("Problem Catalog UI/UX Overhaul (LeetCode Aesthetic)", () => {
       const html = renderToString(
         <CategoryFilter
           selectedCategory="All"
-          onSelectCategory={() => {}}
+          onSelectCategory={() => { }}
           selectedPillar="all"
-          onSelectPillar={() => {}}
+          onSelectPillar={() => { }}
           selectedDifficulty="All"
-          onSelectDifficulty={() => {}}
+          onSelectDifficulty={() => { }}
           selectedStatus="All"
-          onSelectStatus={() => {}}
+          onSelectStatus={() => { }}
           searchQuery=""
-          onSearchChange={() => {}}
+          onSearchChange={() => { }}
           pillarCounts={{ all: 303 }}
           difficultyCounts={{ All: 303, Easy: 100, Medium: 150, Hard: 53 }}
-          onResetFilters={() => {}}
+          onResetFilters={() => { }}
           hasActiveFilters={true}
           totalFilteredCount={303}
           totalCount={303}
@@ -155,18 +154,18 @@ describe("Problem Catalog UI/UX Overhaul (LeetCode Aesthetic)", () => {
       const html = renderToString(
         <CategoryFilter
           selectedCategory="All"
-          onSelectCategory={() => {}}
+          onSelectCategory={() => { }}
           selectedPillar="all"
-          onSelectPillar={() => {}}
+          onSelectPillar={() => { }}
           selectedDifficulty="All"
-          onSelectDifficulty={() => {}}
+          onSelectDifficulty={() => { }}
           selectedStatus="All"
-          onSelectStatus={() => {}}
+          onSelectStatus={() => { }}
           searchQuery=""
-          onSearchChange={() => {}}
+          onSearchChange={() => { }}
           pillarCounts={{ all: 303 }}
           difficultyCounts={{ All: 303 }}
-          onResetFilters={() => {}}
+          onResetFilters={() => { }}
           hasActiveFilters={false}
           totalFilteredCount={303}
           totalCount={303}
@@ -183,18 +182,18 @@ describe("Problem Catalog UI/UX Overhaul (LeetCode Aesthetic)", () => {
       const html = renderToString(
         <CategoryFilter
           selectedCategory="All"
-          onSelectCategory={() => {}}
+          onSelectCategory={() => { }}
           selectedPillar="arrays"
-          onSelectPillar={() => {}}
+          onSelectPillar={() => { }}
           selectedDifficulty="All"
-          onSelectDifficulty={() => {}}
+          onSelectDifficulty={() => { }}
           selectedStatus="All"
-          onSelectStatus={() => {}}
+          onSelectStatus={() => { }}
           searchQuery=""
-          onSearchChange={() => {}}
+          onSearchChange={() => { }}
           pillarCounts={{ all: 303, arrays: 40 }}
           difficultyCounts={{ All: 303 }}
-          onResetFilters={() => {}}
+          onResetFilters={() => { }}
           hasActiveFilters={false}
           totalFilteredCount={40}
           totalCount={303}
@@ -213,18 +212,18 @@ describe("Problem Catalog UI/UX Overhaul (LeetCode Aesthetic)", () => {
       const html = renderToString(
         <CategoryFilter
           selectedCategory="Intervals"
-          onSelectCategory={() => {}}
+          onSelectCategory={() => { }}
           selectedPillar="arrays"
-          onSelectPillar={() => {}}
+          onSelectPillar={() => { }}
           selectedDifficulty="All"
-          onSelectDifficulty={() => {}}
+          onSelectDifficulty={() => { }}
           selectedStatus="All"
-          onSelectStatus={() => {}}
+          onSelectStatus={() => { }}
           searchQuery=""
-          onSearchChange={() => {}}
+          onSearchChange={() => { }}
           pillarCounts={{ all: 303, arrays: 40 }}
           difficultyCounts={{ All: 303 }}
-          onResetFilters={() => {}}
+          onResetFilters={() => { }}
           hasActiveFilters={true}
           totalFilteredCount={10}
           totalCount={303}

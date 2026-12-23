@@ -8,3 +8,4 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const problems = await fetchAllProblemsFromDb();
   return buildSitemapEntries(problems, getSiteUrl());
 }
+

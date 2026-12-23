@@ -4,10 +4,11 @@ import { Code2, GitFork, Heart } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
+import { isWorkspaceRoute } from "@/lib/routing/workspace-route";
 
 /**
  * Global responsive application footer.
- * Dynamically hidden on `/workspace/[id]` routes to prevent interference with
+ * Dynamically hidden on `/workspace/[id]` and `/problems/[slug]` routes to prevent interference with
  * the 100dvh full-screen resizable workspace layout.
  */
 export function Footer() {
@@ -19,11 +20,8 @@ export function Footer() {
     setCurrentYear(new Date().getFullYear());
   }, []);
 
-  // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id])
-  const isWorkspaceEditor = Boolean(
-    pathname && /^\/workspace\/[^/]+/.test(pathname),
-  );
-  if (isWorkspaceEditor) {
+  // Safe conditional exclusion strictly for full-screen workspace routes (/workspace/[id] or /problems/[slug])
+  if (isWorkspaceRoute(pathname)) {
     return null;
   }
   return (

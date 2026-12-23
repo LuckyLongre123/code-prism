@@ -30,7 +30,10 @@ describe("Global Application Footer", () => {
     expect(html).toContain(String(new Date().getFullYear()));
   });
 
-  it("renders footer on /about, /contact, and /settings routes", () => {
+  it("renders footer on /problems catalogue, /about, /contact, and /settings routes", () => {
+    mockPathname = "/problems";
+    expect(renderToString(<Footer />)).toContain("CodePrism");
+
     mockPathname = "/about";
     expect(renderToString(<Footer />)).toContain("CodePrism");
 
@@ -41,10 +44,12 @@ describe("Global Application Footer", () => {
     expect(renderToString(<Footer />)).toContain("CodePrism");
   });
 
-  it("strictly returns null and does NOT render on /workspace/[id] routes", () => {
+  it("strictly returns null and does NOT render on /workspace/[id] or /problems/[slug] routes", () => {
     mockPathname = "/workspace/linked-list-cycle";
-    const html = renderToString(<Footer />);
-    expect(html).toBe("");
+    expect(renderToString(<Footer />)).toBe("");
+
+    mockPathname = "/problems/middle-of-the-linked-list";
+    expect(renderToString(<Footer />)).toBe("");
   });
 
   it("strictly returns null on nested workspace subroutes", () => {
