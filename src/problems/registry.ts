@@ -279,6 +279,59 @@ export function isProblemReadyToRun(problem: ProblemDef | any): boolean {
 }
 
 /**
+ * Evaluates whether a catalog or cached problem item is Ready to Run,
+ * supporting both lightweight CachedProblemItem summaries (via isImplemented)
+ * and full ProblemDef objects (via isProblemReadyToRun).
+ */
+export function isCatalogProblemReadyToRun(problem: any): boolean {
+  if (!problem) return false;
+  if (problem.isImplemented === true) return true;
+  if (isProblemReadyToRun(problem)) return true;
+  if (problem.isImplemented === undefined) {
+    const slugOrId = problem.slug || problem.id;
+    if (slugOrId) {
+      const full = getProblemById(slugOrId);
+      if (full) {
+        return Boolean(full.isImplemented || isProblemReadyToRun(full));
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Evaluates whether a catalog or cached problem item matches a search query
+ * across title, category, topic, id/slug, difficulty, and question number.
+ */
+export function matchesProblemSearchQuery(
+  problem: any,
+  rawQuery: string,
+): boolean {
+  const query = rawQuery.toLowerCase().trim();
+  if (query === "") return true;
+
+  const titleMatch = (problem.title || "").toLowerCase().includes(query);
+  const categoryMatch = (problem.category || "").toLowerCase().includes(query);
+  const topicMatch = (problem.topic || "").toLowerCase().includes(query);
+  const idMatch = (problem.id || "").toLowerCase().includes(query);
+  const slugMatch = (problem.slug || "").toLowerCase().includes(query);
+  const diffMatch = (problem.difficulty || "").toLowerCase().includes(query);
+  const numMatch = problem.questionNumber
+    ? String(problem.questionNumber).includes(query)
+    : false;
+
+  return (
+    titleMatch ||
+    categoryMatch ||
+    topicMatch ||
+    idMatch ||
+    slugMatch ||
+    diffMatch ||
+    numMatch
+  );
+}
+
+/**
  * Evaluates whether a problem is Ready to Visualize:
  * Checks if isImplemented is true AND visualizerConfig.type exists (and is not null or 'none' or 'code-only').
  */
