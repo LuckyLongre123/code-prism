@@ -696,7 +696,7 @@ async function syncAll303() {
     }
 
     // 1. Check if we have a direct LeetCode slug mapping
-    let leetcodeSlug = SLUG_MAPPING[p.slug] || p.slug;
+    const leetcodeSlug = SLUG_MAPPING[p.slug] || p.slug;
 
     console.log(`🔍 ${prefix} Attempting fetch with slug "${leetcodeSlug}"...`);
     const lcRes = await fetchFromLeetCode(leetcodeSlug);

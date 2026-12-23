@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete + 125 Quick Tasks)
-stopped_at: Quick Task 125 complete - Legal Compliance (ce122a6) & Senior SEO/Accessibility Audit
-last_updated: "2026-11-10T16:29:00+05:30"
+stopped_at: Quick Task 261223-q86 complete - Fix Problem List drawer filters to mirror /problems catalogue
+last_updated: "2026-12-23T18:58:00+05:30"
 resume_file: .planning/.continue-here.md
 ---
 
@@ -182,6 +182,7 @@ Resume file: none
 | 123 | Global brand refactor renaming AlgoTrace -> CodePrism across UI logos, SEO templates/schemas, worker/storage keys, package.json, README.md & .env.example | 2026-11-10 | c649862                        | Complete | .planning/quick/261110-codeprism-brand-refactor                              |
 | 124 | Legal compliance safeguards (GDPR self-hosted next/font/google typography, footer legal links, /legal/terms, /legal/privacy, /legal/dmca & tests)         | 2026-11-10 | ce122a6                        | Complete | .planning/quick/261110-legal-compliance-gdpr-footer                          |
 | 125 | Senior-level SEO & accessibility audit (strict https, <=60/<=160 metadata & canonicals, single h1/h2 hierarchy, next/image diagrams & aria-label fixes) | 2026-11-10 | pending                        | Complete | .planning/quick/261110-seo-accessibility-audit                             |
+| 261223-q86 | Fix Problem List drawer filters to reuse/mirror /problems catalogue logic and counts                                                                 | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-q86-fix-problem-list-drawer-filters                  |
 
 ---
 
