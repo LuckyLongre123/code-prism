@@ -113,40 +113,40 @@ export function PointerBadge({
 
       {/* Structured Tooltip Popover (VARS-02, D-13, D-14) */}
       <div
-        className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 min-w-[150px] p-2 rounded-md bg-zinc-900/95 backdrop-blur-md border border-zinc-700/80 shadow-2xl text-left font-mono text-[11px] leading-tight transition-all duration-150 pointer-events-auto ${
+        className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-50 min-w-[150px] p-2 rounded-md bg-panel/95 backdrop-blur-md border border-border/80 shadow-2xl text-left font-mono text-[11px] leading-tight transition-all duration-150 pointer-events-auto ${
           isOpen
             ? "opacity-100 scale-100 visible"
             : "opacity-0 scale-95 invisible group-hover:opacity-100 group-hover:scale-100 group-hover:visible"
         }`}
       >
-        <div className="flex items-center justify-between gap-2 border-b border-zinc-700/60 pb-1 mb-1">
-          <span className="font-bold uppercase tracking-wide text-zinc-200">
+        <div className="flex items-center justify-between gap-2 border-b border-border/60 pb-1 mb-1">
+          <span className="font-bold uppercase tracking-wide text-foreground">
             {name}
           </span>
           {nodeId && (
-            <span className="text-[10px] text-zinc-400 font-mono">
+            <span className="text-[10px] text-muted font-mono">
               {nodeId}
             </span>
           )}
         </div>
 
         {valDisplay && (
-          <div className="text-zinc-300 py-0.5 text-[11px] font-semibold">
+          <div className="text-muted-fg py-0.5 text-[11px] font-semibold">
             {valDisplay}
           </div>
         )}
 
         {/* Next Pointer (.next) - Hidden in implicit-graph mode */}
         {!isImplicitGraph && (
-          <div className="text-zinc-400 py-0.5 text-[10.5px]">
+          <div className="text-muted py-0.5 text-[10.5px]">
             {nextDisplay}
           </div>
         )}
 
         {/* Active Tracked Pointers List - Shown in implicit-graph mode */}
         {isImplicitGraph && pointersList.length > 0 && (
-          <div className="mt-1 pt-1 border-t border-zinc-700/60 text-[10.5px]">
-            <span className="text-zinc-400 text-[10px] uppercase font-semibold block mb-0.5">
+          <div className="mt-1 pt-1 border-t border-border/60 text-[10.5px]">
+            <span className="text-muted text-[10px] uppercase font-semibold block mb-0.5">
               Active Pointers:
             </span>
             <div className="flex flex-wrap gap-1">
@@ -176,7 +176,7 @@ export function PointerBadge({
             type="button"
             onClick={handleExpand}
             onTouchEnd={handleExpand}
-            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 px-2 py-1.5 text-[10.5px] text-zinc-200 font-semibold transition-colors cursor-pointer border border-zinc-700/60 pointer-events-auto touch-manipulation"
+            className="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded bg-panel-border hover:bg-panel-hover active:bg-panel-hover px-2 py-1.5 text-[10.5px] text-foreground font-semibold transition-colors cursor-pointer border border-border/60 pointer-events-auto touch-manipulation"
           >
             <Maximize2 className="h-3 w-3" />
             <span>Expand</span>

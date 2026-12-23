@@ -36,7 +36,7 @@ export function TimelineScrubber({
       if (frame.event === "mutation") {
         color = "#f59e0b"; // Amber
       } else if (frame.event === "return") {
-        color = "#3b82f6"; // Blue
+        color = "#0a84ff"; // LC Blue
       } else if (frame.event === "error") {
         color = "#ef4444"; // Red
       }

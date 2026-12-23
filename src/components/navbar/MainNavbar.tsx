@@ -129,18 +129,18 @@ export function MainNavbar({
     <>
       <header
         ref={headerRef}
-        className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-white/10 bg-black/50 backdrop-blur-xl shadow-2xl transition-all duration-300"
+        className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-border/80 bg-panel/80 backdrop-blur-xl shadow-2xl transition-all duration-300"
       >
         {/* Left: CodePrism Logo & Icon */}
         <Link
           href="/"
           aria-label="CodePrism Home"
-          className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 rounded-full"
+          className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 rounded-full"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-accent border border-white/10 shadow-2xs">
+          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-background/80 text-accent border border-border/80 shadow-2xs">
             <GitFork className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
           </div>
-          <span className="font-extrabold tracking-tight text-white select-none text-sm sm:text-base">
+          <span className="font-extrabold tracking-tight text-foreground select-none text-sm sm:text-base">
             Code<span className="text-accent">Prism</span>
           </span>
         </Link>
@@ -157,10 +157,10 @@ export function MainNavbar({
                 key={link.label}
                 href={link.href}
                 aria-current={isActive ? "page" : undefined}
-                className={`whitespace-nowrap px-4 py-1.5 rounded-full transition-all duration-300 font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                className={`whitespace-nowrap px-4 py-1.5 rounded-full transition-all duration-300 font-medium text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 ${
                   isActive
-                    ? "bg-white/10 text-white shadow-2xs"
-                    : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
+                    ? "bg-panel-hover text-foreground shadow-2xs"
+                    : "text-muted-fg hover:text-foreground hover:bg-panel-hover/60"
                 }`}
               >
                 {link.label}
@@ -176,10 +176,10 @@ export function MainNavbar({
             onClick={toggleTheme}
             aria-label="Toggle color theme"
             title="Toggle theme"
-            className="inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="inline-flex items-center justify-center rounded-full p-2 text-muted-fg hover:text-foreground hover:bg-panel-hover transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
           >
             {mounted && theme === "light" ? (
-              <Moon className="h-4 w-4 text-white" aria-hidden="true" />
+              <Moon className="h-4 w-4 text-foreground" aria-hidden="true" />
             ) : (
               <Sun className="h-4 w-4 text-accent" aria-hidden="true" />
             )}
@@ -191,7 +191,7 @@ export function MainNavbar({
             rel="noreferrer"
             aria-label="CodePrism GitHub Repository"
             title="GitHub"
-            className="hidden md:inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="hidden md:inline-flex items-center justify-center rounded-full p-2 text-muted-fg hover:text-foreground hover:bg-panel-hover transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
           >
             <svg
               className="h-4 w-4 fill-current"
@@ -213,10 +213,10 @@ export function MainNavbar({
             aria-label={isMobileOpen ? "Close Menu" : "Open Menu"}
             aria-expanded={isMobileOpen}
             aria-controls="mobile-floating-nav"
-            className="md:hidden inline-flex items-center justify-center rounded-full p-2 text-zinc-300 hover:text-white hover:bg-white/10 transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+            className="md:hidden inline-flex items-center justify-center rounded-full p-2 text-muted-fg hover:text-foreground hover:bg-panel-hover transition-all cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
           >
             {isMobileOpen ? (
-              <X className="h-5 w-5 text-white" aria-hidden="true" />
+              <X className="h-5 w-5 text-foreground" aria-hidden="true" />
             ) : (
               <Menu className="h-5 w-5" aria-hidden="true" />
             )}
@@ -229,7 +229,7 @@ export function MainNavbar({
         <div
           ref={mobileDrawerRef}
           id="mobile-floating-nav"
-          className="md:hidden fixed top-[5.5rem] left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-md rounded-2xl border border-white/10 bg-black/80 backdrop-blur-xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+          className="md:hidden fixed top-[5.5rem] left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-md rounded-2xl border border-border/80 bg-panel/95 backdrop-blur-xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
         >
           <nav
             className="flex flex-col gap-1"
@@ -244,10 +244,10 @@ export function MainNavbar({
                   key={link.label}
                   href={link.href}
                   aria-current={isActive ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+                  className={`flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 ${
                     isActive
-                      ? "bg-white/10 text-white font-semibold"
-                      : "text-zinc-400 hover:text-zinc-200 hover:bg-white/5"
+                      ? "bg-panel-hover text-foreground font-semibold"
+                      : "text-muted-fg hover:text-foreground hover:bg-panel-hover/60"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -256,12 +256,12 @@ export function MainNavbar({
               );
             })}
 
-            <div className="my-1 border-t border-white/10 pt-1">
+            <div className="my-1 border-t border-border/60 pt-1">
               <a
                 href="https://github.com"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-zinc-400 hover:text-zinc-200 hover:bg-white/5 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted-fg hover:text-foreground hover:bg-panel-hover/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
               >
                 <svg
                   className="h-4 w-4 fill-current shrink-0"

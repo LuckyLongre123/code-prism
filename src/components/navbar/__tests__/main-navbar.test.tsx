@@ -13,7 +13,7 @@ describe("MainNavbar Floating Glassmorphism Pill Redesign", () => {
     expect(html).toContain("w-[95%] md:w-[92%] max-w-5xl");
     expect(html).toContain("px-4 md:px-6 py-3");
     expect(html).toContain(
-      "rounded-full border border-white/10 bg-black/50 backdrop-blur-xl shadow-2xl",
+      "rounded-full border border-border/80 bg-panel/80 backdrop-blur-xl shadow-2xl",
     );
   });
 
@@ -38,8 +38,8 @@ describe("MainNavbar Floating Glassmorphism Pill Redesign", () => {
 
     // Active route pill & non-color aria-current="page" indicator
     expect(html).toContain('aria-current="page"');
-    expect(html).toContain("bg-white/10 text-white");
-    expect(html).toContain("text-zinc-400 hover:text-zinc-200");
+    expect(html).toContain("bg-panel-hover text-foreground");
+    expect(html).toContain("text-muted-fg hover:text-foreground");
     expect(html).toContain(
       "whitespace-nowrap px-4 py-1.5 rounded-full transition-all duration-300 font-medium text-sm",
     );
@@ -50,8 +50,8 @@ describe("MainNavbar Floating Glassmorphism Pill Redesign", () => {
       <MainNavbar pathnameOverride="/problems" />,
     );
 
-    expect(closedHtml).toContain("font-extrabold tracking-tight text-white");
-    expect(closedHtml).toContain("hover:bg-white/10");
+    expect(closedHtml).toContain("font-extrabold tracking-tight text-foreground");
+    expect(closedHtml).toContain("hover:bg-panel-hover");
     expect(closedHtml).toContain('aria-label="Toggle color theme"');
     expect(closedHtml).toContain('aria-label="CodePrism GitHub Repository"');
 

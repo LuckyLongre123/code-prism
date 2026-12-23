@@ -18,8 +18,8 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
 
   const activeStyle = isActive
     ? {
-        borderColor: activePointerColor || "#22c55e",
-        boxShadow: `0 0 16px ${activePointerColor || "#22c55e"}55`,
+        borderColor: activePointerColor || "#00b8a3",
+        boxShadow: `0 0 16px ${activePointerColor || "#00b8a3"}55`,
         transform: "scale(1.04)",
       }
     : undefined;

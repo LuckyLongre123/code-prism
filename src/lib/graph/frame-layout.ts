@@ -28,13 +28,13 @@ export function getPointerThemeColor(name: string): string {
     normalized === "slow" ||
     normalized === "tortoise"
   ) {
-    return "#22c55e"; // easy green
+    return "#00b8a3"; // easy teal
   }
   if (normalized === "fast" || normalized === "hare") {
     return "#FFA116"; // amber
   }
   if (normalized === "prev") {
-    return "#3b82f6"; // lc-blue
+    return "#0a84ff"; // lc-blue
   }
   if (normalized === "dummy") {
     return "#a855f7"; // purple
@@ -663,14 +663,14 @@ export function computeDynamicHierarchicalGraph(
                 strokeWidth: 2.5,
                 strokeDasharray: "6 4",
               }
-            : { stroke: "#3b82f6", strokeWidth: 2.5 },
+            : { stroke: "#0a84ff", strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
             ? "#10B981"
             : traversedInfo
               ? traversedInfo.color
-              : "#3b82f6",
+              : "#0a84ff",
           width: 14,
           height: 14,
         },

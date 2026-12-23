@@ -264,7 +264,7 @@ export function CategoryFilter({
               onClick={() => onSelectCategory("All")}
               className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                 selectedCategory === "All"
-                  ? "bg-zinc-800 text-foreground font-semibold border-zinc-600/80 shadow-xs ring-1 ring-white/5"
+                  ? "bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-white/5"
                   : "bg-zinc-800/40 text-muted border-zinc-700/40 hover:bg-zinc-800/70 hover:text-foreground hover:border-zinc-600/60"
               }`}
             >
@@ -279,7 +279,7 @@ export function CategoryFilter({
                   onClick={() => onSelectCategory(cat)}
                   className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                     isCatActive
-                      ? "bg-zinc-800 text-foreground font-semibold border-zinc-600/80 shadow-xs ring-1 ring-white/5"
+                      ? "bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-white/5"
                       : "bg-zinc-800/40 text-muted border-zinc-700/40 hover:bg-zinc-800/70 hover:text-foreground hover:border-zinc-600/60"
                   }`}
                 >

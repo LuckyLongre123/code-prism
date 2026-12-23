@@ -23,6 +23,13 @@
   --color-muted-fg: var(--muted-fg);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: #1a1a1a;
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--foreground);
+  --color-secondary: var(--panel-border);
+  --color-error-surface: var(--error-surface);
+  --color-error-border: var(--error-border);
+  --color-error-fg: var(--error-fg);
 
   /* LeetCode Difficulties */
   --color-easy: #00b8a3;
@@ -54,6 +61,18 @@
   --scrollbar-thumb: #d4d4d8;
   --scrollbar-thumb-hover: #a1a1aa;
   --sash-default-indicator: rgba(0, 0, 0, 0.25);
+  --error-surface: #281414;
+  --error-border: #482020;
+  --error-fg: #f87171;
+  --inline-eval-fg: #a9b1d6;
+  --inline-eval-bg: rgba(115, 122, 162, 0.18);
+  --inline-eval-border: rgba(169, 177, 214, 0.35);
+  --inline-eval-true-fg: #5eead4;
+  --inline-eval-true-bg: rgba(45, 212, 191, 0.18);
+  --inline-eval-true-border: rgba(94, 234, 212, 0.45);
+  --inline-eval-false-fg: #fda4af;
+  --inline-eval-false-bg: rgba(251, 113, 133, 0.18);
+  --inline-eval-false-border: rgba(253, 164, 175, 0.45);
 
   /* Custom Theme-Aware SVG Cursors: Dark pointer for Light Theme */
   --cursor-default:
@@ -86,6 +105,18 @@ html.dark {
   --scrollbar-thumb: #3a3a3c;
   --scrollbar-thumb-hover: #545458;
   --sash-default-indicator: rgba(255, 255, 255, 0.22);
+  --error-surface: #281414;
+  --error-border: #482020;
+  --error-fg: #f87171;
+  --inline-eval-fg: #a9b1d6;
+  --inline-eval-bg: rgba(115, 122, 162, 0.18);
+  --inline-eval-border: rgba(169, 177, 214, 0.35);
+  --inline-eval-true-fg: #5eead4;
+  --inline-eval-true-bg: rgba(45, 212, 191, 0.18);
+  --inline-eval-true-border: rgba(94, 234, 212, 0.45);
+  --inline-eval-false-fg: #fda4af;
+  --inline-eval-false-bg: rgba(251, 113, 133, 0.18);
+  --inline-eval-false-border: rgba(253, 164, 175, 0.45);
 
   /* Custom Theme-Aware SVG Cursors: Light pointer for Dark Theme */
   --cursor-default:
@@ -357,7 +388,7 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
     var(--font-jetbrains-mono), "JetBrains Mono", monospace !important;
   font-size: 11.5px !important;
   line-height: normal !important;
-  color: #a9b1d6 !important;
+  color: var(--inline-eval-fg) !important;
   white-space: pre !important;
   pointer-events: none !important;
   user-select: none !important;
@@ -365,8 +396,8 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
   border-radius: 4px !important;
   padding: 1px 7px !important;
   margin-left: 12px !important;
-  background: rgba(115, 122, 162, 0.18) !important;
-  border: 1px solid rgba(169, 177, 214, 0.35) !important;
+  background: var(--inline-eval-bg) !important;
+  border: 1px solid var(--inline-eval-border) !important;
   vertical-align: middle !important;
   box-sizing: border-box !important;
 }
@@ -380,9 +411,9 @@ html.dark .monaco-editor .algo-inline-eval-active-line {
 .monaco-editor .algo-inline-eval-true,
 .monaco-editor span.algo-inline-eval-true,
 .monaco-editor .view-line span.algo-inline-eval-true {
-  color: #5eead4 !important;
-  background: rgba(45, 212, 191, 0.18) !important;
-  border-color: rgba(94, 234, 212, 0.45) !important;
+  color: var(--inline-eval-true-fg) !important;
+  background: var(--inline-eval-true-bg) !important;
+  border-color: var(--inline-eval-true-border) !important;
 }
 
 .dark .algo-inline-eval-true,
@@ -393,9 +424,9 @@ html.dark .monaco-editor .algo-inline-eval-true,
 html.dark .monaco-editor span.algo-inline-eval-true,
 .dark .monaco-editor .view-line span.algo-inline-eval-true,
 html.dark .monaco-editor .view-line span.algo-inline-eval-true {
-  color: #5eead4 !important;
-  background: rgba(45, 212, 191, 0.18) !important;
-  border-color: rgba(94, 234, 212, 0.45) !important;
+  color: var(--inline-eval-true-fg) !important;
+  background: var(--inline-eval-true-bg) !important;
+  border-color: var(--inline-eval-true-border) !important;
 }
 
 /* Conditional False Evaluation (Bright Rose/Coral Accent) */
@@ -403,9 +434,9 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-true {
 .monaco-editor .algo-inline-eval-false,
 .monaco-editor span.algo-inline-eval-false,
 .monaco-editor .view-line span.algo-inline-eval-false {
-  color: #fda4af !important;
-  background: rgba(251, 113, 133, 0.18) !important;
-  border-color: rgba(253, 164, 175, 0.45) !important;
+  color: var(--inline-eval-false-fg) !important;
+  background: var(--inline-eval-false-bg) !important;
+  border-color: var(--inline-eval-false-border) !important;
 }
 
 .dark .algo-inline-eval-false,
@@ -416,9 +447,9 @@ html.dark .monaco-editor .algo-inline-eval-false,
 html.dark .monaco-editor span.algo-inline-eval-false,
 .dark .monaco-editor .view-line span.algo-inline-eval-false,
 html.dark .monaco-editor .view-line span.algo-inline-eval-false {
-  color: #fda4af !important;
-  background: rgba(251, 113, 133, 0.18) !important;
-  border-color: rgba(253, 164, 175, 0.45) !important;
+  color: var(--inline-eval-false-fg) !important;
+  background: var(--inline-eval-false-bg) !important;
+  border-color: var(--inline-eval-false-border) !important;
 }
 
 /* Non-Conditional Variables / Assignment Evaluation (High-Contrast Slate) */
@@ -426,9 +457,9 @@ html.dark .monaco-editor .view-line span.algo-inline-eval-false {
 .monaco-editor .algo-inline-eval-muted,
 .monaco-editor span.algo-inline-eval-muted,
 .monaco-editor .view-line span.algo-inline-eval-muted {
-  color: #a9b1d6 !important;
-  background: rgba(115, 122, 162, 0.18) !important;
-  border-color: rgba(169, 177, 214, 0.35) !important;
+  color: var(--inline-eval-fg) !important;
+  background: var(--inline-eval-bg) !important;
+  border-color: var(--inline-eval-border) !important;
 }
 
 .dark .algo-inline-eval-muted,
@@ -439,9 +470,9 @@ html.dark .monaco-editor .algo-inline-eval-muted,
 html.dark .monaco-editor span.algo-inline-eval-muted,
 .dark .monaco-editor .view-line span.algo-inline-eval-muted,
 html.dark .monaco-editor .view-line span.algo-inline-eval-muted {
-  color: #a9b1d6 !important;
-  background: rgba(115, 122, 162, 0.18) !important;
-  border-color: rgba(169, 177, 214, 0.35) !important;
+  color: var(--inline-eval-fg) !important;
+  background: var(--inline-eval-bg) !important;
+  border-color: var(--inline-eval-border) !important;
 }
 
 /* =========================================================================
@@ -511,7 +542,7 @@ html.dark .monaco-editor .algo-error-line {
 .algo-error-text,
 .monaco-editor .algo-error-text,
 .monaco-editor .view-line span.algo-error-text {
-  color: #f87171 !important;
+  color: var(--error-fg) !important;
   font-weight: 500 !important;
 }
 
