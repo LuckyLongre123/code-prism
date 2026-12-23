@@ -446,6 +446,16 @@ export function MobileNativeEditor({
 
   // Tab & Auto-Indent handling
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "Enter") {
+      e.preventDefault();
+      try {
+        useExecutionStore.getState().requestRun();
+      } catch {
+        // requestRun() dispatches codeprism:rate-limit on RateLimitError
+      }
+      return;
+    }
+
     if (readOnly) return;
     const el = textareaRef.current;
     if (!el) return;

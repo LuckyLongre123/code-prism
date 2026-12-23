@@ -60,6 +60,7 @@ function VisualizerFlowCanvas({
   const isDark = theme === "dark";
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isFullScreen = useExecutionStore((state) => state.isFullScreen);
   const frames = useExecutionStore((state) => state.frames);
   const currentStep = useExecutionStore((state) => state.currentStep);
   const isPlayerOpen = useExecutionStore((state) => state.isPlayerOpen);
@@ -110,6 +111,34 @@ function VisualizerFlowCanvas({
     }, 30);
     return () => clearTimeout(timer);
   }, [nodeCount, fitView]);
+
+  // Re-fit view when container resizes (e.g. split view allotment resize or fullscreen exit)
+  useEffect(() => {
+    const el = flowContainerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const observer = new ResizeObserver(() => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        fitView({ padding: 0.25, duration: 300 });
+      }, 100);
+    });
+    observer.observe(el);
+
+    return () => {
+      observer.disconnect();
+      if (debounceTimer) clearTimeout(debounceTimer);
+    };
+  }, [fitView]);
+
+  // Re-fit view after fullscreen transition completes (~300ms allotment transition)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fitView({ padding: 0.25, duration: 350 });
+    }, 320);
+    return () => clearTimeout(timer);
+  }, [isFullScreen, fitView]);
 
   return (
     <div

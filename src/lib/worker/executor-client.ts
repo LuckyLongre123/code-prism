@@ -10,6 +10,13 @@ export const EXEC_TIMEOUT = 3000;
 export const MAX_EXECUTION_TIME = EXEC_TIMEOUT;
 
 let activeWorker: Worker | null = null;
+let activeWatchdogTimer: ReturnType<typeof setTimeout> | null = null;
+let inFlightExecution: {
+  requestId: string;
+  mode: "run" | "debug";
+  settleCancelled: () => void;
+} | null = null;
+let requestSeq = 0;
 
 /**
  * Returns the active singleton Web Worker or creates a new one.
@@ -28,9 +35,29 @@ export function getOrCreateWorker(): Worker {
  * Explicitly terminates the current worker instance and clears the reference.
  */
 export function terminateWorker(): void {
+  if (activeWatchdogTimer) {
+    clearTimeout(activeWatchdogTimer);
+    activeWatchdogTimer = null;
+  }
   if (activeWorker) {
+    activeWorker.onmessage = null;
+    activeWorker.onerror = null;
     activeWorker.terminate();
     activeWorker = null;
+  }
+}
+
+/**
+ * Cancels any currently in-flight worker execution, settles its pending promise
+ * with `{ cancelled: true }`, and forcibly terminates the worker thread so a
+ * fresh worker is created for subsequent executions.
+ */
+export function cancelActiveExecution(): void {
+  if (inFlightExecution) {
+    const active = inFlightExecution;
+    inFlightExecution = null;
+    active.settleCancelled();
+    terminateWorker();
   }
 }
 
@@ -73,8 +100,14 @@ export async function executeCode(
     ? userCode
     : `${userCode}\nexport {};`;
 
+  const effectiveMode: "run" | "debug" =
+    request.mode ?? (request.type === "RUN" ? "run" : "debug");
+  const requestId = request.requestId ?? `req_${++requestSeq}_${Date.now()}`;
+
   const scopedRequest: ExecuteRequest = {
     ...request,
+    requestId,
+    mode: effectiveMode,
     code: codeWithModuleScope,
   };
 
@@ -84,20 +117,75 @@ export async function executeCode(
     return executeSandbox(scopedRequest);
   }
 
+  // Strict Web Worker dispatch rate limit: max 2 runs per 5 seconds (unless authorized by store)
+  if (!request.bypassRateLimit) {
+    const rateLimitedRemaining = checkWorkerDispatchRateLimit();
+    if (rateLimitedRemaining !== null) {
+      return {
+        type: "EXECUTION_RESULT",
+        requestId,
+        frames: [],
+        framesMap: {},
+        output: null,
+        error: {
+          type: "RateLimitError",
+          message: "Whoa, too fast! Please wait a few seconds.",
+          line: 1,
+          hint: `Please wait ${rateLimitedRemaining}s before running again.`,
+        },
+        executionTimeMs: 0,
+      };
+    }
+  }
+
+  // Supersede any in-flight or busy/stale worker before starting a new request
+  if (inFlightExecution) {
+    cancelActiveExecution();
+  } else if (
+    activeWorker &&
+    (activeWorker.onmessage !== null || activeWorker.onerror !== null)
+  ) {
+    terminateWorker();
+  }
+
   const worker = getOrCreateWorker();
 
   return new Promise<ExecuteResponse>((resolve) => {
-    let watchdogTimer: any = null;
     let isSettled = false;
     let hasExecutionStarted = false;
 
     const cleanup = () => {
-      if (watchdogTimer) {
-        clearTimeout(watchdogTimer);
-        watchdogTimer = null;
+      if (activeWatchdogTimer) {
+        clearTimeout(activeWatchdogTimer);
+        activeWatchdogTimer = null;
+      }
+      if (inFlightExecution?.requestId === requestId) {
+        inFlightExecution = null;
       }
       worker.onmessage = null;
       worker.onerror = null;
+    };
+
+    const settleCancelled = () => {
+      if (isSettled) return;
+      isSettled = true;
+      cleanup();
+      resolve({
+        type: "EXECUTION_RESULT",
+        requestId,
+        frames: [],
+        framesMap: {},
+        output: null,
+        error: null,
+        executionTimeMs: 0,
+        cancelled: true,
+      });
+    };
+
+    inFlightExecution = {
+      requestId,
+      mode: effectiveMode,
+      settleCancelled,
     };
 
     const handleTimeout = () => {
@@ -127,6 +215,7 @@ export async function executeCode(
 
         resolve({
           type: "EXECUTION_RESULT",
+          requestId,
           frames: [],
           framesMap: {},
           output: null,
@@ -143,6 +232,7 @@ export async function executeCode(
 
         resolve({
           type: "EXECUTION_RESULT",
+          requestId,
           frames: [],
           framesMap: {},
           output: null,
@@ -153,7 +243,7 @@ export async function executeCode(
     };
 
     // Initial startup watchdog: 20000ms allowed for Web Worker to download dependencies & initialize Babel
-    watchdogTimer = setTimeout(handleTimeout, INIT_TIMEOUT);
+    activeWatchdogTimer = setTimeout(handleTimeout, INIT_TIMEOUT);
 
     worker.onmessage = (event: MessageEvent<any>) => {
       const data = event.data;
@@ -163,12 +253,16 @@ export async function executeCode(
         return;
       }
 
+      if (data.requestId && data.requestId !== requestId) {
+        return;
+      }
+
       if (data.type === "EXECUTION_START") {
         // Worker has finished downloading & preparing dependencies and has begun executing user code
-        // Arm strict EXEC_TIMEOUT (2000ms) watchdog
+        // Arm strict EXEC_TIMEOUT (3000ms) watchdog
         hasExecutionStarted = true;
-        if (watchdogTimer) clearTimeout(watchdogTimer);
-        watchdogTimer = setTimeout(handleTimeout, EXEC_TIMEOUT);
+        if (activeWatchdogTimer) clearTimeout(activeWatchdogTimer);
+        activeWatchdogTimer = setTimeout(handleTimeout, EXEC_TIMEOUT);
         return;
       }
 
@@ -182,9 +276,11 @@ export async function executeCode(
       if (isSettled) return;
       isSettled = true;
       cleanup();
+      terminateWorker();
 
       resolve({
         type: "EXECUTION_RESULT",
+        requestId,
         frames: [],
         framesMap: {},
         output: null,
@@ -195,6 +291,7 @@ export async function executeCode(
 
     const serializableRequest: ExecuteRequest = {
       type: request.type || "EXECUTE",
+      requestId,
       code: codeWithModuleScope,
       problemId: request.problemId || request.problemDef?.id || "",
       activeTestCase: request.activeTestCase,
@@ -210,30 +307,8 @@ export async function executeCode(
         },
       breakpoints: request.breakpoints,
       language: request.language,
-      mode: request.mode,
+      mode: effectiveMode,
     };
-
-    // Strict Web Worker dispatch rate limit: max 2 runs per 5 seconds
-    const rateLimitedRemaining = checkWorkerDispatchRateLimit();
-    if (rateLimitedRemaining !== null) {
-      if (isSettled) return;
-      isSettled = true;
-      cleanup();
-      resolve({
-        type: "EXECUTION_RESULT",
-        frames: [],
-        framesMap: {},
-        output: null,
-        error: {
-          type: "RateLimitError",
-          message: "Whoa, too fast! Please wait a few seconds.",
-          line: 1,
-          hint: `Please wait ${rateLimitedRemaining}s before running again.`,
-        },
-        executionTimeMs: 0,
-      });
-      return;
-    }
 
     try {
       worker.postMessage(serializableRequest);
@@ -243,6 +318,7 @@ export async function executeCode(
       cleanup();
       resolve({
         type: "EXECUTION_RESULT",
+        requestId,
         frames: [],
         framesMap: {},
         output: null,

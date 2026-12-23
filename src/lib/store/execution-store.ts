@@ -6,7 +6,11 @@ import {
   TranslatedError,
   translateRuntimeError,
 } from "@/lib/worker/error-translator";
-import { executeCode } from "@/lib/worker/executor-client";
+import {
+  cancelActiveExecution,
+  executeCode,
+  resetWorkerDispatchRateLimit,
+} from "@/lib/worker/executor-client";
 import { ExecuteRequest, ExecuteResponse } from "@/lib/worker/executor.worker";
 import { Frame, ProblemDef, TestCase } from "@/types";
 import { create } from "zustand";
@@ -42,6 +46,16 @@ export type ExecutionStatus =
   | "syntax_error"
   | "runtime_error";
 
+const EXIT_FULLSCREEN_OVERLAY_RESET = {
+  isFloatingCodeOpen: false,
+  isCallStackOpen: false,
+  isFloatingVariablesOpen: false,
+  isFloatingHashMapOpen: false,
+} as const;
+
+let activeExecutionToken = 0;
+let activeExecutionMode: "run" | "debug" | null = null;
+
 export interface ExecutionStore {
   // Navigation & UI trigger state
   status: ExecutionStatus;
@@ -49,6 +63,7 @@ export interface ExecutionStore {
   runTrigger: number;
   runTimestamps: number[];
   triggerRun: () => void;
+  requestRun: () => void;
   checkRateLimit: () => { allowed: boolean; secondsRemaining: number };
   runMessage: string | null;
   setRunMessage: (msg: string | null) => void;
@@ -160,6 +175,7 @@ export interface ExecutionStore {
     code?: string,
     testCases?: TestCase[],
     activeTestCaseIndex?: number,
+    mode?: "run" | "debug",
   ) => Promise<void>;
   runDebug: (
     problemDef?: ProblemDef,
@@ -276,8 +292,79 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       isExecuting: true,
     }));
   },
+  requestRun: () => {
+    const state = get();
+    if (state.isRunning || state.isExecuting) return;
+
+    let latestCode = state.currentCode;
+    if (state.activeEditor) {
+      try {
+        const val = state.activeEditor.getValue();
+        if (typeof val === "string" && val.length > 0) {
+          latestCode = val;
+        }
+      } catch {
+        // Safe no-op
+      }
+    }
+    if (latestCode !== state.currentCode) {
+      set({ currentCode: latestCode });
+    }
+
+    try {
+      get().triggerRun();
+    } catch (err: unknown) {
+      if (
+        err instanceof RateLimitError ||
+        (err as { name?: string })?.name === "RateLimitError"
+      ) {
+        const secondsRemaining =
+          (err as { secondsRemaining?: number })?.secondsRemaining ?? 3;
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("codeprism:rate-limit", {
+              detail: { secondsRemaining },
+            }),
+          );
+        }
+      }
+      throw err;
+    }
+
+    set({
+      editorFullscreen: false,
+      isFocusMode: false,
+      visualizerFullscreen: false,
+      isFullScreen: false,
+      activeTab: "result",
+      isDebugMode: false,
+      isPlayerOpen: false,
+      isTrackerOpen: false,
+      ...EXIT_FULLSCREEN_OVERLAY_RESET,
+    });
+
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("codeprism:maximize-bottom-panel"));
+      if (window.innerWidth < 1024) {
+        window.dispatchEvent(new CustomEvent("codeprism:run-mobile"));
+        setTimeout(() => {
+          const bottomPanel = document.getElementById("mobile-bottom-panel");
+          if (bottomPanel) {
+            bottomPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        }, 50);
+      }
+    }
+  },
   triggerDebug: () => {
     const state = get();
+    if (
+      (state.isRunning || state.isExecuting) &&
+      activeExecutionMode === "debug"
+    ) {
+      return;
+    }
+
     // Intercept C++ execution gracefully before Web Worker dispatch
     if (state.activeLanguage === "cpp") {
       set({
@@ -318,6 +405,13 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       const remainingMs = 5000 - (now - oldest);
       const secondsRemaining = Math.max(1, Math.ceil(remainingMs / 1000));
       set({ runTimestamps: valid });
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("codeprism:rate-limit", {
+            detail: { secondsRemaining },
+          }),
+        );
+      }
       throw new RateLimitError(secondsRemaining);
     }
     set({
@@ -339,10 +433,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     }
     if (latestCode !== state.currentCode) {
       set({ currentCode: latestCode });
-    }
-
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("codeprism:maximize-bottom-panel"));
     }
 
     get().runDebug(state.currentProblem ?? undefined, latestCode);
@@ -374,29 +464,45 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   visualizerFullscreen: false,
   isFullScreen: false,
   setVisualizerFullscreen: (fullscreen) =>
-    set({
+    set((state) => ({
       visualizerFullscreen: fullscreen,
       isFullScreen: fullscreen,
-      ...(!fullscreen ? { isFloatingVariablesOpen: false } : {}),
-    }),
+      ...((state.isFullScreen || state.visualizerFullscreen) && !fullscreen
+        ? EXIT_FULLSCREEN_OVERLAY_RESET
+        : {}),
+    })),
   toggleVisualizerFullscreen: () =>
-    set((state) => ({
-      visualizerFullscreen: !state.visualizerFullscreen,
-      isFullScreen: !state.visualizerFullscreen,
-      ...(state.visualizerFullscreen ? { isFloatingVariablesOpen: false } : {}),
-    })),
+    set((state) => {
+      const wasFullscreen = state.isFullScreen || state.visualizerFullscreen;
+      const nextFullscreen = !state.visualizerFullscreen;
+      return {
+        visualizerFullscreen: nextFullscreen,
+        isFullScreen: nextFullscreen,
+        ...(wasFullscreen && !nextFullscreen
+          ? EXIT_FULLSCREEN_OVERLAY_RESET
+          : {}),
+      };
+    }),
   setIsFullScreen: (fullscreen) =>
-    set({
+    set((state) => ({
       visualizerFullscreen: fullscreen,
       isFullScreen: fullscreen,
-      ...(!fullscreen ? { isFloatingVariablesOpen: false } : {}),
-    }),
-  toggleFullScreen: () =>
-    set((state) => ({
-      visualizerFullscreen: !state.visualizerFullscreen,
-      isFullScreen: !state.visualizerFullscreen,
-      ...(state.visualizerFullscreen ? { isFloatingVariablesOpen: false } : {}),
+      ...((state.isFullScreen || state.visualizerFullscreen) && !fullscreen
+        ? EXIT_FULLSCREEN_OVERLAY_RESET
+        : {}),
     })),
+  toggleFullScreen: () =>
+    set((state) => {
+      const wasFullscreen = state.isFullScreen || state.visualizerFullscreen;
+      const nextFullscreen = !state.visualizerFullscreen;
+      return {
+        visualizerFullscreen: nextFullscreen,
+        isFullScreen: nextFullscreen,
+        ...(wasFullscreen && !nextFullscreen
+          ? EXIT_FULLSCREEN_OVERLAY_RESET
+          : {}),
+      };
+    }),
   layoutMode: "dynamic-hierarchical",
   setLayoutMode: (mode) => set({ layoutMode: mode }),
   toggleLayoutMode: () =>
@@ -642,9 +748,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     code?: string,
     testCases?: TestCase[],
     caseIndex?: number,
+    mode: "run" | "debug" = "run",
   ) => {
+    if (mode === "debug") {
+      return get().runDebug(problemDef, code, caseIndex);
+    }
+
     const state = get();
-    if (state.isRunning) return;
+    if (state.isRunning && activeExecutionMode === "run") return;
 
     // Intercept C++ execution gracefully before Web Worker dispatch
     if (state.activeLanguage === "cpp") {
@@ -834,6 +945,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
+    if (activeExecutionMode !== null || state.isRunning) {
+      cancelActiveExecution();
+    }
+    const myToken = ++activeExecutionToken;
+    activeExecutionMode = "run";
+
     set({
       isRunning: true,
       isExecuting: true,
@@ -861,9 +978,15 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
         mode: "run",
+        bypassRateLimit: true,
       };
 
       const response = await executeCode(request);
+
+      if (myToken !== activeExecutionToken || response.cancelled) {
+        return;
+      }
+      activeExecutionMode = null;
 
       set({
         frames: [],
@@ -890,6 +1013,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         response.batchValidation?.totalCount,
       );
     } catch (err: unknown) {
+      if (myToken !== activeExecutionToken) {
+        return;
+      }
+      activeExecutionMode = null;
+
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
         type: "EXECUTION_RESULT",
@@ -921,10 +1049,12 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
     caseIndex?: number,
   ) => {
     const state = get();
-    if (state.isRunning && caseIndex === undefined) return;
 
     const activeProblem = problemDef ?? state.currentProblem;
-    if (!activeProblem) return;
+    if (!activeProblem) {
+      set({ isRunning: false, isExecuting: false, runMessage: null });
+      return;
+    }
 
     // Strictly resolve freshest code directly from Monaco activeEditor if available
     let activeCode = code;
@@ -1007,14 +1137,6 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
-    set({
-      isRunning: true,
-      isExecuting: true,
-      status: "running",
-      runMessage: "Tracing pointers...",
-      isDebugMode: false,
-    });
-
     const allCases = state.getEffectiveTestCases(activeProblem);
     const targetCaseIndex = caseIndex ?? state.activeTestCaseIndex;
     const activeCase = allCases[targetCaseIndex] ?? allCases[0];
@@ -1030,6 +1152,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
           status: "runtime_error",
           activeTab: "testcase",
           visualizerFullscreen: false,
+          isFullScreen: false,
           isDebugMode: false,
           isPlayerOpen: false,
           isTrackerOpen: false,
@@ -1052,6 +1175,19 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       }
     }
 
+    // Supersede any prior in-flight execution (Run or stale Debug) cleanly
+    cancelActiveExecution();
+    const myToken = ++activeExecutionToken;
+    activeExecutionMode = "debug";
+
+    set({
+      isRunning: true,
+      isExecuting: true,
+      status: "running",
+      runMessage: "Tracing pointers...",
+      isDebugMode: false,
+    });
+
     const adaptedProblemJson = adaptProblemJsonForWorker(activeProblem);
 
     try {
@@ -1067,9 +1203,15 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         breakpoints: state.breakpoints,
         language: state.activeLanguage,
         mode: "debug",
+        bypassRateLimit: true,
       };
 
       const response = await executeCode(request);
+
+      if (myToken !== activeExecutionToken || response.cancelled) {
+        return;
+      }
+      activeExecutionMode = null;
 
       // Check for errors (Syntax, Compilation, or Runtime error) or empty frames
       const hasError = Boolean(response.error);
@@ -1080,13 +1222,30 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       const hasValidFrames = caseFrames.length > 0;
 
       if (hasError || !hasValidFrames) {
-        // If execution throws a syntax or runtime error: show the result/error panel,
-        // but do NOT enter Debug Mode.
+        const effectiveResponse: ExecuteResponse =
+          !hasError && !hasValidFrames
+            ? {
+                ...response,
+                error: {
+                  type: "InstrumentationError",
+                  message:
+                    "Debug instrumentation produced no execution trace frames.",
+                  line: 1,
+                  hint: "Ensure your solution defines the expected entry function with executable statements and retry Debug.",
+                },
+              }
+            : response;
+
+        // If execution throws an error or yields zero trace frames: show the result/error panel,
+        // and do NOT enter Debug Mode or silently fall back to a normal Run result.
         set({
           frames: caseFrames,
-          framesMap: response.framesMap ?? {},
-          executionResult: response,
-          status: deriveExecutionStatus(response),
+          framesMap: effectiveResponse.framesMap ?? {},
+          executionResult: effectiveResponse,
+          status:
+            !hasError && !hasValidFrames
+              ? "runtime_error"
+              : deriveExecutionStatus(effectiveResponse),
           isRunning: false,
           isExecuting: false,
           activeTab: "result",
@@ -1137,6 +1296,11 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
 
       console.log("[CodePrism Debug Execution Frames]:", caseFrames);
     } catch (err: unknown) {
+      if (myToken !== activeExecutionToken) {
+        return;
+      }
+      activeExecutionMode = null;
+
       const translatedError = translateRuntimeError(err);
       const errorResponse: ExecuteResponse = {
         type: "EXECUTION_RESULT",
@@ -1156,6 +1320,7 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
         isExecuting: false,
         activeTab: "result",
         visualizerFullscreen: false,
+        isFullScreen: false,
         isPlayerOpen: false,
         isTrackerOpen: false,
         isFloatingCodeOpen: false,
@@ -1244,6 +1409,9 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
   },
 
   stopDebugging: () => {
+    activeExecutionToken++;
+    activeExecutionMode = null;
+    cancelActiveExecution();
     set({
       isDebugMode: false,
       isTrackerOpen: false,
@@ -1434,9 +1602,14 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       ...(name !== null ? { inspectedNodeId: null } : {}),
     }),
 
-  reset: () =>
+  reset: () => {
+    activeExecutionToken++;
+    activeExecutionMode = null;
+    cancelActiveExecution();
+    resetWorkerDispatchRateLimit();
     set({
       status: "idle",
+      runTrigger: 0,
       frames: [],
       framesMap: {},
       breakpoints: [],
@@ -1466,7 +1639,8 @@ export const useExecutionStore = create<ExecutionStore>((set, get) => ({
       focusedNodeId: null,
       inspectedNodeId: null,
       inspectedPointerName: null,
-    }),
+    });
+  },
 
   resetExecution: () => get().reset(),
 }));

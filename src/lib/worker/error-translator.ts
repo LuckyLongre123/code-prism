@@ -9,7 +9,8 @@ export type ErrorType =
   | "TypeError"
   | "RangeError"
   | "RateLimitError"
-  | "ValidationError";
+  | "ValidationError"
+  | "InstrumentationError";
 
 export interface TranslatedError {
   type: ErrorType;

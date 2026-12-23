@@ -442,6 +442,9 @@ export function StandardExecutionPanel({
     toggleVisualizerMaximize,
   } = useWorkspacePanels();
 
+  const isVisualizerTabActive =
+    activeTab === "visualizer" && !isVisualizerCollapsed;
+
   const [isMobile, setIsMobile] = useState(() => {
     if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
@@ -1374,8 +1377,8 @@ export function StandardExecutionPanel({
         </div>
       )}
 
-      {/* Floating Code Panel & Time Travel Dock (Debug Only) */}
-      {isDebugMode && !hideFloatingDocks && (
+      {/* Floating Code Panel & Time Travel Dock (Debug + Visualizer Tab Only) */}
+      {isVisualizerTabActive && isDebugMode && !hideFloatingDocks && (
         <FloatingCodePanel
           problem={problem}
           containerRef={containerRef}
@@ -1384,7 +1387,7 @@ export function StandardExecutionPanel({
           }
         />
       )}
-      {!isMobile && isDebugMode && !hideFloatingDocks && (
+      {isVisualizerTabActive && !isMobile && isDebugMode && !hideFloatingDocks && (
         <CallStackPanel
           problem={problem}
           containerRef={containerRef}
@@ -1393,7 +1396,7 @@ export function StandardExecutionPanel({
           onClose={() => useExecutionStore.getState().setIsCallStackOpen(false)}
         />
       )}
-      {!isMobile && isDebugMode && !hideFloatingDocks && (
+      {isVisualizerTabActive && !isMobile && isDebugMode && !hideFloatingDocks && (
         <FloatingVariablesPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
@@ -1403,7 +1406,7 @@ export function StandardExecutionPanel({
           }
         />
       )}
-      {!isMobile && isDebugMode && !hideFloatingDocks && (
+      {isVisualizerTabActive && !isMobile && isDebugMode && !hideFloatingDocks && (
         <FloatingHashMapPanel
           containerRef={containerRef}
           isDebugMode={isDebugMode}
@@ -1414,8 +1417,9 @@ export function StandardExecutionPanel({
           }
         />
       )}
-      {extraDocks?.(containerRef)}
-      {(isDebugMode || frames.length > 0) &&
+      {isVisualizerTabActive ? extraDocks?.(containerRef) : null}
+      {isVisualizerTabActive &&
+        (isDebugMode || frames.length > 0) &&
         (isTrackerOpen || isPlayerOpen) && (
           <TimeTravelPlayer
             containerRef={containerRef}
@@ -1433,7 +1437,10 @@ export function StandardExecutionPanel({
       />
 
       {/* Floating "Show Tracker" button when debugging is active or frames exist but dock is closed */}
-      {isDebugMode && !isTrackerOpen && !isPlayerOpen && (
+      {isVisualizerTabActive &&
+        isDebugMode &&
+        !isTrackerOpen &&
+        !isPlayerOpen && (
         <div className="fixed bottom-6 right-6 z-40 animate-in fade-in slide-in-from-bottom-2">
           <button
             type="button"

@@ -18,19 +18,19 @@ export function VisualizerEmptyState({
   onStartDebug,
   className = "",
 }: VisualizerEmptyStateProps) {
-  const triggerDebug = useExecutionStore((state) => state.triggerDebug);
   const isRunning = useExecutionStore((state) => state.isRunning);
+  const isExecuting = useExecutionStore((state) => state.isExecuting);
+  const runMessage = useExecutionStore((state) => state.runMessage);
+  const isDebugTracing =
+    (isRunning || isExecuting) && Boolean(runMessage?.includes("Tracing"));
 
   const handleDebug = () => {
     if (onStartDebug) {
       onStartDebug();
       return;
     }
-    if (typeof window !== "undefined") {
-      window.dispatchEvent(new CustomEvent("codeprism:maximize-bottom-panel"));
-    }
     try {
-      triggerDebug();
+      useExecutionStore.getState().triggerDebug();
     } catch (err: any) {
       if (err instanceof RateLimitError || err?.name === "RateLimitError") {
         const remaining = err.secondsRemaining ?? 3;
@@ -67,7 +67,7 @@ export function VisualizerEmptyState({
       <button
         type="button"
         onClick={handleDebug}
-        disabled={isRunning}
+        disabled={isDebugTracing}
         className="mt-1 inline-flex items-center gap-1.5 rounded-md bg-panel border border-border hover:bg-panel-hover hover:border-easy/40 px-3 py-1.5 text-xs font-medium text-foreground transition-all active:scale-95 cursor-pointer shadow-xs"
         title="Start Debugging (Ctrl+Shift+Enter)"
         aria-label="Start Debugging"

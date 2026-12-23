@@ -753,7 +753,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     useExecutionStore.getState().setEditorFullscreen(false);
     useExecutionStore.getState().setIsFocusMode(false);
     useExecutionStore.getState().setVisualizerFullscreen(false);
-    runExecution(problem, currentVal)
+    runExecution(problem, currentVal, undefined, undefined, "run")
       .catch((err: any) => {
         if (err instanceof RateLimitError || err?.name === "RateLimitError") {
           const remaining = err.secondsRemaining ?? 3;
@@ -986,12 +986,34 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
 
       // Register Ctrl+Enter / Cmd+Enter shortcut for Run Code
       editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => {
-        if (!useExecutionStore.getState().isRunning) {
+        const store = useExecutionStore.getState();
+        if (!store.isRunning && !store.isExecuting) {
           try {
             const currentVal = editor.getValue();
-            useExecutionStore.getState().setCurrentCode(currentVal);
+            store.setCurrentCode(currentVal);
             saveProblemCode(problem.id, languageRef.current, currentVal);
-            useExecutionStore.getState().triggerRun();
+            store.requestRun();
+          } catch (err: any) {
+            if (
+              err instanceof RateLimitError ||
+              err?.name === "RateLimitError"
+            ) {
+              // requestRun() already dispatches codeprism:rate-limit
+            }
+          }
+        }
+      });
+
+      // Register Ctrl+Shift+Enter / Cmd+Shift+Enter shortcut for Debug Code (EDIT-03)
+      editor.addCommand(
+        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
+        () => {
+          try {
+            const store = useExecutionStore.getState();
+            const currentVal = editor.getValue();
+            store.setCurrentCode(currentVal);
+            saveProblemCode(problem.id, languageRef.current, currentVal);
+            store.triggerDebug();
           } catch (err: any) {
             if (
               err instanceof RateLimitError ||
@@ -1004,35 +1026,6 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
                     detail: { secondsRemaining: remaining },
                   }),
                 );
-              }
-            }
-          }
-        }
-      });
-
-      // Register Ctrl+Shift+Enter / Cmd+Shift+Enter shortcut for Debug Code (EDIT-03)
-      editor.addCommand(
-        monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter,
-        () => {
-          if (!useExecutionStore.getState().isRunning) {
-            try {
-              const currentVal = editor.getValue();
-              useExecutionStore.getState().setCurrentCode(currentVal);
-              saveProblemCode(problem.id, languageRef.current, currentVal);
-              useExecutionStore.getState().triggerDebug();
-            } catch (err: any) {
-              if (
-                err instanceof RateLimitError ||
-                err?.name === "RateLimitError"
-              ) {
-                const remaining = err.secondsRemaining ?? 3;
-                if (typeof window !== "undefined") {
-                  window.dispatchEvent(
-                    new CustomEvent("codeprism:rate-limit", {
-                      detail: { secondsRemaining: remaining },
-                    }),
-                  );
-                }
               }
             }
           }

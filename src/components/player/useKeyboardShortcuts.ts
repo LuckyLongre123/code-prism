@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { useExecutionStore } from "@/lib/store/execution-store";
+import { RateLimitError, useExecutionStore } from "@/lib/store/execution-store";
 
 /**
  * Checks if a keyboard event originated from an input, textarea,
@@ -122,17 +122,26 @@ export function useKeyboardShortcuts() {
         e.preventDefault();
         try {
           useExecutionStore.getState().triggerDebug();
-        } catch {
-          // ignore rate limit error
+        } catch (err: any) {
+          if (err instanceof RateLimitError || err?.name === "RateLimitError") {
+            const remaining = err.secondsRemaining ?? 3;
+            if (typeof window !== "undefined") {
+              window.dispatchEvent(
+                new CustomEvent("codeprism:rate-limit", {
+                  detail: { secondsRemaining: remaining },
+                }),
+              );
+            }
+          }
         }
         return;
       }
 
       // Run: Ctrl+Enter / Cmd+Enter
-      if (isCtrlOrCmd && !e.shiftKey && e.key === "Enter") {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key === "Enter") {
         e.preventDefault();
         try {
-          useExecutionStore.getState().triggerRun();
+          useExecutionStore.getState().requestRun();
         } catch {
           // ignore rate limit error
         }

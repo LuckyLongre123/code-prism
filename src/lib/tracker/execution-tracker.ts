@@ -80,6 +80,7 @@ export class ExecutionTracker implements NodeTracker {
   private breakpoints?: number[];
   private pendingStdout: string[] = [];
   private trackedMaps: Map<string, Map<any, any>> = new Map();
+  private activeLineFrameIdx: number = -1;
   private pendingInlineEvaluation?: {
     isCondition: boolean;
     conditionResult?: boolean;
@@ -131,6 +132,7 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public pushScope(fnName: string): void {
+    this.activeLineFrameIdx = -1;
     if (!this.mainFunctionName && fnName !== "global") {
       this.mainFunctionName = fnName;
     }
@@ -143,6 +145,7 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public popScope(): void {
+    this.activeLineFrameIdx = -1;
     if (this.scopeStack.length > 1) {
       this.scopeStack.pop();
       this.syncCurrentScope();
@@ -150,6 +153,7 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public pushFrame(name: string): void {
+    this.activeLineFrameIdx = -1;
     if (this.totalOpWatchdog++ >= MAX_OP_WATCHDOG) {
       const msg = `Maximum operations watchdog limit of ${MAX_OP_WATCHDOG} exceeded`;
       this.recordError(msg, this.currentLine);
@@ -167,6 +171,7 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public popFrame(): void {
+    this.activeLineFrameIdx = -1;
     if (this.callStack.length > 0) {
       this.callStack.pop();
     }
@@ -337,32 +342,31 @@ export class ExecutionTracker implements NodeTracker {
   }
 
   public createMapProxy(mapName: string, rawMap: Map<any, any>): Map<any, any> {
-    const tracker = this;
     return new Proxy(rawMap, {
-      get(target, prop, receiver) {
+      get: (target, prop, receiver) => {
         if (prop === "__isMapProxy") return true;
         if (prop === "__rawMap") return target;
         if (prop === "__mapName") return mapName;
         const val = Reflect.get(target, prop, receiver);
         if (typeof val === "function") {
           if (prop === "set") {
-            return function (key: any, value: any) {
-              const res = target.set(key, value);
-              tracker.recordMapMutation(mapName, "set", key, value);
+            return (key: any, value: any) => {
+              target.set(key, value);
+              this.recordMapMutation(mapName, "set", key, value);
               return receiver;
             };
           }
           if (prop === "delete") {
-            return function (key: any) {
+            return (key: any) => {
               const res = target.delete(key);
-              tracker.recordMapMutation(mapName, "delete", key);
+              this.recordMapMutation(mapName, "delete", key);
               return res;
             };
           }
           if (prop === "clear") {
-            return function () {
+            return () => {
               const res = target.clear();
-              tracker.recordMapMutation(mapName, "clear");
+              this.recordMapMutation(mapName, "clear");
               return res;
             };
           }
@@ -513,12 +517,12 @@ export class ExecutionTracker implements NodeTracker {
     isAtBreakpoint: boolean,
   ): InlineEvaluation | undefined {
     try {
-      if (
-        this.pendingInlineEvaluation &&
-        (this.pendingInlineEvaluation.line === lineNum || isAtBreakpoint)
-      ) {
-        const pending = this.pendingInlineEvaluation;
-        this.pendingInlineEvaluation = undefined;
+      if (this.pendingInlineEvaluation) {
+        if (this.pendingInlineEvaluation.line !== lineNum) {
+          this.pendingInlineEvaluation = undefined;
+        } else {
+          const pending = this.pendingInlineEvaluation;
+          this.pendingInlineEvaluation = undefined;
         const varsMap: Record<string, string | number | boolean | null> = {};
         const formattedPairs: string[] = [];
 
@@ -592,6 +596,7 @@ export class ExecutionTracker implements NodeTracker {
           };
         }
         return undefined;
+        }
       }
 
       if (isAtBreakpoint) {
@@ -679,32 +684,63 @@ export class ExecutionTracker implements NodeTracker {
       event === "pointer" ||
       event === "mutation";
 
-    if (
-      isVariableOrPointerUpdate &&
-      this.frames.length > 0 &&
-      this.frames[this.frames.length - 1].line === lineNum &&
-      (this.frames[this.frames.length - 1].message?.startsWith(
-        "Breakpoint hit at line",
-      ) ||
-        this.frames[this.frames.length - 1].message?.startsWith("Step at line"))
-    ) {
+    if (isVariableOrPointerUpdate && this.frames.length > 0) {
       const last = this.frames[this.frames.length - 1];
-      last.variables = this.snapshotVariables();
-      last.pointers = this.snapshotPointers();
-      last.nodes = this.snapshotNodes();
-      last.heapArrays = this.snapshotHeapArrays();
-      last._maps = this.snapshotMaps();
-      if (event === "pointer" || event === "mutation") {
-        last.event = event;
+      if (
+        last.line === lineNum &&
+        (this.activeLineFrameIdx === this.frames.length - 1 ||
+          last.message?.startsWith("Breakpoint hit at line") ||
+          last.message?.startsWith("Step at line"))
+      ) {
+        last.variables = this.snapshotVariables();
+        last.pointers = this.snapshotPointers();
+        last.nodes = this.snapshotNodes();
+        last.heapArrays = this.snapshotHeapArrays();
+        last._maps = this.snapshotMaps();
+        if (event === "pointer" || event === "mutation") {
+          last.event = event;
+        }
+        if (message) last.message = message;
+        try {
+          const resolved = this.resolveInlineEvaluation(
+            lineNum,
+            isAtBreakpoint,
+          );
+          if (resolved) {
+            if (
+              last.inlineEvaluation &&
+              last.inlineEvaluation.conditionResult === undefined &&
+              resolved.conditionResult === undefined
+            ) {
+              const mergedVars: Record<
+                string,
+                string | number | boolean | null
+              > = {
+                ...resolved.variables,
+              };
+              for (const [k, v] of Object.entries(
+                last.inlineEvaluation.variables || {},
+              )) {
+                if (!(k in mergedVars)) {
+                  mergedVars[k] = v;
+                }
+              }
+              const mergedEval: InlineEvaluation = {
+                variables: mergedVars,
+                formattedText: "",
+              };
+              mergedEval.formattedText =
+                formatInlineEvaluationDisplay(mergedEval);
+              last.inlineEvaluation = mergedEval;
+            } else {
+              last.inlineEvaluation = resolved;
+            }
+          }
+        } catch {
+          // Fail silently
+        }
+        return true;
       }
-      if (message) last.message = message;
-      try {
-        const resolved = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
-        if (resolved) last.inlineEvaluation = resolved;
-      } catch {
-        // Fail silently
-      }
-      return true;
     }
 
     // Initial, return, error frames, user breakpoints, and auto-step statement line frames are ALWAYS preserved
@@ -727,6 +763,7 @@ export class ExecutionTracker implements NodeTracker {
         // Fail silently
       }
 
+      this.activeLineFrameIdx = -1;
       this.frames.push({
         step: this.stepCount,
         line: lineNum,
@@ -785,6 +822,7 @@ export class ExecutionTracker implements NodeTracker {
       // Fail silently
     }
 
+    this.activeLineFrameIdx = -1;
     this.frames.push({
       step: this.stepCount,
       line: lineNum,
@@ -970,6 +1008,8 @@ export class ExecutionTracker implements NodeTracker {
   ): void {
     this.isImplicitMode = false;
     this.isImplicitArrayMode = false;
+    this.activeLineFrameIdx = -1;
+    this.pendingInlineEvaluation = undefined;
     this.implicitGetNext = undefined;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
@@ -1019,6 +1059,8 @@ export class ExecutionTracker implements NodeTracker {
   public initImplicit(initialValue: number, getNext?: (val: any) => any): void {
     this.isImplicitMode = true;
     this.isImplicitArrayMode = false;
+    this.activeLineFrameIdx = -1;
+    this.pendingInlineEvaluation = undefined;
     this.implicitGetNext = getNext;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
@@ -1067,6 +1109,8 @@ export class ExecutionTracker implements NodeTracker {
   public initImplicitArray(nums: number[], readOnly: boolean = true): void {
     this.isImplicitMode = true;
     this.isImplicitArrayMode = true;
+    this.activeLineFrameIdx = -1;
+    this.pendingInlineEvaluation = undefined;
     this.implicitGetNext = undefined;
     this.implicitValueToNodeId = new Map();
     this.implicitNodeOrder = [];
@@ -1263,6 +1307,7 @@ export class ExecutionTracker implements NodeTracker {
     getters?: [string, () => any][],
   ): any {
     this.currentLine = lineNum;
+    this.activeLineFrameIdx = -1;
 
     try {
       this.pendingInlineEvaluation = {
@@ -1319,22 +1364,58 @@ export class ExecutionTracker implements NodeTracker {
         line: lineNum,
         getters,
       };
+    } else {
+      this.pendingInlineEvaluation = undefined;
     }
+
+    if (
+      this.activeLineFrameIdx >= 0 &&
+      this.activeLineFrameIdx === this.frames.length - 1 &&
+      this.frames[this.activeLineFrameIdx]?.line === lineNum
+    ) {
+      const last = this.frames[this.activeLineFrameIdx];
+      last.variables = this.snapshotVariables();
+      last.pointers = this.snapshotPointers();
+      last.nodes = this.snapshotNodes();
+      last.heapArrays = this.snapshotHeapArrays();
+      last._maps = this.snapshotMaps();
+      try {
+        const isAtBreakpoint =
+          Array.isArray(this.breakpoints) &&
+          this.breakpoints.length > 0 &&
+          this.breakpoints.includes(lineNum);
+        const resolved = this.resolveInlineEvaluation(lineNum, isAtBreakpoint);
+        if (resolved) {
+          last.inlineEvaluation = resolved;
+        }
+      } catch {
+        // Fail silently
+      }
+      return true;
+    }
+
+    this.activeLineFrameIdx = -1;
 
     if (Array.isArray(this.breakpoints)) {
       if (this.breakpoints.length > 0) {
         // Mode A: Breakpoints Exist - ONLY yield frames for lines matching active breakpoints
         if (this.breakpoints.includes(lineNum)) {
-          this.maybePushFrame(
-            "line",
-            lineNum,
-            `Breakpoint hit at line ${lineNum}`,
-          );
+          if (
+            this.maybePushFrame(
+              "line",
+              lineNum,
+              `Breakpoint hit at line ${lineNum}`,
+            )
+          ) {
+            this.activeLineFrameIdx = this.frames.length - 1;
+          }
         }
       } else {
         // Mode B: Zero Breakpoints - Auto-Step Mode
         // Automatically yield a frame for every significant statement!
-        this.maybePushFrame("line", lineNum, `Step at line ${lineNum}`);
+        if (this.maybePushFrame("line", lineNum, `Step at line ${lineNum}`)) {
+          this.activeLineFrameIdx = this.frames.length - 1;
+        }
       }
     }
     // Normal mode (this.breakpoints === undefined): do not emit statement line frames.
@@ -1425,6 +1506,7 @@ export class ExecutionTracker implements NodeTracker {
     }
 
     // Scope Isolation: strictly ignore local primitive variables mutating inside helper functions
+    // in implicit-graph mode when no explicit breakpoints are set
     if (!isPointer) {
       const currentScope = this.scopeStack[this.scopeStack.length - 1];
       const isInsideHelper =
@@ -1433,7 +1515,10 @@ export class ExecutionTracker implements NodeTracker {
         currentScope.fnName !== "global" &&
         currentScope.fnName !== this.mainFunctionName;
 
-      if (isInsideHelper) {
+      const hasBreakpoints =
+        Array.isArray(this.breakpoints) && this.breakpoints.length > 0;
+
+      if (isInsideHelper && this.isImplicitMode && !hasBreakpoints) {
         return value;
       }
     }
@@ -1653,6 +1738,7 @@ export class ExecutionTracker implements NodeTracker {
     getters?: [string, () => any][],
   ): unknown {
     this.currentLine = lineNum;
+    this.activeLineFrameIdx = -1;
     this.totalExecutionSteps++;
     this.checkStepLimit();
 
@@ -1675,6 +1761,7 @@ export class ExecutionTracker implements NodeTracker {
    * Records an error event frame.
    */
   public recordError(error: Error | string, lineNum?: number): void {
+    this.activeLineFrameIdx = -1;
     const message = typeof error === "string" ? error : error.message;
     const stack = typeof error === "string" ? undefined : error.stack;
     const line = lineNum ?? this.currentLine;

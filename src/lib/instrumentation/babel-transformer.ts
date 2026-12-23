@@ -221,6 +221,16 @@ function createCodePrismPlugin(
     }
 
     function resolveMemberChain(node: any): string | null {
+      if (!node) return null;
+      if (
+        t.isParenthesizedExpression(node) ||
+        node.type === "TSAsExpression" ||
+        node.type === "TSTypeAssertion" ||
+        node.type === "TSNonNullExpression" ||
+        node.type === "TSSatisfiesExpression"
+      ) {
+        return resolveMemberChain(node.expression);
+      }
       if (t.isIdentifier(node)) {
         if (node.name.startsWith("_")) {
           return null;
@@ -287,8 +297,26 @@ function createCodePrismPlugin(
 
       function walk(n: any) {
         if (!n) return;
-        if (t.isParenthesizedExpression(n)) {
+        if (
+          t.isParenthesizedExpression(n) ||
+          n.type === "TSAsExpression" ||
+          n.type === "TSTypeAssertion" ||
+          n.type === "TSNonNullExpression" ||
+          n.type === "TSSatisfiesExpression"
+        ) {
           walk(n.expression);
+          return;
+        }
+        if (t.isVariableDeclaration(n)) {
+          for (const decl of n.declarations) {
+            walk(decl);
+          }
+          return;
+        }
+        if (t.isVariableDeclarator(n)) {
+          if (n.init) {
+            walk(n.init);
+          }
           return;
         }
         if (t.isBinaryExpression(n) || t.isLogicalExpression(n)) {
@@ -537,14 +565,19 @@ function createCodePrismPlugin(
               path.replaceWith(path.node.declaration);
             } else {
               onDetectFunction?.("solve");
-              path.replaceWith(
-                t.variableDeclaration("const", [
-                  t.variableDeclarator(
-                    t.identifier("solve"),
-                    path.node.declaration,
-                  ),
-                ]),
+              const declLoc = path.node.declaration?.loc || path.node.loc;
+              const declarator = t.variableDeclarator(
+                t.identifier("solve"),
+                path.node.declaration,
               );
+              if (declLoc) {
+                declarator.loc = declLoc;
+              }
+              const varDecl = t.variableDeclaration("const", [declarator]);
+              if (path.node.loc) {
+                varDecl.loc = path.node.loc;
+              }
+              path.replaceWith(varDecl);
             }
           }
         },
@@ -556,7 +589,12 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([path.node.body]);
+            const inner = path.node.body;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.body = block;
           }
           path.node.body.body.unshift(createOpGuard());
 
@@ -596,7 +634,12 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([path.node.body]);
+            const inner = path.node.body;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.body = block;
           }
           path.node.body.body.unshift(createOpGuard());
 
@@ -636,7 +679,12 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([path.node.body]);
+            const inner = path.node.body;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.body = block;
           }
           path.node.body.body.unshift(createOpGuard());
 
@@ -678,7 +726,12 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([path.node.body]);
+            const inner = path.node.body;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.body = block;
           }
           path.node.body.body.unshift(createOpGuard());
         },
@@ -689,7 +742,12 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.body)) {
-            path.node.body = t.blockStatement([path.node.body]);
+            const inner = path.node.body;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.body = block;
           }
           path.node.body.body.unshift(createOpGuard());
         },
@@ -765,7 +823,20 @@ function createCodePrismPlugin(
             }
           }
 
-          // Determine the first actual statement line in the body (strictly avoiding leading JSDoc/comments on FunctionDeclaration)
+          // Determine the first actual executable statement line in the body
+          // (strictly avoiding leading JSDoc/comments and hoisted function declarations)
+          const isHoistedOrFnDecl = (s: any): boolean =>
+            t.isFunctionDeclaration(s) ||
+            (t.isVariableDeclaration(s) &&
+              Array.isArray(s.declarations) &&
+              s.declarations.length > 0 &&
+              s.declarations.every(
+                (decl: any) =>
+                  decl.init &&
+                  (t.isFunction(decl.init) ||
+                    t.isArrowFunctionExpression(decl.init)),
+              ));
+
           const bodyStatements = path.node.body?.body || [];
           const firstStmt = bodyStatements.find(
             (s: any) =>
@@ -773,7 +844,8 @@ function createCodePrismPlugin(
               s.loc &&
               s.loc.start &&
               typeof s.loc.start.line === "number" &&
-              !s.__codePrismLine,
+              !s.__codePrismLine &&
+              !isHoistedOrFnDecl(s),
           );
           const firstStmtLine = firstStmt ? firstStmt.loc.start.line : null;
           if (firstStmt) {
@@ -973,10 +1045,20 @@ function createCodePrismPlugin(
           path.node.__codePrismVisited = true;
 
           if (!t.isBlockStatement(path.node.consequent)) {
-            path.node.consequent = t.blockStatement([path.node.consequent]);
+            const inner = path.node.consequent;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.consequent = block;
           }
           if (path.node.alternate && !t.isBlockStatement(path.node.alternate)) {
-            path.node.alternate = t.blockStatement([path.node.alternate]);
+            const inner = path.node.alternate;
+            const block = t.blockStatement([inner]);
+            if (inner?.loc) {
+              block.loc = inner.loc;
+            }
+            path.node.alternate = block;
           }
 
           const line = getLine(path.node);
@@ -1028,7 +1110,10 @@ function createCodePrismPlugin(
             const varName = path.node.id.name;
             if (varName.startsWith("_")) return;
             if (!isTraceCall(path.node.init)) {
-              const line = getLine(path.node);
+              const line =
+                path.node?.loc?.start?.line ??
+                path.parentPath?.node?.loc?.start?.line ??
+                1;
               const rhsTargets = extractWatchTargets(path.node.init);
               const allTargets = [
                 varName,

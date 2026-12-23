@@ -74,8 +74,33 @@ if (isWebWorker) {
   (globalThis as any).Node = Node;
 }
 
+function clearTrackerGlobalHooks(target: any): void {
+  if (!target) return;
+  target.ListNode = ListNode;
+  target.TreeNode = TreeNode;
+  target.Node = Node;
+  for (const hook of ["__pushFrame", "__popFrame", "__recordErrorStack"]) {
+    try {
+      delete target[hook];
+    } catch {
+      target[hook] = undefined;
+    }
+  }
+}
+
+function restoreDefaultWorkerGlobals(): void {
+  if (typeof self !== "undefined") {
+    clearTrackerGlobalHooks(self);
+  }
+  if (typeof globalThis !== "undefined") {
+    clearTrackerGlobalHooks(globalThis);
+  }
+}
+
 export interface ExecuteRequest {
   type: "EXECUTE" | "RUN";
+  requestId?: string;
+  bypassRateLimit?: boolean;
   code: string;
   problemId?: string;
   problemDef?: ProblemDef;
@@ -98,6 +123,8 @@ export interface BatchTestCaseResult {
 
 export interface ExecuteResponse {
   type: "EXECUTION_RESULT";
+  requestId?: string;
+  cancelled?: boolean;
   frames: Frame[];
   framesMap?: Record<string, Frame[]>;
   output: unknown;
@@ -393,6 +420,9 @@ export async function executeRunMode(
   problemDef: ProblemDef,
   startTime: number,
 ): Promise<ExecuteResponse> {
+  // Guarantee clean default constructors and no leaked tracker closures from prior Debug runs
+  restoreDefaultWorkerGlobals();
+
   const rawCode = request.code || "";
   const code = rawCode.includes("export ") ? rawCode : `${rawCode}\nexport {};`;
   const { activeTestCase, allTestCases = [activeTestCase] } = request;
@@ -436,6 +466,7 @@ export async function executeRunMode(
     const translated = translateRuntimeError(err, err.line);
     return {
       type: "EXECUTION_RESULT",
+      requestId: request.requestId,
       frames: [],
       framesMap: {},
       output: null,
@@ -470,6 +501,7 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     const translated = translateRuntimeError(err);
     return {
       type: "EXECUTION_RESULT",
+      requestId: request.requestId,
       frames: [],
       framesMap: {},
       output: null,
@@ -483,7 +515,10 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
     typeof (self as any).postMessage === "function"
   ) {
     try {
-      (self as any).postMessage({ type: "EXECUTION_START" });
+      (self as any).postMessage({
+        type: "EXECUTION_START",
+        requestId: request.requestId,
+      });
     } catch {
       // Safe ignore in non-worker environments
     }
@@ -682,6 +717,7 @@ throw new Error("Function '${targetFnName}' was not defined. Make sure your solu
 
   return safeSanitizePayload({
     type: "EXECUTION_RESULT",
+    requestId: request.requestId,
     frames: [],
     framesMap: {},
     output: sanitizeOutputForClone(activeOutput),
@@ -767,6 +803,7 @@ export async function executeSandbox(
     );
     return {
       type: "EXECUTION_RESULT",
+      requestId: request.requestId,
       frames: [],
       framesMap: {},
       output: null,
@@ -777,7 +814,10 @@ export async function executeSandbox(
 
   // Pure Run Mode (Requirement 1): Execute against JSON testcases directly for the Result tab,
   // completely bypassing visualizer canvas logic, AST trace instrumentation, and frame recording.
-  if (request.mode === "run" || request.type === "RUN") {
+  // Explicit mode: "debug" must never fall into executeRunMode.
+  const effectiveMode: "run" | "debug" =
+    request.mode ?? (request.type === "RUN" ? "run" : "debug");
+  if (effectiveMode === "run") {
     return executeRunMode(request, problemDef, startTime);
   }
 
@@ -818,6 +858,7 @@ export async function executeSandbox(
     const translated = translateRuntimeError(err);
     return {
       type: "EXECUTION_RESULT",
+      requestId: request.requestId,
       frames: [],
       framesMap: {},
       output: null,
@@ -838,6 +879,7 @@ export async function executeSandbox(
     const translated = translateRuntimeError(err);
     return {
       type: "EXECUTION_RESULT",
+      requestId: request.requestId,
       frames: [],
       framesMap: {},
       output: null,
@@ -853,7 +895,10 @@ export async function executeSandbox(
     typeof (self as any).postMessage === "function"
   ) {
     try {
-      (self as any).postMessage({ type: "EXECUTION_START" });
+      (self as any).postMessage({
+        type: "EXECUTION_START",
+        requestId: request.requestId,
+      });
     } catch {
       // Safe ignore in non-worker environments
     }
@@ -870,7 +915,8 @@ export async function executeSandbox(
   let activeFrames: Frame[] = [];
   let activeStdout: string[] = [];
 
-  for (const tc of allTestCases) {
+  try {
+    for (const tc of allTestCases) {
     const tracker = new ExecutionTracker(request.breakpoints);
     const ListNodeClass = createInstrumentedListNodeClass(tracker);
     const TreeNodeClass = createInstrumentedTreeNodeClass(tracker);
@@ -1160,6 +1206,9 @@ export async function executeSandbox(
       activeStdout = tcStdout;
     }
   }
+  } finally {
+    restoreDefaultWorkerGlobals();
+  }
 
   // Fallback if activeTestCase.id was not found in loop
   if (activeFrames.length === 0 && allTestCases.length > 0) {
@@ -1172,6 +1221,7 @@ export async function executeSandbox(
 
   return safeSanitizePayload({
     type: "EXECUTION_RESULT",
+    requestId: request.requestId,
     frames: activeFrames,
     framesMap,
     output: sanitizeOutputForClone(activeOutput),
@@ -1297,12 +1347,16 @@ if (typeof self !== "undefined" && "addEventListener" in self) {
       if (event.data?.type === "EXECUTE" || event.data?.type === "RUN") {
         try {
           const response = await executeSandbox(event.data);
-          const safePayload = safeSanitizePayload(response);
+          const safePayload = safeSanitizePayload({
+            ...response,
+            requestId: response.requestId ?? event.data?.requestId,
+          });
           self.postMessage(safePayload);
         } catch (err: any) {
           const translated = translateRuntimeError(err);
           const errorResponse = safeSanitizePayload({
             type: "EXECUTION_RESULT",
+            requestId: event.data?.requestId,
             frames: [],
             framesMap: {},
             output: null,

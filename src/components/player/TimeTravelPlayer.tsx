@@ -46,8 +46,18 @@ export function TimeTravelPlayer({
   });
 
   const isDebugMode = useExecutionStore((state) => state.isDebugMode);
+  const isFullScreen = useExecutionStore((state) => state.isFullScreen);
   const prevDebugModeRef = React.useRef(isDebugMode);
+  const prevFullScreenRef = React.useRef(isFullScreen);
   const [resetCount, setResetCount] = useState(0);
+  const [containerSize, setContainerSize] = useState<{
+    width: number;
+    height: number;
+  } | null>(null);
+  const prevContainerSizeRef = React.useRef<{
+    width: number;
+    height: number;
+  } | null>(null);
 
   useEffect(() => {
     if (!prevDebugModeRef.current && isDebugMode) {
@@ -55,6 +65,13 @@ export function TimeTravelPlayer({
     }
     prevDebugModeRef.current = isDebugMode;
   }, [isDebugMode]);
+
+  useEffect(() => {
+    if (prevFullScreenRef.current !== isFullScreen) {
+      prevFullScreenRef.current = isFullScreen;
+      setResetCount((c) => c + 1);
+    }
+  }, [isFullScreen]);
 
   useEffect(() => {
     const handleResize = () => {
@@ -115,6 +132,39 @@ export function TimeTravelPlayer({
     propIsOpen !== undefined ? propIsOpen : storeIsPlayerOpen;
   const setIsTrackerOpen = useExecutionStore((state) => state.setIsTrackerOpen);
   const toggleAutoFollow = useExecutionStore((state) => state.toggleAutoFollow);
+
+  useEffect(() => {
+    const el = containerRef?.current;
+    if (!el) return;
+
+    const measure = () => {
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      if (width <= 0 || height <= 0) return;
+      const prev = prevContainerSizeRef.current;
+      if (
+        prev &&
+        Math.abs(prev.width - width) <= 1 &&
+        Math.abs(prev.height - height) <= 1
+      ) {
+        return;
+      }
+      prevContainerSizeRef.current = { width, height };
+      setContainerSize({ width, height });
+      if (prev) {
+        setResetCount((c) => c + 1);
+      }
+    };
+
+    measure();
+
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      measure();
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [containerRef, isTrackerOpen, isPlayerOpen]);
 
   const [isSpeedMenuOpen, setIsSpeedMenuOpen] = useState(false);
   const speedMenuRef = React.useRef<HTMLDivElement>(null);
@@ -502,16 +552,18 @@ export function TimeTravelPlayer({
   }
 
   const containerW =
+    containerSize?.width ??
     containerRef?.current?.clientWidth ??
     (typeof window !== "undefined" ? window.innerWidth : 800);
   const containerH =
+    containerSize?.height ??
     containerRef?.current?.clientHeight ??
     (typeof window !== "undefined" ? window.innerHeight : 600);
 
-  const defaultWidth = Math.min(size.width, Math.max(320, containerW - 32));
+  const defaultWidth = Math.min(size.width, Math.max(240, containerW - 32));
   const defaultHeight = isMinimized ? 44 : size.height;
-  const defaultX = Math.max(16, Math.round((containerW - defaultWidth) / 2));
-  const defaultY = Math.max(16, Math.round(containerH - defaultHeight - 16));
+  const defaultX = Math.max(16, Math.floor((containerW - defaultWidth) / 2));
+  const defaultY = Math.max(16, Math.floor(containerH - defaultHeight - 16));
 
   return (
     <motion.div
