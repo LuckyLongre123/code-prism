@@ -35,6 +35,7 @@ describe("CodePrism Hallmark 3.5-Screen Homepage", () => {
     expect(html).toContain('src="/demo/demo-dark.mp4"');
     expect(html).toContain("disablePictureInPicture");
     expect(html).toContain("pointer-events-none");
+    expect(html).toContain("-mt-[2.5%] -mb-[2.5%]");
     expect(html).toContain("Live pointer traversal");
     expect(html).toContain("HEAD, SLOW, FAST on cycle");
     expect(html).toContain("Floating code and inline eval");
@@ -42,7 +43,6 @@ describe("CodePrism Hallmark 3.5-Screen Homepage", () => {
     expect(html).toContain("Cycle detected");
     expect(html).toContain("Collision at -4 returns true");
     expect(html).toContain("text-balance");
-    expect(html).toContain("cycle back-edge to 2");
 
     // Screen 2: Feature Switcher
     expect(html).toContain("Built for live execution");
@@ -50,6 +50,9 @@ describe("CodePrism Hallmark 3.5-Screen Homepage", () => {
     expect(html).toContain("Real code, instrumented live");
     expect(html).toContain("Focused IDE workspace");
     expect(html).toContain("Skip console.log dry-runs");
+    expect(html).toContain("aspect-[16/10]");
+    expect(html).toContain("object-contain");
+    expect(html).toContain("scrubber.png");
 
     // Screen 3: Minimal Pattern Index
     expect(html).toContain("What works today");
@@ -61,7 +64,7 @@ describe("CodePrism Hallmark 3.5-Screen Homepage", () => {
     expect(html).toContain("Debug your next pattern visually.");
     expect(html).toContain("Launch workspace");
     expect(html).toContain("Send beta feedback");
-    expect(html).toContain('href="/contact"');
+    expect(html).toContain('href="/contact?topic=feedback"');
 
     // Anti-slop checks: no middle dots, no glued arrows, no <h3> on page.tsx, no raw dark blacks
     expect(html).not.toContain("·");

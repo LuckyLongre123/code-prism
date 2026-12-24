@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import Image from "next/image";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ChevronDown } from "lucide-react";
 
 interface FeatureItem {
-  id: string;
+  id: "scrub" | "instrumented" | "workspace" | "dry-runs";
   title: string;
   description: string;
 }
@@ -37,180 +38,101 @@ const FEATURES: readonly FeatureItem[] = [
   },
 ];
 
-function FeatureVisualStage({ featureId }: { featureId: string }) {
-  if (featureId === "scrub") {
-    const nodes = [
-      {
-        val: "3",
-        badge: "HEAD",
-        tone: "text-easy-text border-easy/35 bg-easy/12",
-      },
-      { val: "2", badge: null, tone: "" },
-      { val: "0", badge: null, tone: "" },
-      {
-        val: "-4",
-        badge: "SLOW / FAST",
-        tone: "text-accent-text border-accent/40 bg-accent/12",
-      },
-    ];
+interface FeatureScreenshot {
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+}
 
+const FEATURE_SCREENSHOTS: Partial<
+  Record<FeatureItem["id"], FeatureScreenshot>
+> = {
+  scrub: {
+    src: "/features/scrubber.png",
+    alt: "CodePrism React Flow canvas showing HEAD, SLOW, and FAST badges, cycle back-edge, and Step 12 of 16 scrubber",
+    width: 3140,
+    height: 1144,
+  },
+  workspace: {
+    src: "/features/workspace.png",
+    alt: "CodePrism split-pane Monaco workspace showing TypeScript solution, Focus and Format controls, and Accepted Case 1 through Case 4 results",
+    width: 2304,
+    height: 1820,
+  },
+  "dry-runs": {
+    src: "/features/inline-eval.png",
+    alt: "CodePrism floating hasCycle debugger panel highlighting Line 21 with inline evaluation True: slow = Node(-4), fast = Node(-4)",
+    width: 2044,
+    height: 792,
+  },
+};
+
+const PIPELINE_ROWS = [
+  {
+    step: "1. Parse",
+    label: "Babel",
+    tone: "text-accent-text",
+    detail: "Strip TypeScript and transform AST loops in browser",
+  },
+  {
+    step: "2. Wrap",
+    label: "Proxy",
+    tone: "text-easy-text",
+    detail: "Track heap reads and pointer reassignments",
+  },
+  {
+    step: "3. Isolate",
+    label: "Worker 2000ms",
+    tone: "text-lc-blue",
+    detail: "Execute user code off main thread with timeout guard",
+  },
+  {
+    step: "4. Snapshot",
+    label: "1,000 frames",
+    tone: "text-foreground",
+    detail: "Store full immutable frames for instant scrubbing",
+  },
+] as const;
+
+function FeatureVisualStage({ featureId }: { featureId: FeatureItem["id"] }) {
+  const screenshot = FEATURE_SCREENSHOTS[featureId];
+
+  if (screenshot) {
     return (
-      <div className="flex-1 flex flex-col justify-between gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border text-xs font-mono">
-          <span className="text-foreground font-semibold">Step 13 of 16</span>
-          <span className="text-muted-fg">Playback speed 1x</span>
-        </div>
-
-        {/* Linked List Nodes with SVG Forward Connectors & Curved Cycle Back-Edge */}
-        <div className="space-y-1.5">
-          <div className="flex items-end justify-between gap-1 sm:gap-2 font-mono">
-            {nodes.map((node, index) => (
-              <React.Fragment key={node.val}>
-                <div className="flex-1 min-w-0 space-y-1.5 text-center">
-                  <div className="min-h-[22px] flex items-center justify-center">
-                    {node.badge && (
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold truncate ${node.tone}`}
-                      >
-                        {node.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    className={`rounded-lg border py-2.5 text-sm font-bold ${
-                      index === 3
-                        ? "border-easy bg-background text-foreground"
-                        : "border-border bg-background/70 text-foreground"
-                    }`}
-                  >
-                    {node.val}
-                  </div>
-                </div>
-
-                {index < nodes.length - 1 && (
-                  <svg
-                    viewBox="0 0 24 14"
-                    className="w-4 sm:w-6 h-3.5 shrink-0 mb-3"
-                    aria-hidden="true"
-                  >
-                    <line
-                      x1="2"
-                      y1="7"
-                      x2="18"
-                      y2="7"
-                      stroke="var(--muted-fg)"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                    <polyline
-                      points="14,3 19,7 14,11"
-                      fill="none"
-                      stroke="var(--muted-fg)"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
-
-          {/* Subtle Amber Cycle Back-Edge (-4 -> 2) */}
-          <div className="relative h-10 w-full">
-            <svg
-              viewBox="0 0 400 40"
-              className="w-full h-full overflow-visible"
-              aria-label="Cycle edge connecting node -4 back to node 2"
-            >
-              <defs>
-                <marker
-                  id="switcher-cycle-arrow"
-                  markerWidth="6"
-                  markerHeight="6"
-                  refX="5"
-                  refY="3"
-                  orient="auto"
-                >
-                  <polygon points="0 0, 6 3, 0 6" fill="var(--accent)" />
-                </marker>
-              </defs>
-              <path
-                d="M 358 2 C 358 34, 146 34, 146 6"
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2"
-                markerEnd="url(#switcher-cycle-arrow)"
-              />
-            </svg>
-            <div className="text-center -mt-3 font-mono text-[11px] font-medium text-accent-text">
-              cycle back-edge to 2
-            </div>
-          </div>
-        </div>
-
-        <div className="pt-3 border-t border-border space-y-2">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2 flex-1 rounded-full bg-easy" />
-            <span className="h-2 flex-1 rounded-full bg-easy" />
-            <span className="h-2 flex-1 rounded-full bg-border" />
-            <span className="h-2 flex-1 rounded-full bg-accent" />
-            <span className="h-2 flex-1 rounded-full bg-lc-blue" />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
-            <div className="flex flex-wrap items-center gap-3 text-muted-fg">
-              <span className="text-easy-text">Mutation</span>
-              <span className="text-accent-text">Breakpoint</span>
-              <span className="text-lc-blue">Return</span>
-            </div>
-            <span
-              style={{
-                color: "var(--inline-eval-true-fg)",
-                backgroundColor: "var(--inline-eval-true-bg)",
-                borderColor: "var(--inline-eval-true-border)",
-              }}
-              className="rounded border px-2 py-0.5 text-[11px] italic"
-            >
-              slow === fast evaluates true
-            </span>
-          </div>
-        </div>
+      <div className="w-full h-full p-3 sm:p-4 flex items-center justify-center">
+        <Image
+          src={screenshot.src}
+          alt={screenshot.alt}
+          width={screenshot.width}
+          height={screenshot.height}
+          sizes="(max-width: 1023px) 100vw, 680px"
+          className="w-full h-full object-contain rounded-lg"
+        />
       </div>
     );
   }
 
-  if (featureId === "instrumented") {
-    return (
-      <div className="flex-1 flex flex-col justify-center divide-y divide-border font-mono text-xs">
-        {[
-          {
-            step: "1. Parse",
-            detail: "Strip TypeScript and transform AST loops in browser",
-            status: "Babel",
-            tone: "text-accent-text",
-          },
-          {
-            step: "2. Wrap",
-            detail: "Track heap reads and pointer reassignments with Proxy",
-            status: "Proxy",
-            tone: "text-easy-text",
-          },
-          {
-            step: "3. Isolate",
-            detail: "Execute safely inside a Web Worker with 2000ms guard",
-            status: "Worker",
-            tone: "text-lc-blue",
-          },
-          {
-            step: "4. Snapshot",
-            detail: "Store up to 1,000 full immutable frames for scrubbing",
-            status: "Canvas",
-            tone: "text-foreground",
-          },
-        ].map((row) => (
+  return (
+    <div className="w-full h-full p-4 sm:p-6 flex flex-col justify-center gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border font-mono text-xs">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-sans text-muted shrink-0">User code</span>
+          <code className="text-foreground truncate">slow = slow.next;</code>
+        </div>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="font-sans text-muted shrink-0">Instrumented</span>
+          <code className="text-accent-text truncate">
+            {"__trace(18, { slow, fast });"}
+          </code>
+        </div>
+      </div>
+
+      <div className="divide-y divide-border font-mono text-xs">
+        {PIPELINE_ROWS.map((row) => (
           <div
             key={row.step}
-            className="py-3.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+            className="py-2.5 first:pt-0 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
           >
             <div className="min-w-0">
               <span className="font-semibold text-foreground mr-2">
@@ -219,102 +141,18 @@ function FeatureVisualStage({ featureId }: { featureId: string }) {
               <span className="font-sans text-muted-fg">{row.detail}</span>
             </div>
             <span className={`shrink-0 font-semibold ${row.tone}`}>
-              {row.status}
+              {row.label}
             </span>
           </div>
         ))}
-      </div>
-    );
-  }
-
-  if (featureId === "workspace") {
-    return (
-      <div className="flex-1 flex flex-col justify-between gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border text-xs">
-          <div className="flex flex-wrap items-center gap-3 font-sans text-foreground">
-            <span className="inline-flex items-center gap-1.5">
-              <span>Run</span>
-              <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-fg">
-                Ctrl+Enter
-              </kbd>
-            </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span>Debug</span>
-              <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[11px] text-muted-fg">
-                Ctrl+Shift+Enter
-              </kbd>
-            </span>
-          </div>
-          <span className="font-mono font-semibold text-easy-text">
-            Accepted
-          </span>
-        </div>
-
-        <div className="space-y-2.5 font-mono text-xs overflow-x-auto">
-          <div className="text-muted-fg">Floating panels</div>
-          <div className="flex flex-wrap gap-2">
-            {[
-              "Code Editor (C)",
-              "Call Stack (S)",
-              "Variables",
-              "Hash Maps",
-            ].map((panel) => (
-              <span
-                key={panel}
-                className="rounded border border-border bg-background px-2.5 py-1.5 text-foreground"
-              >
-                {panel}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-          <span className="text-muted-fg">
-            Testcases 1 to 4 with custom inputs
-          </span>
-          <span className="text-foreground font-semibold">
-            Expected true, Actual true
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex-1 flex flex-col justify-center gap-3 font-mono text-xs">
-      <div className="rounded-lg border border-error-border bg-error-surface p-4 space-y-1.5 overflow-x-auto">
-        <div className="font-sans text-xs font-semibold text-error-fg">
-          Without visual debugging
-        </div>
-        <div className="text-foreground break-words">
-          console.log(slow?.val, fast?.next?.val)
-        </div>
-        <div className="text-error-fg break-words">
-          TypeError: Cannot read properties of null (reading next)
-        </div>
-      </div>
-
-      <div className="rounded-lg border border-easy/40 bg-background p-4 space-y-1.5">
-        <div className="font-sans text-xs font-semibold text-easy-text">
-          In CodePrism
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 text-foreground">
-          <span>SLOW at Node(-4), FAST at Node(-4)</span>
-          <span className="text-easy-text font-semibold">
-            Cycle confirmed at index 1
-          </span>
-        </div>
       </div>
     </div>
   );
 }
 
 export function FeatureSwitcher() {
-  const [activeId, setActiveId] = useState<string>(FEATURES[0].id);
+  const [activeId, setActiveId] = useState<FeatureItem["id"]>(FEATURES[0].id);
   const prefersReducedMotion = Boolean(useReducedMotion());
-  const activeFeature =
-    FEATURES.find((item) => item.id === activeId) ?? FEATURES[0];
 
   return (
     <section
@@ -328,9 +166,9 @@ export function FeatureSwitcher() {
         Built for live execution
       </h2>
 
-      {/* Desktop (1024px+): Asymmetric 35% left / 65% right switcher with stretched height alignment */}
+      {/* Desktop (1024px+): Asymmetric 35% left / 65% right switcher matching right stage aspect-[16/10] height */}
       <div className="hidden lg:grid lg:grid-cols-[minmax(0,35%)_minmax(0,65%)] gap-8 items-stretch">
-        <div className="divide-y divide-border border-y border-border min-w-0 flex flex-col justify-between">
+        <div className="divide-y divide-border border-y border-border min-w-0 flex flex-col">
           {FEATURES.map((item) => {
             const isSelected = item.id === activeId;
             return (
@@ -338,7 +176,7 @@ export function FeatureSwitcher() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveId(item.id)}
-                className={`relative flex-1 w-full min-h-[44px] py-4 px-3.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                className={`relative flex-1 w-full min-h-[44px] py-3.5 px-3.5 text-left transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                   isSelected
                     ? "text-foreground"
                     : "text-muted-fg hover:bg-panel/50 hover:text-foreground"
@@ -369,18 +207,29 @@ export function FeatureSwitcher() {
           })}
         </div>
 
-        <div className="h-full flex flex-col justify-between rounded-xl border border-border bg-panel p-6 min-w-0">
-          <div className="mb-4 text-sm font-semibold text-foreground shrink-0">
-            {activeFeature.title}
-          </div>
-          <FeatureVisualStage featureId={activeFeature.id} />
+        <div className="w-full aspect-[16/10] rounded-xl border border-border bg-panel overflow-hidden min-w-0">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeId}
+              initial={prefersReducedMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0 }}
+              transition={
+                prefersReducedMotion ? { duration: 0 } : { duration: 0.16 }
+              }
+              className="w-full h-full"
+            >
+              <FeatureVisualStage featureId={activeId} />
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
 
-      {/* Mobile & Tablet (< 1024px): Expandable accordion showing visual directly under active row */}
+      {/* Mobile & Tablet (< 1024px): Expandable accordion showing crisp stage directly under active row */}
       <div className="lg:hidden divide-y divide-border border-y border-border">
         {FEATURES.map((item) => {
           const isOpen = item.id === activeId;
+          const isScreenshotTab = item.id !== "instrumented";
           return (
             <div key={item.id} className="min-w-0">
               <button
@@ -406,7 +255,13 @@ export function FeatureSwitcher() {
               </button>
 
               {isOpen && (
-                <div className="mb-4 rounded-xl border border-border bg-panel p-4 min-w-0">
+                <div
+                  className={`mb-4 rounded-xl border border-border bg-panel overflow-hidden min-w-0 ${
+                    isScreenshotTab
+                      ? "aspect-[16/10]"
+                      : "aspect-auto sm:aspect-[16/10]"
+                  }`}
+                >
                   <FeatureVisualStage featureId={item.id} />
                 </div>
               )}

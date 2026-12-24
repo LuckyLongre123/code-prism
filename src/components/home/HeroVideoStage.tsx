@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Pause, Play } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 
 interface VideoChapter {
   id: string;
@@ -40,16 +40,20 @@ export function HeroVideoStage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const [activeChapter, setActiveChapter] = useState<number>(0);
-  const [isPlaying, setIsPlaying] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [manualPaused, setManualPaused] = useState<boolean>(false);
   const prefersReducedMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
-    if (prefersReducedMotion && videoRef.current) {
-      videoRef.current.pause();
+    const video = videoRef.current;
+    if (!video) return;
+    if (prefersReducedMotion) {
+      video.pause();
       setIsPlaying(false);
+    } else if (!manualPaused && typeof IntersectionObserver === "undefined") {
+      video.play().catch(() => {});
     }
-  }, [prefersReducedMotion]);
+  }, [prefersReducedMotion, manualPaused]);
 
   useEffect(() => {
     const container = stageRef.current;
@@ -112,12 +116,11 @@ export function HeroVideoStage() {
         type="button"
         onClick={handleTogglePlayback}
         aria-label={isPlaying ? "Pause demo video" : "Play demo video"}
-        className="block w-full text-left overflow-hidden rounded-xl border border-border bg-panel shadow-sm dark:shadow-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="relative block w-full text-left overflow-hidden rounded-xl border border-border bg-panel shadow-sm dark:shadow-xl cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <video
           ref={videoRef}
-          className="w-full h-auto block bg-panel pointer-events-none"
-          autoPlay={!prefersReducedMotion}
+          className="w-full h-auto block -mt-[2.5%] -mb-[2.5%] bg-panel pointer-events-none"
           muted
           loop
           playsInline
