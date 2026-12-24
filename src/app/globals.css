@@ -31,6 +31,7 @@
   --color-error-surface: var(--error-surface);
   --color-error-border: var(--error-border);
   --color-error-fg: var(--error-fg);
+  --color-media-surface: var(--media-surface);
 
   /* LeetCode Difficulties */
   --color-easy: var(--easy);
@@ -78,6 +79,7 @@
   --error-surface: #f8e9e9;
   --error-border: #e6c3c2;
   --error-fg: #a62624;
+  --media-surface: #1a1a1a;
   --inline-eval-fg: #4b5563;
   --inline-eval-bg: rgba(75, 85, 99, 0.10);
   --inline-eval-border: rgba(75, 85, 99, 0.28);
@@ -133,6 +135,7 @@ html.dark {
   --error-surface: #281414;
   --error-border: #482020;
   --error-fg: #f87171;
+  --media-surface: #1a1a1a;
   --inline-eval-fg: #a9b1d6;
   --inline-eval-bg: rgba(115, 122, 162, 0.18);
   --inline-eval-border: rgba(169, 177, 214, 0.35);

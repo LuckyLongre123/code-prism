@@ -2,8 +2,9 @@ import React from "react";
 import Link from "next/link";
 import { Navbar } from "@/components/navbar/Navbar";
 import { HeroVideoStage } from "@/components/home/HeroVideoStage";
-import { FeatureSwitcher } from "@/components/home/FeatureSwitcher";
-import { PatternIndex } from "@/components/home/PatternIndex";
+import { LivePatternsStrip } from "@/components/home/LivePatternsStrip";
+import { FeatureShowcase } from "@/components/home/FeatureShowcase";
+import { FuturePortalSection } from "@/components/home/FuturePortalSection";
 import { ClosingBand } from "@/components/home/ClosingBand";
 
 export default function Home() {
@@ -44,11 +45,14 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Screen 2: Interactive Feature Switcher */}
-        <FeatureSwitcher />
+        {/* Compact 'Available today' Strip Right Below Hero */}
+        <LivePatternsStrip />
 
-        {/* Screen 3: Minimal Pattern Index */}
-        <PatternIndex />
+        {/* Screen 2: Adaptive Natural-Ratio Editorial Showcase */}
+        <FeatureShowcase />
+
+        {/* Screen 3: Future Study Portal Vision + Real Interest Counter */}
+        <FuturePortalSection />
 
         {/* Screen 4: Compact Closing Band */}
         <ClosingBand />

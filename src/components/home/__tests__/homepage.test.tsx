@@ -15,58 +15,46 @@ mock.module("next/navigation", () => ({
 
 import Home from "@/app/page";
 
-describe("CodePrism Hallmark 3.5-Screen Homepage", () => {
-  it("renders concise hero, real video sources, 3 chapters, feature switcher, pattern index, and closing band", () => {
+describe("CodePrism Refined Homepage & Study Portal Overhaul", () => {
+  it("renders balanced Row 2 workspace + stacked Before/Inline, expandable portal pillars, and optimistic vote module", () => {
     const html = renderToString(<Home />).replace(/<!--\s*-->/g, "");
 
-    // Screen 1: Hero & Real Video Stage
+    // Screen 1: Hero & Available today
     expect(html).toContain("<h1");
     expect(html).toContain("Time-travel debugging for DSA.");
-    expect(html).toContain(
-      "Run real TypeScript in your browser. Scrub pointers, cycles, and call stacks.",
-    );
-    expect(html).toContain('href="/workspace/linked-list-cycle"');
-    expect(html).toContain("Try Linked List Cycle");
-    expect(html).toContain('href="/problems"');
-    expect(html).toContain("Browse problems");
+    expect(html).toContain("Available today");
+    expect(html).toContain("px-5 py-4 sm:px-6 sm:py-4");
 
-    expect(html).toContain('poster="/demo/demo-poster.webp"');
-    expect(html).toContain('src="/demo/demo-dark.webm"');
-    expect(html).toContain('src="/demo/demo-dark.mp4"');
-    expect(html).toContain("disablePictureInPicture");
-    expect(html).toContain("pointer-events-none");
-    expect(html).toContain("-mt-[2.5%] -mb-[2.5%]");
-    expect(html).toContain("Live pointer traversal");
-    expect(html).toContain("HEAD, SLOW, FAST on cycle");
-    expect(html).toContain("Floating code and inline eval");
-    expect(html).toContain("Draggable code &amp; inline eval");
-    expect(html).toContain("Cycle detected");
-    expect(html).toContain("Collision at -4 returns true");
-    expect(html).toContain("text-balance");
-
-    // Screen 2: Feature Switcher
+    // Screen 2: Balanced 6/6 Row 2 & stacked Before vs. Inline
     expect(html).toContain("Built for live execution");
-    expect(html).toContain("Scrub backward and forward");
-    expect(html).toContain("Real code, instrumented live");
-    expect(html).toContain("Focused IDE workspace");
-    expect(html).toContain("Skip console.log dry-runs");
-    expect(html).toContain("aspect-[16/10]");
-    expect(html).toContain("object-contain");
-    expect(html).toContain("scrubber.png");
+    expect(html).toContain("lg:col-span-6");
+    expect(html).toContain("Without visualizer");
+    expect(html).toContain("With inline eval");
+    expect(html).toContain("whitespace-nowrap");
+    expect(html).toContain("workspace.png");
+    expect(html).toContain("inline-eval.png");
 
-    // Screen 3: Minimal Pattern Index
-    expect(html).toContain("What works today");
-    expect(html).toContain("Fast &amp; Slow Pointers");
-    expect(html).toContain("Arrays &amp; Kadane&#x27;s");
-    expect(html).toContain("In progress:");
+    // Screen 3: Accordion Pillars (Interview Mode removed, AI Assistant added)
+    expect(html).toContain("Next: A complete visual DSA study portal.");
+    expect(html).toContain("Visual Pattern Canvases");
+    expect(html).toContain("Structured DSA Roadmaps");
+    expect(html).toContain("AI Study &amp; Debug Assistant");
+    expect(html).not.toContain("Interview Dry-Run Mode");
+    expect(html).not.toContain("Interview Mode");
 
-    // Screen 4: Compact Closing Band
+    // Screen 3 Right: Clear Vote Copy, Always-Visible Badge, 4 Options
+    expect(html).toContain("Vote for what ships next");
+    expect(html).toContain("0 interested");
+    expect(html).toContain("Sliding Window");
+    expect(html).toContain("Trees &amp; Recursion");
+    expect(html).toContain("Graphs (BFS / DFS)");
+    expect(html).toContain("Structured Roadmaps");
+    expect(html).toContain("I want this");
+    expect(html).toContain("Launch email (optional)");
+    expect(html).toContain("Notify me");
+
+    // Screen 4 & Anti-slop
     expect(html).toContain("Debug your next pattern visually.");
-    expect(html).toContain("Launch workspace");
-    expect(html).toContain("Send beta feedback");
-    expect(html).toContain('href="/contact?topic=feedback"');
-
-    // Anti-slop checks: no middle dots, no glued arrows, no <h3> on page.tsx, no raw dark blacks
     expect(html).not.toContain("·");
     expect(html).not.toContain("→");
     expect(html).not.toContain("#0a0a0a");
