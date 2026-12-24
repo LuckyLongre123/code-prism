@@ -34,13 +34,12 @@ describe("CodePrism Refined Homepage & Study Portal Overhaul", () => {
     expect(html).toContain("workspace.png");
     expect(html).toContain("inline-eval.png");
 
-    // Screen 3: Accordion Pillars (Interview Mode removed, AI Assistant added)
+    // Screen 3: Accordion Pillars (3 focused pillars with AI Assistant)
     expect(html).toContain("Next: A complete visual DSA study portal.");
     expect(html).toContain("Visual Pattern Canvases");
     expect(html).toContain("Structured DSA Roadmaps");
     expect(html).toContain("AI Study &amp; Debug Assistant");
-    expect(html).not.toContain("Interview Dry-Run Mode");
-    expect(html).not.toContain("Interview Mode");
+    expect(html).not.toContain("Dry-Run");
 
     // Screen 3 Right: Clear Vote Copy, Always-Visible Badge, 4 Options
     expect(html).toContain("Vote for what ships next");

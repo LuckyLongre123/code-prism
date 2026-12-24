@@ -18,7 +18,9 @@ import {
   PortalOptionCounts,
   PortalOptionId,
   createEmptyOptionCounts,
+  getPortalOptionLabel,
   isValidPortalOption,
+  normalizePortalOption,
 } from "@/lib/portal/portal-options";
 import { safeLocalStorage } from "@/lib/storage/safe-storage";
 
@@ -84,6 +86,14 @@ export function FuturePortalSection() {
     }
     if (isValidPortalOption(localOption)) {
       setSelectedOption(localOption);
+    } else {
+      setSelectedOption(DEFAULT_PORTAL_OPTION_ID);
+      if (localOption !== null) {
+        safeLocalStorage.setItem(
+          PORTAL_OPTION_STORAGE_KEY,
+          DEFAULT_PORTAL_OPTION_ID,
+        );
+      }
     }
 
     let cancelled = false;
@@ -131,7 +141,7 @@ export function FuturePortalSection() {
     const prevTotal = totalCount;
     const prevOptions = { ...optionCounts };
     const prevVoted = hasVoted;
-    const optionAtClick = selectedOption;
+    const optionAtClick = normalizePortalOption(selectedOption);
 
     setHasVoted(true);
     setTotalCount(prevTotal + 1);
@@ -187,6 +197,9 @@ export function FuturePortalSection() {
       return;
     }
 
+    const safeOptionId = normalizePortalOption(selectedOption);
+    const safeOptionLabel = getPortalOptionLabel(safeOptionId);
+
     setIsSubmittingEmail(true);
     try {
       const [res] = await Promise.all([
@@ -198,7 +211,7 @@ export function FuturePortalSection() {
           },
           body: JSON.stringify({
             email: trimmed,
-            option: selectedOption,
+            option: safeOptionId,
           }),
         }),
         new Promise<void>((resolve) => setTimeout(resolve, 300)),
@@ -207,6 +220,39 @@ export function FuturePortalSection() {
       if (!res.ok || !data?.ok) {
         setEmailError(data?.error || "Unable to save your email right now.");
         return;
+      }
+
+      // Trigger non-blocking browser Web3Forms notification ONLY for genuinely new emails
+      const web3Key = process.env.NEXT_PUBLIC_WEB3FORMS_KEY?.trim();
+      if (data.isNew === true && web3Key) {
+        try {
+          void fetch("https://api.web3forms.com/submit", {
+            method: "POST",
+            keepalive: true,
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify({
+              access_key: web3Key,
+              subject: `[CodePrism] Study Portal Waitlist — ${safeOptionLabel}`,
+              from_name: "CodePrism Waitlist",
+              email: trimmed,
+              option: safeOptionLabel,
+              botcheck: false,
+            }),
+          }).catch((err) => {
+            console.error(
+              "[portal-waitlist] Background Web3Forms delivery error:",
+              err,
+            );
+          });
+        } catch (err) {
+          console.error(
+            "[portal-waitlist] Failed to dispatch Web3Forms notification:",
+            err,
+          );
+        }
       }
 
       setWaitlistEmail("");

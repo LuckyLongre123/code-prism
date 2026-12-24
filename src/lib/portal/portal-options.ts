@@ -1,21 +1,30 @@
-export const PORTAL_VOTE_OPTIONS = [
-  { id: "sliding-window", label: "Sliding Window" },
-  { id: "trees-recursion", label: "Trees & Recursion" },
-  { id: "graphs-bfs-dfs", label: "Graphs (BFS / DFS)" },
-  { id: "structured-roadmaps", label: "Structured Roadmaps" },
-] as const;
+export const PORTAL_OPTION_LABELS = {
+  "sliding-window": "Sliding Window",
+  "trees-recursion": "Trees & Recursion",
+  "graphs-bfs-dfs": "Graphs (BFS / DFS)",
+  "structured-roadmaps": "Structured Roadmaps",
+} as const;
 
-export type PortalOptionId = (typeof PORTAL_VOTE_OPTIONS)[number]["id"];
+export type PortalOptionId = keyof typeof PORTAL_OPTION_LABELS;
 export type PortalOptionCounts = Record<PortalOptionId, number>;
+
+export const PORTAL_VOTE_OPTIONS = (
+  Object.entries(PORTAL_OPTION_LABELS) as Array<[PortalOptionId, string]>
+).map(([id, label]) => ({ id, label }));
 
 export const DEFAULT_PORTAL_OPTION_ID: PortalOptionId = "trees-recursion";
 
-const OPTION_ID_SET = new Set<string>(
-  PORTAL_VOTE_OPTIONS.map((option) => option.id),
-);
+const OPTION_ID_SET = new Set<string>(Object.keys(PORTAL_OPTION_LABELS));
 
 export function isValidPortalOption(value: unknown): value is PortalOptionId {
   return typeof value === "string" && OPTION_ID_SET.has(value);
+}
+
+export function normalizePortalOption(value: unknown): PortalOptionId {
+  if (isValidPortalOption(value)) {
+    return value;
+  }
+  return DEFAULT_PORTAL_OPTION_ID;
 }
 
 export function createEmptyOptionCounts(): PortalOptionCounts {
@@ -28,7 +37,5 @@ export function createEmptyOptionCounts(): PortalOptionCounts {
 }
 
 export function getPortalOptionLabel(optionId: PortalOptionId): string {
-  return (
-    PORTAL_VOTE_OPTIONS.find((item) => item.id === optionId)?.label ?? optionId
-  );
+  return PORTAL_OPTION_LABELS[normalizePortalOption(optionId)];
 }
