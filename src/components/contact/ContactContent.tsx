@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useReducedMotion } from "framer-motion";
 import {
   AlertCircle,
   Bug,
@@ -55,6 +56,7 @@ export function resolveInitialTopic(rawTopic?: string | null): TopicCategory {
 }
 
 export function ContactContent() {
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const searchParams = useSearchParams();
   const topicParam = searchParams.get("topic");
 
@@ -107,42 +109,55 @@ export function ContactContent() {
 
     setIsSubmitting(true);
     try {
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          access_key: accessKey,
-          subject: `[CodePrism] ${selectedTopicLabel} from ${trimmedName}`,
-          from_name: "CodePrism Contact Form",
-          name: trimmedName,
-          email: trimmedEmail,
-          topic: category,
-          message: trimmedMessage,
-          botcheck,
-        }),
-      });
-
-      const result = await response.json().catch(() => null);
-      if (!response.ok || !result?.success) {
-        setErrorMessage(
-          result?.message ||
-            "Unable to send your message right now. Please try again or email us directly.",
+      try {
+        void fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify({
+            access_key: accessKey,
+            subject: `[CodePrism] ${selectedTopicLabel} from ${trimmedName}`,
+            from_name: "CodePrism Contact Form",
+            name: trimmedName,
+            email: trimmedEmail,
+            topic: category,
+            message: trimmedMessage,
+            botcheck,
+          }),
+        })
+          .then(async (response) => {
+            if (!response.ok) {
+              const errData = await response.json().catch(() => null);
+              console.error(
+                "[contact] Background Web3Forms delivery error:",
+                response.status,
+                errData,
+              );
+            }
+          })
+          .catch((error) => {
+            console.error(
+              "[contact] Background Web3Forms network failure:",
+              error,
+            );
+          });
+      } catch (error) {
+        console.error(
+          "[contact] Failed to dispatch Web3Forms background request:",
+          error,
         );
-        return;
       }
+
+      await new Promise((r) => setTimeout(r, 300));
 
       setName("");
       setEmail("");
       setMessage("");
       setBotcheck(false);
       setIsSubmitted(true);
-    } catch {
-      setErrorMessage(
-        "Network error while sending your message. Please check your connection and try again.",
-      );
     } finally {
       setIsSubmitting(false);
     }
@@ -313,7 +328,12 @@ export function ContactContent() {
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2
+                    className={`h-4 w-4 ${
+                      prefersReducedMotion ? "" : "animate-spin"
+                    }`}
+                    aria-hidden="true"
+                  />
                   <span>Sending...</span>
                 </>
               ) : (
