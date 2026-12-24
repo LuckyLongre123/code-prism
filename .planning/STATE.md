@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete + 125 Quick Tasks)
-stopped_at: Quick Task 261224-w01 complete - Applied 5 UI/UX polish fixes to homepage video, headline, chapters, switcher, and layoutId motion
-last_updated: "2026-12-24T10:42:00+05:30"
+stopped_at: Quick Task 261224-z01 complete - Wired /contact to Web3Forms, added Suspense ?topic support, and linked /contact?topic=feedback from homepage
+last_updated: "2026-12-24T11:18:00+05:30"
 resume_file: .planning/.continue-here.md
 ---
 
@@ -189,6 +189,9 @@ Resume file: none
 | 261223-u01 | Extract transparent prism-icon.png, generate App Router icon.png/apple-icon.png, remove stale favicon.ico, and update brand marks                | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-u01-codeprism-logo-and-favicon-integration        |
 | 261224-v01 | Redesign homepage into tight 3.5-screen Hallmark layout with real demo video, feature switcher, pattern index, and Footer wrap fix           | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-v01-hallmark-3-5-screen-homepage                   |
 | 261224-w01 | Apply 5 UI/UX homepage polish fixes (intrinsic video aspect, PiP block, single-line h1, chapter copy, switcher alignment, SVG edges, layoutId) | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-w01-homepage-polish-fixes                          |
+| 261224-x01 | Fix HeroVideoStage autoPlay hydration mismatch and apply exact -2.5% top/bottom CSS crop for 32px/1280px letterbox bars                    | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-x01-video-letterbox-crop-and-hydration-fix         |
+| 261224-y01 | Overhaul Screen 2 Feature Switcher stage with real screenshots (scrubber, workspace, inline-eval) and balanced Tab 2 layout                   | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-y01-feature-switcher-screenshots-and-stage         |
+| 261224-z01 | Wire /contact Web3Forms email submission with honeypot, Suspense ?topic auto-selection, Hallmark UI fixes, and /contact?topic=feedback link    | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-z01-web3forms-contact-and-hallmark-fixes             |
 
 ---
 
