@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPageShell } from "@/components/legal/LegalPageShell";
+import { SITE_LINKS } from "@/lib/config/site-links";
 
 export const metadata: Metadata = {
   title: "DMCA Policy",
@@ -32,7 +33,7 @@ const DMCA_SECTIONS = [
   {
     heading: "4. Designated Contact",
     body: [
-      "Please transmit DMCA notices and counter-notifications to our designated agent via support@codeprism.dev with the subject line 'DMCA Notice'.",
+      `Please transmit DMCA notices and counter-notifications to our designated agent via ${SITE_LINKS.supportEmail} with the subject line 'DMCA Notice'.`,
     ],
   },
 ];

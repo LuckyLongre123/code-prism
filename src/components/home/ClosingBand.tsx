@@ -2,9 +2,8 @@ import React from "react";
 import Link from "next/link";
 
 /**
- * Replace this URL / route with your real beta feedback form, GitHub Issues URL,
- * or mailto address (e.g. "https://github.com/your-org/codeprism/issues/new" or
- * "mailto:feedback@codeprism.dev") before deploying.
+ * Route for the homepage beta feedback CTA (configured via /contact?topic=feedback,
+ * or directly editable via src/lib/config/site-links.ts).
  */
 export const BETA_FEEDBACK_HREF = "/contact?topic=feedback";
 

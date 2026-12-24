@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPageShell } from "@/components/legal/LegalPageShell";
+import { SITE_LINKS } from "@/lib/config/site-links";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -27,7 +28,7 @@ const PRIVACY_SECTIONS = [
   {
     heading: "3. Children's Privacy (COPPA)",
     body: [
-      "CodePrism does not knowingly collect personal information from children under 13 years of age. If you believe a child under 13 has provided personal data without parental consent, please contact support@codeprism.dev for immediate deletion.",
+      `CodePrism does not knowingly collect personal information from children under 13 years of age. If you believe a child under 13 has provided personal data without parental consent, please contact ${SITE_LINKS.supportEmail} for immediate deletion.`,
     ],
   },
   {

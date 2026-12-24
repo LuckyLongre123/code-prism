@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
+import { SITE_LINKS } from "@/lib/config/site-links";
 import { isWorkspaceRoute } from "@/lib/routing/workspace-route";
 
 /**
@@ -88,9 +89,9 @@ export function Footer() {
             {/* Social / External Links */}
             <div className="flex items-center gap-3 sm:border-l sm:border-border sm:pl-6">
               <a
-                href="https://github.com"
+                href={SITE_LINKS.githubRepo}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 aria-label="CodePrism GitHub Repository"
                 className="text-muted hover:text-foreground transition-colors p-1"
                 title="GitHub"

@@ -15,13 +15,15 @@ import {
   MessageSquare,
   Send,
 } from "lucide-react";
+import { SITE_LINKS } from "@/lib/config/site-links";
 
 /**
- * Update these two values with your real support email and GitHub Issues URL before deploying.
+ * Contact channels derived from shared site links configuration.
  */
 export const CONTACT_CONFIG = {
-  email: "support@codeprism.dev",
-  githubIssuesUrl: "https://github.com",
+  email: SITE_LINKS.supportEmail,
+  githubIssuesUrl: SITE_LINKS.githubIssues,
+  githubRepoUrl: SITE_LINKS.githubRepo,
 } as const;
 
 export type TopicCategory = "feature" | "bug" | "problem" | "feedback" | "other";
@@ -334,7 +336,7 @@ export function ContactContent() {
             <a
               href={CONTACT_CONFIG.githubIssuesUrl}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               className="flex min-h-[44px] items-center gap-3 py-3 px-2 -mx-2 rounded-md hover:bg-panel-hover transition-colors group focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <svg
@@ -388,7 +390,16 @@ export function ContactContent() {
           <code className="font-mono text-accent-text">
             scripts/add-problem.js
           </code>{" "}
-          generator or open an issue on GitHub.
+          generator or{" "}
+          <a
+            href={CONTACT_CONFIG.githubIssuesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-foreground underline underline-offset-4 hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
+          >
+            open an issue on GitHub
+          </a>
+          .
         </div>
       </div>
     </div>

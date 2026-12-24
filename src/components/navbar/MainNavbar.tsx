@@ -20,6 +20,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
+import { SITE_LINKS } from "@/lib/config/site-links";
 import { useThemeStore } from "@/lib/store/theme-store";
 
 const emptySubscribe = () => () => {};
@@ -191,9 +192,9 @@ export function MainNavbar({
           </button>
 
           <a
-            href="https://github.com"
+            href={SITE_LINKS.githubRepo}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             aria-label="CodePrism GitHub Repository"
             title="GitHub"
             className="hidden md:inline-flex items-center justify-center rounded-full p-2 text-muted-fg hover:text-foreground hover:bg-panel-hover transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
@@ -263,9 +264,9 @@ export function MainNavbar({
 
             <div className="my-1 border-t border-border/60 pt-1">
               <a
-                href="https://github.com"
+                href={SITE_LINKS.githubRepo}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="flex items-center gap-3 rounded-xl px-4 py-2.5 text-sm font-medium text-muted-fg hover:text-foreground hover:bg-panel-hover/60 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
               >
                 <svg

@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import { Scale, ShieldCheck } from "lucide-react";
 import { Navbar } from "@/components/navbar/Navbar";
+import { SITE_LINKS } from "@/lib/config/site-links";
 
 export interface LegalSection {
   heading: string;
@@ -109,9 +110,12 @@ export function LegalPageShell({
               Contact page
             </Link>{" "}
             or emailed directly to{" "}
-            <span className="font-mono text-foreground">
-              support@codeprism.dev
-            </span>
+            <a
+              href={SITE_LINKS.supportMailto}
+              className="font-mono text-foreground underline underline-offset-4 hover:text-accent"
+            >
+              {SITE_LINKS.supportEmail}
+            </a>
             .
           </p>
         </aside>
