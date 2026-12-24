@@ -3,8 +3,8 @@ gsd_state_version: 1.0
 milestone: v1.0
 milestone_name: milestone
 status: Phase 6 Complete - Polish, Variables Panel & Error UX Finished (All 6 Phases Complete + 125 Quick Tasks)
-stopped_at: Quick Task 261223-q86 complete - Fix Problem List drawer filters to mirror /problems catalogue
-last_updated: "2026-12-23T18:58:00+05:30"
+stopped_at: Quick Task 261224-w01 complete - Applied 5 UI/UX polish fixes to homepage video, headline, chapters, switcher, and layoutId motion
+last_updated: "2026-12-24T10:42:00+05:30"
 resume_file: .planning/.continue-here.md
 ---
 
@@ -183,6 +183,12 @@ Resume file: none
 | 124 | Legal compliance safeguards (GDPR self-hosted next/font/google typography, footer legal links, /legal/terms, /legal/privacy, /legal/dmca & tests)         | 2026-11-10 | ce122a6                        | Complete | .planning/quick/261110-legal-compliance-gdpr-footer                          |
 | 125 | Senior-level SEO & accessibility audit (strict https, <=60/<=160 metadata & canonicals, single h1/h2 hierarchy, next/image diagrams & aria-label fixes) | 2026-11-10 | pending                        | Complete | .planning/quick/261110-seo-accessibility-audit                             |
 | 261223-q86 | Fix Problem List drawer filters to reuse/mirror /problems catalogue logic and counts                                                                 | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-q86-fix-problem-list-drawer-filters                  |
+| 261223-rbq | Standardize dark-mode color tokens across globals.css and UI/visualizer components                                                                  | 2026-12-23 | 677ba42                        | Verified | .planning/quick/261223-rbq-standardize-dark-mode-color-tokens-acros         |
+| 261223-s01 | Align /problems and Workspace drawer filtering via shared helper, default Visualize ON, and restrict workspace drawer/arrows to Ready problems | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-s01-align-problem-list-filtering-and-workspace-drawer |
+| 261223-t01 | Design and build flagship interactive homepage with Linked List Cycle simulator, 4-stage pipeline, bento grid, and Soft Light/Dark token parity   | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-t01-flagship-codeprism-homepage                   |
+| 261223-u01 | Extract transparent prism-icon.png, generate App Router icon.png/apple-icon.png, remove stale favicon.ico, and update brand marks                | 2026-12-23 | uncommitted                    | Complete | .planning/quick/261223-u01-codeprism-logo-and-favicon-integration        |
+| 261224-v01 | Redesign homepage into tight 3.5-screen Hallmark layout with real demo video, feature switcher, pattern index, and Footer wrap fix           | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-v01-hallmark-3-5-screen-homepage                   |
+| 261224-w01 | Apply 5 UI/UX homepage polish fixes (intrinsic video aspect, PiP block, single-line h1, chapter copy, switcher alignment, SVG edges, layoutId) | 2026-12-24 | uncommitted                    | Complete | .planning/quick/261224-w01-homepage-polish-fixes                          |
 
 ---
 
