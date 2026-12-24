@@ -3,15 +3,19 @@
 import { CategoryFilter } from "@/components/dashboard/CategoryFilter";
 import { ProblemTable } from "@/components/dashboard/ProblemTable";
 import { Navbar } from "@/components/navbar/Navbar";
-import { DSA_PILLARS } from "@/lib/constants/dsa-pillars";
-import { useProblemStore } from "@/lib/store/problem-store";
 import {
-    getAllProblems,
-    isCatalogProblemReadyToRun,
-    isProblemReadyToVisualize,
-    matchesProblemSearchQuery,
-} from "@/problems/registry";
-import { Difficulty } from "@/types";
+    DEFAULT_CATALOG_FILTER_STATE,
+    ProblemDifficultyFilter,
+    ProblemStatusFilter,
+    computeDifficultyCounts,
+    computePillarCounts,
+    filterProblems,
+    hasActiveProblemFilters,
+    isProblemReady,
+    isProblemVisualizable,
+} from "@/lib/problems/problem-filters";
+import { useProblemStore } from "@/lib/store/problem-store";
+import { getAllProblems } from "@/problems/registry";
 import { Info } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -22,28 +26,38 @@ export default function ProblemLibraryPage() {
     // Filter States: Progressive Disclosure
     // - readyToVisualizeOnly: Primary toggle. DEFAULT STATE: ON (true).
     // - readyToRunOnly: Secondary toggle (conditionally revealed only when readyToVisualizeOnly is OFF). DEFAULT: ON (true).
-    const [readyToVisualizeOnly, setReadyToVisualizeOnly] =
-        useState<boolean>(true);
-    const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(true);
-    const [selectedPillar, setSelectedPillar] = useState<string>("all");
-    const [selectedCategory, setSelectedCategory] = useState<string>("All");
-    const [selectedDifficulty, setSelectedDifficulty] = useState<
-        "All" | Difficulty
-    >("All");
-    const [selectedStatus, setSelectedStatus] = useState<
-        "All" | "Solved" | "Unsolved"
-    >("All");
-    const [searchQuery, setSearchQuery] = useState("");
+    const [readyToVisualizeOnly, setReadyToVisualizeOnly] = useState<boolean>(
+        DEFAULT_CATALOG_FILTER_STATE.readyToVisualizeOnly,
+    );
+    const [readyToRunOnly, setReadyToRunOnly] = useState<boolean>(
+        DEFAULT_CATALOG_FILTER_STATE.readyToRunOnly,
+    );
+    const [selectedPillar, setSelectedPillar] = useState<string>(
+        DEFAULT_CATALOG_FILTER_STATE.selectedPillar,
+    );
+    const [selectedCategory, setSelectedCategory] = useState<string>(
+        DEFAULT_CATALOG_FILTER_STATE.selectedCategory,
+    );
+    const [selectedDifficulty, setSelectedDifficulty] =
+        useState<ProblemDifficultyFilter>(
+            DEFAULT_CATALOG_FILTER_STATE.selectedDifficulty,
+        );
+    const [selectedStatus, setSelectedStatus] = useState<ProblemStatusFilter>(
+        DEFAULT_CATALOG_FILTER_STATE.selectedStatus,
+    );
+    const [searchQuery, setSearchQuery] = useState(
+        DEFAULT_CATALOG_FILTER_STATE.searchQuery,
+    );
 
     // Total ready-to-run problems count (isImplemented === true / valid executionConfig + testCases)
     const readyToRunCount = useMemo(
-        () => allProblems.filter(isCatalogProblemReadyToRun).length,
+        () => allProblems.filter(isProblemReady).length,
         [allProblems],
     );
 
     // Total ready-to-visualize problems count (isImplemented: true + custom visualizerConfig)
     const readyToVisualizeCount = useMemo(
-        () => allProblems.filter(isProblemReadyToVisualize).length,
+        () => allProblems.filter(isProblemVisualizable).length,
         [allProblems],
     );
 
@@ -60,136 +74,75 @@ export default function ProblemLibraryPage() {
     };
 
     // 1. Pillar counts (reflecting active progressive disclosure scope)
-    const pillarCounts = useMemo(() => {
-        let baseProblems = allProblems;
-        if (readyToVisualizeOnly) {
-            baseProblems = baseProblems.filter(isProblemReadyToVisualize);
-        } else if (readyToRunOnly) {
-            baseProblems = baseProblems.filter(isCatalogProblemReadyToRun);
-        }
-        const counts: Record<string, number> = { all: baseProblems.length };
-        for (const pillar of DSA_PILLARS) {
-            if (pillar.id === "all") continue;
-            counts[pillar.id] = baseProblems.filter((p) =>
-                pillar.categories.includes(p.category),
-            ).length;
-        }
-        return counts;
-    }, [allProblems, readyToVisualizeOnly, readyToRunOnly]);
+    const pillarCounts = useMemo(
+        () =>
+            computePillarCounts(allProblems, {
+                readyToVisualizeOnly,
+                readyToRunOnly,
+                restrictToReadyPool: false,
+            }),
+        [allProblems, readyToVisualizeOnly, readyToRunOnly],
+    );
 
     // 2. Difficulty counts within current pillar / category filter
-    const difficultyCounts = useMemo(() => {
-        const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
-        const scopeProblems = allProblems.filter((p) => {
-            if (readyToVisualizeOnly) {
-                if (!isProblemReadyToVisualize(p)) return false;
-            } else if (readyToRunOnly) {
-                if (!isCatalogProblemReadyToRun(p)) return false;
-            }
-            if (selectedPillar !== "all" && currentPillar) {
-                if (!currentPillar.categories.includes(p.category)) return false;
-            }
-            if (selectedCategory !== "All" && p.category !== selectedCategory) {
-                return false;
-            }
-            return true;
-        });
+    const difficultyCounts = useMemo(
+        () =>
+            computeDifficultyCounts(allProblems, {
+                readyToVisualizeOnly,
+                readyToRunOnly,
+                restrictToReadyPool: false,
+                selectedPillar,
+                selectedCategory,
+            }),
+        [
+            allProblems,
+            readyToVisualizeOnly,
+            readyToRunOnly,
+            selectedPillar,
+            selectedCategory,
+        ],
+    );
 
-        return {
-            All: scopeProblems.length,
-            Easy: scopeProblems.filter((p) => p.difficulty === "Easy").length,
-            Medium: scopeProblems.filter((p) => p.difficulty === "Medium").length,
-            Hard: scopeProblems.filter((p) => p.difficulty === "Hard").length,
-        };
-    }, [
-        allProblems,
-        readyToVisualizeOnly,
-        readyToRunOnly,
-        selectedPillar,
-        selectedCategory,
-    ]);
+    const filterState = useMemo(
+        () => ({
+            readyToVisualizeOnly,
+            readyToRunOnly,
+            selectedPillar,
+            selectedCategory,
+            selectedDifficulty,
+            selectedStatus,
+            searchQuery,
+        }),
+        [
+            readyToVisualizeOnly,
+            readyToRunOnly,
+            selectedPillar,
+            selectedCategory,
+            selectedDifficulty,
+            selectedStatus,
+            searchQuery,
+        ],
+    );
 
     // 3. Filtered problems
-    const filteredProblems = useMemo(() => {
-        const currentPillar = DSA_PILLARS.find((p) => p.id === selectedPillar);
+    const filteredProblems = useMemo(
+        () =>
+            filterProblems(allProblems, filterState, isSolved, {
+                restrictToReadyPool: false,
+            }),
+        [allProblems, filterState, isSolved],
+    );
 
-        return allProblems.filter((problem) => {
-            // 0. Progressive Disclosure Filter
-            if (readyToVisualizeOnly) {
-                // When 'Ready to Visualize' is ON: strictly display only problems where visualizerConfig.type exists and is valid
-                if (!isProblemReadyToVisualize(problem)) {
-                    return false;
-                }
-            } else if (readyToRunOnly) {
-                // When 'Ready to Visualize' is OFF and 'Ready to Run' is ON: display all problems where isImplemented === true
-                if (!isCatalogProblemReadyToRun(problem)) {
-                    return false;
-                }
-            }
-            // When BOTH toggles are OFF: display the entire catalog of problems, including pending/disabled ones
-
-            // 1. Pillar match
-            if (selectedPillar !== "all" && currentPillar) {
-                if (!currentPillar.categories.includes(problem.category)) return false;
-            }
-
-            // 2. Sub-Category match
-            if (selectedCategory !== "All" && problem.category !== selectedCategory) {
-                return false;
-            }
-
-            // 3. Difficulty match
-            if (
-                selectedDifficulty !== "All" &&
-                problem.difficulty !== selectedDifficulty
-            ) {
-                return false;
-            }
-
-            // 4. Status match
-            if (selectedStatus === "Solved" && !isSolved(problem.id)) {
-                return false;
-            }
-            if (selectedStatus === "Unsolved" && isSolved(problem.id)) {
-                return false;
-            }
-
-            // 5. Search match
-            if (!matchesProblemSearchQuery(problem, searchQuery)) {
-                return false;
-            }
-
-            return true;
-        });
-    }, [
-        allProblems,
-        readyToVisualizeOnly,
-        readyToRunOnly,
-        selectedPillar,
-        selectedCategory,
-        selectedDifficulty,
-        selectedStatus,
-        searchQuery,
-        isSolved,
-    ]);
-
-    const hasActiveFilters =
-        !readyToVisualizeOnly ||
-        !readyToRunOnly ||
-        selectedPillar !== "all" ||
-        selectedCategory !== "All" ||
-        selectedDifficulty !== "All" ||
-        selectedStatus !== "All" ||
-        searchQuery.trim() !== "";
+    const hasActiveFilters = hasActiveProblemFilters(filterState);
 
     const handleResetFilters = () => {
-        setReadyToVisualizeOnly(true);
-        setReadyToRunOnly(true);
-        setSelectedPillar("all");
-        setSelectedCategory("All");
-        setSelectedDifficulty("All");
-        setSelectedStatus("All");
-        setSearchQuery("");
+        setReadyToVisualizeOnly(DEFAULT_CATALOG_FILTER_STATE.readyToVisualizeOnly);
+        setReadyToRunOnly(DEFAULT_CATALOG_FILTER_STATE.readyToRunOnly);
+        setSelectedPillar(DEFAULT_CATALOG_FILTER_STATE.selectedPillar);
+        setSelectedCategory(DEFAULT_CATALOG_FILTER_STATE.selectedCategory);
+        setSelectedDifficulty(DEFAULT_CATALOG_FILTER_STATE.selectedDifficulty);
+        setSelectedStatus(DEFAULT_CATALOG_FILTER_STATE.selectedStatus);
+        setSearchQuery(DEFAULT_CATALOG_FILTER_STATE.searchQuery);
     };
 
     return (
@@ -232,10 +185,10 @@ export default function ProblemLibraryPage() {
                 />
 
                 {/* Informational Alert / Notice Banner */}
-                <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-sky-500/25 bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-200/90 shadow-xs relative z-0">
-                    <Info className="h-4 w-4 shrink-0 text-sky-400 mt-0.5 sm:mt-0" />
+                <div className="flex items-start sm:items-center gap-2.5 rounded-xl border border-sky-500/30 dark:border-sky-500/25 bg-sky-500/12 dark:bg-sky-500/10 px-3.5 py-2.5 text-xs text-sky-900 dark:text-sky-200/90 shadow-xs relative z-0">
+                    <Info className="h-4 w-4 shrink-0 text-sky-700 dark:text-sky-400 mt-0.5 sm:mt-0" />
                     <p className="leading-relaxed">
-                        <strong className="font-semibold text-sky-300">Note:</strong> Custom
+                        <strong className="font-semibold text-sky-950 dark:text-sky-300">Note:</strong> Custom
                         Canvas Visualizers are currently exclusively available for the Fast
                         &amp; Slow Pointers pattern.
                     </p>
