@@ -51,6 +51,52 @@ export const TOKYO_NIGHT_THEME: Parameters<Monaco["editor"]["defineTheme"]>[1] =
 
 export const LEETCODE_DARK_THEME = TOKYO_NIGHT_THEME;
 
+/**
+ * Soft Matte Light Theme for Monaco Editor
+ * Mirrors Tokyo Night syntax roles on calm #f2f3f6 matte surfaces (never pure #ffffff).
+ */
+export const CODEPRISM_LIGHT_THEME: Parameters<Monaco["editor"]["defineTheme"]>[1] =
+  {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "", foreground: "1F2328" },
+      { token: "comment", foreground: "636B78", fontStyle: "italic" },
+      { token: "keyword", foreground: "9A5200" },
+      { token: "keyword.control", foreground: "9A5200" },
+      { token: "keyword.control.if", foreground: "9A5200" },
+      { token: "keyword.control.return", foreground: "9A5200" },
+      { token: "keyword.operator", foreground: "9A5200" },
+      { token: "keyword.other", foreground: "9A5200" },
+      { token: "storage", foreground: "9A5200" },
+      { token: "storage.type", foreground: "9A5200" },
+      { token: "storage.modifier", foreground: "9A5200" },
+      { token: "variable.language", foreground: "9A5200" },
+      { token: "variable.language.this", foreground: "9A5200" },
+      { token: "number", foreground: "007A6C" },
+      { token: "string", foreground: "1E8242" },
+      { token: "identifier", foreground: "1F2328" },
+      { token: "function", foreground: "1F2328" },
+      { token: "type", foreground: "0066CC" },
+      { token: "type.identifier", foreground: "0066CC" },
+      { token: "class", foreground: "0066CC" },
+      { token: "interface", foreground: "0066CC" },
+      { token: "delimiter", foreground: "4B5563" },
+      { token: "operator", foreground: "9A5200" },
+    ],
+    colors: {
+      "editor.background": "#F2F3F6",
+      "editor.foreground": "#1F2328",
+      "editorGutter.background": "#F2F3F6",
+      "editorLineNumber.foreground": "#636B78",
+      "editorLineNumber.activeForeground": "#1F2328",
+      "editor.lineHighlightBackground": "#E6E9EE",
+      "editorCursor.foreground": "#1F2328",
+      "editorIndentGuide.background1": "#D6DAE0",
+      "editorIndentGuide.activeBackground1": "#B0B7C3",
+    },
+  };
+
 const LIST_NODE_DECLARATION = `
 declare class ListNode {
   val: number;
@@ -63,18 +109,24 @@ let monacoInitialized = false;
 let themesRegistered = false;
 let activeMonaco: Monaco | null = null;
 
-export function registerMonacoThemes(monaco: Monaco): void {
+export function registerMonacoThemes(
+  monaco: Monaco,
+  activeTheme: "dark" | "light" = "dark",
+): void {
   if (!themesRegistered) {
     try {
       monaco.editor.defineTheme("tokyo-night", TOKYO_NIGHT_THEME);
       monaco.editor.defineTheme("leetcode-dark", LEETCODE_DARK_THEME);
+      monaco.editor.defineTheme("codeprism-light", CODEPRISM_LIGHT_THEME);
       themesRegistered = true;
     } catch {
       // Ignore duplicate or disposed theme definition errors
     }
   }
   try {
-    monaco.editor.setTheme("tokyo-night");
+    monaco.editor.setTheme(
+      activeTheme === "light" ? "codeprism-light" : "tokyo-night",
+    );
   } catch {
     // Safe no-op
   }
@@ -95,11 +147,14 @@ export function getMonaco(): Monaco | null {
 /**
  * Configure Monaco editor themes and inject TypeScript extraLib definitions for ListNode.
  */
-export function setupMonaco(monaco: Monaco): void {
+export function setupMonaco(
+  monaco: Monaco,
+  activeTheme: "dark" | "light" = "dark",
+): void {
   setMonaco(monaco);
 
-  // 1. Ensure Tokyo Night / LeetCode dark themes are registered once globally
-  registerMonacoThemes(monaco);
+  // 1. Ensure Tokyo Night / CodePrism Light themes are registered once globally
+  registerMonacoThemes(monaco, activeTheme);
 
   if (monacoInitialized) return;
   monacoInitialized = true;

@@ -20,7 +20,7 @@ const POINTER_PALETTE = [
   "#8b5cf6", // violet
 ];
 
-export function getPointerThemeColor(name: string): string {
+export function getPointerThemeColor(name: string, isDark = true): string {
   const normalized = name.toLowerCase();
   if (
     normalized === "head" ||
@@ -28,13 +28,13 @@ export function getPointerThemeColor(name: string): string {
     normalized === "slow" ||
     normalized === "tortoise"
   ) {
-    return "#00b8a3"; // easy teal
+    return isDark ? "#00b8a3" : "#007a6c"; // easy teal
   }
   if (normalized === "fast" || normalized === "hare") {
-    return "#FFA116"; // amber
+    return isDark ? "#FFA116" : "#9a5200"; // amber
   }
   if (normalized === "prev") {
-    return "#0a84ff"; // lc-blue
+    return isDark ? "#0a84ff" : "#0066cc"; // lc-blue
   }
   if (normalized === "dummy") {
     return "#a855f7"; // purple
@@ -329,7 +329,10 @@ export function computeDynamicHierarchicalGraph(
   frame: Frame | undefined,
   problem?: ProblemDef,
   prevFrame?: Frame,
+  isDark = true,
 ): GraphLayoutResult {
+  const defaultEdgeColor = isDark ? "#8A8A8A" : "#6e7681";
+  const cycleEdgeColor = isDark ? "#FFA116" : "#d97706";
   if (!frame) {
     return { nodes: [], edges: [] };
   }
@@ -394,7 +397,7 @@ export function computeDynamicHierarchicalGraph(
 
       const isActive = node.id === activeNodeId;
       const activePointerColor = isActive
-        ? getPointerThemeColor(matchingPointers[0] || "curr")
+        ? getPointerThemeColor(matchingPointers[0] || "curr", isDark)
         : undefined;
 
       nodes.push({
@@ -428,7 +431,7 @@ export function computeDynamicHierarchicalGraph(
         const edgeKey = `${prevTarget}->${currTarget}`;
         traversedMap.set(edgeKey, {
           pointer: ptrName,
-          color: getPointerThemeColor(ptrName),
+          color: getPointerThemeColor(ptrName, isDark),
         });
       }
     }
@@ -485,10 +488,10 @@ export function computeDynamicHierarchicalGraph(
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: "#8A8A8A", strokeWidth: 2 },
+        style: { stroke: defaultEdgeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#8A8A8A",
+          color: defaultEdgeColor,
           width: 14,
           height: 14,
         },
@@ -569,11 +572,11 @@ export function computeDynamicHierarchicalGraph(
                 ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
                 : isImplicit
                   ? {
-                      stroke: "#FFA116",
+                      stroke: cycleEdgeColor,
                       strokeWidth: 2.5,
                       strokeDasharray: "5 4",
                     }
-                  : { stroke: "#FFA116", strokeWidth: 2.5 },
+                  : { stroke: cycleEdgeColor, strokeWidth: 2.5 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isMutatedEdge
@@ -582,7 +585,7 @@ export function computeDynamicHierarchicalGraph(
                 ? traversedInfo.color
                 : isOrphanedEdge
                   ? "#f59e0b"
-                  : "#FFA116",
+                  : cycleEdgeColor,
             width: 16,
             height: 16,
           },
@@ -616,7 +619,7 @@ export function computeDynamicHierarchicalGraph(
                       strokeWidth: 2,
                       strokeDasharray: "5 4",
                     }
-                  : { stroke: "#8A8A8A", strokeWidth: 2 },
+                  : { stroke: defaultEdgeColor, strokeWidth: 2 },
           markerEnd: {
             type: MarkerType.ArrowClosed,
             color: isMutatedEdge
@@ -627,7 +630,7 @@ export function computeDynamicHierarchicalGraph(
                   ? "#f59e0b"
                   : isImplicit
                     ? "#38bdf8"
-                    : "#8A8A8A",
+                    : defaultEdgeColor,
             width: 14,
             height: 14,
           },
@@ -689,7 +692,10 @@ export function computeContiguousTapeGraph(
   frame: Frame | undefined,
   problem?: ProblemDef,
   prevFrame?: Frame,
+  isDark = true,
 ): GraphLayoutResult {
+  const defaultEdgeColor = isDark ? "#8A8A8A" : "#6e7681";
+  const cycleEdgeColor = isDark ? "#FFA116" : "#d97706";
   if (!frame) {
     return { nodes: [], edges: [] };
   }
@@ -760,7 +766,7 @@ export function computeContiguousTapeGraph(
 
     const isActive = node.id === activeNodeId;
     const activePointerColor = isActive
-      ? getPointerThemeColor(matchingPointers[0] || "curr")
+      ? getPointerThemeColor(matchingPointers[0] || "curr", isDark)
       : undefined;
 
     const posInfo = nodePosMap.get(node.id) ?? {
@@ -799,7 +805,7 @@ export function computeContiguousTapeGraph(
         const edgeKey = `${prevTarget}->${currTarget}`;
         traversedMap.set(edgeKey, {
           pointer: ptrName,
-          color: getPointerThemeColor(ptrName),
+          color: getPointerThemeColor(ptrName, isDark),
         });
       }
     }
@@ -859,10 +865,10 @@ export function computeContiguousTapeGraph(
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: "#8A8A8A", strokeWidth: 2 },
+        style: { stroke: defaultEdgeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#8A8A8A",
+          color: defaultEdgeColor,
           width: 14,
           height: 14,
         },
@@ -940,11 +946,11 @@ export function computeContiguousTapeGraph(
               ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
               : isImplicit
                 ? {
-                    stroke: "#FFA116",
+                    stroke: cycleEdgeColor,
                     strokeWidth: 2.5,
                     strokeDasharray: "5 4",
                   }
-                : { stroke: "#FFA116", strokeWidth: 2.5 },
+                : { stroke: cycleEdgeColor, strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
@@ -953,7 +959,7 @@ export function computeContiguousTapeGraph(
               ? traversedInfo.color
               : isOrphanedEdge
                 ? "#f59e0b"
-                : "#FFA116",
+                : cycleEdgeColor,
           width: 16,
           height: 16,
         },
@@ -982,7 +988,7 @@ export function computeContiguousTapeGraph(
               ? { stroke: "#f59e0b", strokeWidth: 2, strokeDasharray: "4 4" }
               : isImplicit
                 ? { stroke: "#38bdf8", strokeWidth: 2, strokeDasharray: "5 4" }
-                : { stroke: "#8A8A8A", strokeWidth: 2 },
+                : { stroke: defaultEdgeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
           color: isMutatedEdge
@@ -993,7 +999,7 @@ export function computeContiguousTapeGraph(
                 ? "#f59e0b"
                 : isImplicit
                   ? "#38bdf8"
-                  : "#8A8A8A",
+                  : defaultEdgeColor,
           width: 14,
           height: 14,
         },
@@ -1013,6 +1019,7 @@ export function computeFrameGraph(
   problem?: ProblemDef,
   prevFrame?: Frame,
   layoutModeOverride?: LayoutAlgorithm,
+  isDark = true,
 ): GraphLayoutResult {
   const algorithm =
     layoutModeOverride ??
@@ -1020,8 +1027,8 @@ export function computeFrameGraph(
     "dynamic-hierarchical";
 
   if (algorithm === "contiguous-tape") {
-    return computeContiguousTapeGraph(frame, problem, prevFrame);
+    return computeContiguousTapeGraph(frame, problem, prevFrame, isDark);
   }
 
-  return computeDynamicHierarchicalGraph(frame, problem, prevFrame);
+  return computeDynamicHierarchicalGraph(frame, problem, prevFrame, isDark);
 }

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach } from "bun:test";
 import {
+  CODEPRISM_LIGHT_THEME,
   LEETCODE_DARK_THEME,
   TOKYO_NIGHT_THEME,
   setupMonaco,
@@ -74,6 +75,8 @@ describe("Monaco Editor Theme Registration & Tab Switch Consistency", () => {
 
     expect(TOKYO_NIGHT_THEME).toBeDefined();
     expect(LEETCODE_DARK_THEME).toBeDefined();
+    expect(CODEPRISM_LIGHT_THEME.base).toBe("vs");
+    expect(CODEPRISM_LIGHT_THEME.colors["editor.background"]).toBe("#F2F3F6");
   });
 
   it("strictly maps theme prop to locked tokyo-night (never vs-dark)", () => {

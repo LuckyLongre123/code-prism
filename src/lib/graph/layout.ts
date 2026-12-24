@@ -96,7 +96,10 @@ export function computeNodePositions(
 export function computeInitialGraph(
   problem: ProblemDef,
   testCase?: TestCase,
+  isDark = true,
 ): GraphLayoutResult {
+  const defaultEdgeColor = isDark ? "#8A8A8A" : "#6e7681";
+  const cycleEdgeColor = isDark ? "#FFA116" : "#d97706";
   const activeTestCase = testCase ?? problem.testCases[0];
   if (!activeTestCase) {
     return { nodes: [], edges: [], truncated: false };
@@ -191,10 +194,10 @@ export function computeInitialGraph(
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: "#8A8A8A", strokeWidth: 2 },
+        style: { stroke: defaultEdgeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#8A8A8A",
+          color: defaultEdgeColor,
           width: 14,
           height: 14,
         },
@@ -214,10 +217,10 @@ export function computeInitialGraph(
         type: "cycleEdge",
         zIndex: 1,
         animated: true,
-        style: { stroke: "#FFA116", strokeWidth: 2.5 },
+        style: { stroke: cycleEdgeColor, strokeWidth: 2.5 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#FFA116",
+          color: cycleEdgeColor,
           width: 16,
           height: 16,
         },
@@ -249,10 +252,10 @@ export function computeInitialGraph(
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: false,
-        style: { stroke: "#8A8A8A", strokeWidth: 2 },
+        style: { stroke: defaultEdgeColor, strokeWidth: 2 },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#8A8A8A",
+          color: defaultEdgeColor,
           width: 14,
           height: 14,
         },
@@ -367,13 +370,13 @@ export function computeInitialGraph(
               zIndex: 1,
               animated: true,
               style: {
-                stroke: "#FFA116",
+                stroke: cycleEdgeColor,
                 strokeWidth: 2.5,
                 strokeDasharray: "5 4",
               },
               markerEnd: {
                 type: MarkerType.ArrowClosed,
-                color: "#FFA116",
+                color: cycleEdgeColor,
                 width: 16,
                 height: 16,
               },
@@ -429,13 +432,13 @@ export function computeInitialGraph(
           zIndex: 1,
           animated: true,
           style: {
-            stroke: "#FFA116",
+            stroke: cycleEdgeColor,
             strokeWidth: 2.5,
             strokeDasharray: "5 4",
           },
           markerEnd: {
             type: MarkerType.ArrowClosed,
-            color: "#FFA116",
+            color: cycleEdgeColor,
             width: 16,
             height: 16,
           },
@@ -517,10 +520,10 @@ export function computeInitialGraph(
         pathOptions: { borderRadius: 12, offset: 24 },
         zIndex: 1,
         animated: true,
-        style: { stroke: "#FFA116", strokeDasharray: "4 4" },
+        style: { stroke: cycleEdgeColor, strokeDasharray: "4 4" },
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: "#FFA116",
+          color: cycleEdgeColor,
         },
       });
     }

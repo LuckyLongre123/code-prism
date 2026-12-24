@@ -405,7 +405,7 @@ export function ExecutionResultCard({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {status === "Accepted" && (
-              <span className="text-lg sm:text-lg font-bold text-easy tracking-tight">
+              <span className="text-lg sm:text-lg font-bold text-easy-text tracking-tight">
                 Accepted
               </span>
             )}
@@ -469,18 +469,18 @@ export function ExecutionResultCard({
             <div
               className={`rounded-lg border p-4 font-mono text-xs sm:text-sm space-y-2.5 overflow-hidden ${
                 isCppNotice
-                  ? "bg-amber-500/10 border-amber-500/30 text-amber-600 dark:text-amber-400"
-                  : "bg-red-500/10 border-red-500/25 dark:bg-error-surface dark:border-error-border text-red-600 dark:text-error-fg"
+                  ? "bg-amber-500/12 border-amber-500/35 text-amber-800 dark:bg-amber-500/10 dark:border-amber-500/30 dark:text-amber-400"
+                  : "bg-error-surface border-error-border text-error-fg"
               }`}
             >
               {/* Header row in error box: line number + Jump to Crash Frame button */}
               <div className="flex items-center justify-between">
                 {result.error.line !== undefined ? (
-                  <div className="text-xs text-red-600 dark:text-error-fg">
+                  <div className="text-xs text-error-fg">
                     Line {result.error.line} in solution.ts
                   </div>
                 ) : (
-                  <div className="text-xs text-red-600 dark:text-error-fg">
+                  <div className="text-xs text-error-fg">
                     Runtime Error
                   </div>
                 )}
@@ -498,11 +498,11 @@ export function ExecutionResultCard({
 
               {/* Failing code snippet with caret pointer */}
               {failedLineInfo && (
-                <div className="py-1 text-xs text-red-600 dark:text-error-fg leading-relaxed">
+                <div className="py-1 text-xs text-error-fg leading-relaxed">
                   <div className="whitespace-pre">
                     {failedLineInfo.lineText}
                   </div>
-                  <div className="text-red-600 dark:text-red-400 whitespace-pre">
+                  <div className="text-error-fg whitespace-pre">
                     {failedLineInfo.pointerIndent}^
                   </div>
                 </div>
@@ -512,8 +512,8 @@ export function ExecutionResultCard({
               <div
                 className={`text-xs sm:text-sm font-semibold whitespace-pre-wrap ${
                   isCppNotice
-                    ? "text-amber-600 dark:text-amber-300"
-                    : "text-red-600 dark:text-red-400"
+                    ? "text-amber-800 dark:text-amber-300"
+                    : "text-error-fg"
                 }`}
               >
                 {displayErrorMessage}
@@ -523,8 +523,8 @@ export function ExecutionResultCard({
                 <div
                   className={`text-xs pt-1 ${
                     isCppNotice
-                      ? "text-amber-600/90 dark:text-amber-400/90"
-                      : "text-red-600/90 dark:text-error-fg/90"
+                      ? "text-amber-800/90 dark:text-amber-400/90"
+                      : "text-error-fg/90"
                   }`}
                 >
                   💡 {result.error.hint}
@@ -533,7 +533,7 @@ export function ExecutionResultCard({
 
               {/* Stack trace lines */}
               {displayedStack.length > 0 && (
-                <div className="pt-1 space-y-0.5 text-[11px] sm:text-xs text-red-600/80 dark:text-error-fg/80 overflow-x-auto scrollbar-thin">
+                <div className="pt-1 space-y-0.5 text-[11px] sm:text-xs text-error-fg/80 overflow-x-auto scrollbar-thin">
                   {displayedStack.map((line, idx) => (
                     <div key={idx} className="whitespace-pre">
                       {line}
@@ -544,11 +544,11 @@ export function ExecutionResultCard({
 
               {/* Subtle View more / View less toggle */}
               {hasLongStack && (
-                <div className="pt-2 text-center border-t border-red-500/20 dark:border-error-border/60">
+                <div className="pt-2 text-center border-t border-error-border/60">
                   <button
                     type="button"
                     onClick={() => setIsStackExpanded((prev) => !prev)}
-                    className="inline-flex items-center gap-1 text-xs text-red-600/80 dark:text-error-fg/80 hover:text-red-700 dark:hover:text-error-fg transition-colors cursor-pointer select-none"
+                    className="inline-flex items-center gap-1 text-xs text-error-fg/80 hover:text-error-fg transition-colors cursor-pointer select-none"
                   >
                     <ChevronDown
                       className={`w-3.5 h-3.5 transition-transform duration-150 ${
@@ -576,8 +576,8 @@ export function ExecutionResultCard({
                   >
                     {isCopiedStdout ? (
                       <>
-                        <Check className="w-3.5 h-3.5 text-easy" />
-                        <span className="text-easy font-medium">
+                        <Check className="w-3.5 h-3.5 text-easy-text" />
+                        <span className="text-easy-text font-medium">
                           Copied!
                         </span>
                       </>
@@ -667,7 +667,7 @@ export function ExecutionResultCard({
                     }`}
                   >
                     {isPassed === true && (
-                      <Check className="w-3.5 h-3.5 text-easy stroke-[3]" />
+                      <Check className="w-3.5 h-3.5 text-easy-text stroke-[3]" />
                     )}
                     {isPassed === false && (
                       <span className="inline-flex items-center justify-center w-3.5 h-3.5 rounded-[3px] bg-red-500/80 text-white">

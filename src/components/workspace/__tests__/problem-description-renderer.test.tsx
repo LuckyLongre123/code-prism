@@ -70,28 +70,50 @@ describe("ProblemDescriptionRenderer (Dynamic LeetCode HTML Transformer)", () =>
     });
   });
 
-  describe("2. Examples Formatting (Dark Cards)", () => {
-    it("transforms Example <pre> blocks into distinct dark cards with gray labels and white mono values", () => {
+  describe("2. Examples & Code Block Formatting (Light & Dark Tokens)", () => {
+    it("transforms Example <pre> blocks into theme-aware cards preserving dark-mode styling", () => {
       const html = renderToString(
         <ProblemDescriptionRenderer content={mergeTwoSortedListsHtml} />,
       );
 
-      // Verify dark card styling
+      // Verify soft light-mode base + preserved dark-mode card styling
       expect(html).toContain(
-        "bg-zinc-900 border border-zinc-800 rounded-lg p-4 my-4",
+        "bg-background dark:bg-zinc-900 border border-border dark:border-zinc-800 rounded-lg p-4 my-4",
       );
 
-      // Verify subtle gray color on labels
-      expect(html).toContain("text-zinc-400 font-sans select-none");
+      // Verify theme-aware labels
+      expect(html).toContain(
+        "text-muted dark:text-zinc-400 font-sans select-none",
+      );
       expect(html).toContain("Input:");
       expect(html).toContain("Output:");
 
-      // Verify white mono font on values
+      // Verify theme-aware mono font on values
       expect(html).toContain(
-        "text-zinc-100 font-mono text-xs sm:text-[13.5px]",
+        "text-foreground dark:text-zinc-100 font-mono text-xs sm:text-[13.5px]",
       );
       expect(html).toContain("list1 = [1,2,4], list2 = [1,3,4]");
       expect(html).toContain("[1,1,2,3,4,4]");
+    });
+
+    it("renders generic HTML <pre> blocks and Markdown fenced code blocks with soft light tokens and dark overrides", () => {
+      const genericHtml = renderToString(
+        <ProblemDescriptionRenderer content="<pre>1 -&gt; 2 -&gt; 3</pre>" />,
+      );
+      expect(genericHtml).toContain("border-border dark:border-zinc-800");
+      expect(genericHtml).toContain("bg-background dark:bg-zinc-900/90");
+      expect(genericHtml).toContain("text-foreground dark:text-zinc-200");
+
+      const markdownCode = renderToString(
+        <ProblemDescriptionRenderer
+          content={"```ts\nconst head = null;\n```"}
+        />,
+      );
+      expect(markdownCode).toContain(
+        "bg-background dark:bg-zinc-900 border border-border dark:border-zinc-800",
+      );
+      expect(markdownCode).toContain("text-foreground dark:text-zinc-100");
+      expect(markdownCode).not.toContain("<pre><pre");
     });
   });
 

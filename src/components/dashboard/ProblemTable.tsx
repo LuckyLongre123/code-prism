@@ -26,22 +26,22 @@ export function getDifficultyBadge(difficulty: Difficulty) {
   switch (difficulty) {
     case "Easy":
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#00B8A3]/10 border border-[#00B8A3]/25 px-2.5 py-0.5 text-xs font-semibold text-[#00B8A3] shadow-xs">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00B8A3]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-easy/12 dark:bg-[#00B8A3]/10 border border-easy/30 dark:border-[#00B8A3]/25 px-2.5 py-0.5 text-xs font-semibold text-easy-text shadow-xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-easy" />
           Easy
         </span>
       );
     case "Medium":
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FFA116]/10 border border-[#FFA116]/25 px-2.5 py-0.5 text-xs font-semibold text-[#FFA116] shadow-xs">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#FFA116]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-medium/12 dark:bg-[#FFA116]/10 border border-medium/30 dark:border-[#FFA116]/25 px-2.5 py-0.5 text-xs font-semibold text-medium-text shadow-xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-medium" />
           Medium
         </span>
       );
     case "Hard":
       return (
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F8615C]/10 border border-[#F8615C]/25 px-2.5 py-0.5 text-xs font-semibold text-[#F8615C] shadow-xs">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#F8615C]" />
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-hard/12 dark:bg-[#F8615C]/10 border border-hard/30 dark:border-[#F8615C]/25 px-2.5 py-0.5 text-xs font-semibold text-hard shadow-xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-hard" />
           Hard
         </span>
       );
@@ -217,7 +217,7 @@ export function ProblemTable({ problems, onResetFilters }: ProblemTableProps) {
                           disabled={!isReadyToRun}
                           className={`inline-flex items-center gap-2 font-medium transition-colors text-left ${
                             isReadyToRun
-                              ? "text-foreground hover:text-[#0A84FF] cursor-pointer"
+                              ? "text-foreground hover:text-lc-blue cursor-pointer"
                               : "text-muted-foreground/80 cursor-not-allowed"
                           }`}
                           title={

@@ -152,7 +152,7 @@ export function ProblemDescriptionRenderer({
 
           if (parsed) {
             return (
-              <div className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 my-4 font-mono text-xs sm:text-[13.5px] space-y-2.5 shadow-sm select-text">
+              <div className="bg-background dark:bg-zinc-900 border border-border dark:border-zinc-800 rounded-lg p-4 my-4 font-mono text-xs sm:text-[13.5px] space-y-2.5 shadow-sm select-text">
                 {parsed.title && (
                   <div className="text-sm font-semibold text-foreground font-sans mb-1 flex items-center gap-2">
                     <span className="w-1.5 h-1.5 rounded-full bg-[var(--theme-diff-text)]" />
@@ -160,27 +160,27 @@ export function ProblemDescriptionRenderer({
                   </div>
                 )}
                 <div className="flex items-baseline gap-2">
-                  <span className="font-semibold text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
+                  <span className="font-semibold text-muted dark:text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                     Input:
                   </span>
-                  <code className="text-zinc-100 font-mono text-xs sm:text-[13.5px] break-all">
+                  <code className="text-foreground dark:text-zinc-100 font-mono text-xs sm:text-[13.5px] break-all">
                     {parsed.input}
                   </code>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="font-semibold text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
+                  <span className="font-semibold text-muted dark:text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                     Output:
                   </span>
-                  <code className="text-zinc-100 font-mono text-xs sm:text-[13.5px] font-semibold break-all">
+                  <code className="text-foreground dark:text-zinc-100 font-mono text-xs sm:text-[13.5px] font-semibold break-all">
                     {parsed.output}
                   </code>
                 </div>
                 {parsed.explanation && (
                   <div className="flex items-baseline gap-2 pt-1 font-sans text-xs sm:text-[13.5px] leading-relaxed">
-                    <span className="font-semibold text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
+                    <span className="font-semibold text-muted dark:text-zinc-400 font-sans select-none min-w-[4.75rem] sm:min-w-[5.25rem] shrink-0 text-xs sm:text-[13px]">
                       Explanation:
                     </span>
-                    <div className="flex-1 text-zinc-300 font-sans">
+                    <div className="flex-1 text-foreground/85 dark:text-zinc-300 font-sans">
                       {parsed.explanation}
                     </div>
                   </div>
@@ -191,7 +191,7 @@ export function ProblemDescriptionRenderer({
 
           // Generic pre block fallback
           return (
-            <pre className="my-3 overflow-x-auto rounded-lg border border-zinc-800 bg-zinc-900/90 p-3.5 font-mono text-xs sm:text-[13.5px] text-zinc-200">
+            <pre className="my-3 overflow-x-auto rounded-lg border border-border dark:border-zinc-800 bg-background dark:bg-zinc-900/90 p-3.5 font-mono text-xs sm:text-[13.5px] text-foreground dark:text-zinc-200">
               {domToReact(domNode.children as DOMNode[], options)}
             </pre>
           );
@@ -216,7 +216,7 @@ export function ProblemDescriptionRenderer({
               height={height}
               sizes={`(max-width: 768px) 100vw, ${width}px`}
               unoptimized={shouldUnoptimizeImageSrc(src)}
-              className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
+              className="max-w-full rounded-md mt-3 border border-border dark:border-zinc-800/80 bg-background/60 dark:bg-zinc-950/40 shadow-sm mx-auto block object-contain"
               style={{ maxWidth: "100%", height: "auto" }}
             />
           );
@@ -350,6 +350,11 @@ export function ProblemDescriptionRenderer({
               {children}
             </p>
           ),
+          pre: ({ children }) => (
+            <pre className="bg-background dark:bg-zinc-900 border border-border dark:border-zinc-800 rounded-lg p-4 my-4 overflow-x-auto font-mono text-xs sm:text-[13.5px] text-foreground dark:text-zinc-100 shadow-sm [&>code]:text-inherit [&>code]:font-normal [&>code]:break-normal">
+              {children}
+            </pre>
+          ),
           code: ({ className: codeClassName, children, ...props }) => {
             const isCodeBlock = codeClassName?.includes("language-");
 
@@ -365,11 +370,9 @@ export function ProblemDescriptionRenderer({
             }
 
             return (
-              <pre className="bg-zinc-900 border border-zinc-800 rounded-lg p-4 my-4 overflow-x-auto font-mono text-xs sm:text-[13.5px] text-zinc-100 shadow-sm">
-                <code className={codeClassName} {...props}>
-                  {children}
-                </code>
-              </pre>
+              <code className={codeClassName} {...props}>
+                {children}
+              </code>
             );
           },
           img: ({ src, alt }) => {
@@ -383,7 +386,7 @@ export function ProblemDescriptionRenderer({
                 height={360}
                 sizes="(max-width: 768px) 100vw, 600px"
                 unoptimized={shouldUnoptimizeImageSrc(cleanSrc)}
-                className="max-w-full rounded-md mt-3 border border-zinc-800/80 bg-zinc-950/40 shadow-sm mx-auto block object-contain"
+                className="max-w-full rounded-md mt-3 border border-border dark:border-zinc-800/80 bg-background/60 dark:bg-zinc-950/40 shadow-sm mx-auto block object-contain"
                 style={{ maxWidth: "100%", height: "auto" }}
               />
             );

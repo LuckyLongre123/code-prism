@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { useThemeStore } from "@/lib/store/theme-store";
 import { Frame } from "@/types";
 
 interface MilestoneTick {
@@ -22,6 +23,7 @@ export function TimelineScrubber({
   const currentStep = useExecutionStore((state) => state.currentStep);
   const setCurrentStep = useExecutionStore((state) => state.setCurrentStep);
   const breakpoints = useExecutionStore((state) => state.breakpoints);
+  const isDark = useThemeStore((state) => state.theme === "dark");
 
   const totalSteps = frames.length;
   const maxStep = Math.max(0, totalSteps - 1);
@@ -34,11 +36,11 @@ export function TimelineScrubber({
     frames.forEach((frame, idx) => {
       let color = "";
       if (frame.event === "mutation") {
-        color = "#f59e0b"; // Amber
+        color = isDark ? "#f59e0b" : "#d97706"; // Amber
       } else if (frame.event === "return") {
-        color = "#0a84ff"; // LC Blue
+        color = isDark ? "#0a84ff" : "#0066cc"; // LC Blue
       } else if (frame.event === "error") {
-        color = "#ef4444"; // Red
+        color = isDark ? "#ef4444" : "#c93b37"; // Red
       }
 
       if (color) {
@@ -53,7 +55,7 @@ export function TimelineScrubber({
     });
 
     return ticks;
-  }, [frames, totalSteps, maxStep]);
+  }, [frames, totalSteps, maxStep, isDark]);
 
   // Compute active breakpoint checkpoint markers on the timeline track
   const breakpointTicks = useMemo(() => {

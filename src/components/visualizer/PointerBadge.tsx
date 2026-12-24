@@ -3,6 +3,7 @@
 import React, { useState, useRef } from "react";
 import { Maximize2 } from "lucide-react";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { useThemeStore } from "@/lib/store/theme-store";
 import { getPointerThemeColor } from "@/lib/graph/frame-layout";
 
 export interface PointerBadgeProps {
@@ -32,8 +33,9 @@ export function PointerBadge({
   const mode = visualizerConfig?.type ?? propVisualizerType ?? "linked-list";
   const isImplicitGraph = mode === "implicit-graph";
 
+  const isDark = useThemeStore((state) => state.theme === "dark");
   const normalized = name.toLowerCase();
-  const themeColor = getPointerThemeColor(name);
+  const themeColor = getPointerThemeColor(name, isDark);
 
   let colorClasses = "";
   let badgeStyle: React.CSSProperties = {
@@ -43,16 +45,16 @@ export function PointerBadge({
   };
 
   if (normalized === "head" || normalized === "curr" || normalized === "slow") {
-    colorClasses = "bg-easy/20 text-easy border-easy/40";
+    colorClasses = "bg-easy/12 dark:bg-easy/20 text-easy-text border-easy/30 dark:border-easy/40";
     badgeStyle = {};
   } else if (normalized === "fast") {
-    colorClasses = "bg-medium/20 text-medium border-medium/40";
+    colorClasses = "bg-medium/12 dark:bg-medium/20 text-medium-text border-medium/30 dark:border-medium/40";
     badgeStyle = {};
   } else if (normalized === "prev") {
-    colorClasses = "bg-lc-blue/20 text-lc-blue border-lc-blue/40";
+    colorClasses = "bg-lc-blue/12 dark:bg-lc-blue/20 text-lc-blue border-lc-blue/30 dark:border-lc-blue/40";
     badgeStyle = {};
   } else if (normalized.includes("trunc") || normalized.includes("limit")) {
-    colorClasses = "bg-medium/20 text-medium border-medium/50";
+    colorClasses = "bg-medium/12 dark:bg-medium/20 text-medium-text border-medium/40 dark:border-medium/50";
     badgeStyle = {};
   }
 
@@ -151,7 +153,7 @@ export function PointerBadge({
             </span>
             <div className="flex flex-wrap gap-1">
               {pointersList.map((p) => {
-                const pColor = getPointerThemeColor(p);
+                const pColor = getPointerThemeColor(p, isDark);
                 return (
                   <span
                     key={p}

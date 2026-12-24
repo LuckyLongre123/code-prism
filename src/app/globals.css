@@ -23,7 +23,8 @@
   --color-muted-fg: var(--muted-fg);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
-  --color-accent-fg: #1a1a1a;
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
   --color-popover: var(--panel);
   --color-popover-foreground: var(--foreground);
   --color-secondary: var(--panel-border);
@@ -32,47 +33,60 @@
   --color-error-fg: var(--error-fg);
 
   /* LeetCode Difficulties */
-  --color-easy: #00b8a3;
-  --color-easy-alt: #2cbb5d;
-  --color-medium: #ffa116;
-  --color-hard: #f8615c;
+  --color-easy: var(--easy);
+  --color-easy-text: var(--easy-text);
+  --color-easy-alt: var(--easy-alt);
+  --color-medium: var(--medium);
+  --color-medium-text: var(--medium-text);
+  --color-hard: var(--hard);
 
   /* LeetCode Accents & Links */
-  --color-lc-blue: #0a84ff;
-  --color-lc-blue-hover: #1a90ff;
+  --color-lc-blue: var(--lc-blue);
+  --color-lc-blue-hover: var(--lc-blue-hover);
 }
 
-/* Light Mode Baseline (under :root) */
+/* Soft Matte Light Mode Baseline (under :root) */
 :root {
-  --background: #ffffff;
-  --foreground: #262626;
-  --panel: #f7f7f8;
-  --panel-border: #e5e5e5;
-  --panel-hover: #efefef;
-  --card: #ffffff;
-  --card-border: #e5e5e5;
-  --card-hover: #f2f2f2;
-  --border: #e5e5e5;
-  --primary: #1a1a1a;
-  --muted: #8a8a8a;
-  --muted-fg: #595959;
+  color-scheme: light;
+  --background: #eef0f3;
+  --foreground: #1f2328;
+  --panel: #f7f8fa;
+  --panel-border: #d6dae0;
+  --panel-hover: #e6e9ee;
+  --card: #f7f8fa;
+  --card-border: #d6dae0;
+  --card-hover: #e6e9ee;
+  --border: #d6dae0;
+  --primary: #1f2328;
+  --muted: #636b78;
+  --muted-fg: #4b5563;
   --accent: #ffa116;
   --accent-hover: #ffb340;
-  --scrollbar-thumb: #d4d4d8;
-  --scrollbar-thumb-hover: #a1a1aa;
-  --sash-default-indicator: rgba(0, 0, 0, 0.25);
-  --error-surface: #281414;
-  --error-border: #482020;
-  --error-fg: #f87171;
-  --inline-eval-fg: #a9b1d6;
-  --inline-eval-bg: rgba(115, 122, 162, 0.18);
-  --inline-eval-border: rgba(169, 177, 214, 0.35);
-  --inline-eval-true-fg: #5eead4;
-  --inline-eval-true-bg: rgba(45, 212, 191, 0.18);
-  --inline-eval-true-border: rgba(94, 234, 212, 0.45);
-  --inline-eval-false-fg: #fda4af;
-  --inline-eval-false-bg: rgba(251, 113, 133, 0.18);
-  --inline-eval-false-border: rgba(253, 164, 175, 0.45);
+  --accent-fg: #1f2328;
+  --accent-text: #9a5200;
+  --easy: #00b8a3;
+  --easy-text: #007a6c;
+  --easy-alt: #1e8242;
+  --medium: #ffa116;
+  --medium-text: #9a5200;
+  --hard: #c93b37;
+  --lc-blue: #0066cc;
+  --lc-blue-hover: #0052a3;
+  --scrollbar-thumb: #c4c9d1;
+  --scrollbar-thumb-hover: #9aa2ae;
+  --sash-default-indicator: rgba(31, 35, 40, 0.18);
+  --error-surface: #f8e9e9;
+  --error-border: #e6c3c2;
+  --error-fg: #a62624;
+  --inline-eval-fg: #4b5563;
+  --inline-eval-bg: rgba(75, 85, 99, 0.10);
+  --inline-eval-border: rgba(75, 85, 99, 0.28);
+  --inline-eval-true-fg: #007a6c;
+  --inline-eval-true-bg: rgba(0, 122, 108, 0.10);
+  --inline-eval-true-border: rgba(0, 122, 108, 0.30);
+  --inline-eval-false-fg: #a62624;
+  --inline-eval-false-bg: rgba(166, 38, 36, 0.10);
+  --inline-eval-false-border: rgba(166, 38, 36, 0.30);
 
   /* Custom Theme-Aware SVG Cursors: Dark pointer for Light Theme */
   --cursor-default:
@@ -88,6 +102,7 @@
 /* LeetCode Dark Mode Specification (under .dark & html.dark) */
 .dark,
 html.dark {
+  color-scheme: dark;
   --background: #1a1a1a;
   --foreground: #eff1f6;
   --panel: #262626;
@@ -102,6 +117,16 @@ html.dark {
   --muted-fg: #b3b3b3;
   --accent: #ffa116;
   --accent-hover: #ffb340;
+  --accent-fg: #1a1a1a;
+  --accent-text: #ffa116;
+  --easy: #00b8a3;
+  --easy-text: #00b8a3;
+  --easy-alt: #2cbb5d;
+  --medium: #ffa116;
+  --medium-text: #ffa116;
+  --hard: #f8615c;
+  --lc-blue: #0a84ff;
+  --lc-blue-hover: #1a90ff;
   --scrollbar-thumb: #3a3a3c;
   --scrollbar-thumb-hover: #545458;
   --sash-default-indicator: rgba(255, 255, 255, 0.22);
@@ -132,14 +157,14 @@ html.dark {
 html,
 body {
   cursor: var(--cursor-default);
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--background);
   color: var(--foreground);
   min-height: 100vh;
-  font-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   transition:
     background-color 0.2s ease,
     color 0.2s ease;
@@ -643,7 +668,7 @@ html.dark .monaco-editor .algo-error-line {
 }
 
 .leetcode-html-content pre {
-  background-color: var(--background);
+  background-color: #eef0f3;
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 12px 16px;
@@ -655,7 +680,7 @@ html.dark .monaco-editor .algo-error-line {
   line-height: 1.65;
   color: var(--foreground);
   overflow-x: auto;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 2px rgba(31, 35, 40, 0.05);
 }
 
 .dark .leetcode-html-content pre {
@@ -664,7 +689,7 @@ html.dark .monaco-editor .algo-error-line {
 }
 
 .leetcode-html-content code {
-  background-color: var(--panel-border);
+  background-color: #e6e9ee;
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 1.5px 5.5px;
@@ -822,7 +847,7 @@ html.dark .monaco-editor .algo-error-line {
   --theme-diff-bg: rgba(0, 184, 163, 0.12);
   --theme-diff-border: rgba(0, 184, 163, 0.35);
   --theme-diff-glow: rgba(0, 184, 163, 0.35);
-  --sash-default-indicator: #d1d5db;
+  --sash-default-indicator: rgba(31, 35, 40, 0.18);
 }
 
 .dark,

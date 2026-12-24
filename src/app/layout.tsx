@@ -102,7 +102,7 @@ export default function RootLayout({
       className={`dark h-full antialiased font-sans ${inter.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-full w-full max-w-full overflow-x-hidden flex flex-col bg-background text-foreground font-sans">
+      <body className="min-h-full w-full overflow-x-clip flex flex-col bg-background text-foreground font-sans">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{

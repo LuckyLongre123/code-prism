@@ -11,6 +11,7 @@ import {
 import { RateLimitError, useExecutionStore } from "@/lib/store/execution-store";
 import { formatInlineEvaluationDisplay } from "@/lib/tracker/execution-tracker";
 import { useSettingsStore } from "@/lib/store/settings-store";
+import { useThemeStore } from "@/lib/store/theme-store";
 import { ProblemDef } from "@/types";
 import Editor, { BeforeMount, Monaco, OnMount } from "@monaco-editor/react";
 import type * as monacoType from "monaco-editor";
@@ -57,6 +58,10 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const editorBehavior = useSettingsStore((state) => state.editorBehavior);
+  const appTheme = useThemeStore((state) => state.theme);
+  const monacoTheme = appTheme === "light" ? "codeprism-light" : "tokyo-night";
+  const monacoThemeRef = useRef(monacoTheme);
+  monacoThemeRef.current = monacoTheme;
   const [isMobileScreen, setIsMobileScreen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
     return window.innerWidth < 768;
@@ -848,12 +853,19 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
     editorRef.current?.getAction("editor.action.fontZoomOut")?.run();
   }, []);
 
+  // Dynamically sync Monaco theme when the global app theme switches
+  useEffect(() => {
+    if (monacoRef.current) {
+      monacoRef.current.editor.setTheme(monacoTheme);
+    }
+  }, [monacoTheme]);
+
   const handleOnMount: OnMount = useCallback(
     (editor, monaco) => {
       isHydratingRef.current = true;
       editorRef.current = editor;
       monacoRef.current = monaco;
-      monaco.editor.setTheme("tokyo-night");
+      monaco.editor.setTheme(monacoThemeRef.current);
       setActiveEditor(editor);
 
       // Helper to universally clear error decoration when user interacts to edit (when not in debug mode)
@@ -1257,7 +1269,7 @@ function CodeEditorComponent({ problem, onReady }: CodeEditorProps) {
             path={`file:///workspace-editor-${problem.id}-${language}.${language === "cpp" ? "cpp" : language === "javascript" ? "js" : "ts"}`}
             language={language}
             value={code}
-            theme="tokyo-night"
+            theme={monacoTheme}
             beforeMount={handleBeforeMount}
             onMount={handleOnMount}
             onChange={handleEditorChange}

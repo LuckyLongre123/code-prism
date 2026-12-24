@@ -766,7 +766,7 @@ export function StandardExecutionPanel({
             onClick={() => setActiveTab("visualizer")}
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === "visualizer"
-                ? "border-easy text-foreground font-semibold"
+                ? "border-easy-text text-foreground font-semibold"
                 : "border-transparent text-muted hover:text-foreground"
             }`}
           >
@@ -779,11 +779,11 @@ export function StandardExecutionPanel({
             onClick={() => setActiveTab("testcase")}
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === "testcase" || activeTab === ("testcases" as any)
-                ? "border-easy text-foreground font-semibold"
+                ? "border-easy-text text-foreground font-semibold"
                 : "border-transparent text-muted hover:text-foreground"
             }`}
           >
-            <CheckSquare className="h-4 w-4 sm:h-4 sm:w-4 text-[#2cbb5d]" />
+            <CheckSquare className="h-4 w-4 sm:h-4 sm:w-4 text-easy-alt" />
             <span>Testcase</span>
           </button>
 
@@ -793,7 +793,7 @@ export function StandardExecutionPanel({
             aria-label="Test Result"
             className={`flex items-center gap-1.5 sm:gap-1.5 border-b-2 px-2.5 sm:px-3 py-2 sm:py-2 text-sm sm:text-sm font-medium transition-colors cursor-pointer ${
               activeTab === "result" || activeTab === ("testresult" as any)
-                ? "border-easy text-foreground font-semibold"
+                ? "border-easy-text text-foreground font-semibold"
                 : "border-transparent text-muted hover:text-foreground"
             }`}
             title="Execution results (Test Result)"
@@ -802,7 +802,7 @@ export function StandardExecutionPanel({
             <span className="hidden xs:inline">Test Result</span>
             <span className="xs:hidden">Result</span>
             {isRunning && (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-400" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-easy-text" />
             )}
           </button>
         </div>
@@ -818,7 +818,7 @@ export function StandardExecutionPanel({
                   onClick={() => {
                     setIsTrackerOpen(true);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-easy/15 border border-easy/40 text-easy-text hover:bg-easy/25 hover:border-easy/60 transition-all active:scale-95 cursor-pointer shadow-xs"
                   title="Show Tracker Dock"
                   aria-label="Show Tracker"
                 >

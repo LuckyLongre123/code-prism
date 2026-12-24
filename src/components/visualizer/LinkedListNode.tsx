@@ -3,6 +3,7 @@ import { Handle, Position, NodeProps } from "@xyflow/react";
 import { PointerBadge } from "./PointerBadge";
 import { CustomFlowNode } from "@/lib/graph/layout";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { useThemeStore } from "@/lib/store/theme-store";
 
 function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   const {
@@ -16,12 +17,20 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
     nextVal,
   } = data as any;
 
+  const isDark = useThemeStore((state) => state.theme === "dark");
+  const ringColor = activePointerColor || (isDark ? "#00b8a3" : "#007a6c");
   const activeStyle = isActive
-    ? {
-        borderColor: activePointerColor || "#00b8a3",
-        boxShadow: `0 0 16px ${activePointerColor || "#00b8a3"}55`,
-        transform: "scale(1.04)",
-      }
+    ? isDark
+      ? {
+          borderColor: ringColor,
+          boxShadow: `0 0 16px ${ringColor}55`,
+          transform: "scale(1.04)",
+        }
+      : {
+          borderColor: ringColor,
+          boxShadow: `0 0 0 3px ${ringColor}22, 0 4px 12px rgba(31, 35, 40, 0.08)`,
+          transform: "scale(1.04)",
+        }
     : undefined;
 
   if (isNull) {
@@ -79,7 +88,7 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
   }
 
   const orphanedClasses = isOrphaned
-    ? "border-dashed border-amber-500/80 bg-amber-950/20 text-amber-200"
+    ? "border-dashed border-amber-500/80 bg-amber-100/70 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200"
     : "border-border bg-panel text-foreground";
 
   const activeClasses = isActive
@@ -90,11 +99,11 @@ function LinkedListNodeComponent({ id, data }: NodeProps<CustomFlowNode>) {
     <div
       style={activeStyle}
       onClick={() => useExecutionStore.getState().setInspectedNodeId(id)}
-      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border shadow-sm transition-all duration-200 cursor-pointer ${orphanedClasses} ${activeClasses}`}
+      className={`relative flex h-12 w-16 items-center justify-center rounded-lg border shadow-xs dark:shadow-sm transition-all duration-200 cursor-pointer ${orphanedClasses} ${activeClasses}`}
     >
       {/* Orphaned Badge */}
       {isOrphaned && (
-        <span className="absolute -top-3.5 right-0 rounded bg-amber-500/20 px-1 py-0.2 text-[9px] font-mono font-medium text-amber-400 border border-amber-500/40">
+        <span className="absolute -top-3.5 right-0 rounded bg-amber-100/90 dark:bg-amber-500/20 px-1 py-0.2 text-[9px] font-mono font-medium text-amber-900 dark:text-amber-400 border border-amber-500/50 dark:border-amber-500/40">
           unreachable
         </span>
       )}

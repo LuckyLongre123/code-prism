@@ -270,7 +270,7 @@ export function TimeTravelPlayer({
     <div
       role="region"
       aria-label="Time-travel execution player"
-      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-2xl pointer-events-auto ${isMobile
+      className={`relative w-full h-full max-h-[85vh] flex flex-col justify-between select-none border border-border/80 bg-panel/95 backdrop-blur-md px-3.5 sm:px-4 py-2.5 shadow-lg dark:shadow-2xl pointer-events-auto ${isMobile
           ? "rounded-t-2xl rounded-b-none border-x-0 border-b-0"
           : "rounded-2xl"
         }`}
@@ -397,7 +397,7 @@ export function TimeTravelPlayer({
               <button
                 type="button"
                 onClick={togglePlay}
-                className="flex h-7 w-7 items-center justify-center rounded-lg bg-easy text-black shadow-xs hover:bg-easy/90 transition-transform active:scale-95 cursor-pointer"
+                className="flex h-7 w-7 items-center justify-center rounded-lg bg-easy text-accent-fg shadow-xs hover:bg-easy/90 transition-transform active:scale-95 cursor-pointer"
                 title={
                   isPlaying
                     ? "Pause execution (Space)"
@@ -406,9 +406,9 @@ export function TimeTravelPlayer({
                 aria-label={isPlaying ? "Pause" : "Play"}
               >
                 {isPlaying ? (
-                  <Pause className="h-3.5 w-3.5 fill-black" />
+                  <Pause className="h-3.5 w-3.5 fill-current" />
                 ) : (
-                  <Play className="h-3.5 w-3.5 fill-black ml-0.5" />
+                  <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
                 )}
               </button>
 

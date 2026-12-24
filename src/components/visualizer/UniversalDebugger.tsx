@@ -62,8 +62,8 @@ function GlobalDebuggerFlowCanvas({
     >
       {/* Subtle Error Step Indicator Banner if execution halted on an error */}
       {executionResult?.error && isDebugMode && (
-        <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-error-surface dark:border-error-border px-3 py-1.5 text-xs text-red-500 dark:text-error-fg shadow-xs">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-error-fg" />
+        <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-error-border bg-error-surface px-3 py-1.5 text-xs text-error-fg shadow-xs">
+          <AlertCircle className="h-4 w-4 shrink-0 text-error-fg" />
           <span>Execution encountered an error at step {currentStep}</span>
           <button
             type="button"
@@ -90,7 +90,7 @@ function GlobalDebuggerFlowCanvas({
         preventScrolling={false}
         proOptions={{ hideAttribution: true }}
       >
-        <Background color={isDark ? "#303030" : "#E5E5E5"} gap={16} size={1} />
+        <Background color={isDark ? "#303030" : "#cfd4dc"} gap={16} size={1} />
         <Controls
           showInteractive={false}
           position="bottom-right"

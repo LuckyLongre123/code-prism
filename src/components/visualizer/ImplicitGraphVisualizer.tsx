@@ -44,21 +44,32 @@ function VirtualSequenceNodeComponent({ id, data }: NodeProps) {
     visualizerType = "implicit-graph",
   } = data as any;
 
+  const isDark = useThemeStore((state) => state.theme === "dark");
+  const activeBorderColor =
+    activePointerColor ||
+    (isHappy ? (isDark ? "#10b981" : "#007a6c") : isDark ? "#FFA116" : "#9a5200");
+
   const baseStyle: React.CSSProperties = isActive
-    ? {
-        borderColor: activePointerColor || (isHappy ? "#10b981" : "#FFA116"),
-        boxShadow: `0 0 16px ${activePointerColor || (isHappy ? "#10b981" : "#FFA116")}55`,
-        transform: "scale(1.04)",
-      }
+    ? isDark
+      ? {
+          borderColor: activeBorderColor,
+          boxShadow: `0 0 16px ${activeBorderColor}55`,
+          transform: "scale(1.04)",
+        }
+      : {
+          borderColor: activeBorderColor,
+          boxShadow: `0 0 0 3px ${activeBorderColor}22, 0 4px 12px rgba(31, 35, 40, 0.08)`,
+          transform: "scale(1.04)",
+        }
     : {};
 
-  let statusClasses = "border-border bg-panel text-foreground";
+  let statusClasses = "border-border bg-panel text-foreground shadow-xs dark:shadow-none";
   if (isHappy) {
     statusClasses =
-      "border-emerald-500/80 bg-emerald-500/15 text-emerald-400 ring-2 ring-emerald-500/40 shadow-[0_0_20px_rgba(16,185,129,0.25)]";
+      "border-emerald-600/70 dark:border-emerald-500/80 bg-emerald-500/12 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 ring-2 ring-emerald-500/30 dark:ring-emerald-500/40 shadow-sm dark:shadow-[0_0_20px_rgba(16,185,129,0.25)]";
   } else if (isCycle) {
     statusClasses =
-      "border-amber-500/80 bg-amber-950/30 text-amber-300 ring-1 ring-amber-500/40";
+      "border-amber-500/80 bg-amber-100/70 text-amber-900 dark:bg-amber-950/30 dark:text-amber-300 ring-1 ring-amber-500/40";
   }
 
   return (
@@ -145,6 +156,7 @@ export interface ComputeImplicitGraphParams {
   frames?: Frame[];
   currentStep: number;
   currentVars?: Record<string, any>;
+  isDark?: boolean;
 }
 
 export function computeImplicitGraph({
@@ -153,7 +165,10 @@ export function computeImplicitGraph({
   frames,
   currentStep,
   currentVars: explicitVars,
+  isDark = true,
 }: ComputeImplicitGraphParams) {
+  const defaultEdgeColor = isDark ? "#8A8A8A" : "#6e7681";
+  const cycleEdgeColor = isDark ? "#FFA116" : "#d97706";
   const currentFrame =
     frames && frames.length > 0 && currentStep < frames.length
       ? frames[currentStep]
@@ -414,10 +429,10 @@ export function computeImplicitGraph({
       animated: isTraversed,
       style: isTraversed
         ? { stroke: "#10B981", strokeWidth: 3 }
-        : { stroke: "#8A8A8A", strokeWidth: 2 },
+        : { stroke: defaultEdgeColor, strokeWidth: 2 },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: isTraversed ? "#10B981" : "#8A8A8A",
+        color: isTraversed ? "#10B981" : defaultEdgeColor,
         width: 14,
         height: 14,
       },
@@ -440,10 +455,10 @@ export function computeImplicitGraph({
       type: "cycleEdge",
       zIndex: 1,
       animated: true,
-      style: { stroke: "#FFA116", strokeWidth: 2.5 },
+      style: { stroke: cycleEdgeColor, strokeWidth: 2.5 },
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: "#FFA116",
+        color: cycleEdgeColor,
         width: 16,
         height: 16,
       },
@@ -493,8 +508,9 @@ function ImplicitGraphFlowCanvas({
       frames,
       currentStep,
       currentVars,
+      isDark,
     });
-  }, [problem, activeTestCase, frames, currentStep, currentFrame]);
+  }, [problem, activeTestCase, frames, currentStep, currentFrame, isDark]);
 
   // Smooth fitView on testcase, frame, or step change
   useEffect(() => {
@@ -547,8 +563,8 @@ function ImplicitGraphFlowCanvas({
     >
       {/* Error Banner */}
       {executionResult?.error && isDebugMode && (
-        <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/10 dark:bg-error-surface dark:border-error-border px-3 py-1.5 text-xs text-red-500 dark:text-error-fg shadow-xs">
-          <AlertCircle className="h-4 w-4 shrink-0 text-red-500 dark:text-error-fg" />
+        <div className="absolute top-2.5 md:top-12 left-2.5 z-20 flex items-center gap-2 rounded-lg border border-error-border bg-error-surface px-3 py-1.5 text-xs text-error-fg shadow-xs">
+          <AlertCircle className="h-4 w-4 shrink-0 text-error-fg" />
           <span>Execution encountered an error at step {currentStep}</span>
           <button
             type="button"
@@ -586,7 +602,7 @@ function ImplicitGraphFlowCanvas({
         proOptions={{ hideAttribution: true }}
         onMoveStart={onMoveStart}
       >
-        <Background color={isDark ? "#303030" : "#E5E5E5"} gap={16} size={1} />
+        <Background color={isDark ? "#303030" : "#cfd4dc"} gap={16} size={1} />
         <Controls
           showInteractive={false}
           position="bottom-right"

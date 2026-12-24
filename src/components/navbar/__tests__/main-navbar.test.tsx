@@ -13,7 +13,7 @@ describe("MainNavbar Floating Glassmorphism Pill Redesign", () => {
     expect(html).toContain("w-[95%] md:w-[92%] max-w-5xl");
     expect(html).toContain("px-4 md:px-6 py-3");
     expect(html).toContain(
-      "rounded-full border border-border/80 bg-panel/80 backdrop-blur-xl shadow-2xl",
+      "rounded-full border border-border bg-panel/85 dark:border-border/80 dark:bg-panel/80 backdrop-blur-xl shadow-lg dark:shadow-2xl",
     );
   });
 

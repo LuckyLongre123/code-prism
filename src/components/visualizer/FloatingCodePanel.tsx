@@ -3,6 +3,7 @@
 import { PanelResizeGrip, usePanelResize } from "@/lib/hooks/usePanelResize";
 import { setupMonaco } from "@/lib/monaco/setup";
 import { useExecutionStore } from "@/lib/store/execution-store";
+import { useThemeStore } from "@/lib/store/theme-store";
 import { formatInlineEvaluationDisplay } from "@/lib/tracker/execution-tracker";
 import { ProblemDef } from "@/types";
 import Editor, { BeforeMount, Monaco, OnMount } from "@monaco-editor/react";
@@ -61,6 +62,12 @@ export function FloatingCodePanel({
     null,
   );
   const monacoRef = useRef<Monaco | null>(null);
+  const appTheme = useThemeStore((state) => state.theme);
+  const monacoTheme = appTheme === "light" ? "codeprism-light" : "tokyo-night";
+  const appThemeRef = useRef(appTheme);
+  appThemeRef.current = appTheme;
+  const monacoThemeRef = useRef(monacoTheme);
+  monacoThemeRef.current = monacoTheme;
   const decorationsCollectionRef =
     useRef<monacoType.editor.IEditorDecorationsCollection | null>(null);
   const lineDecorationsRef = useRef<string[]>([]);
@@ -344,13 +351,13 @@ export function FloatingCodePanel({
   ]);
 
   const handleBeforeMount: BeforeMount = (monaco: Monaco) => {
-    setupMonaco(monaco);
+    setupMonaco(monaco, appThemeRef.current);
   };
 
   const handleOnMount: OnMount = (editor, monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
-    monaco.editor.setTheme("tokyo-night");
+    monaco.editor.setTheme(monacoThemeRef.current);
 
     const model = editor.getModel();
     if (model && !model.isDisposed()) {
@@ -404,12 +411,12 @@ export function FloatingCodePanel({
     }
   }, [displayCode]);
 
-  // Enforce locked custom Tokyo Night theme if mounted while panel is open
+  // Sync Monaco theme when global app theme switches
   useEffect(() => {
     if (monacoRef.current) {
-      monacoRef.current.editor.setTheme("tokyo-night");
+      monacoRef.current.editor.setTheme(monacoTheme);
     }
-  }, []);
+  }, [monacoTheme]);
 
   const monacoLanguage =
     activeLanguage === "cpp"
@@ -585,7 +592,7 @@ export function FloatingCodePanel({
         path={`file:///floating-readonly-${problem.id}-${activeLanguage}.${activeLanguage === "cpp" ? "cpp" : activeLanguage === "javascript" ? "js" : "ts"}`}
         language={monacoLanguage}
         value={displayCode}
-        theme="tokyo-night"
+        theme={monacoTheme}
         beforeMount={handleBeforeMount}
         onMount={handleOnMount}
         keepCurrentModel={true}

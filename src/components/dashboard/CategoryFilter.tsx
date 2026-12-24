@@ -264,8 +264,8 @@ export function CategoryFilter({
               onClick={() => onSelectCategory("All")}
               className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                 selectedCategory === "All"
-                  ? "bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-white/5"
-                  : "bg-zinc-800/40 text-muted border-zinc-700/40 hover:bg-zinc-800/70 hover:text-foreground hover:border-zinc-600/60"
+                  ? "bg-panel-hover dark:bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-border/40 dark:ring-white/5"
+                  : "bg-panel/80 dark:bg-zinc-800/40 text-muted border-border/70 dark:border-zinc-700/40 hover:bg-panel-hover dark:hover:bg-zinc-800/70 hover:text-foreground hover:border-border dark:hover:border-zinc-600/60"
               }`}
             >
               All
@@ -279,8 +279,8 @@ export function CategoryFilter({
                   onClick={() => onSelectCategory(cat)}
                   className={`inline-flex items-center rounded-lg px-2.5 py-1 text-xs font-medium transition-all shrink-0 cursor-pointer border ${
                     isCatActive
-                      ? "bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-white/5"
-                      : "bg-zinc-800/40 text-muted border-zinc-700/40 hover:bg-zinc-800/70 hover:text-foreground hover:border-zinc-600/60"
+                      ? "bg-panel-hover dark:bg-zinc-800 text-foreground font-semibold border-border shadow-xs ring-1 ring-border/40 dark:ring-white/5"
+                      : "bg-panel/80 dark:bg-zinc-800/40 text-muted border-border/70 dark:border-zinc-700/40 hover:bg-panel-hover dark:hover:bg-zinc-800/70 hover:text-foreground hover:border-border dark:hover:border-zinc-600/60"
                   }`}
                 >
                   <span className="whitespace-nowrap">{cat}</span>
@@ -331,7 +331,7 @@ export function CategoryFilter({
               onClick={() => handleToggleVisualize(!isVisualizeActive)}
               className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none ${
                 isVisualizeActive
-                  ? "bg-gradient-to-r from-purple-500/15 to-violet-500/15 text-purple-400 border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.15)] ring-1 ring-purple-500/20"
+                  ? "bg-gradient-to-r from-purple-500/12 to-violet-500/12 dark:from-purple-500/15 dark:to-violet-500/15 text-purple-700 dark:text-purple-400 border-purple-500/30 dark:border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.12)] dark:shadow-[0_0_12px_rgba(168,85,247,0.15)] ring-1 ring-purple-500/20"
                   : "bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel"
               }`}
               title={
@@ -341,7 +341,7 @@ export function CategoryFilter({
               }
             >
               <Sparkles
-                className={`h-3.5 w-3.5 transition-colors ${isVisualizeActive ? "text-purple-400 fill-purple-400/20" : "text-muted"}`}
+                className={`h-3.5 w-3.5 transition-colors ${isVisualizeActive ? "text-purple-700 fill-purple-600/20 dark:text-purple-400 dark:fill-purple-400/20" : "text-muted"}`}
               />
               <span className="whitespace-nowrap font-medium text-xs hidden xs:inline">
                 Ready to Visualize
@@ -353,7 +353,7 @@ export function CategoryFilter({
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
                     isVisualizeActive
-                      ? "bg-purple-500/25 text-purple-300"
+                      ? "bg-purple-500/15 text-purple-800 dark:bg-purple-500/25 dark:text-purple-300"
                       : "bg-panel-border/80 text-muted"
                   }`}
                 >
@@ -390,7 +390,7 @@ export function CategoryFilter({
               onClick={() => handleToggle(!isReadyActive)}
               className={`inline-flex items-center gap-2 rounded-lg h-8 px-2.5 sm:px-3 text-xs font-semibold transition-all cursor-pointer border shadow-xs select-none whitespace-nowrap ${
                 isReadyActive
-                  ? "bg-gradient-to-r from-emerald-500/15 to-teal-500/15 text-emerald-400 border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20"
+                  ? "bg-gradient-to-r from-emerald-500/12 to-teal-500/12 dark:from-emerald-500/15 dark:to-teal-500/15 text-emerald-800 dark:text-emerald-400 border-emerald-500/30 dark:border-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.12)] dark:shadow-[0_0_12px_rgba(16,185,129,0.15)] ring-1 ring-emerald-500/20"
                   : "bg-background/80 text-muted border-border hover:text-foreground hover:bg-panel"
               }`}
               title={
@@ -400,7 +400,7 @@ export function CategoryFilter({
               }
             >
               <Play
-                className={`h-3 w-3 transition-colors ${isReadyActive ? "text-emerald-400 fill-emerald-400" : "text-muted"}`}
+                className={`h-3 w-3 transition-colors ${isReadyActive ? "text-emerald-700 fill-emerald-700 dark:text-emerald-400 dark:fill-emerald-400" : "text-muted"}`}
               />
               <span className="whitespace-nowrap font-medium text-xs hidden xs:inline">
                 Ready to Run
@@ -412,7 +412,7 @@ export function CategoryFilter({
                 <span
                   className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
                     isReadyActive
-                      ? "bg-emerald-500/25 text-emerald-300"
+                      ? "bg-emerald-500/15 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-300"
                       : "bg-panel-border/80 text-muted"
                   }`}
                 >
@@ -474,15 +474,14 @@ export function CategoryFilter({
                   role="dialog"
                   aria-label="Filter Options"
                   style={{
-                    backgroundColor: "#18181b",
                     opacity: 1,
                     width: "380px",
                     maxWidth: "calc(100vw - 2rem)",
                   }}
-                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-[100] rounded-xl border border-zinc-700/80 bg-[#18181b] bg-zinc-900 opacity-100 isolate p-4 shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-white/10"
+                  className="fixed inset-x-4 top-1/2 -translate-y-1/2 mx-auto sm:translate-y-0 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 z-[100] rounded-xl border border-border bg-panel opacity-100 isolate p-4 shadow-xl dark:shadow-2xl animate-in fade-in zoom-in-95 text-xs select-none text-foreground ring-1 ring-border/40"
                 >
                   {/* Popover Header */}
-                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-zinc-800">
+                  <div className="flex items-center justify-between pb-2.5 mb-2 border-b border-border">
                     <div className="flex items-center gap-2 font-semibold text-foreground text-sm">
                       <Filter className="h-4 w-4 text-accent" />
                       <span>Filter Options</span>
@@ -505,7 +504,7 @@ export function CategoryFilter({
                       <button
                         type="button"
                         onClick={() => setIsFilterOpen(false)}
-                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-zinc-800 transition-colors cursor-pointer"
+                        className="p-1 rounded-md text-muted hover:text-foreground hover:bg-panel-hover transition-colors cursor-pointer"
                         aria-label="Close filter popover"
                       >
                         <X className="h-4 w-4" />
@@ -514,7 +513,7 @@ export function CategoryFilter({
                   </div>
 
                   {/* Clean Row-Based Flexbox Grid Layout */}
-                  <div className="divide-y divide-zinc-800/60 py-1">
+                  <div className="divide-y divide-border/60 py-1">
                     {/* Row 1: Status */}
                     <div className="flex items-center justify-between gap-4 py-2.5">
                       <div className="flex items-center gap-2 text-xs font-medium text-foreground shrink-0 min-w-[90px]">
@@ -586,7 +585,7 @@ export function CategoryFilter({
                     {onToggleReadyToVisualize && (
                       <div className="flex items-center justify-between gap-4 py-2.5">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Sparkles className="h-4 w-4 text-purple-400 shrink-0 fill-purple-400/20" />
+                          <Sparkles className="h-4 w-4 text-purple-700 dark:text-purple-400 shrink-0 fill-purple-600/20 dark:fill-purple-400/20" />
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-medium text-foreground whitespace-nowrap">
                               Ready to Visualize
@@ -601,7 +600,7 @@ export function CategoryFilter({
                             <span
                               className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
                                 isVisualizeActive
-                                  ? "bg-purple-500/25 text-purple-300"
+                                  ? "bg-purple-500/15 text-purple-800 dark:bg-purple-500/25 dark:text-purple-300"
                                   : "bg-panel-border/80 text-muted"
                               }`}
                             >
@@ -639,7 +638,7 @@ export function CategoryFilter({
                     {onToggleReadyToRun && !isVisualizeActive && (
                       <div className="flex items-center justify-between gap-4 py-2.5 animate-in fade-in duration-200">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <Play className="h-4 w-4 text-emerald-400 shrink-0 fill-emerald-400/20" />
+                          <Play className="h-4 w-4 text-emerald-700 dark:text-emerald-400 shrink-0 fill-emerald-600/20 dark:fill-emerald-400/20" />
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-medium text-foreground whitespace-nowrap">
                               Ready to Run
@@ -654,7 +653,7 @@ export function CategoryFilter({
                             <span
                               className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums ${
                                 isReadyActive
-                                  ? "bg-emerald-500/25 text-emerald-300"
+                                  ? "bg-emerald-500/15 text-emerald-900 dark:bg-emerald-500/25 dark:text-emerald-300"
                                   : "bg-panel-border/80 text-muted"
                               }`}
                             >
@@ -686,7 +685,7 @@ export function CategoryFilter({
                   </div>
 
                   {/* Popover Footer with Reset & Done */}
-                  <div className="flex items-center justify-between pt-3 mt-1 border-t border-zinc-800">
+                  <div className="flex items-center justify-between pt-3 mt-1 border-t border-border">
                     <button
                       type="button"
                       id="filter-reset-btn"
@@ -694,7 +693,7 @@ export function CategoryFilter({
                         onResetFilters();
                         setIsFilterOpen(false);
                       }}
-                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-zinc-800 transition-colors cursor-pointer"
+                      className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-foreground rounded-md hover:bg-panel-hover transition-colors cursor-pointer"
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Reset All</span>
@@ -702,7 +701,7 @@ export function CategoryFilter({
                     <button
                       type="button"
                       onClick={() => setIsFilterOpen(false)}
-                      className="px-4 py-1.5 text-xs font-semibold rounded-md bg-accent text-white hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
+                      className="px-4 py-1.5 text-xs font-semibold rounded-md bg-accent text-accent-fg hover:bg-accent-hover transition-colors cursor-pointer shadow-xs"
                     >
                       Done
                     </button>
