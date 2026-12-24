@@ -7,9 +7,9 @@ import React, {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
-  GitFork,
   Home,
   Info,
   LayoutGrid,
@@ -129,19 +129,24 @@ export function MainNavbar({
     <>
       <header
         ref={headerRef}
-        className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-border/80 bg-panel/80 backdrop-blur-xl shadow-2xl transition-all duration-300"
+        className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between w-[95%] md:w-[92%] max-w-5xl px-4 md:px-6 py-3 rounded-full border border-border bg-panel/85 dark:border-border/80 dark:bg-panel/80 backdrop-blur-xl shadow-lg dark:shadow-2xl transition-all duration-300"
       >
         {/* Left: CodePrism Logo & Icon */}
         <Link
           href="/"
           aria-label="CodePrism Home"
-          className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 rounded-full"
+          className="group flex items-center gap-2 transition-opacity hover:opacity-90 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30 rounded-full"
         >
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-background/80 text-accent border border-border/80 shadow-2xs">
-            <GitFork className="h-3.5 w-3.5 rotate-90" aria-hidden="true" />
-          </div>
+          <Image
+            src="/brand/prism-icon.png"
+            alt="CodePrism"
+            width={32}
+            height={32}
+            priority
+            className="h-7 w-7 sm:h-8 sm:w-8 object-contain shrink-0"
+          />
           <span className="font-extrabold tracking-tight text-foreground select-none text-sm sm:text-base">
-            Code<span className="text-accent">Prism</span>
+            Code<span className="text-accent-text">Prism</span>
           </span>
         </Link>
 
@@ -229,7 +234,7 @@ export function MainNavbar({
         <div
           ref={mobileDrawerRef}
           id="mobile-floating-nav"
-          className="md:hidden fixed top-[5.5rem] left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-md rounded-2xl border border-border/80 bg-panel/95 backdrop-blur-xl p-3 shadow-2xl animate-in fade-in zoom-in-95 duration-150"
+          className="md:hidden fixed top-[5.5rem] left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-md rounded-2xl border border-border bg-panel/95 dark:border-border/80 backdrop-blur-xl p-3 shadow-xl dark:shadow-2xl animate-in fade-in zoom-in-95 duration-150"
         >
           <nav
             className="flex flex-col gap-1"

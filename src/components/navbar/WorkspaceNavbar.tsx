@@ -7,11 +7,11 @@ import React, {
   useMemo,
 } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Sun,
   Moon,
-  GitFork,
   Play,
   Bug,
   Sparkles,
@@ -26,6 +26,11 @@ import {
 } from "lucide-react";
 import { useThemeStore } from "@/lib/store/theme-store";
 import { useExecutionStore, RateLimitError } from "@/lib/store/execution-store";
+import { useProblemStore } from "@/lib/store/problem-store";
+import {
+  CatalogProblemLike,
+  filterReadyProblems,
+} from "@/lib/problems/problem-filters";
 import { getAllProblems } from "@/problems/registry";
 import { ProblemListDropdown } from "./ProblemListDropdown";
 import { WorkspaceTimer } from "./WorkspaceTimer";
@@ -186,10 +191,22 @@ export function WorkspaceNavbar() {
     [pathname],
   );
 
-  const problems = useMemo(() => getAllProblems(), []);
+  const cachedProblems = useProblemStore((state) => state.cachedProblems);
+
+  // Strict Ready-only pool so < and > navigation never lands on unready/disabled problems
+  const problems = useMemo(() => {
+    const source: CatalogProblemLike[] =
+      cachedProblems && cachedProblems.length > 0
+        ? cachedProblems
+        : getAllProblems();
+    return filterReadyProblems(source);
+  }, [cachedProblems]);
 
   // Compute previous and next problem targets for navigation arrows
   const { prevProblem, nextProblem } = useMemo(() => {
+    if (problems.length === 0) {
+      return { prevProblem: undefined, nextProblem: undefined };
+    }
     if (!currentProblemId) {
       return {
         prevProblem: problems[problems.length - 1],
@@ -275,11 +292,16 @@ export function WorkspaceNavbar() {
             aria-label="CodePrism Home"
             className="group flex items-center gap-1.5 sm:gap-2 transition-opacity hover:opacity-90 shrink-0"
           >
-            <div className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-md bg-background text-accent border border-border shadow-2xs">
-              <GitFork className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 rotate-90" />
-            </div>
+            <Image
+              src="/brand/prism-icon.png"
+              alt="CodePrism"
+              width={28}
+              height={28}
+              priority
+              className="h-7 w-7 object-contain shrink-0"
+            />
             <span className="hidden sm:inline text-sm font-extrabold tracking-tight text-foreground select-none">
-              Code<span className="text-accent">Prism</span>
+              Code<span className="text-accent-text">Prism</span>
             </span>
           </Link>
 
@@ -361,7 +383,7 @@ export function WorkspaceNavbar() {
         {/* Center/Right Action Buttons: Run & Debug placed directly side-by-side on all screens */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           {runMessage && (
-            <span className="hidden lg:flex items-center gap-1.5 text-xs text-easy animate-in fade-in mr-2">
+            <span className="hidden lg:flex items-center gap-1.5 text-xs text-easy-text animate-in fade-in mr-2">
               <Sparkles className="h-3 w-3" />
               <span>{runMessage}</span>
             </span>
@@ -391,19 +413,19 @@ export function WorkspaceNavbar() {
           >
             {isBusy ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-400 mr-1" />
+                <Loader2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 animate-spin text-emerald-700 dark:text-emerald-400 mr-1" />
                 <span>Running...</span>
               </>
             ) : cooldown > 0 ? (
               <>
-                <Clock className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-amber-500 animate-pulse" />
-                <span className="text-amber-500 font-medium">
+                <Clock className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-amber-700 dark:text-amber-500 animate-pulse" />
+                <span className="text-amber-700 dark:text-amber-500 font-medium">
                   Wait {cooldown}s
                 </span>
               </>
             ) : (
               <>
-                <Play className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-easy fill-easy group-hover:scale-110 transition-transform" />
+                <Play className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-easy-text fill-easy group-hover:scale-110 transition-transform" />
                 <span>Run</span>
                 <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
                   Ctrl+↵
@@ -420,9 +442,9 @@ export function WorkspaceNavbar() {
               onClick={() => useExecutionStore.getState().stopDebugging()}
               aria-label="Stop Debugging and Exit Debug Mode"
               title="Stop Debugging and Exit Debug Mode"
-              className="inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-rose-400 hover:text-rose-300 transition-all active:scale-95 shadow-2xs group cursor-pointer"
+              className="inline-flex items-center gap-1.5 sm:gap-1.5 rounded-md bg-rose-500/12 dark:bg-rose-500/15 hover:bg-rose-500/20 dark:hover:bg-rose-500/25 border border-rose-500/30 px-2.5 sm:px-3 py-1.5 sm:py-1.5 text-xs sm:text-xs font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300 transition-all active:scale-95 shadow-2xs group cursor-pointer"
             >
-              <Square className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-rose-400 text-rose-400 group-hover:scale-110 transition-transform" />
+              <Square className="h-3 w-3 sm:h-3.5 sm:w-3.5 fill-rose-700 text-rose-700 dark:fill-rose-400 dark:text-rose-400 group-hover:scale-110 transition-transform" />
               <span>Stop Debug</span>
             </button>
           ) : (
@@ -447,12 +469,12 @@ export function WorkspaceNavbar() {
             >
               {isDebugTracing ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-medium" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-medium-text" />
                   <span>Tracing...</span>
                 </>
               ) : (
                 <>
-                  <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium group-hover:scale-110 transition-transform" />
+                  <Bug className="h-3.5 w-3.5 sm:h-3.5 sm:w-3.5 text-medium-text group-hover:scale-110 transition-transform" />
                   <span>Debug</span>
                   <kbd className="hidden sm:inline-block rounded bg-background px-1.5 py-0.2 text-[10px] font-mono text-muted border border-border/60">
                     Ctrl+⇧+↵

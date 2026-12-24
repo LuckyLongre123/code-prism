@@ -1,6 +1,7 @@
 "use client";
 
-import { Code2, GitFork, Heart } from "lucide-react";
+import { Code2, Heart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import React from "react";
@@ -26,55 +27,59 @@ export function Footer() {
   }
   return (
     <footer className="w-full border-t border-border bg-background text-muted transition-colors duration-200 mt-auto">
-      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 w-full">
-        <div className="flex flex-col items-center text-center gap-4 w-full md:flex-row md:justify-between md:text-left">
+      <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8 sm:py-10 w-full">
+        <div className="flex flex-col items-start gap-6 w-full md:flex-row md:items-center md:justify-between">
           {/* Left: Brand Logo & Tagline */}
-          <div className="flex flex-col items-center md:items-start space-y-1.5 max-w-md">
+          <div className="flex flex-col items-start space-y-2 w-full md:max-w-md min-w-0">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 group transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] items-center gap-2 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-md"
               aria-label="CodePrism Home"
             >
-              <div className="flex h-6 w-6 items-center justify-center rounded-md bg-panel text-accent border border-border shadow-2xs">
-                <GitFork className="h-3 w-3 rotate-90" />
-              </div>
+              <Image
+                src="/brand/prism-icon.png"
+                alt="CodePrism"
+                width={28}
+                height={28}
+                className="h-7 w-7 object-contain shrink-0"
+              />
               <span className="text-sm font-extrabold tracking-tight text-foreground select-none">
-                Code<span className="text-accent">Prism</span>
+                Code<span className="text-accent-text">Prism</span>
               </span>
             </Link>
-            <p className="text-xs text-muted leading-relaxed">
+            <p className="text-xs text-muted leading-relaxed break-words whitespace-normal w-full">
               Interactive Linked List visualizer and time-travel debugger. Trace
               pointers, detect cycles, and understand algorithms step by step.
             </p>
           </div>
 
           {/* Right: Quick Links & Socials */}
-          <div className="flex flex-col sm:flex-row items-center justify-center md:justify-end gap-4 sm:gap-6 md:gap-8 text-xs font-medium">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-start md:justify-end gap-4 sm:gap-6 md:gap-8 text-xs font-medium min-w-0">
             <nav
-              className="flex items-center gap-5 sm:gap-6"
+              className="flex flex-wrap items-center gap-4 sm:gap-6"
               aria-label="Footer Navigation"
             >
               <Link
                 href="/problems"
-                className="text-muted hover:text-foreground transition-colors"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Problems
               </Link>
               <Link
                 href="/about"
-                className="text-muted hover:text-foreground transition-colors"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 About
               </Link>
               <Link
                 href="/contact"
-                className="text-muted hover:text-foreground transition-colors"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Contact
               </Link>
               <Link
                 href="/settings"
-                className="text-muted hover:text-foreground transition-colors"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Settings
               </Link>
