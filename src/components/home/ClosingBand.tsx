@@ -6,7 +6,7 @@ import Link from "next/link";
  * or mailto address (e.g. "https://github.com/your-org/codeprism/issues/new" or
  * "mailto:feedback@codeprism.dev") before deploying.
  */
-export const BETA_FEEDBACK_HREF = "/contact";
+export const BETA_FEEDBACK_HREF = "/contact?topic=feedback";
 
 export function ClosingBand() {
   return (
