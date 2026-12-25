@@ -157,6 +157,10 @@ html.dark {
     pointer;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html,
 body {
   cursor: var(--cursor-default);

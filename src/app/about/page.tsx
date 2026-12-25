@@ -1,12 +1,8 @@
-"use client";
-
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
   CheckCircle2,
-  ChevronDown,
   Code2,
   Cpu,
   GitFork,
@@ -15,7 +11,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Navbar } from "@/components/navbar/Navbar";
-import { SITE_LINKS } from "@/lib/config/site-links";
+import { AboutFaq } from "@/components/about/AboutFaq";
 
 const COMPARISONS = [
   {
@@ -83,75 +79,7 @@ const ARCHITECTURE_STEPS = [
   },
 ] as const;
 
-interface FaqItem {
-  id: string;
-  question: string;
-  answer: React.ReactNode;
-}
-
-const FAQ_ITEMS: readonly FaqItem[] = [
-  {
-    id: "free-and-account",
-    question: "Is CodePrism free, and do I need to create an account?",
-    answer:
-      "Yes, CodePrism is completely free to use during beta and requires no sign-up or login. Open any problem and start debugging immediately.",
-  },
-  {
-    id: "code-privacy",
-    question: "Does my code get sent to a server when I run it?",
-    answer:
-      "No. Your JavaScript and TypeScript code is compiled and executed 100% locally inside your browser using an isolated Web Worker. Your code never leaves your device.",
-  },
-  {
-    id: "infinite-loop",
-    question: "What happens if I accidentally write an infinite loop?",
-    answer:
-      "Your browser tab will stay safe. CodePrism runs your code off the main thread with a 2-second timeout and a 1,000-frame snapshot cap, stopping runaway loops automatically.",
-  },
-  {
-    id: "languages-and-topics",
-    question: "Which languages and DSA topics are available right now?",
-    answer:
-      "JavaScript and TypeScript work today across 8 full Fast & Slow Pointer visualizers (linked lists, cycle detection, pointer badges) and 21 runnable Arrays & Kadane's problems with breakpoints and call stack inspection. Sliding Window, Trees, Graphs, and Structured Roadmaps are next.",
-  },
-  {
-    id: "local-storage",
-    question: "Where are my solved problems, drafts, and theme settings stored?",
-    answer:
-      "Everything is saved locally in your browser's localStorage. You can inspect or clear all saved data anytime from the Settings page.",
-  },
-  {
-    id: "contribute-or-report",
-    question: "How can I suggest a problem, report a bug, or contribute?",
-    answer: (
-      <>
-        Use the{" "}
-        <Link
-          href="/contact"
-          className="text-foreground font-semibold underline underline-offset-4 hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
-        >
-          Contact page
-        </Link>{" "}
-        (pre-filled topics for Bug Report or Problem Request) or open an issue
-        directly on GitHub at{" "}
-        <a
-          href={SITE_LINKS.githubRepo}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="font-mono text-xs text-foreground underline underline-offset-4 hover:text-accent-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
-        >
-          github.com/LuckyLongre123/code-prism
-        </a>
-        .
-      </>
-    ),
-  },
-];
-
 export default function AboutPage() {
-  const prefersReducedMotion = Boolean(useReducedMotion());
-  const [openFaqId, setOpenFaqId] = useState<string | null>(FAQ_ITEMS[0].id);
-
   return (
     <div className="min-h-screen flex flex-col w-full bg-background text-foreground">
       <Navbar />
@@ -297,74 +225,8 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* 4. Accessible Accordion FAQ */}
-        <section aria-labelledby="faq-heading" className="space-y-6">
-          <div className="space-y-1.5">
-            <h2
-              id="faq-heading"
-              className="text-xl sm:text-2xl font-bold tracking-tight text-foreground"
-            >
-              Frequently asked questions
-            </h2>
-            <p className="text-xs sm:text-sm text-muted-fg">
-              Quick answers about how CodePrism runs, saves data, and handles
-              your code.
-            </p>
-          </div>
-
-          <div className="divide-y divide-border border-y border-border">
-            {FAQ_ITEMS.map((faq) => {
-              const isOpen = openFaqId === faq.id;
-              const buttonId = `faq-button-${faq.id}`;
-              const panelId = `faq-panel-${faq.id}`;
-
-              return (
-                <div key={faq.id} className="min-w-0">
-                  <button
-                    id={buttonId}
-                    type="button"
-                    aria-expanded={isOpen}
-                    aria-controls={panelId}
-                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
-                    className="w-full min-h-[44px] py-4 px-2 -mx-2 flex items-center justify-between gap-4 text-left rounded-md hover:bg-panel/60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                  >
-                    <span className="text-sm sm:text-base font-semibold text-foreground">
-                      {faq.question}
-                    </span>
-                    <ChevronDown
-                      aria-hidden="true"
-                      className={`h-4 w-4 shrink-0 text-muted transition-transform duration-150 ${
-                        isOpen ? "rotate-180 text-foreground" : ""
-                      }`}
-                    />
-                  </button>
-
-                  {isOpen && (
-                    <motion.div
-                      id={panelId}
-                      role="region"
-                      aria-labelledby={buttonId}
-                      initial={
-                        prefersReducedMotion ? false : { opacity: 0, y: -4 }
-                      }
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={
-                        prefersReducedMotion
-                          ? { duration: 0 }
-                          : { duration: 0.16 }
-                      }
-                      className="pb-4 pr-6"
-                    >
-                      <p className="text-xs sm:text-sm text-muted-fg leading-relaxed max-w-3xl">
-                        {faq.answer}
-                      </p>
-                    </motion.div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </section>
+        {/* 4. 12-Column Editorial Multi-Open FAQ */}
+        <AboutFaq />
 
         {/* 5. Clean Bottom CTA Band */}
         <section

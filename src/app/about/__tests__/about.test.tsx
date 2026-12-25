@@ -16,8 +16,8 @@ mock.module("next/navigation", () => ({
 import AboutPage from "@/app/about/page";
 
 describe("About Page Overhaul", () => {
-  it("renders single-color headline, 2x2 architectural grid, 6 accessible FAQ accordions, and amber primary CTA", () => {
-    const html = renderToString(<AboutPage />);
+  it("renders single-color headline, 2x2 architectural grid, 12-col editorial FAQ with helper link, and amber primary CTA", () => {
+    const html = renderToString(<AboutPage />).replace(/<!--\s*-->/g, "");
 
     expect(html).toContain("<h1");
     expect(html).toContain("Don&#x27;t compile code in your head.");
@@ -28,7 +28,13 @@ describe("About Page Overhaul", () => {
     expect(html).toContain("Live Interactive Canvas");
     expect(html).not.toContain("Interview Pattern Mastery");
 
+    // 12-column editorial FAQ split + sticky left column + scannable bold takeaways
+    expect(html).toContain("lg:grid-cols-12");
+    expect(html).toContain("lg:col-span-4 lg:sticky lg:top-28");
+    expect(html).toContain("lg:col-span-8 min-w-0");
     expect(html).toContain("Frequently asked questions");
+    expect(html).toContain("Reach out via Contact");
+    expect(html).toContain("completely free");
     expect(html).toContain("Is CodePrism free, and do I need to create an account?");
     expect(html).toContain("Does my code get sent to a server when I run it?");
     expect(html).toContain("What happens if I accidentally write an infinite loop?");
