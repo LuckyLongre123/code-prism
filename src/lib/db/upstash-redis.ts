@@ -6,8 +6,15 @@ export interface UpstashConfig {
 }
 
 export function getUpstashConfig(): UpstashConfig | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim().replace(/\/+$/, "");
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const rawUrl =
+    process.env.UPSTASH_REDIS_REST_URL?.trim() ||
+    process.env.KV_REST_API_URL?.trim();
+  const rawToken =
+    process.env.UPSTASH_REDIS_REST_TOKEN?.trim() ||
+    process.env.KV_REST_API_TOKEN?.trim();
+
+  const url = rawUrl?.replace(/\/+$/, "");
+  const token = rawToken;
   if (!url || !token) return null;
   return { url, token };
 }

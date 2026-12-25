@@ -10,10 +10,14 @@ import { POST } from "../route";
 describe("/api/portal-waitlist DB storage + isNew deduplication flag", () => {
   const prevUrl = process.env.UPSTASH_REDIS_REST_URL;
   const prevToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevKvUrl = process.env.KV_REST_API_URL;
+  const prevKvToken = process.env.KV_REST_API_TOKEN;
 
   beforeEach(() => {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
     resetPortalMemoryForTests();
   });
 
@@ -23,6 +27,10 @@ describe("/api/portal-waitlist DB storage + isNew deduplication flag", () => {
     if (prevToken !== undefined)
       process.env.UPSTASH_REDIS_REST_TOKEN = prevToken;
     else delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    if (prevKvUrl !== undefined) process.env.KV_REST_API_URL = prevKvUrl;
+    else delete process.env.KV_REST_API_URL;
+    if (prevKvToken !== undefined) process.env.KV_REST_API_TOKEN = prevKvToken;
+    else delete process.env.KV_REST_API_TOKEN;
   });
 
   it("stores normalized email with isNew: true, then silently returns isNew: false on repeats without overwriting DB", async () => {
