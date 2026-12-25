@@ -1,6 +1,6 @@
 "use client";
 
-import { Code2, Heart } from "lucide-react";
+import { Code2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -27,7 +27,7 @@ export function Footer() {
     return null;
   }
   return (
-    <footer className="w-full border-t border-border bg-background text-muted transition-colors duration-200 mt-auto">
+    <footer className="w-full border-t border-border bg-background text-muted mt-auto">
       <div className="mx-auto max-w-[1120px] px-4 py-8 sm:px-6 lg:px-8 sm:py-10 w-full">
         <div className="flex flex-col items-start gap-6 w-full md:flex-row md:items-center md:justify-between">
           {/* Left: Brand Logo & Tagline */}
@@ -49,8 +49,8 @@ export function Footer() {
               </span>
             </Link>
             <p className="text-xs text-muted leading-relaxed break-words whitespace-normal w-full">
-              Interactive Linked List visualizer and time-travel debugger. Trace
-              pointers, detect cycles, and understand algorithms step by step.
+              Time-travel visual debugger for DSA. Run real TypeScript in your
+              browser and trace pointers, cycles, and call stacks.
             </p>
           </div>
 
@@ -62,25 +62,25 @@ export function Footer() {
             >
               <Link
                 href="/problems"
-                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Problems
               </Link>
               <Link
                 href="/about"
-                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 About
               </Link>
               <Link
                 href="/contact"
-                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Contact
               </Link>
               <Link
                 href="/settings"
-                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
+                className="inline-flex min-h-[44px] items-center text-muted hover:text-foreground transition-[transform,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-sm"
               >
                 Settings
               </Link>
@@ -93,7 +93,7 @@ export function Footer() {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="CodePrism GitHub Repository"
-                className="text-muted hover:text-foreground transition-colors p-1"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-muted hover:text-foreground transition-[transform,opacity] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 title="GitHub"
               >
                 <svg
@@ -111,16 +111,16 @@ export function Footer() {
               <Link
                 href="/workspace/middle-of-the-linked-list"
                 aria-label="Open Workspace Sandbox Demo"
-                className="text-muted hover:text-foreground transition-colors p-1"
+                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-muted hover:text-foreground transition-[transform,opacity] rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 title="Quick Sandbox Demo"
               >
-                <Code2 className="h-4 w-4" />
+                <Code2 className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar: Copyright, Legal Links & Attribution */}
+        {/* Bottom Bar: Copyright & Legal Navigation */}
         <div className="mt-8 border-t border-border pt-6 flex flex-col md:flex-row items-center justify-between gap-4 text-center md:text-left text-[11px] text-muted w-full">
           <p>
             © {currentYear} CodePrism. Built for developers mastering
@@ -133,32 +133,23 @@ export function Footer() {
           >
             <Link
               href="/legal/terms"
-              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+              className="text-muted hover:text-foreground hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
             >
               Terms of Service
             </Link>
             <Link
               href="/legal/privacy"
-              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+              className="text-muted hover:text-foreground hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
             >
               Privacy Policy
             </Link>
             <Link
               href="/legal/dmca"
-              className="text-muted hover:text-foreground transition-colors hover:underline underline-offset-4"
+              className="text-muted hover:text-foreground hover:underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
             >
               DMCA Policy
             </Link>
           </nav>
-
-          <p className="flex items-center gap-1">
-            <span>Made with</span>
-            <Heart
-              className="h-3 w-3 text-red-500 fill-red-500 inline"
-              aria-hidden="true"
-            />
-            <span>for visual learners</span>
-          </p>
         </div>
       </div>
     </footer>
