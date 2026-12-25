@@ -26,8 +26,11 @@ describe("Legal Compliance: Legal Pages & GDPR Self-Hosted Fonts", () => {
     expect(termsMeta.alternates?.canonical).toBe("/legal/terms");
     expect(html).toContain("<main");
     expect(html).toContain(">Terms of Service</h1>");
+    expect(html).toContain("w-full border-b border-border");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("Age Eligibility (COPPA Compliance)");
+    expect(html).not.toContain("In plain English");
+    expect(html).not.toContain("ownership guarantees");
   });
 
   it("renders Privacy Policy page with GDPR font self-hosting statement and COPPA section", () => {
@@ -39,6 +42,8 @@ describe("Legal Compliance: Legal Pages & GDPR Self-Hosted Fonts", () => {
     expect(html).toContain(">Privacy Policy</h1>");
     expect(html).toContain("GDPR &amp; Zero External Font Tracking");
     expect(html).toContain("Children&#x27;s Privacy (COPPA)");
+    expect(html).not.toContain("In plain English");
+    expect(html).not.toContain("next/font/google");
   });
 
   it("renders DMCA Policy page with takedown and counter-notification procedures", () => {
@@ -50,6 +55,9 @@ describe("Legal Compliance: Legal Pages & GDPR Self-Hosted Fonts", () => {
     expect(html).toContain(">DMCA Policy</h1>");
     expect(html).toContain("Reporting Copyright Infringement");
     expect(html).toContain("Counter-Notification Procedure");
+    expect(html).toContain("DMCA Notice");
+    expect(html).not.toContain("In plain English");
+    expect(html).not.toContain("Questions regarding these terms");
   });
 
   it("configures self-hosted next/font/google in layout.tsx and removes external Google Font CDN URLs", () => {

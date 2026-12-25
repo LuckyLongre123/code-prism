@@ -1,3 +1,5 @@
+import React from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { LegalPageShell, type LegalSection } from "@/components/legal/LegalPageShell";
 import { SITE_LINKS } from "@/lib/config/site-links";
@@ -11,18 +13,12 @@ export const metadata: Metadata = {
   },
 };
 
-const DMCA_PLAIN_ENGLISH = [
-  "CodePrism respects copyright owners and handles valid DMCA requests promptly.",
-  "Every takedown notice needs the 5 statutory details listed below so we can act accurately.",
-  "Email notices or counter-notifications directly to officialluckylongre@gmail.com with 'DMCA Notice' in the subject.",
-] as const;
-
 const DMCA_SECTIONS: LegalSection[] = [
   {
     number: "01",
     heading: "Reporting Copyright Infringement",
     body: [
-      "CodePrism respects the intellectual property rights of authors, educators, and open-source contributors across educational problem statements, examples, and documentation. If you believe content hosted on CodePrism infringes a valid copyright under 17 U.S.C. § 512 (DMCA), you may submit a written takedown notice.",
+      "CodePrism respects the intellectual property rights of authors, educators, and open-source contributors. If you believe material hosted on CodePrism infringes a valid copyright under 17 U.S.C. § 512 (DMCA), you may submit a written takedown notice.",
     ],
   },
   {
@@ -50,7 +46,25 @@ const DMCA_SECTIONS: LegalSection[] = [
     number: "04",
     heading: "Designated Agent Contact",
     body: [
-      `Please transmit DMCA takedown notices and counter-notifications to our designated agent at ${SITE_LINKS.supportEmail} with the subject line 'DMCA Notice'.`,
+      <React.Fragment key="04-body">
+        Send DMCA notices and counter-notifications to{" "}
+        <a
+          href={SITE_LINKS.supportMailto}
+          className="font-mono text-[0.9em] text-foreground underline underline-offset-4 decoration-border hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
+        >
+          {SITE_LINKS.supportEmail}
+        </a>{" "}
+        with the subject line{" "}
+        <span className="font-medium text-foreground">DMCA Notice</span>. For
+        general non-copyright questions, use the{" "}
+        <Link
+          href="/contact"
+          className="text-foreground font-medium underline underline-offset-4 decoration-border hover:decoration-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent rounded-xs"
+        >
+          Contact page
+        </Link>
+        .
+      </React.Fragment>,
     ],
   },
 ];
@@ -60,10 +74,10 @@ export default function DmcaPolicyPage() {
     <LegalPageShell
       title="DMCA Policy"
       lastUpdated="2026-12-25"
-      summary="How copyright owners can submit DMCA takedown notices and counter-notifications on CodePrism."
-      plainEnglish={DMCA_PLAIN_ENGLISH}
+      summary="How to send copyright takedown notices and counter-notifications."
       sections={DMCA_SECTIONS}
       activePath="/legal/dmca"
+      showFooterContact={false}
     />
   );
 }

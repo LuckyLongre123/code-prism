@@ -1,3 +1,4 @@
+import React from "react";
 import type { Metadata } from "next";
 import { LegalPageShell, type LegalSection } from "@/components/legal/LegalPageShell";
 import { SITE_LINKS } from "@/lib/config/site-links";
@@ -11,34 +12,36 @@ export const metadata: Metadata = {
   },
 };
 
-const PRIVACY_PLAIN_ENGLISH = [
-  "Your code executes 100% locally in a browser Web Worker, and editor drafts/progress stay in localStorage — never sent to our servers.",
-  "Anonymous feature votes and optional Study Portal waitlist emails are stored in Upstash Redis; contact messages and launch emails route via Web3Forms to officialluckylongre@gmail.com.",
-  "We run zero ad trackers or external font CDNs, never sell emails, and delete or export your email anytime on request.",
-] as const;
-
 const PRIVACY_SECTIONS: LegalSection[] = [
   {
     number: "01",
     heading: "Local-First Code & Storage",
     body: [
-      "CodePrism stores your editor drafts, solved problem progress, theme preference, and UI panel settings strictly inside your browser's localStorage. Any JavaScript or TypeScript code you execute runs locally in an isolated client-side Web Worker and is never uploaded to CodePrism servers.",
-      "You can inspect or permanently erase all locally stored data at any time from the Settings page.",
+      <React.Fragment key="01-a">
+        CodePrism saves your editor drafts, solved problem progress, theme
+        preference, and UI panel settings locally in your browser{" "}
+        <code className="font-mono text-[0.9em] text-foreground">
+          localStorage
+        </code>
+        . All JavaScript and TypeScript code runs inside a client-side Web
+        Worker and is never sent to CodePrism servers.
+      </React.Fragment>,
+      "You can inspect or erase all locally stored data at any time from the Settings page.",
     ],
   },
   {
     number: "02",
     heading: "Optional Emails & Feature Votes",
     body: [
-      "When you optionally upvote upcoming Study Portal features or join the waitlist, anonymous vote totals and waitlist emails are stored securely in Upstash Redis (using a lightweight cookie/cooldown guard solely to prevent duplicate vote counts). Contact inquiries and waitlist launch notifications are delivered via Web3Forms to officialluckylongre@gmail.com.",
-      "We never sell, rent, or share your email address with third-party advertisers, run behavioral ad trackers, or send unsolicited marketing spam.",
+      "If you vote on upcoming Study Portal features, CodePrism stores anonymous aggregate vote totals in Upstash Redis, sets two HTTP-only cookies for up to one year to prevent repeat votes from the same browser, and applies a 30-second in-memory IP cooldown on repeat vote requests.",
+      `If you submit the optional Study Portal waitlist form, your normalized email address, selected feature preference, and timestamp are stored in Upstash Redis for deduplication, and newly registered signups trigger a notification via Web3Forms to ${SITE_LINKS.supportEmail}. Contact form submissions are also delivered via Web3Forms to ${SITE_LINKS.supportEmail}. We do not run behavioral ad trackers, sell data, or send marketing newsletters.`,
     ],
   },
   {
     number: "03",
     heading: "GDPR & Zero External Font Tracking",
     body: [
-      "To safeguard user privacy under GDPR and equivalent regulations, CodePrism self-hosts typography assets through Next.js font optimization (`next/font/google`) rather than sending runtime font requests to external CDN hosts.",
+      "CodePrism self-hosts its fonts during the build rather than loading them from external font CDNs at runtime.",
     ],
   },
   {
@@ -52,7 +55,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     number: "05",
     heading: "Your Rights & Data Deletion",
     body: [
-      `You retain full rights to access, export, correct, or permanently delete any waitlist email or contact message you submitted. Email ${SITE_LINKS.supportEmail} anytime with your email address and we will complete deletion promptly.`,
+      `You can request access, export, correction, or deletion of any waitlist email or contact inquiry you submitted by emailing ${SITE_LINKS.supportEmail}.`,
     ],
   },
 ];
@@ -62,8 +65,7 @@ export default function PrivacyPolicyPage() {
     <LegalPageShell
       title="Privacy Policy"
       lastUpdated="2026-12-25"
-      summary="How CodePrism keeps code execution local-first and handles optional waitlist emails and feature votes transparently."
-      plainEnglish={PRIVACY_PLAIN_ENGLISH}
+      summary="What stays in your browser and what optional data we handle."
       sections={PRIVACY_SECTIONS}
       activePath="/legal/privacy"
     />

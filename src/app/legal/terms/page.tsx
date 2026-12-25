@@ -1,3 +1,4 @@
+import React from "react";
 import type { Metadata } from "next";
 import { LegalPageShell, type LegalSection } from "@/components/legal/LegalPageShell";
 
@@ -10,46 +11,56 @@ export const metadata: Metadata = {
   },
 };
 
-const TERMS_PLAIN_ENGLISH = [
-  "CodePrism is free during beta and requires no account to write, run, or debug algorithms.",
-  "You keep 100% ownership of all code, drafts, and solutions you write inside the editor.",
-  "Use the browser sandbox and APIs fairly — no automated spam on voting, waitlist, or contact forms.",
-] as const;
-
 const TERMS_SECTIONS: LegalSection[] = [
   {
     number: "01",
     heading: "Acceptance & Free Beta Access",
     body: [
-      "CodePrism is a free, educational visual debugger currently offered in public beta with no login or paid subscription required. By accessing or using CodePrism, you agree to these Terms of Service and applicable laws. If you do not agree, please discontinue use of the site.",
+      "CodePrism is a free visual debugger offered during public beta with no account or subscription required. By accessing or using CodePrism, you agree to these Terms of Service. If you do not agree, stop using the site.",
     ],
   },
   {
     number: "02",
     heading: "Your Code Stays Yours",
     body: [
-      "You retain full ownership and intellectual property rights to any JavaScript or TypeScript code you write, test, or debug in CodePrism. Because execution happens locally inside your browser Web Worker, CodePrism does not claim any license or rights over your submitted solutions or editor drafts.",
+      "You retain full ownership and intellectual property rights over any JavaScript or TypeScript code you write, test, or debug in CodePrism. Because execution happens locally inside your browser Web Worker, CodePrism claims no license or rights over your solutions or editor drafts.",
     ],
   },
   {
     number: "03",
-    heading: "Permitted Use & Sandbox/API Fair Use",
+    heading: "Permitted Use & Sandbox Fair Use",
     body: [
-      "CodePrism enforces client-side safety limits (such as step caps and Web Worker timeout guards) to protect your browser tab, alongside rate limits on shared endpoints (/contact, Study Portal voting, and waitlist signups). You agree not to abuse, flood, or spam these endpoints, or attempt to bypass sandbox safeguards or scrape platform infrastructure.",
+      <React.Fragment key="03-body">
+        CodePrism enforces client-side safety caps (execution step limits and a
+        2,000ms Web Worker timeout) so runaway loops do not freeze your browser
+        tab. You agree not to flood, spam, or abuse shared forms and endpoints (
+        <code className="font-mono text-[0.9em] text-foreground">/contact</code>
+        , Study Portal voting, and waitlist signups), or attempt to disrupt
+        platform infrastructure.
+      </React.Fragment>,
     ],
   },
   {
     number: "04",
     heading: "Age Eligibility (COPPA Compliance)",
     body: [
-      "CodePrism is intended for users who are at least 13 years of age (or the minimum legal age required to consent in your jurisdiction). Users under 13 may only access CodePrism under verified parental or guardian supervision where required by law.",
+      "CodePrism is intended for users who are at least 13 years of age (or the minimum legal age required to consent in your jurisdiction). Users under 13 may only use CodePrism with parental or guardian supervision where required by law.",
     ],
   },
   {
     number: "05",
     heading: "Intellectual Property & As-Is Beta Disclaimer",
     body: [
-      "All CodePrism interface design, visualizer components, and documentation belong to CodePrism. CodePrism is provided 'as is' without warranties of any kind. We are not liable for accidental loss of browser localStorage drafts, temporary service interruptions, or interview outcomes.",
+      <React.Fragment key="05-body">
+        All CodePrism interface components, visualizers, and documentation
+        remain the property of CodePrism. The service is provided on an as-is
+        basis without warranties of any kind, and we are not liable for
+        accidental loss of browser{" "}
+        <code className="font-mono text-[0.9em] text-foreground">
+          localStorage
+        </code>{" "}
+        drafts, temporary downtime, or interview outcomes.
+      </React.Fragment>,
     ],
   },
 ];
@@ -59,8 +70,7 @@ export default function TermsOfServicePage() {
     <LegalPageShell
       title="Terms of Service"
       lastUpdated="2026-12-25"
-      summary="Clear rules, ownership guarantees, and fair-use boundaries for CodePrism's browser-based visual DSA platform."
-      plainEnglish={TERMS_PLAIN_ENGLISH}
+      summary="Rules, code ownership, and fair use for CodePrism."
       sections={TERMS_SECTIONS}
       activePath="/legal/terms"
     />
